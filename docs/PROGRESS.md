@@ -6,9 +6,22 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 2 — Per-Page Templates & Implementation (not started)
+Phase 2 — Per-Page Templates & Implementation (in progress)
 
-Branch: `redesign/phase-2-page-templates` (to be created off `redesign/integration`)
+Branch: `redesign/phase-2-page-templates`
+
+### Phase 2 status
+- [x] **Pre-work: schema created from scratch on a real migration baseline.** The owner
+      confirmed the Aiven/Supabase teardown was deliberate and directed a from-scratch
+      schema for the new host. That unblocked replacing
+      `prisma db push --accept-data-loss`-on-every-boot with `prisma migrate deploy`.
+      `prisma/migrations/00000000000000_init/` holds all 17 models unchanged.
+      Verified: dropped the DB, recreated empty, migrated, seeded — clean.
+      See `docs/decisions/schema-from-scratch.md`.
+- [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
+      `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
+- [ ] §2.1 route work — NOT STARTED. This is the bulk of the phase.
+- [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
@@ -192,20 +205,37 @@ Two things to be aware of but NOT blocking:
 - **Payout formula is `amount/(1+feeRate)`**, a buyer-pays-fee model: a ₱500 order pays
   the seller ₱462.96. Analyzation.md §8 documents `amount * 0.90`. The doc is wrong.
 
+## The ten endpoints §2.1b built (all live, all tested)
+
+`/api/reports/` + `sales` · `commissions` · `refunds` · `payouts` · `lockers` ·
+`orders-funnel` · `verification` · `inventory` · `financial-health` · `users`
+
+All take `?days=N` (clamped 1–365). Shapes are asserted in
+`qa/tests/api-audit/reports.spec.ts` — read that file before building a page against one,
+it documents the response shape more precisely than prose would.
+
+Three things a page author must know:
+- Rates are **null, not 0**, when there is nothing to divide by. Render "no data", not "0%".
+- The classification score field is **`confidence`** (0-100), not `overall_score`.
+- `/lockers` returns `errorTrackingSince` — the page must say errors have only been tracked
+  since then, because `LOCKER_ERROR` was unimplemented before Phase 2 and a zero would
+  otherwise read as healthy hardware.
+
 ## Next concrete step
-Start Phase 2. Branch `redesign/phase-2-page-templates` off `redesign/integration`, then
-begin with **§2.1b, not the pages** — the new report endpoints have to exist before any
-`/admin/analytics/*` page can render against real data, and the Phase 0 audit changed what
-that list is:
+Phase 2 §2.1 — the route work, which is the bulk of the phase. Follow §2.0's per-page loop:
+open the route's entry in `TEMPLATE-LINKS.md`, save a reference screenshot to
+`design/templates/<app>-<route>.png`, rebuild with Phase 1 tokens, screenshot the
+implementation with `npm run screenshot`, compare, tick the box.
 
-- Build **four MORE** endpoints than `ADMIN-METRICS.md` assumed: `/api/reports/sales`,
-  `/commissions`, `/refunds`, `/payouts` do NOT exist (the doc said not to rebuild them).
-- Do **not** build `/api/reports/activity` — `/reports/audit-logs` already exists and
-  `/admin/audit` already renders it. Redesign that page instead.
-- The hardware-error metric needs `LOCKER_ERROR` **persistence built first**; nothing in
-  the server emits or stores it today.
-- Then the six new ADMIN-METRICS endpoints, each with an audit test added to
-  `qa/tests/api-audit/reports.spec.ts`.
+Suggested order (cheapest structural wins first, and it front-loads the pages the new
+endpoints unblock):
+1. `client/shop` `/` landing and `/browse` — highest-traffic, and `/browse` still renders
+   from `lib/unithrift-mocks.ts` rather than the API (Phase 0 §3.5).
+2. `client/admin` `/overview` and `/lockers` — the two the new endpoints most directly feed,
+   and `/overview` currently hangs on a bare spinner forever when the API is down.
+3. The three new `/admin/analytics/*` pages.
+4. `client/kiosk` — but read `phases/PHASE-4-kiosk-experience.md` first; Phase 4 owns the
+   kiosk's real design and Phase 2 should not pre-empt it beyond token application.
 
-Route list and per-app breakdown: `phases/PHASE-2-page-templates.md` §2.1, already
-rewritten for the real three-app route structure. Design rules: `docs/DESIGN-SYSTEM.md`.
+Design rules: `docs/DESIGN-SYSTEM.md`. Route list: `phases/PHASE-2-page-templates.md` §2.1,
+already rewritten for the real three-app structure.
