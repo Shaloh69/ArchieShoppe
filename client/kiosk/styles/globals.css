@@ -6,69 +6,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --font-sans: "font", sans-serif;
-  --font-mono: "monospace", monospace;
-
-  /* UniKiosk — Dark high-contrast palette for touchscreen kiosk */
-
-  /* Primary: Electric Cyan (visible on dark, accessible) */
-  --color-brand-primary-950: #001a1f;
-  --color-brand-primary-900: #002d36;
-  --color-brand-primary-800: #004d5e;
-  --color-brand-primary-700: #0369a1;
-  --color-brand-primary-600: #0891b2;
-  --color-brand-primary-500: #06b6d4;
-  --color-brand-primary-400: #22d3ee;
-  --color-brand-primary-300: #67e8f9;
-  --color-brand-primary-200: #a5f3fc;
-  --color-brand-primary-100: #cffafe;
-  --color-brand-primary-50:  #ecfeff;
-
-  /* Action: Vivid Orange (confirm/buy buttons — high contrast on dark) */
-  --color-brand-action-700: #c2380f;
-  --color-brand-action-600: #e8450e;
-  --color-brand-action-500: #f26542;
-  --color-brand-action-100: #fdddd6;
-
-  /* Surfaces — very dark navy */
-  --color-surface-bg-0: #040d14;
-  --color-surface-bg-1: #071422;
-  --color-surface-bg-2: #0c1d30;
-  --color-surface-bg-3: #122540;
-  --color-surface-bg-4: #1a3050;
-
-  /* Text — bright for readability on dark */
-  --color-text-1: #f0f9ff;
-  --color-text-2: #bae6fd;
-  --color-text-3: #7dd3fc;
-  --color-text-inverse: #040d14;
-  --color-text-on-primary: #040d14;
-
-  /* Borders */
-  --color-border-subtle: #1e3a5a;
-  --color-border-strong: #2a4d72;
-
-  /* Status */
-  --color-status-success-600: #22c55e;
-  --color-status-success-100: #14532d;
-  --color-status-warning-600: #fbbf24;
-  --color-status-warning-100: #451a03;
-  --color-status-danger-600: #f87171;
-  --color-status-danger-100: #450a0a;
-  --color-status-info-600: #22d3ee;
-  --color-status-info-100: #083344;
-  --color-status-escrow-600: #a78bfa;
-  --color-status-escrow-100: #2e1065;
-
-  /* Viz */
-  --color-viz-1: #22d3ee;
-  --color-viz-2: #f26542;
-  --color-viz-3: #fbbf24;
-  --color-viz-4: #22c55e;
-  --color-viz-5: #a78bfa;
-  --color-viz-6: #f472b6;
-}
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   The beige system, shared by all three apps. Previously this file carried its own
+   ~60-token @theme block; each app had a different palette and its own invented accent
+   families, which is exactly how three apps end up looking like three products.
+   Single source: packages/design-system/theme.css (values generated and WCAG-gated by
+   packages/design-system/build-palette.py).
+   ─────────────────────────────────────────────────────────────────────────── */
+@import "@unithrift/design-system/theme.css";
 
 * {
   border-color: theme(--color-border-subtle);
@@ -103,8 +48,13 @@ a:hover {
 }
 
 /* Primary CTA on kiosk — vivid orange, large touch target */
+/* Phase 1: solid buttons fill with the 700 step, not 600.
+   White body text on terracotta-600 is 4.08:1 — short of WCAG AA. 700 gives 5.91:1.
+   Fixed here, at the four places a solid fill is actually declared, rather than by
+   shifting the whole brand ramp: the admin login page uses the same ramp as a DARK
+   theme, and darkening its mid-tones made its labels unreadable. */
 .btn-cta {
-  @apply text-white bg-brand-action-600 hover:bg-brand-action-700 active:brightness-110;
+  @apply text-white bg-brand-action-700 hover:bg-brand-action-600 active:brightness-110;
   min-height: 3.5rem;
 }
 
@@ -119,22 +69,4 @@ a:hover {
 
 .panel-surface {
   @apply border border-border-subtle bg-surface-bg-2;
-}
-
-
-/* ---------------------------------------------------------------------------
-   QA mode — Phase 0 §0.0, consumed for real from Phase 1 §1.4.
-   Set by NEXT_PUBLIC_QA_MODE=1 via lib/qa-mode.ts on <html>.
-   Freezes every animation to a deterministic frame so Playwright's
-   toHaveScreenshot() diffs in Phase 5 aren't flaky by construction.
-   Pausing (not disabling) keeps layout identical to the animated state.
---------------------------------------------------------------------------- */
-html[data-qa-mode="1"],
-html[data-qa-mode="1"] *,
-html[data-qa-mode="1"] *::before,
-html[data-qa-mode="1"] *::after {
-  animation-play-state: paused !important;
-  animation-delay: -1s !important;
-  transition: none !important;
-  caret-color: transparent !important;
 }

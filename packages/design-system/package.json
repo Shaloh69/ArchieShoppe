@@ -1,0 +1,28 @@
+{
+  "name": "@unithrift/design-system",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Shared beige design tokens and primitives for client/shop, client/admin and client/kiosk. One source of truth \u2014 see docs/decisions/client-app-topology.md.",
+  "type": "module",
+  "exports": {
+    "./theme.css": "./theme.css",
+    "./tokens.css": "./tokens.css",
+    "./react": "./react/index.ts",
+    "./react/*": "./react/*.tsx",
+    "./heroui-colors": "./heroui-colors.ts"
+  },
+  "files": [
+    "theme.css",
+    "tokens.css",
+    "react",
+    "heroui-colors.ts"
+  ],
+  "scripts": {
+    "palette": "python build-palette.py",
+    "palette:emit": "python build-palette.py --emit"
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18"
+  }
+}
