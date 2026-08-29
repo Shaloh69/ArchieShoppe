@@ -6,12 +6,14 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 0 — Baseline Audit (in progress)
+Phase 1 — Design System Foundation (not started)
 
-Branch: `redesign/phase-0-audit`
+Branch: `redesign/phase-1-design-system` (to be created off `redesign/integration`)
 
 ## Completed phases
-_None yet._
+- [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
+      merged to `redesign/integration`. 170 automated checks passing (157 API + 8 WebSocket
+      + 2 rate-limit + 3 smoke).
 
 ## Current phase checklist status
 
