@@ -157,14 +157,57 @@
   --color-locker-error: var(--color-brick-600);
   --color-locker-oos: var(--color-amber-700);         /* out of service */
 
-  /* Charts — ADMIN-METRICS.md §4. Ordered for categorical use: adjacent entries
-     are distinguishable, and the first three carry the most weight. */
+  /* =========================================================================
+     CHARTS — ADMIN-METRICS.md §4.
+
+     READ THIS BEFORE COLOURING A CHART. These were validated with the dataviz
+     skill's checker rather than by eye, and the result changed the design:
+
+     The original six 600-steps FAIL as a categorical set. Two checks fail and one
+     of them cannot be fixed:
+       - Chroma floor: 4 of 6 read as gray. This is UNFIXABLE and expected — the
+         brand is deliberately low-chroma earth tones, and "saturated enough to be
+         unmistakably a colour" is the opposite of that brief. Accepted, not ignored.
+       - Normal-vision separation: sage-600 vs teal-600 came out at ΔE 9.8, below
+         the 15 floor. Two adjacent series a full-colour reader cannot tell apart is
+         a real defect, and that one IS fixed below.
+
+     Consequences, in order of preference:
+
+     1. PREFER FORMS THAT NEED NO CATEGORICAL COLOUR. A bar chart of nominal
+        categories should use ONE hue for every bar — the category is identified by
+        its axis label, and colouring each bar differently burns the only free
+        channel on information the chart already shows. Use --color-viz-single.
+     2. For magnitude (heatmaps, intensity), use one hue light->dark:
+        --color-viz-seq-*. Never a rainbow.
+     3. Only when 2-3 series genuinely need identity, use viz-1..3 below. They are a
+        VALIDATED trio (normal ΔE 17.8, worst CVD 12.3 protan) — not the old set.
+        Always direct-label them as well; the chroma floor failure means colour alone
+        is doing less work here than it would in a saturated system.
+     4. There is no viz-4..6. A fourth simultaneous series is a signal to facet or
+        fold the tail into "Other", not to invent a hue.
+     ========================================================================= */
+
+  /* One hue for single-series bars — the common case. */
+  --color-viz-single: var(--color-terracotta-600);
+
+  /* Validated categorical trio. Do not reorder: colour follows the entity. */
   --color-viz-1: var(--color-terracotta-600);
-  --color-viz-2: var(--color-teal-600);
-  --color-viz-3: var(--color-sage-600);
-  --color-viz-4: var(--color-amber-600);
-  --color-viz-5: var(--color-plum-600);
-  --color-viz-6: var(--color-brick-600);
+  --color-viz-2: var(--color-teal-700);
+  --color-viz-3: var(--color-sage-400);
+
+  /* Sequential ramp for magnitude — one hue, light to dark. */
+  --color-viz-seq-1: var(--color-terracotta-100);
+  --color-viz-seq-2: var(--color-terracotta-300);
+  --color-viz-seq-3: var(--color-terracotta-500);
+  --color-viz-seq-4: var(--color-terracotta-700);
+  --color-viz-seq-5: var(--color-terracotta-900);
+
+  /* Status — reserved. Only when the colour MEANS good/warning/bad, never as
+     "series 4", and always shipped with a label rather than colour alone. */
+  --color-viz-good: var(--color-sage-600);
+  --color-viz-warn: var(--color-amber-600);
+  --color-viz-bad: var(--color-brick-600);
 
   /* =========================================================================
      COMPATIBILITY LAYER

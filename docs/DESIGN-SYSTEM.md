@@ -85,6 +85,37 @@ names say what a colour *means*, so a palette change flows through without a fin
 --color-viz-1 … -6
 ```
 
+### 2.2b Chart colour — read this before colouring anything
+
+The six `--color-viz-*` tokens were **validated with a checker, not by eye**, and the
+result changed the design. The original six 600-steps FAIL as a categorical palette:
+
+- **Chroma floor: fails, and cannot be fixed.** Four of six read as gray. This is what
+  "low-chroma earth tones" means — the brief and a saturated categorical palette are
+  mutually exclusive. Accepted deliberately, not overlooked.
+- **Normal-vision separation: sage-600 vs teal-600 came out at ΔE 9.8**, below the 15
+  floor. Two adjacent series a full-colour reader cannot distinguish is a real defect,
+  and that one IS fixed: the trio was re-stepped to terracotta-600 / teal-700 / sage-400
+  (normal ΔE 17.8, worst CVD 12.3).
+
+**In order of preference:**
+
+1. **Most charts need no categorical colour at all.** A bar chart of nominal categories
+   uses ONE hue for every bar (`--color-viz-single`) — the category is identified by its
+   axis label, and colouring each bar differently double-encodes bar length as hue.
+2. Magnitude uses one hue light→dark (`--color-viz-seq-1..5`). Never a rainbow.
+3. Only 2–3 series that genuinely need identity use `--color-viz-1..3`, **always with
+   direct labels** — the chroma-floor failure means colour is doing less work here than
+   it would in a saturated system.
+4. `--color-viz-4..6` no longer exist. A fourth simultaneous series is a signal to facet
+   or fold the tail into "Other", not to invent a hue.
+5. `--color-viz-good/warn/bad` are **reserved for things that mean good/warning/bad** —
+   never "series 4" — and always ship with a label.
+
+Re-run the checker after any change:
+`node scripts/validate_palette.js "<hex,...>" --mode light --surface "#FFFDF9"`
+(from the dataviz skill's directory).
+
 ### 2.3 The compatibility layer
 
 The three apps already had a semantic token vocabulary and ~200 component files written

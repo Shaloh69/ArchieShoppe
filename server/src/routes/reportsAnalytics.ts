@@ -43,6 +43,16 @@ function since(days: number): Date {
 const dayKey = (d: Date) => d.toISOString().slice(0, 10);
 const round2 = (n: number) => Math.round(n * 100) / 100;
 
+/**
+ * Rates are reported as whole percentages.
+ *
+ * "33.33% automated" is false precision on a ratio of 2 to 6, and across a row of stat
+ * tiles the extra digits read as noise rather than as accuracy. Money keeps its two
+ * decimals (round2); rates do not.
+ */
+const pct = (part: number, whole: number): number | null =>
+  whole > 0 ? Math.round((part / whole) * 100) : null;
+
 /** Median of a numeric list. Returns null for an empty list rather than NaN or 0 — a
  *  metric with no data must render as "no data", never as a real-looking zero. */
 function median(values: number[]): number | null {
@@ -443,9 +453,9 @@ router.get('/orders-funnel', authenticate, adminOnly, async (req: AuthRequest, r
       held: byStatus.HELD ?? 0,
       // Rates are null rather than 0 when there is nothing to divide by. A cancellation
       // rate of "0%" on an empty window is a lie; "no data" is the truth.
-      cancellationRate: total ? round2((cancelled / total) * 100) : null,
-      refundRate: total ? round2((refunded / total) * 100) : null,
-      completionRate: total ? round2((completed / total) * 100) : null,
+      cancellationRate: pct(cancelled, total),
+      refundRate: pct(refunded, total),
+      completionRate: pct(completed, total),
     },
     byStatus: Object.entries(byStatus).map(([status, count]) => ({ status, count })),
     holdTiming: {
@@ -573,7 +583,7 @@ router.get('/verification', authenticate, adminOnly, async (req: AuthRequest, re
     qualityGate: {
       placementCaptures: placementTotal,
       failed: placementFailed,
-      rejectionRatePercent: placementTotal ? round2((placementFailed / placementTotal) * 100) : null,
+      rejectionRatePercent: pct(placementFailed, placementTotal),
       reasons: Object.entries(failureReasons)
         .map(([reason, count]) => ({ reason, count }))
         .sort((a, b) => b.count - a.count),
@@ -582,7 +592,7 @@ router.get('/verification', authenticate, adminOnly, async (req: AuthRequest, re
       scoredRefunds: scored,
       thresholds: { autoApprove: 85, manualReview: 60 },
       bands,
-      automationRatePercent: scored ? round2(((bands.autoApprove + bands.autoDeny) / scored) * 100) : null,
+      automationRatePercent: pct(bands.autoApprove + bands.autoDeny, scored),
       histogram,
     },
     adminOverride: {
@@ -590,7 +600,7 @@ router.get('/verification', authenticate, adminOnly, async (req: AuthRequest, re
       approved: pendingBandApproved,
       denied: pendingBandDenied,
       unresolved: pendingBandUnresolved,
-      approvalRatePercent: resolved ? round2((pendingBandApproved / resolved) * 100) : null,
+      approvalRatePercent: pct(pendingBandApproved, resolved),
     },
   });
 });
@@ -762,7 +772,7 @@ router.get('/financial-health', authenticate, adminOnly, async (req: AuthRequest
     payments: {
       attempted: payments.length,
       succeeded: paid.length,
-      successRatePercent: payments.length ? round2((paid.length / payments.length) * 100) : null,
+      successRatePercent: pct(paid.length, payments.length),
       byStatus: Object.entries(
         payments.reduce<Record<string, number>>((acc, p) => {
           acc[p.status] = (acc[p.status] ?? 0) + 1;
@@ -771,7 +781,7 @@ router.get('/financial-health', authenticate, adminOnly, async (req: AuthRequest
       ).map(([status, count]) => ({ status, count })),
       byMethod: Object.values(byMethod).map((m) => ({
         ...m,
-        successRatePercent: m.total ? round2((m.paid / m.total) * 100) : null,
+        successRatePercent: pct(m.paid, m.total),
       })),
     },
   });
@@ -837,9 +847,7 @@ router.get('/users', authenticate, adminOnly, async (req: AuthRequest, res: Resp
       unverified: users.filter((u) => !u.isVerified).length,
       // On a campus marketplace an unverified-heavy base is a trust/fraud signal, which is
       // why this is a headline number rather than buried in the user table.
-      verifiedPercent: users.length
-        ? round2((users.filter((u) => u.isVerified).length / users.length) * 100)
-        : null,
+      verifiedPercent: pct(users.filter((u) => u.isVerified).length, users.length),
     },
     signups: Object.entries(signups)
       .sort(([a], [b]) => a.localeCompare(b))
@@ -847,10 +855,10 @@ router.get('/users', authenticate, adminOnly, async (req: AuthRequest, res: Resp
     engagement: {
       activeBuyers,
       repeatBuyers,
-      repeatBuyerRatePercent: activeBuyers ? round2((repeatBuyers / activeBuyers) * 100) : null,
+      repeatBuyerRatePercent: pct(repeatBuyers, activeBuyers),
       activeSellers,
       repeatSellers,
-      repeatSellerRatePercent: activeSellers ? round2((repeatSellers / activeSellers) * 100) : null,
+      repeatSellerRatePercent: pct(repeatSellers, activeSellers),
     },
     topSellers: Object.entries(sellerOrders)
       .map(([id, s]) => ({ userId: id, name: nameOf(id), sales: s.count, earned: round2(s.earned) }))

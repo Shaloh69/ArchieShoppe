@@ -381,10 +381,85 @@ export interface ApiLockerReport {
   slots: ApiLockerSlotReport[];
 }
 
+
+export interface ApiVerificationReport {
+  days: number;
+  qualityGate: {
+    placementCaptures: number;
+    failed: number;
+    rejectionRatePercent: number | null;
+    reasons: { reason: string; count: number }[];
+  };
+  classification: {
+    scoredRefunds: number;
+    thresholds: { autoApprove: number; manualReview: number };
+    bands: { autoApprove: number; manualReview: number; autoDeny: number };
+    automationRatePercent: number | null;
+    histogram: { from: number; to: number; count: number; band: string }[];
+  };
+  adminOverride: {
+    pendingBandTotal: number;
+    approved: number;
+    denied: number;
+    unresolved: number;
+    approvalRatePercent: number | null;
+  };
+}
+
+export interface ApiInventoryReport {
+  totals: { items: number; active: number; byStatus: { status: string; count: number }[] };
+  byCategory: { category: string; count: number; totalValue: number; averagePrice: number }[];
+  byCondition: { condition: string; count: number }[];
+  planMix: { planKey: string; name: string; count: number; revenue: number }[];
+  aging: {
+    thresholdDays: number;
+    count: number;
+    items: { id: string; title: string; category: string; price: number; slotId: string | null; seller: string | null; ageDays: number }[];
+  };
+  expiringSoon: {
+    withinDays: number;
+    count: number;
+    items: { id: string; title: string; slotId: string | null; seller: string | null; daysLeft: number }[];
+  };
+}
+
+export interface ApiOrdersFunnelReport {
+  days: number;
+  totals: {
+    orders: number;
+    completed: number;
+    cancelled: number;
+    refunded: number;
+    held: number;
+    cancellationRate: number | null;
+    refundRate: number | null;
+    completionRate: number | null;
+  };
+  byStatus: { status: string; count: number }[];
+  holdTiming: {
+    policyHours: number;
+    measuredFrom: string;
+    sampleSize: number;
+    medianObservedHours: number | null;
+    overPolicyCount: number;
+  };
+  timeToSaleByCategory: { category: string; sales: number; medianHours: number | null }[];
+  /** 7 rows (day of week, UTC) x 24 columns (hour). */
+  heatmap: number[][];
+}
+
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),
 
   lockers: (days = 30) => apiFetch<ApiLockerReport>(`/api/reports/lockers?days=${days}`),
+
+  ordersFunnel: (days = 30) =>
+    apiFetch<ApiOrdersFunnelReport>(`/api/reports/orders-funnel?days=${days}`),
+
+  verification: (days = 30) =>
+    apiFetch<ApiVerificationReport>(`/api/reports/verification?days=${days}`),
+
+  inventory: () => apiFetch<ApiInventoryReport>("/api/reports/inventory"),
 
   transactions: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";

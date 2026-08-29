@@ -20,7 +20,7 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — IN PROGRESS (4 of ~24 routes done)
+- [ ] §2.1 route work — IN PROGRESS (5 of ~24 routes done)
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -31,6 +31,10 @@ Branch: `redesign/phase-2-page-templates`
   - [x] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
         live state and 30-day utilisation in the same object, not two widgets. Fixed a
         systemic status-chip contrast bug across all three apps while here.
+  - [x] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
+        established the shared chart kit and the validated chart-colour rules.
+  - [ ] `admin /analytics/orders` and `/analytics/inventory` — endpoints and API clients
+        are ready; chart kit exists. These are the next two.
   - [ ] everything else in §2.1
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
@@ -60,6 +64,11 @@ Branch: `redesign/phase-2-page-templates`
   steps at all.
 - **`String.replace("_", " ")` swaps only the FIRST match.** `OUT_OF_SERVICE` rendered as
   "OUT OF_SERVICE". Use `/_/g`.
+- **The beige palette CANNOT carry a 6-series categorical chart.** Validated, not
+  guessed: 4 of 6 hues fall below the chroma floor (unfixable — it is what low-chroma
+  means) and sage-600/teal-600 failed the normal-vision separation floor outright. See
+  `docs/DESIGN-SYSTEM.md` §2.2b before colouring any chart. Most charts should use ONE
+  hue anyway; colouring nominal categories individually is an anti-pattern.
 - **`NEXT_PUBLIC_*` is inlined at build time.** Setting it on a `npm run screenshot`
   invocation does nothing to an already-running dev server. Restart the server, or do not
   depend on it for correctness.
