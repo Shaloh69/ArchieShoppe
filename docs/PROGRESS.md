@@ -20,12 +20,14 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — IN PROGRESS (2 of ~24 routes done)
+- [ ] §2.1 route work — IN PROGRESS (3 of ~24 routes done)
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
         added, auth gate given a message + escape, table overflow fixed.
-  - [ ] `shop /` landing — still just a redirect to /browse; needs a real landing page.
+  - [x] `shop /` landing — built from scratch against Flowbite marketing hero blocks.
+        Was a bare redirect, so the product had no front door. Live stats and the platform
+        fee are read from the API, never hardcoded.
   - [ ] everything else in §2.1
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
@@ -44,6 +46,13 @@ Branch: `redesign/phase-2-page-templates`
 - **HeroUI applies `classNames.base` to its OWN wrapper**, which sits between your scroll
   container and the content. A `min-w-[…]` there wins the layout and nothing can clip it.
   Same reason `ScrollShadow`'s className never put `overflow-x-auto` where it was needed.
+- **Do not put primary content behind `whileInView`.** A scroll-triggered reveal starts at
+  opacity 0, so it is blank in a full-page screenshot AND blank for any reader whose
+  IntersectionObserver does not fire. The landing page's entire "how it works" section was
+  invisible on mobile this way. Use a mount animation for anything load-bearing.
+- **`NEXT_PUBLIC_*` is inlined at build time.** Setting it on a `npm run screenshot`
+  invocation does nothing to an already-running dev server. Restart the server, or do not
+  depend on it for correctness.
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,

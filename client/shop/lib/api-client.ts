@@ -242,6 +242,17 @@ export const ordersApi = {
 };
 
 // ─── Lockers ──────────────────────────────────────────────────────────────────
+/**
+ * Platform config. Public (no auth) — confirmed in the Phase 0 API audit.
+ *
+ * The fee percentage is stored in PlatformConfig and is admin-editable, so anywhere it is
+ * shown to a user it must be READ, never hardcoded. The landing page quotes it publicly;
+ * quoting a stale number there is a claim about what the platform charges.
+ */
+export const configApi = {
+  platformFee: () => apiFetch<{ feePct: number }>("/api/config/platform-fee"),
+};
+
 export const lockersApi = {
   all: () => apiFetch<{ slots: ApiLockerSlot[] }>("/api/lockers"),
 
