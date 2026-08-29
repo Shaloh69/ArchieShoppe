@@ -4,7 +4,7 @@ import clsx from "clsx";
 
 import { Providers } from "./providers";
 import { qaModeAttributes } from "@/lib/qa-mode";
-import { fontSans } from "@/config/fonts";
+import { fontSans, fontDisplay, fontMono } from "@/config/fonts";
 
 export const metadata: Metadata = {
   title: "UniThrift Admin",
@@ -28,6 +28,8 @@ export default function RootLayout({
         className={clsx(
           "min-h-screen bg-surface-bg-0 text-text-1 font-sans antialiased",
           fontSans.variable,
+          fontDisplay.variable,
+          fontMono.variable,
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>

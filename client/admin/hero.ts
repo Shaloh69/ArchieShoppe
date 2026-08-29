@@ -1,32 +1,27 @@
 import { heroui } from "@heroui/theme";
+import { heroColors } from "@unithrift/design-system/heroui-colors";
 
+/**
+ * HeroUI theme — Phase 1.
+ *
+ * HeroUI generates its own CSS variables from this config, entirely separately from the
+ * @theme tokens. Before Phase 1 each app hardcoded its own palette here (shop: Shopee
+ * coral, admin: Tailwind blue, kiosk: its own), which is why every Input, Button and Chip
+ * kept rendering off-brand no matter what the tokens said.
+ *
+ * The colours now come from packages/design-system/heroui-colors.ts, which is GENERATED
+ * from the same anchors as tokens.css by build-palette.py — so the component library and
+ * the utility tokens cannot drift apart, and both are covered by the same WCAG gate.
+ *
+ * Dark mode is deliberately absent. Phase 1 §1.1 decided the buyer/seller app does not
+ * need it in v1 and the kiosk never will (it is a fixed physical screen in a fixed room).
+ */
 export default heroui({
   defaultTheme: "light",
   themes: {
     light: {
       extend: "light",
-      colors: {
-        background: "#f4f7fb",
-        foreground: "#0f172a",
-        primary: {
-          "50":  "#f0f8ff",
-          "100": "#eff6ff",
-          "200": "#dbeafe",
-          "300": "#bfdbfe",
-          "400": "#93c5fd",
-          "500": "#60a5fa",
-          "600": "#3b82f6",
-          "700": "#2563eb",
-          "800": "#1d4ed8",
-          "900": "#1a2d6b",
-          DEFAULT: "#2563eb",
-          foreground: "#ffffff",
-        },
-        danger:  { DEFAULT: "#dc2626", foreground: "#ffffff" },
-        success: { DEFAULT: "#16a34a", foreground: "#ffffff" },
-        warning: { DEFAULT: "#ca8a04", foreground: "#1a1a1a" },
-        focus: "#3b82f6",
-      },
+      colors: heroColors,
     },
   },
 });

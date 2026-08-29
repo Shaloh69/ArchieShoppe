@@ -6,91 +6,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --font-sans: "font", sans-serif;
-  --font-mono: "monospace", monospace;
-
-  /* ── Brand Primary — Royal Blue ─────────────────────────────── */
-  --color-brand-primary-950: #0f1d4a;
-  --color-brand-primary-900: #1a2d6b;
-  --color-brand-primary-800: #1d4ed8;
-  --color-brand-primary-700: #2563eb;
-  --color-brand-primary-600: #3b82f6;
-  --color-brand-primary-500: #60a5fa;
-  --color-brand-primary-400: #93c5fd;
-  --color-brand-primary-300: #bfdbfe;
-  --color-brand-primary-200: #dbeafe;
-  --color-brand-primary-100: #eff6ff;
-  --color-brand-primary-50:  #f0f8ff;
-
-  /* ── Brand Coral — CTA / Action ────────────────────────────── */
-  --color-brand-coral-700: #be123c;
-  --color-brand-coral-600: #e11d48;
-  --color-brand-coral-500: #f43f5e;
-  --color-brand-coral-400: #fb7185;
-  --color-brand-coral-200: #fecdd3;
-  --color-brand-coral-100: #ffe4e6;
-
-  /* ── Brand Peach ────────────────────────────────────────────── */
-  --color-brand-peach-600: #ea580c;
-  --color-brand-peach-500: #fb923c;
-  --color-brand-peach-400: #fdba74;
-  --color-brand-peach-100: #fff7ed;
-
-  /* ── Brand Cyan ─────────────────────────────────────────────── */
-  --color-brand-cyan-700: #0e7490;
-  --color-brand-cyan-600: #0891b2;
-  --color-brand-cyan-400: #22d3ee;
-  --color-brand-cyan-100: #cffafe;
-
-  /* ── Brand Indigo ───────────────────────────────────────────── */
-  --color-brand-indigo-600: #4f46e5;
-  --color-brand-indigo-400: #818cf8;
-
-  /* ── Surfaces — Clean Neutral ───────────────────────────────── */
-  --color-surface-bg-0: #f4f7fb;
-  --color-surface-bg-1: #f8fafc;
-  --color-surface-bg-2: #ffffff;
-  --color-surface-bg-3: #eef2f7;
-
-  /* ── Text ───────────────────────────────────────────────────── */
-  --color-text-1: #0f172a;
-  --color-text-2: #334155;
-  --color-text-3: #64748b;
-  --color-text-4: #94a3b8;
-  --color-text-inverse: #0f172a;
-  --color-text-on-dark: #e2e8f0;
-
-  /* ── Borders ────────────────────────────────────────────────── */
-  --color-border-subtle: #e2e8f0;
-  --color-border-strong: #cbd5e1;
-  --color-border-active: #3b82f6;
-
-  /* ── Status ─────────────────────────────────────────────────── */
-  --color-status-success-700: #15803d;
-  --color-status-success-600: #16a34a;
-  --color-status-success-200: #bbf7d0;
-  --color-status-success-100: #d1fae5;
-  --color-status-warning-600: #ca8a04;
-  --color-status-warning-200: #fde68a;
-  --color-status-warning-100: #fef9c3;
-  --color-status-danger-700: #b91c1c;
-  --color-status-danger-600: #dc2626;
-  --color-status-danger-200: #fecaca;
-  --color-status-danger-100: #fee2e2;
-  --color-status-info-600: #0891b2;
-  --color-status-info-100: #cffafe;
-  --color-status-escrow-600: #4f46e5;
-  --color-status-escrow-100: #ede9fe;
-
-  /* ── Visualization ──────────────────────────────────────────── */
-  --color-viz-1: #2563eb;
-  --color-viz-2: #0891b2;
-  --color-viz-3: #4f46e5;
-  --color-viz-4: #16a34a;
-  --color-viz-5: #ca8a04;
-  --color-viz-6: #dc2626;
-}
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   The beige system, shared by all three apps. Previously this file carried its own
+   ~60-token @theme block; each app had a different palette and its own invented accent
+   families, which is exactly how three apps end up looking like three products.
+   Single source: packages/design-system/theme.css (values generated and WCAG-gated by
+   packages/design-system/build-palette.py).
+   ─────────────────────────────────────────────────────────────────────────── */
+@import "@unithrift/design-system/theme.css";
 
 * { border-color: theme(--color-border-subtle); }
 
@@ -108,8 +31,13 @@ a:hover { color: theme(--color-brand-primary-800); }
 
 .kiosk-glow { box-shadow: 0 0 0 3px rgb(34 211 238 / 0.2); }
 
+/* Phase 1: solid buttons fill with the 700 step, not 600.
+   White body text on terracotta-600 is 4.08:1 — short of WCAG AA. 700 gives 5.91:1.
+   Fixed here, at the four places a solid fill is actually declared, rather than by
+   shifting the whole brand ramp: the admin login page uses the same ramp as a DARK
+   theme, and darkening its mid-tones made its labels unreadable. */
 .btn-cta {
-  @apply bg-brand-coral-500 text-white shadow-sm hover:bg-brand-coral-600 active:bg-brand-coral-700 transition-all duration-150;
+  @apply bg-brand-coral-700 text-white shadow-sm hover:bg-brand-coral-600 active:bg-brand-coral-700 transition-all duration-150;
 }
 .btn-brand {
   @apply bg-brand-primary-700 text-white shadow-sm hover:bg-brand-primary-800 active:bg-brand-primary-900 transition-all duration-150;
@@ -134,21 +62,3 @@ a:hover { color: theme(--color-brand-primary-800); }
 }
 .animate-fade-up  { animation: fade-up  0.25s ease-out both; }
 .animate-fade-in  { animation: fade-in  0.2s  ease-out both; }
-
-
-/* ---------------------------------------------------------------------------
-   QA mode — Phase 0 §0.0, consumed for real from Phase 1 §1.4.
-   Set by NEXT_PUBLIC_QA_MODE=1 via lib/qa-mode.ts on <html>.
-   Freezes every animation to a deterministic frame so Playwright's
-   toHaveScreenshot() diffs in Phase 5 aren't flaky by construction.
-   Pausing (not disabling) keeps layout identical to the animated state.
---------------------------------------------------------------------------- */
-html[data-qa-mode="1"],
-html[data-qa-mode="1"] *,
-html[data-qa-mode="1"] *::before,
-html[data-qa-mode="1"] *::after {
-  animation-play-state: paused !important;
-  animation-delay: -1s !important;
-  transition: none !important;
-  caret-color: transparent !important;
-}

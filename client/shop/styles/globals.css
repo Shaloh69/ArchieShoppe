@@ -6,88 +6,14 @@
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
-  --font-sans: "font", sans-serif;
-  --font-mono: "monospace", monospace;
-
-  /* ── Primary: Shopee Coral-Orange ───────────────────────────────────── */
-  --color-brand-primary-950: #7c1d06;
-  --color-brand-primary-900: #9a2a0a;
-  --color-brand-primary-800: #c2380f;
-  --color-brand-primary-700: #e8450e;
-  --color-brand-primary-600: #ee4d2d;
-  --color-brand-primary-500: #f26542;
-  --color-brand-primary-400: #f8906e;
-  --color-brand-primary-300: #fbbba8;
-  --color-brand-primary-200: #fdddd6;
-  --color-brand-primary-100: #fff0ec;
-  --color-brand-primary-50:  #fff9f8;
-
-  /* ── Accent: Teal ────────────────────────────────────────────────────── */
-  --color-brand-teal-700: #0e7490;
-  --color-brand-teal-600: #0891b2;
-  --color-brand-teal-500: #06b6d4;
-  --color-brand-teal-400: #22d3ee;
-  --color-brand-teal-200: #a5f3fc;
-  --color-brand-teal-100: #cffafe;
-
-  /* ── Accent: Gold (sale / highlight) ────────────────────────────────── */
-  --color-brand-gold-700: #b45309;
-  --color-brand-gold-600: #d97706;
-  --color-brand-gold-500: #f59e0b;
-  --color-brand-gold-400: #fbbf24;
-  --color-brand-gold-100: #fef3c7;
-  --color-brand-gold-50:  #fffbeb;
-
-  /* ── Accent: Green ───────────────────────────────────────────────────── */
-  --color-brand-green-700: #15803d;
-  --color-brand-green-600: #16a34a;
-  --color-brand-green-500: #22c55e;
-  --color-brand-green-100: #dcfce7;
-
-  /* ── Surfaces ────────────────────────────────────────────────────────── */
-  --color-surface-bg-0: #fff9f7;
-  --color-surface-bg-1: #ffffff;
-  --color-surface-bg-2: #ffffff;
-  --color-surface-bg-3: #fff4f1;
-  --color-surface-bg-4: #fdddd6;
-
-  /* ── Text ────────────────────────────────────────────────────────────── */
-  --color-text-1:          #1a0a05;
-  --color-text-2:          #4a2010;
-  --color-text-3:          #8a5240;
-  --color-text-4:          #c4907e;
-  --color-text-inverse:    #ffffff;
-  --color-text-on-primary: #ffffff;
-
-  /* ── Borders ─────────────────────────────────────────────────────────── */
-  --color-border-subtle: #f0d4cc;
-  --color-border-strong: #e0b0a0;
-  --color-border-active: #ee4d2d;
-
-  /* ── Status ──────────────────────────────────────────────────────────── */
-  --color-status-success-700: #15803d;
-  --color-status-success-600: #16a34a;
-  --color-status-success-200: #bbf7d0;
-  --color-status-success-100: #dcfce7;
-  --color-status-warning-600: #d97706;
-  --color-status-warning-100: #fef3c7;
-  --color-status-danger-700:  #b91c1c;
-  --color-status-danger-600:  #dc2626;
-  --color-status-danger-100:  #fee2e2;
-  --color-status-info-600:    #0891b2;
-  --color-status-info-100:    #cffafe;
-  --color-status-escrow-600:  #7c3aed;
-  --color-status-escrow-100:  #ede9fe;
-
-  /* ── Viz ─────────────────────────────────────────────────────────────── */
-  --color-viz-1: #ee4d2d;
-  --color-viz-2: #06b6d4;
-  --color-viz-3: #f59e0b;
-  --color-viz-4: #22c55e;
-  --color-viz-5: #7c3aed;
-  --color-viz-6: #ec4899;
-}
+/* ── Design tokens ───────────────────────────────────────────────────────────
+   The beige system, shared by all three apps. Previously this file carried its own
+   ~60-token @theme block; each app had a different palette and its own invented accent
+   families, which is exactly how three apps end up looking like three products.
+   Single source: packages/design-system/theme.css (values generated and WCAG-gated by
+   packages/design-system/build-palette.py).
+   ─────────────────────────────────────────────────────────────────────────── */
+@import "@unithrift/design-system/theme.css";
 
 /* ── Base reset ──────────────────────────────────────────────────────────── */
 * { border-color: theme(--color-border-subtle); }
@@ -107,9 +33,14 @@ html, body {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-500/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-bg-0;
 }
 
+/* Phase 1: solid buttons fill with the 700 step, not 600.
+   White body text on terracotta-600 is 4.08:1 — short of WCAG AA. 700 gives 5.91:1.
+   Fixed here, at the four places a solid fill is actually declared, rather than by
+   shifting the whole brand ramp: the admin login page uses the same ramp as a DARK
+   theme, and darkening its mid-tones made its labels unreadable. */
 /* ── Buttons ─────────────────────────────────────────────────────────────── */
 .btn-cta {
-  @apply bg-brand-primary-600 text-white shadow-sm hover:bg-brand-primary-700 active:bg-brand-primary-800 transition-all duration-150 font-medium;
+  @apply bg-brand-primary-700 text-white shadow-sm hover:bg-brand-primary-800 active:bg-brand-primary-900 transition-all duration-150 font-medium;
 }
 .btn-brand {
   @apply bg-brand-teal-600 text-white shadow-sm hover:bg-brand-teal-700 active:bg-brand-teal-700 transition-all duration-150 font-medium;
@@ -134,17 +65,31 @@ html, body {
   @apply transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg;
 }
 
-/* ── Hero banner gradient ────────────────────────────────────────────────── */
+/* ── Hero banner gradient ──────────────────────────────────────────────────
+   These were the last raw hex values in the codebase — Shopee coral to amber,
+   written literally so the token swap could not reach them. Phase 1's rule is that
+   nothing in Phase 2+ touches a raw hex, so they now run through the ramps.
+   Terracotta 700 -> 600 -> amber 600 keeps the warm sweep without the orange.
+   ───────────────────────────────────────────────────────────────────────── */
 .hero-gradient {
-  background: linear-gradient(135deg, #ee4d2d 0%, #f26542 40%, #f59e0b 100%);
+  background: linear-gradient(
+    135deg,
+    var(--color-terracotta-700) 0%,
+    var(--color-terracotta-600) 45%,
+    var(--color-amber-600) 100%
+  );
 }
 .hero-gradient-subtle {
-  background: linear-gradient(135deg, #fff0ec 0%, #fef3c7 100%);
+  background: linear-gradient(
+    135deg,
+    var(--color-terracotta-100) 0%,
+    var(--color-amber-100) 100%
+  );
 }
 
 /* ── Sale shimmer badge ──────────────────────────────────────────────────── */
 .sale-shimmer {
-  background: linear-gradient(135deg, #ee4d2d 0%, #f59e0b 100%);
+  background: linear-gradient(135deg, var(--color-terracotta-700) 0%, var(--color-amber-600) 100%);
   background-size: 200% 200%;
   animation: badge-shimmer 3s ease infinite;
 }
@@ -178,29 +123,11 @@ html, body {
 
 /* ── Step indicator ──────────────────────────────────────────────────────── */
 .step-active {
-  @apply border-brand-primary-600 bg-brand-primary-600 text-white;
+  @apply border-brand-primary-700 bg-brand-primary-700 text-white;
 }
 .step-done {
   @apply border-brand-primary-300 bg-brand-primary-100 text-brand-primary-700;
 }
 .step-future {
   @apply border-border-strong bg-surface-bg-3 text-text-3;
-}
-
-
-/* ---------------------------------------------------------------------------
-   QA mode — Phase 0 §0.0, consumed for real from Phase 1 §1.4.
-   Set by NEXT_PUBLIC_QA_MODE=1 via lib/qa-mode.ts on <html>.
-   Freezes every animation to a deterministic frame so Playwright's
-   toHaveScreenshot() diffs in Phase 5 aren't flaky by construction.
-   Pausing (not disabling) keeps layout identical to the animated state.
---------------------------------------------------------------------------- */
-html[data-qa-mode="1"],
-html[data-qa-mode="1"] *,
-html[data-qa-mode="1"] *::before,
-html[data-qa-mode="1"] *::after {
-  animation-play-state: paused !important;
-  animation-delay: -1s !important;
-  transition: none !important;
-  caret-color: transparent !important;
 }

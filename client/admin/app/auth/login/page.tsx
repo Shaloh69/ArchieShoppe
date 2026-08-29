@@ -35,7 +35,7 @@ export default function AdminLoginPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-brand-primary-950 px-4">
+    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-surface-bg-0 px-4">
       {/* Background grid pattern */}
       <div
         className="pointer-events-none absolute inset-0 opacity-[0.04]"
@@ -46,7 +46,7 @@ export default function AdminLoginPage() {
         }}
       />
       {/* Ambient glow */}
-      <div className="pointer-events-none absolute left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full bg-brand-primary-600/10 blur-3xl" />
+      <div className="pointer-events-none absolute left-1/2 top-1/4 h-96 w-96 -translate-x-1/2 rounded-full bg-brand-primary-100 blur-3xl" />
 
       <motion.div
         initial={{ opacity: 0, y: 24, scale: 0.97 }}
@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
       >
         {/* Logo / brand block */}
         <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-primary-700/60 bg-brand-primary-900 shadow-lg shadow-brand-primary-900/50">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-border-subtle bg-surface-bg-1 shadow-lg shadow-brand-primary-900/50">
             <svg
               fill="none"
               height="32"
@@ -77,27 +77,27 @@ export default function AdminLoginPage() {
               />
             </svg>
           </div>
-          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-brand-primary-500">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-text-3">
             UniThrift
           </p>
-          <h1 className="mt-1 text-2xl font-extrabold text-white">
+          <h1 className="mt-1 text-2xl font-extrabold text-text-1">
             Admin Console
           </h1>
-          <p className="mt-1 text-sm text-brand-primary-400">
+          <p className="mt-1 text-sm text-text-2">
             Authorized personnel only
           </p>
         </div>
 
         {/* Form card */}
-        <div className="overflow-hidden rounded-2xl border border-brand-primary-800/60 bg-brand-primary-900/80 shadow-2xl shadow-black/40 backdrop-blur-sm">
+        <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-bg-1/90 shadow-2xl shadow-black/40 backdrop-blur-sm">
           <div className="px-6 pb-6 pt-5">
             <form className="space-y-4" onSubmit={onSubmit}>
               <Input
                 classNames={{
                   inputWrapper:
-                    "bg-brand-primary-950/80 border border-brand-primary-700/60 data-[hover=true]:border-brand-primary-500 data-[focus=true]:border-brand-primary-400 transition-colors",
-                  input: "text-white placeholder:text-brand-primary-500",
-                  label: "text-brand-primary-300",
+                    "bg-surface-bg-0/80 border border-border-subtle data-[hover=true]:border-brand-primary-500 data-[focus=true]:border-brand-primary-400 transition-colors",
+                  input: "text-text-1 placeholder:text-text-3",
+                  label: "text-text-2",
                 }}
                 label="Email address"
                 labelPlacement="outside"
@@ -107,7 +107,7 @@ export default function AdminLoginPage() {
                 onValueChange={setEmail}
                 startContent={
                   <svg
-                    className="shrink-0 text-brand-primary-500"
+                    className="shrink-0 text-text-3"
                     fill="none"
                     height="15"
                     stroke="currentColor"
@@ -124,9 +124,9 @@ export default function AdminLoginPage() {
               <Input
                 classNames={{
                   inputWrapper:
-                    "bg-brand-primary-950/80 border border-brand-primary-700/60 data-[hover=true]:border-brand-primary-500 data-[focus=true]:border-brand-primary-400 transition-colors",
-                  input: "text-white placeholder:text-brand-primary-500",
-                  label: "text-brand-primary-300",
+                    "bg-surface-bg-0/80 border border-border-subtle data-[hover=true]:border-brand-primary-500 data-[focus=true]:border-brand-primary-400 transition-colors",
+                  input: "text-text-1 placeholder:text-text-3",
+                  label: "text-text-2",
                 }}
                 label="Password"
                 labelPlacement="outside"
@@ -136,7 +136,7 @@ export default function AdminLoginPage() {
                 onValueChange={setPassword}
                 startContent={
                   <svg
-                    className="shrink-0 text-brand-primary-500"
+                    className="shrink-0 text-text-3"
                     fill="none"
                     height="15"
                     stroke="currentColor"
@@ -151,7 +151,7 @@ export default function AdminLoginPage() {
                 endContent={
                   <button
                     type="button"
-                    className="text-brand-primary-500 hover:text-brand-primary-300 transition-colors text-xs"
+                    className="text-text-3 hover:text-text-2 transition-colors text-xs"
                     onClick={() => setShowPass((v) => !v)}
                   >
                     {showPass ? "Hide" : "Show"}
@@ -160,7 +160,7 @@ export default function AdminLoginPage() {
               />
 
               <Button
-                className="mt-2 h-11 w-full rounded-xl bg-brand-primary-600 text-base font-semibold text-white shadow-lg shadow-brand-primary-600/20 transition-all hover:bg-brand-primary-500 active:scale-[0.98]"
+                className="mt-2 h-11 w-full rounded-xl bg-brand-primary-700 text-base font-semibold text-white shadow-lg shadow-brand-primary-700/20 transition-all hover:bg-brand-primary-800 active:scale-[0.98]"
                 isLoading={loading}
                 type="submit"
               >
@@ -173,7 +173,7 @@ export default function AdminLoginPage() {
           <div className="h-0.5 w-full bg-gradient-to-r from-transparent via-brand-primary-600/60 to-transparent" />
         </div>
 
-        <p className="mt-6 text-center text-[11px] text-brand-primary-600">
+        <p className="mt-6 text-center text-[11px] text-text-3">
           UniThrift v1.0 · UCLM Campus Marketplace
         </p>
       </motion.div>

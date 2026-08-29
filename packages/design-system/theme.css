@@ -1,0 +1,343 @@
+/* ===========================================================================
+   UniThrift design system — Phase 1.
+
+   ONE file, imported by all three apps (client/shop, client/admin, client/kiosk).
+   Three copies of a theme drift apart before a phase is over; that is why this
+   lives in packages/ rather than being pasted into each app's globals.css.
+   See docs/decisions/client-app-topology.md.
+
+   Layered deliberately:
+     1. tokens.css  — the raw beige ramps, GENERATED and WCAG-gated. Never hand-edit.
+     2. semantic    — what a colour MEANS (surface, danger, locker-occupied), so a
+                      component never reaches for a ramp step directly.
+     3. compat      — the token names the three apps' existing markup already uses,
+                      re-pointed at the beige values. This is what lets the whole
+                      look change without touching a single className.
+
+   Typography, spacing, radius, elevation and motion tokens follow.
+   Full reference: docs/DESIGN-SYSTEM.md and the /design-system page in the shop app.
+   =========================================================================== */
+
+@import "./tokens.css";
+
+/*
+ * `@theme static` rather than `@theme`: Tailwind 4 drops theme variables it does not see
+ * referenced in scanned markup. Most of these are consumed through other custom properties
+ * or inline styles, which the scanner cannot see, so without `static` the majority of the
+ * system silently evaporates at runtime.
+ */
+@theme static {
+  /* =========================================================================
+     TYPOGRAPHY — Phase 1 §1.2
+
+     Fraunces for headings: a variable serif with a genuine "soft" optical axis,
+     which is what gives the thrifted-paper feel without tipping into costume.
+     Inter for body/UI — already what HeroUI ships against, so no second sans.
+     ========================================================================= */
+  /* The -loaded variables are injected by next/font (see each app's config/fonts.ts and
+     its root layout). The fallbacks are real, not decorative: if a font request fails,
+     display still lands on a serif and body still lands on a system sans, so the page
+     degrades in the same shape rather than reflowing into Times. */
+  /* Fallbacks live INSIDE var(), not after it. `var(--x), Georgia` is not a fallback —
+     if --x is undefined the whole declaration is invalid at computed-value time and the
+     element silently inherits, which is how the display face quietly became a sans. */
+  --font-display: var(--font-display-loaded, "Iowan Old Style"), Georgia, serif;
+  --font-sans: var(--font-sans-loaded, ui-sans-serif), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-mono-loaded, ui-monospace), "SF Mono", "Cascadia Mono", Menlo, monospace;
+
+  /* Type scale, 1.25 (major third). Every size is a token — no text-[19px]. */
+  --text-xs: 0.75rem;      /* 12px — timestamps, table meta */
+  --text-sm: 0.875rem;     /* 14px — secondary text, labels */
+  --text-base: 1rem;       /* 16px — body */
+  --text-lg: 1.125rem;     /* 18px — lead paragraphs */
+  --text-xl: 1.375rem;     /* 22px — card titles */
+  --text-2xl: 1.75rem;     /* 28px — section headings */
+  --text-3xl: 2.25rem;     /* 36px — page titles */
+  --text-4xl: 3rem;        /* 48px — hero */
+  --text-5xl: 3.75rem;     /* 60px — kiosk hero only */
+
+  --leading-tight: 1.15;   /* display */
+  --leading-snug: 1.35;    /* headings */
+  --leading-normal: 1.6;   /* body — generous, this is a reading surface */
+
+  --tracking-tight: -0.02em;  /* large display type only */
+  --tracking-normal: 0;
+  --tracking-wide: 0.06em;    /* small caps, eyebrow labels */
+
+  /* =========================================================================
+     SPACING — Phase 1 §1.3
+     Standard Tailwind scale is fine; these name the increments this project
+     actually uses, so components stop inventing their own padding.
+     ========================================================================= */
+  --space-tight: 0.5rem;    /* 8px  — inside chips, icon gaps */
+  --space-snug: 0.75rem;    /* 12px — compact list rows */
+  --space-base: 1rem;       /* 16px — default padding */
+  --space-roomy: 1.5rem;    /* 24px — card padding */
+  --space-section: 2.5rem;  /* 40px — between page sections */
+  --space-page: 4rem;       /* 64px — page top/bottom */
+
+  /* =========================================================================
+     RADIUS — Phase 1 §1.3
+     Softer than a corporate dashboard on purpose. Nothing in this system uses
+     a 0-2px radius; the smallest real corner is 6px.
+     ========================================================================= */
+  --radius-sm: 0.375rem;    /* 6px  — inputs, small chips */
+  --radius-md: 0.625rem;    /* 10px — buttons */
+  --radius-lg: 0.875rem;    /* 14px — cards */
+  --radius-xl: 1.25rem;     /* 20px — panels, modals */
+  --radius-2xl: 1.75rem;    /* 28px — kiosk touch targets */
+  --radius-full: 9999px;    /* pills, avatars */
+
+  /* =========================================================================
+     ELEVATION — Phase 1 §1.3
+     Shadows are tinted toward --color-ink (a warm near-black), never pure black.
+     A #000 shadow on beige reads grey and cold and undoes the whole palette.
+     ========================================================================= */
+  --shadow-xs: 0 1px 2px 0 rgb(46 42 36 / 0.04);
+  --shadow-sm: 0 1px 3px 0 rgb(46 42 36 / 0.07), 0 1px 2px -1px rgb(46 42 36 / 0.05);
+  --shadow-md: 0 4px 10px -2px rgb(46 42 36 / 0.08), 0 2px 4px -2px rgb(46 42 36 / 0.05);
+  --shadow-lg: 0 12px 24px -6px rgb(46 42 36 / 0.10), 0 4px 8px -4px rgb(46 42 36 / 0.06);
+  --shadow-xl: 0 24px 48px -12px rgb(46 42 36 / 0.14);
+  /* Pressed/inset — used by the kiosk for physical-feeling buttons */
+  --shadow-inset: inset 0 2px 4px 0 rgb(46 42 36 / 0.08);
+
+  /* =========================================================================
+     MOTION — durations and easings Phase 3 builds on.
+     Defined here so Phase 3 does not invent a parallel system.
+     ========================================================================= */
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-instant: 90ms;   /* button press */
+  --duration-fast: 150ms;     /* hover, colour shifts */
+  --duration-base: 220ms;     /* page transitions, modals */
+  --duration-slow: 420ms;     /* kiosk, deliberate emphasis */
+
+  /* =========================================================================
+     SEMANTIC LAYER — what a colour MEANS.
+     Components use these. They never reach for a ramp step directly.
+     ========================================================================= */
+
+  /* Accent */
+  --color-accent: var(--color-terracotta-600);        /* fills, rings — non-text */
+  --color-accent-strong: var(--color-terracotta-700); /* solid button, link text */
+  --color-accent-press: var(--color-terracotta-800);  /* active/pressed */
+  --color-accent-soft: var(--color-terracotta-100);   /* tint backgrounds */
+  --color-accent-soft-ink: var(--color-terracotta-800); /* text on that tint */
+
+  /* Status. NOTE the amber split: 600 is the fill, 800 is the text. Amber is the
+     lightest hue in the system and cannot carry body text at 600 on beige. */
+  --color-success: var(--color-sage-600);
+  --color-success-ink: var(--color-sage-800);
+  --color-success-soft: var(--color-sage-100);
+
+  --color-warning: var(--color-amber-600);
+  --color-warning-ink: var(--color-amber-800);
+  --color-warning-soft: var(--color-amber-100);
+  --color-warning-indicator: var(--color-amber-700); /* bare dots need 3:1 */
+
+  --color-danger: var(--color-brick-600);
+  --color-danger-ink: var(--color-brick-800);
+  --color-danger-soft: var(--color-brick-100);
+
+  --color-info: var(--color-teal-600);
+  --color-info-ink: var(--color-teal-800);
+  --color-info-soft: var(--color-teal-100);
+
+  --color-escrow: var(--color-plum-600);
+  --color-escrow-ink: var(--color-plum-800);
+  --color-escrow-soft: var(--color-plum-100);
+
+  /* Locker slot states — Phase 1 §1.5 requires each mapped to a token NOW,
+     because Phase 2's admin grid and Phase 3's animated status pill both
+     depend on this mapping being settled rather than improvised per page. */
+  --color-locker-empty: var(--color-ink-soft);        /* nothing there — quiet */
+  --color-locker-locked: var(--color-teal-600);       /* rented, awaiting drop-off */
+  --color-locker-occupied: var(--color-terracotta-600); /* holds an item for sale */
+  --color-locker-unlocked: var(--color-sage-600);     /* open right now */
+  --color-locker-error: var(--color-brick-600);
+  --color-locker-oos: var(--color-amber-700);         /* out of service */
+
+  /* Charts — ADMIN-METRICS.md §4. Ordered for categorical use: adjacent entries
+     are distinguishable, and the first three carry the most weight. */
+  --color-viz-1: var(--color-terracotta-600);
+  --color-viz-2: var(--color-teal-600);
+  --color-viz-3: var(--color-sage-600);
+  --color-viz-4: var(--color-amber-600);
+  --color-viz-5: var(--color-plum-600);
+  --color-viz-6: var(--color-brick-600);
+
+  /* =========================================================================
+     COMPATIBILITY LAYER
+     The three apps already ship a semantic token vocabulary and their markup is
+     written against it (bg-surface-bg-1, text-text-2, border-border-subtle...).
+     Re-pointing those names at beige values changes the entire look without
+     touching a single className — which is why this redesign does not begin with
+     a find-and-replace across ~200 component files.
+
+     Names kept exactly as the apps use them. Each app invented its own accent
+     family (shop: teal/gold/green · admin: coral/cyan/indigo/peach ·
+     kiosk: action), so the union of all three is mapped here.
+     ========================================================================= */
+
+  /* Surfaces */
+  --color-surface-bg-0: var(--color-canvas);
+  --color-surface-bg-1: var(--color-surface);
+  --color-surface-bg-2: var(--color-surface);
+  --color-surface-bg-3: var(--color-canvas-alt);
+  --color-surface-bg-4: var(--color-surface-sunk);
+
+  /* Text */
+  --color-text-1: var(--color-ink);
+  --color-text-2: var(--color-ink-muted);
+  --color-text-3: var(--color-ink-soft);
+  --color-text-4: var(--color-ink-faint);
+  --color-text-inverse: #ffffff;
+  --color-text-on-primary: #ffffff;
+  --color-text-on-dark: var(--color-canvas);
+
+  /* Borders */
+  --color-border-active: var(--color-terracotta-600);
+
+  /* Brand — primary. Was Shopee coral #ee4d2d; now terracotta. Mapped 1:1.
+   *
+   * An earlier attempt shifted this ramp one step darker so that the apps' `-600` CTA
+   * fill would clear AA against white. That was wrong: the admin login page uses this
+   * same ramp as a DARK theme (bg-brand-primary-950 with text-brand-primary-300/500),
+   * and darkening the mid-tones collapsed its label contrast to near-invisible.
+   * A ramp is used in both directions and cannot be tuned for one of them.
+   *
+   * The CTA contrast is fixed where the problem actually is instead — in the handful of
+   * solid-button component classes, which now fill with the 700 step. See each app's
+   * styles/globals.css.
+   */
+  --color-brand-primary-50: var(--color-terracotta-50);
+  --color-brand-primary-100: var(--color-terracotta-100);
+  --color-brand-primary-200: var(--color-terracotta-200);
+  --color-brand-primary-300: var(--color-terracotta-300);
+  --color-brand-primary-400: var(--color-terracotta-400);
+  --color-brand-primary-500: var(--color-terracotta-500);
+  --color-brand-primary-600: var(--color-terracotta-600);
+  --color-brand-primary-700: var(--color-terracotta-700);
+  --color-brand-primary-800: var(--color-terracotta-800);
+  --color-brand-primary-900: var(--color-terracotta-900);
+  --color-brand-primary-950: var(--color-terracotta-950);
+
+  /* shop's secondary families */
+  --color-brand-teal-100: var(--color-teal-100);
+  --color-brand-teal-200: var(--color-teal-200);
+  --color-brand-teal-400: var(--color-teal-400);
+  --color-brand-teal-500: var(--color-teal-500);
+  --color-brand-teal-600: var(--color-teal-600);
+  --color-brand-teal-700: var(--color-teal-700);
+
+  --color-brand-gold-50: var(--color-amber-50);
+  --color-brand-gold-100: var(--color-amber-100);
+  --color-brand-gold-400: var(--color-amber-400);
+  --color-brand-gold-500: var(--color-amber-500);
+  --color-brand-gold-600: var(--color-amber-600);
+  --color-brand-gold-700: var(--color-amber-700);
+
+  --color-brand-green-100: var(--color-sage-100);
+  --color-brand-green-500: var(--color-sage-500);
+  --color-brand-green-600: var(--color-sage-600);
+  --color-brand-green-700: var(--color-sage-700);
+
+  /* admin's secondary families */
+  --color-brand-coral-100: var(--color-terracotta-100);
+  --color-brand-coral-200: var(--color-terracotta-200);
+  --color-brand-coral-400: var(--color-terracotta-400);
+  --color-brand-coral-500: var(--color-terracotta-500);
+  --color-brand-coral-600: var(--color-terracotta-600);
+  --color-brand-coral-700: var(--color-terracotta-700);
+
+  --color-brand-cyan-100: var(--color-teal-100);
+  --color-brand-cyan-400: var(--color-teal-400);
+  --color-brand-cyan-600: var(--color-teal-600);
+  --color-brand-cyan-700: var(--color-teal-700);
+
+  --color-brand-indigo-400: var(--color-plum-400);
+  --color-brand-indigo-600: var(--color-plum-600);
+
+  --color-brand-peach-100: var(--color-amber-100);
+  --color-brand-peach-400: var(--color-amber-400);
+  --color-brand-peach-500: var(--color-amber-500);
+  --color-brand-peach-600: var(--color-amber-600);
+
+  /* kiosk's action family */
+  --color-brand-action-100: var(--color-terracotta-100);
+  --color-brand-action-500: var(--color-terracotta-500);
+  --color-brand-action-600: var(--color-terracotta-600);
+  --color-brand-action-700: var(--color-terracotta-700);
+
+  /* Status — legacy names */
+  --color-status-success-100: var(--color-sage-100);
+  --color-status-success-200: var(--color-sage-200);
+  --color-status-success-600: var(--color-sage-600);
+  --color-status-success-700: var(--color-sage-700);
+  --color-status-warning-100: var(--color-amber-100);
+  --color-status-warning-200: var(--color-amber-200);
+  --color-status-warning-600: var(--color-amber-600);
+  --color-status-danger-100: var(--color-brick-100);
+  --color-status-danger-200: var(--color-brick-200);
+  --color-status-danger-600: var(--color-brick-600);
+  --color-status-danger-700: var(--color-brick-700);
+  --color-status-info-100: var(--color-teal-100);
+  --color-status-info-600: var(--color-teal-600);
+  --color-status-escrow-100: var(--color-plum-100);
+  --color-status-escrow-600: var(--color-plum-600);
+
+  /* =========================================================================
+     KIOSK SCALE — Phase 1 §1.2
+     The kiosk is read at arm's length on a fixed panel, not at desk distance.
+     Phase 4 multiplies against this rather than inventing a parallel system.
+     Applied by adding data-surface="kiosk" to <html> in the kiosk app.
+     ========================================================================= */
+  --kiosk-scale-multiplier: 1.35;
+  --kiosk-min-tap-target: 4rem; /* 64px — Phase 4 §4.1 treats a violation as a bug */
+}
+
+/* ===========================================================================
+   Kiosk surface scaling. One rule rather than a second set of size tokens, so
+   there is no way for the two scales to disagree.
+   =========================================================================== */
+[data-surface="kiosk"] {
+  --text-xs: calc(0.75rem * var(--kiosk-scale-multiplier));
+  --text-sm: calc(0.875rem * var(--kiosk-scale-multiplier));
+  --text-base: calc(1rem * var(--kiosk-scale-multiplier));
+  --text-lg: calc(1.125rem * var(--kiosk-scale-multiplier));
+  --text-xl: calc(1.375rem * var(--kiosk-scale-multiplier));
+  --text-2xl: calc(1.75rem * var(--kiosk-scale-multiplier));
+  --text-3xl: calc(2.25rem * var(--kiosk-scale-multiplier));
+  --text-4xl: calc(3rem * var(--kiosk-scale-multiplier));
+}
+
+/* ===========================================================================
+   QA mode — Phase 0 §0.0 wired the flag, Phase 1 §1.4 depends on it.
+   Freezes every animation to a deterministic frame so Phase 5's screenshot
+   diffs are not flaky by construction. Pausing rather than disabling keeps
+   layout identical to the animated state.
+   =========================================================================== */
+html[data-qa-mode="1"],
+html[data-qa-mode="1"] *,
+html[data-qa-mode="1"] *::before,
+html[data-qa-mode="1"] *::after {
+  animation-play-state: paused !important;
+  animation-delay: -1s !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
+
+/* ===========================================================================
+   Reduced motion. Phase 1 §1.4 and Phase 3 §3.5 both require this, and the
+   requirement is "freeze to a static frame", not "slow down".
+   =========================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
