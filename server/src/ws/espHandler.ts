@@ -13,6 +13,10 @@ interface EspMessage {
   type: string;
   slotId?: string;
   status?: string;
+  /** LOCKER_ERROR: a machine-readable fault code, e.g. "actuator_timeout". */
+  error?: string;
+  /** LOCKER_ERROR: optional human-readable detail from the firmware. */
+  detail?: string;
   doorState?: 'OPEN' | 'CLOSED';
   sensorIndex?: number;
   metadata?: Record<string, unknown>;
@@ -123,6 +127,56 @@ export async function handleEspMessage(ws: TaggedWebSocket, msg: EspMessage): Pr
         espHealth.slots = msg.slots;
       }
       broadcastToAdmins({ type: 'ESP_STATUS', deviceId, data: msg });
+      break;
+    }
+
+    /**
+     * LOCKER_ERROR — hardware fault reported by the controller.
+     *
+     * ADMIN-METRICS.md §2.1 asked us to "verify whether these are currently persisted to
+     * locker_events at all". The Phase 0 audit answered: no. LOCKER_ERROR appeared
+     * NOWHERE in server/src — it was not broadcast-but-unpersisted, it was unimplemented,
+     * so the hardware-health metric had no data source whatsoever.
+     *
+     * This is the small, explicitly-scoped persistence addition that document proposes.
+     * It writes to the EXISTING locker_events table (no schema change) with
+     * source: ESP32, so faults become queryable history rather than something an admin
+     * only sees if they happen to be watching the live feed at the right moment.
+     */
+    case 'LOCKER_ERROR': {
+      const slotId = msg.slotId ?? (msg.sensorIndex !== undefined ? SLOT_MAP[msg.sensorIndex] : undefined);
+      const errorCode = msg.error ?? 'unknown_error';
+
+      if (slotId) {
+        await prisma.lockerEvent.create({
+          data: {
+            slotId,
+            eventType: 'LOCKER_ERROR',
+            source: 'ESP32',
+            metadata: { error: errorCode, detail: msg.detail ?? null, deviceId },
+          },
+        });
+        await createAuditLog('IOT', deviceId, slotId, 'LOCKER_ERROR', {
+          error: errorCode,
+          detail: msg.detail ?? null,
+        });
+      } else {
+        // A fault with no identifiable slot still matters — log it rather than dropping
+        // it silently just because it cannot be filed against a specific locker.
+        await createAuditLog('IOT', deviceId, 'unknown-slot', 'LOCKER_ERROR', {
+          error: errorCode,
+          detail: msg.detail ?? null,
+        });
+      }
+
+      log.esp.warn(deviceId, `LOCKER_ERROR slot=${slotId ?? 'unknown'} error=${errorCode}`);
+      broadcastToAdmins({
+        type: 'LOCKER_ERROR',
+        deviceId,
+        slotId: slotId ?? null,
+        error: errorCode,
+        detail: msg.detail ?? null,
+      });
       break;
     }
 

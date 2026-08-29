@@ -3,8 +3,16 @@ import { WalletTxnType, AuditType } from '@prisma/client';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { prisma } from '../config/db';
+import analyticsRoutes from './reportsAnalytics';
 
 const router = Router();
+
+/*
+ * Phase 2 §2.1b analytics endpoints. Same router, same auth chain, separate file only
+ * because this one would otherwise be ~700 lines. Mounted first so its concrete paths
+ * (/sales, /lockers, /verification, …) are matched before anything generic here.
+ */
+router.use(analyticsRoutes);
 
 router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
   const [
