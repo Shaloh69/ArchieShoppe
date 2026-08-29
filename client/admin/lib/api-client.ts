@@ -342,8 +342,49 @@ export const cashoutsApi = {
 };
 
 // ─── Reports (admin) ──────────────────────────────────────────────────────────
+/* ── Phase 2 §2.1b analytics report shapes ──────────────────────────────────
+   These mirror server/src/routes/reportsAnalytics.ts. Response shapes are pinned by
+   qa/tests/api-audit/reports.spec.ts — if one changes, that suite fails first.
+
+   Note the null-vs-zero convention: every *Percent field is `number | null`, and null
+   means "nothing to divide by", NOT zero. A page must render "no data" for null rather
+   than a confident 0%.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+export interface ApiLockerSlotReport {
+  slotId: string;
+  status: string;
+  cameraIndex: number | null;
+  utilizationPercent: number;
+  downtimePercent: number;
+  turnovers: number;
+  averageDwellHours: number | null;
+  medianDwellHours: number | null;
+  errorCount: number;
+  lastErrorAt: string | null;
+  eventCount: number;
+}
+
+export interface ApiLockerReport {
+  days: number;
+  fleet: {
+    totalSlots: number;
+    occupiedNow: number;
+    emptyNow: number;
+    outOfServiceNow: number;
+    occupancyPercent: number;
+    totalErrors: number;
+  };
+  /** LOCKER_ERROR was unimplemented before Phase 2 — the UI must say so rather than
+   *  letting a zero read as "healthy hardware". */
+  errorTrackingSince: string;
+  slots: ApiLockerSlotReport[];
+}
+
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),
+
+  lockers: (days = 30) => apiFetch<ApiLockerReport>(`/api/reports/lockers?days=${days}`),
 
   transactions: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";

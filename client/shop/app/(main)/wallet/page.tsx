@@ -493,7 +493,10 @@ export default function WalletPage() {
                     <TableCell className="text-text-2">{shortDateTime(t.createdAt)}</TableCell>
                     <TableCell>
                       <Chip size="sm" className={ledgerChipClass[t.type] ?? "bg-surface-bg-3"}>
-                        {t.type.replace("_", " ")}
+                        {/* /g: replace() swaps only the first underscore, so CASHOUT_RETURN
+                            rendered as "CASHOUT RETURN" but PARTIAL_REFUND was fine and
+                            longer types were not. */}
+                        {t.type.replace(/_/g, " ")}
                       </Chip>
                     </TableCell>
                     <TableCell className="text-text-2">{t.description ?? "—"}</TableCell>

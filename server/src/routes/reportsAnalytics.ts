@@ -330,8 +330,8 @@ router.get('/lockers', authenticate, adminOnly, async (req: AuthRequest, res: Re
       slotId: slot.slotId,
       status: slot.status,
       cameraIndex: slot.cameraIndex,
-      utilizationPercent: windowMs > 0 ? round2((occupiedMs / windowMs) * 100) : 0,
-      downtimePercent: windowMs > 0 ? round2((outOfServiceMs / windowMs) * 100) : 0,
+      utilizationPercent: windowMs > 0 ? Math.round((occupiedMs / windowMs) * 100) : 0,
+      downtimePercent: windowMs > 0 ? Math.round((outOfServiceMs / windowMs) * 100) : 0,
       turnovers,
       averageDwellHours: dwellMs.length ? round2(dwellMs.reduce((a, b) => a + b, 0) / dwellMs.length / 3_600_000) : null,
       medianDwellHours: median(dwellMs.map((m) => m / 3_600_000)),
@@ -354,7 +354,7 @@ router.get('/lockers', authenticate, adminOnly, async (req: AuthRequest, res: Re
       // Capacity is measured against slots that can actually be rented, not the raw six —
       // an out-of-service slot is not spare capacity.
       occupancyPercent: slots.length - outOfServiceNow > 0
-        ? round2((occupiedNow / (slots.length - outOfServiceNow)) * 100)
+        ? Math.round((occupiedNow / (slots.length - outOfServiceNow)) * 100)
         : 0,
       totalErrors: perSlot.reduce((s, p) => s + p.errorCount, 0),
     },

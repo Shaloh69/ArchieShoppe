@@ -9,27 +9,44 @@ import {
   DrawerContent,
   DrawerHeader,
 } from "@heroui/drawer";
-import { Spinner } from "@heroui/spinner";
+import { Skeleton } from "@heroui/skeleton";
 
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { useAdminWs } from "@/hooks/use-ws";
-import { lockersApi, type ApiLockerSlot } from "@/lib/api-client";
+import {
+  lockersApi,
+  reportsApi,
+  type ApiLockerReport,
+  type ApiLockerSlot,
+} from "@/lib/api-client";
 import { shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
 export default function AdminLockersPage() {
   const [slots, setSlots] = useState<ApiLockerSlot[]>([]);
+  const [report, setReport] = useState<ApiLockerReport | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [actioning, setActioning] = useState(false);
 
   const fetchSlots = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const res = await lockersApi.all();
-      setSlots(res.slots);
-    } catch {
+      /*
+       * Live state and the 30-day utilisation report are fetched together on purpose.
+       * ADMIN-METRICS.md §4 asks for ONE six-cell object rather than a status grid beside
+       * a separate utilisation chart — so the two datasets have to arrive together or the
+       * grid renders half-populated and flickers as the second one lands.
+       */
+      const [live, usage] = await Promise.all([lockersApi.all(), reportsApi.lockers(30)]);
+      setSlots(live.slots);
+      setReport(usage);
+    } catch (err) {
       setSlots([]);
+      setReport(null);
+      setError(err instanceof Error ? err.message : "Could not reach the locker service.");
     } finally {
       setLoading(false);
     }
@@ -86,35 +103,127 @@ export default function AdminLockersPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-10">
-          <Spinner size="lg" />
-        </div>
-      ) : (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
-          {slots.map((slot) => (
-            <Card
-              key={slot.slotId}
-              isPressable
-              className="border border-border-subtle bg-surface-bg-2 text-left hover:border-brand-primary-400"
-              onPress={() => setSelectedSlotId(slot.slotId)}
-            >
-              <CardBody className="space-y-3 p-4">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-lg font-semibold text-text-1">
-                    {slot.slotId}
-                  </h3>
-                  <StatusChip kind="locker" value={slot.status} />
-                </div>
-                <p className="text-sm text-text-2">
-                  {slot.currentItem?.title ?? "No current item"}
-                </p>
-                <p className="text-xs text-text-3">
-                  {slot.lastEvent ? shortDateTime(slot.lastEvent) : "—"}
-                </p>
-              </CardBody>
-            </Card>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <Skeleton key={i} className="h-44 rounded-xl" />
           ))}
         </div>
+      ) : error ? (
+        <div className="mx-auto max-w-md rounded-xl border border-border-subtle bg-surface-bg-2 px-6 py-10 text-center">
+          <p className="font-semibold text-text-1">Couldn&apos;t load the fleet</p>
+          <p className="mt-1 text-sm text-text-2">{error}</p>
+          <Button className="btn-cta mt-4" size="sm" onPress={() => fetchSlots()}>
+            Retry
+          </Button>
+        </div>
+      ) : (
+        <>
+          {/* Fleet summary. Occupancy is measured against RENTABLE slots — an
+              out-of-service slot is not spare capacity. */}
+          {report && (
+            <div className="flex flex-wrap items-center gap-x-8 gap-y-2 rounded-xl border border-border-subtle bg-surface-bg-2 px-5 py-4">
+              <FleetStat
+                label="Occupied"
+                value={`${report.fleet.occupiedNow} / ${report.fleet.totalSlots - report.fleet.outOfServiceNow}`}
+                sub="of rentable slots"
+              />
+              <FleetStat label="Free" value={String(report.fleet.emptyNow)} sub="ready to rent" />
+              <FleetStat
+                label="Offline"
+                value={String(report.fleet.outOfServiceNow)}
+                sub="out of service"
+              />
+              <FleetStat
+                label="Hardware errors"
+                value={String(report.fleet.totalErrors)}
+                sub={`tracked since ${report.errorTrackingSince}`}
+              />
+              <p className="ml-auto text-xs text-text-3">
+                Utilisation over the last {report.days} days
+              </p>
+            </div>
+          )}
+
+          {/*
+            THE fleet grid. ADMIN-METRICS.md §4 is explicit that slot utilisation should be
+            "a 6-cell grid with a fill-percentage bar per cell, not a generic chart — this
+            should visually echo the physical 6-locker layout ... so utilization data and
+            live state read as one coherent object rather than two disconnected widgets".
+
+            Hence 3 columns rather than a responsive 2/3/4: the physical bank is two rows
+            of three, and the grid should look like the thing it describes.
+          */}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {slots.map((slot) => {
+              const usage = report?.slots.find((r) => r.slotId === slot.slotId);
+              return (
+                <Card
+                  key={slot.slotId}
+                  isPressable
+                  className="border border-border-subtle bg-surface-bg-2 text-left transition-colors hover:border-brand-primary-400"
+                  onPress={() => setSelectedSlotId(slot.slotId)}
+                >
+                  <CardBody className="space-y-3 p-4">
+                    <div className="flex items-center justify-between">
+                      <h3 className="font-display text-lg font-semibold text-text-1">
+                        {slot.slotId}
+                      </h3>
+                      <StatusChip kind="locker" value={slot.status} />
+                    </div>
+
+                    <p className="min-h-[1.25rem] truncate text-sm text-text-2">
+                      {slot.currentItem?.title ?? "No current item"}
+                    </p>
+
+                    {usage && (
+                      <>
+                        {/* The fill bar IS the utilisation chart. */}
+                        <div>
+                          <div className="flex items-baseline justify-between text-xs">
+                            <span className="text-text-3">Utilisation</span>
+                            <span className="font-semibold text-text-1">
+                              {usage.utilizationPercent}%
+                            </span>
+                          </div>
+                          <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-surface-bg-4">
+                            <div
+                              className="h-full rounded-full bg-brand-primary-600 transition-[width] duration-500"
+                              style={{ width: `${Math.min(usage.utilizationPercent, 100)}%` }}
+                            />
+                          </div>
+                          {usage.downtimePercent > 0 && (
+                            <p className="mt-1 text-[11px] text-status-warning-600">
+                              {usage.downtimePercent}% of the window out of service
+                            </p>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-3 gap-2 border-t border-border-subtle pt-3 text-center">
+                          <SlotMetric
+                            label="Dwell"
+                            /* null means no completed cycle in the window — say so rather
+                               than printing a confident 0h. */
+                            value={
+                              usage.medianDwellHours === null
+                                ? "—"
+                                : `${Math.round(usage.medianDwellHours)}h`
+                            }
+                          />
+                          <SlotMetric label="Turnovers" value={String(usage.turnovers)} />
+                          <SlotMetric
+                            label="Errors"
+                            value={String(usage.errorCount)}
+                            tone={usage.errorCount > 0 ? "danger" : "normal"}
+                          />
+                        </div>
+                      </>
+                    )}
+                  </CardBody>
+                </Card>
+              );
+            })}
+          </div>
+        </>
       )}
 
       <Drawer
@@ -193,6 +302,39 @@ export default function AdminLockersPage() {
           </DrawerBody>
         </DrawerContent>
       </Drawer>
+    </div>
+  );
+}
+
+function FleetStat({ label, value, sub }: { label: string; value: string; sub: string }) {
+  return (
+    <div>
+      <p className="text-xs uppercase tracking-wide text-text-3">{label}</p>
+      <p className="font-display text-xl font-semibold text-text-1">{value}</p>
+      <p className="text-[11px] text-text-3">{sub}</p>
+    </div>
+  );
+}
+
+function SlotMetric({
+  label,
+  value,
+  tone = "normal",
+}: {
+  label: string;
+  value: string;
+  tone?: "normal" | "danger";
+}) {
+  return (
+    <div>
+      <p className="text-[11px] text-text-3">{label}</p>
+      <p
+        className={`text-sm font-semibold ${
+          tone === "danger" ? "text-status-danger-600" : "text-text-1"
+        }`}
+      >
+        {value}
+      </p>
     </div>
   );
 }
