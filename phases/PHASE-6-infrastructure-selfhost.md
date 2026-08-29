@@ -63,20 +63,33 @@ that understood, same as before.
 Docker Compose on `desktop-gklhcri` — one `docker-compose.yml` with services: `web`
 (Next.js), `api` (Node/Express+WS), `classify` (Python FastAPI), `mysql`, `nginx`
 (new — see §6.3), and `cloudflared`.
+> **REVISED — there is no data to migrate.** The Aiven database and the Supabase storage
+> bucket were deliberately torn down (confirmed with the owner), and the owner has directed
+> that the schema be created from scratch on the new host. The `mysqldump` export/import and
+> image-migration steps this section used to specify are removed rather than left as
+> instructions that cannot be followed. See `docs/decisions/schema-from-scratch.md`.
+
 - [ ] `mysql` service with a named Docker volume (not a bind mount you'll forget to back
-      up) — migrate schema via `npx prisma migrate deploy` (same idempotent flow already
-      used on Render, per `Analyzation.md` §13, no change needed there)
-- [ ] Data migration: export the current Aiven MySQL DB (`mysqldump`), import into the new
-      local MySQL — do this only after Phase 0's backup step and only once Phase 2/3/4/5
-      are stable enough that you're not still mid-redesign when you cut over
-- [ ] Image migration: for every `items.imageUrl` / `camera_captures.imagePath` row that
-      Phase 0 confirmed still resolves, copy the actual files into a persistent local
-      volume (`/srv/unithrift/uploads` or similar) mounted into the `api` container —
-      this permanently fixes the ephemeral-storage problem noted in `Analyzation.md` §15,
-      since it's no longer Render's `/tmp`
-- [ ] Update `UPLOAD_DIR` env var accordingly; update every `imageUrl`/`imagePath` DB
-      value if the path scheme changes (write and run a one-off migration script, don't
-      hand-edit the DB)
+      up). Do NOT publish it on the host — port 3306 is already taken by EcoCharge's own
+      mysqld (Phase 0 §0.5), and only the `api` service needs to reach it, over the
+      internal Docker network
+- [ ] Create the schema from scratch: `npx prisma migrate deploy` against the empty
+      database. This applies the baseline in `prisma/migrations/` — a real, versioned
+      history, replacing the `db push --accept-data-loss`-on-every-boot that Phase 0
+      flagged as the largest data-integrity risk in the system. Already verified end to
+      end against a genuinely empty database
+- [ ] Run the production seed (`npm run db:seed`): 6 locker slots, 5 subscription plans,
+      platform config, the admin account. Do **not** run `db:seed:fixtures` — that is
+      dev-only demo data, and it refuses to run against a non-local host anyway
+- [ ] Uploads start empty. Point `UPLOAD_DIR` at a persistent local volume on the D: drive
+      (the server is Windows and C: has only ~21 GB free — Phase 0 §0.5) mounted into the
+      `api` container. This permanently fixes the ephemeral-storage problem noted in
+      `Analyzation.md` §15, since it is no longer Render's `/tmp`
+- [ ] Decide what replaces Supabase Storage for item images. The `@supabase/supabase-js`
+      client and the `SUPABASE_*` env vars are still wired into the server, and the project
+      they pointed at no longer exists — so either provision a new bucket or switch uploads
+      to the local volume above. Not deciding is not an option: image upload fails at
+      runtime either way
 - [ ] `api` (Node) talks to `classify` (Python) over the internal Docker network
       (`http://classify:8000`) directly — this never goes through nginx or the tunnel,
       it's service-to-service on a private Docker bridge network, so it's unaffected by
@@ -200,8 +213,10 @@ solved properly here rather than left as a caveat:
       should be doing the work. The `api` service's Tailscale-IP binding from §6.3 is the
       one deliberate exception, scoped to the tailnet only.
 - [ ] Automated `mysqldump` backup on a cron/scheduled task, written to a separate disk or
-      uploaded off-box (a single-PC setup with no backup is one disk failure from losing
-      the whole marketplace's data — this is not optional)
+      uploaded off-box. **This matters more than when this file was written**: the old plan
+      had Aiven as an implicit second copy, and there is now no cloud database behind this
+      one. From the first real order, the server PC's disk is the only copy of the
+      marketplace's data. Restoring from a backup must be *tested*, not just configured
 - [ ] Basic uptime monitoring pointed at the current public hostname (read it from the
       same shared file §6.4 writes, since it can change) — UptimeRobot or similar is fine
       to keep for *monitoring/alerting* purposes, just not as a keep-alive hack

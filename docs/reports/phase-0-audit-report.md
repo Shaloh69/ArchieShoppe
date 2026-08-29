@@ -72,11 +72,13 @@ drift — a column renamed in `schema.prisma`, a field removed — silently drop
 corresponding production data on the next restart, with no migration history to audit or
 roll back.
 
-Not changed here: altering production startup semantics is outside a redesign's remit, and
-with the production database currently gone (§4) the immediate risk is nil. It should be
-resolved before Phase 6 puts real data behind it. The fix is to generate a baseline
-migration and switch to `migrate deploy`, which is what `Analyzation.md` §13 already
-claims happens.
+**FIXED at the start of Phase 2.** With the owner confirming the database is being created
+from scratch, there is no legacy state to reconcile against a baseline — so the baseline
+simply *is* the schema. `prisma/migrations/00000000000000_init/` now captures all 17 models
+unchanged, and `startup.ts` runs `prisma migrate deploy`, which applies only versioned
+migrations and refuses to run against a drifted database rather than "fixing" it. Verified
+end to end against a genuinely empty database. This is what `Analyzation.md` §13 always
+claimed happened. See `docs/decisions/schema-from-scratch.md`.
 
 ## 3. §0.1 — Repo & dependency audit
 
@@ -155,8 +157,11 @@ behind them fails.
 - The UptimeRobot keep-alive the phase file asks about is pinging a dead URL if it is still
   running. Worth switching off; it costs nothing but noise.
 
-**This is reported, not acted on.** Whether the teardown was deliberate is the owner's to
-say. Nothing in Phases 1–5 depends on it, so it does not block progress.
+**RESOLVED 2026-08-29: the teardown was deliberate.** The owner confirmed it and directed
+that the new self-hosted database be created from scratch — no restore, no migration. That
+also unblocked the fix recommended in §2.1: `prisma/migrations/` now holds a real baseline
+and `startup.ts` runs `migrate deploy` instead of `db push --accept-data-loss`. See
+`docs/decisions/schema-from-scratch.md`.
 
 ## 5. §0.5 — Target server `desktop-gklhcri`
 
@@ -303,8 +308,8 @@ spinner, and shop's mobile-only navigation at desktop widths.
    is no reconcile endpoint to recover without a manual database edit.
 3. **Fit the pull-up resistors on GPIO 36/39**, or make S-05/S-06's missing door sensing
    explicit in the UI. Two of six lockers are currently blind.
-4. **Replace `db push --accept-data-loss` on startup with a real migration** before Phase 6
-   puts data behind it (§2.1).
+4. ~~Replace `db push --accept-data-loss` on startup with a real migration.~~ **Done** at
+   the start of Phase 2 (§2.1).
 5. **Delete the duplicate ESP32 headers** at `esp32/unithrift_kiosk/*.h` (§6.1).
 6. **Decide the payout model** — the code and the documentation describe different business
    arrangements (companion §6.4).
