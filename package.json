@@ -1,0 +1,19 @@
+{
+  "name": "unithrift-redesign-qa",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Root-level dev/QA tooling for the UniThrift redesign. Not a workspace root — client/shop, client/admin, client/kiosk and server each keep their own package.json and node_modules.",
+  "scripts": {
+    "screenshot": "tsx qa/scripts/screenshot.ts",
+    "test:visual": "playwright test",
+    "test:visual:update": "playwright test --update-snapshots",
+    "test:api": "playwright test qa/tests/api-audit",
+    "test:smoke": "playwright test qa/tests/smoke.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.56.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.1"
+  }
+}

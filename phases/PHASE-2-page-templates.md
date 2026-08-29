@@ -1,0 +1,138 @@
+# PHASE 2 — Per-Page Templates & Implementation
+
+**Goal:** every route gets (a) a named reference template, (b) a saved reference
+screenshot, (c) a rebuilt page matching that reference's structure but in the Phase 1
+design system, (d) a passing Playwright visual check (Phase 5 pipeline, but the *first*
+baseline capture happens here, at the end of this page's work).
+
+## 2.0 Process for every single page (repeat this loop per route)
+1. Open the route's entry in `TEMPLATE-LINKS.md`. If a route isn't listed, add it there
+   first — don't build a page without a named template.
+2. Save a reference screenshot of the linked template/example to
+   `design/templates/<route-slug>.png` (screenshot the live demo page at the same
+   viewport width you'll test against in Phase 5 — desktop 1440px and, for kiosk routes,
+   the actual kiosk screen resolution from `esp32`/kiosk PC specs).
+3. Rebuild the route's layout using Phase 1 tokens, matching the template's structural
+   decisions (grid, hierarchy, spacing rhythm) — not its literal colors/fonts.
+4. Wire real data — this phase does NOT touch API contracts (`CLAUDE.md` §2), only
+   consumes existing endpoints exactly as documented in `Analyzation.md` §5.
+5. Take an implementation screenshot at the same viewport (`npm run screenshot`, the
+   Phase 0 §0.0 tool), do a manual side-by-side diff against
+   `design/templates/<route-slug>.png` — structural sanity only (not pixel-perfect
+   matching — you're not cloning the template, you're reusing its bones).
+6. Check the route off below. (Formal automated baselines get established in Phase 5,
+   once — Playwright's own `snapshotDir` mechanism handles that; this phase's job is
+   getting the structure right and screenshotting to confirm it, not managing baseline
+   files by hand.)
+
+## 2.1 Route checklist
+
+**Rewritten in Phase 0 from the real repo** — the original list assumed one app at
+`client/web` with `/app/*` `/admin/*` `/kiosk/*` routes. There are three deployed apps
+with different addresses. See `docs/decisions/client-app-topology.md`. The *pages* below
+are the same set the original list asked for, plus five real admin pages it never
+mentioned, minus nothing. Route slugs for `design/` and test filenames are prefixed by
+app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never collide.
+
+### `client/shop` — buyer/seller app (port 3000)
+- [ ] `/` — Landing / marketing
+- [ ] `/auth/login`, `/auth/register` — Auth
+- [ ] `/browse` — Buyer browse grid (with filters)
+- [ ] `/item/[id]` — Item detail
+- [ ] `/sell` — Multi-step listing creation
+- [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
+- [ ] `/history` — Buyer's order history + pickup-code display
+- [ ] `/wallet` — Balance, top-up, transaction ledger
+- [ ] `/profile` — User profile / account settings
+- [ ] `/refunds/new` — Refund request flow. **Does not exist yet** — audit found no
+      refund-request page in `client/shop`, though `POST /api/refunds` is implemented.
+      Build it in this phase; it is not a new endpoint, only a missing UI.
+
+### `client/admin` — admin panel (port 3002)
+- [ ] `/auth/login` — Admin auth
+- [ ] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
+      fleet-occupancy-right-now and platform-float KPI cards — `ADMIN-METRICS.md` §3)
+- [ ] `/lockers` — 6-slot fleet status + unlock/lock/out-of-service controls, PLUS
+      per-slot utilization/dwell-time/error-history (`ADMIN-METRICS.md` §2.1)
+- [ ] `/monitor` — Live WS monitor. Not in the original checklist; it exists and is the
+      natural home for the live `LOCKER_UPDATE`/`LOCKER_ERROR` feed
+- [ ] `/listings` — Admin view of all item listings. Not in the original checklist
+- [ ] `/transactions` — Wallet/payment transaction table. Not in the original checklist
+- [ ] `/cashouts` — Seller cashout request queue. Not in the original checklist; backed
+      by the `CashoutRequest` model and `routes/cashouts.ts`, neither of which appears in
+      `Analyzation.md`
+- [ ] `/refunds` — Refund review queue (CV classification score shown inline)
+- [ ] `/users` — User management (role/verify/delete)
+- [ ] `/reports` — Sales/commissions/refunds/payouts tabs, PLUS new financial-health and
+      users/growth tabs (`ADMIN-METRICS.md` §2.5, §2.6)
+- [ ] `/audit` — Audit log feed. **Already exists** — `ADMIN-METRICS.md` §2.7 proposed
+      this as a new `/admin/activity` page; it is already built under this name. Redesign
+      it, do not build a second one
+- [ ] `/settings` — Platform config (backed by the `PlatformConfig` model). Not in the
+      original checklist. This is also where Phase 4's kiosk ad-slide config and
+      Phase 6's System Status URL card land
+- [ ] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
+      heatmap (`ADMIN-METRICS.md` §2.2)
+- [ ] `/analytics/verification` *(new)* — CV pipeline performance dashboard
+      (`ADMIN-METRICS.md` §2.3)
+- [ ] `/analytics/inventory` *(new)* — category/condition breakdown, aging inventory,
+      subscription plan mix (`ADMIN-METRICS.md` §2.4)
+
+### `client/kiosk` — touchscreen kiosk (port 3003)
+- [ ] `/welcome` — Attract-loop/ad screen. This is the route the original checklist
+      called `/kiosk/idle`; the motion spec in Phase 4 applies to it unchanged
+- [ ] `/buy`, `/buy/login`, `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`,
+      `/buy/success` — Buyer pickup-code entry + unlock sequence
+- [ ] `/sell`, `/sell/slot`, `/sell/code`, `/sell/place` — Seller drop-off flow +
+      camera capture UI
+- [ ] `/return` — Refund return + camera capture UI. **Does not exist yet**; build it
+
+### All three apps
+- [ ] 404 (`not-found.tsx`) — none of the three apps has one; each currently has only a
+      root `error.tsx`
+- [ ] Generic error boundary page — `error.tsx` exists in all three but is unstyled
+- [ ] Offline/connection-lost state — kiosk especially needs a graceful "reconnecting to
+      server…" state, not a blank screen, given it runs on WebSocket over
+      Tailscale-routed connectivity
+
+## 2.1b Admin metrics — backend work that precedes the new admin pages
+Before touching any `/admin/analytics/*` page or the expanded `/admin`, `/admin/lockers`,
+`/admin/reports`: do `ADMIN-METRICS.md` §5's verification checklist (confirm real column
+names against the actual `schema.prisma`, confirm the classification-score JSON field
+name, confirm whether `LOCKER_ERROR` events are persisted). Then implement the new
+read-only endpoints it specifies — these are pre-approved per `CLAUDE.md` §2, not
+something to pause and ask about:
+- [ ] `GET /api/reports/lockers`
+- [ ] `GET /api/reports/orders-funnel`
+- [ ] `GET /api/reports/verification`
+- [ ] `GET /api/reports/inventory`
+- [ ] `GET /api/reports/financial-health`
+- [ ] `GET /api/reports/users`
+- [ ] `GET /api/reports/activity` (only if no audit-log-listing endpoint already exists —
+      verify first per `ADMIN-METRICS.md` §5's last item)
+- [ ] Each new endpoint gets the same admin-only auth + Zod validation pattern the
+      existing 5 report endpoints already use (`Analyzation.md` §5/§7) — don't introduce a
+      second pattern
+- [ ] Each new endpoint gets a Phase 0-style audit test added to
+      `tests/api-audit/reports.spec.ts` (extends the suite Phase 0 §0.2 built, doesn't
+      replace it)
+
+## 2.2 Cross-cutting checks per page (don't treat these as optional polish)
+- [ ] Loading state (skeleton, not spinner-only, for anything with a recognizable shape —
+      see Phase 3 for the shared skeleton system)
+- [ ] Empty state (zero listings, zero orders, zero refunds — each needs real copy and a
+      small illustration/animation, not a bare "No data")
+- [ ] Error state (API failure, not just validation errors)
+- [ ] Responsive check: the buyer/seller web app needs to work on a phone (students browse
+      on mobile) even though the kiosk is a fixed touchscreen — don't let kiosk-specific
+      sizing leak into the general web app's responsive breakpoints
+
+## Definition of done
+- [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
+      next concrete step (per `CLAUDE.md` §6) — do this before moving on or clearing context
+- [ ] Every route above checked, each with a saved template + baseline screenshot pair
+- [ ] `design/templates/` populated and committed for every route (baselines are
+      established in Phase 5, not here)
+- [ ] No page ships without a loading, empty, and error state
+- [ ] All 6–7 new report endpoints from §2.1b implemented, tested, and returning real
+      data — no admin analytics page ships against mocked/placeholder numbers

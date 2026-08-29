@@ -126,3 +126,16 @@ coverage.xml
 *.zip
 *.rar
 *.7z
+
+# ======== REDESIGN PROJECT (Phase 0 §0.0) ========
+# design/templates/ and design/baselines/ ARE committed — they are the visual contract
+# this project is built against (FOLDER-STRUCTURE.md §1). Only the disposable,
+# regenerated-constantly output is ignored:
+design/screenshots/
+design/qa-report/
+
+# Playwright's own defaults, in case anything ever writes there despite the config
+# redirecting outputDir/reporter into design/
+test-results/
+playwright-report/
+.playwright/

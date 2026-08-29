@@ -187,3 +187,20 @@ html, body {
   @apply border-border-strong bg-surface-bg-3 text-text-3;
 }
 
+
+/* ---------------------------------------------------------------------------
+   QA mode — Phase 0 §0.0, consumed for real from Phase 1 §1.4.
+   Set by NEXT_PUBLIC_QA_MODE=1 via lib/qa-mode.ts on <html>.
+   Freezes every animation to a deterministic frame so Playwright's
+   toHaveScreenshot() diffs in Phase 5 aren't flaky by construction.
+   Pausing (not disabling) keeps layout identical to the animated state.
+--------------------------------------------------------------------------- */
+html[data-qa-mode="1"],
+html[data-qa-mode="1"] *,
+html[data-qa-mode="1"] *::before,
+html[data-qa-mode="1"] *::after {
+  animation-play-state: paused !important;
+  animation-delay: -1s !important;
+  transition: none !important;
+  caret-color: transparent !important;
+}
