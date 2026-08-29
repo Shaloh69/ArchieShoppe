@@ -85,10 +85,29 @@ function handleAdminConnection(ws: TaggedWebSocket, req: IncomingMessage) {
     return;
   }
 
+  let payload;
   try {
-    verifyAccessToken(token);
+    payload = verifyAccessToken(token);
   } catch {
     ws.close(4001, 'Invalid token');
+    return;
+  }
+
+  /**
+   * The role check is the whole point of this branch, and it was missing.
+   *
+   * verifyAccessToken() only proves the token is a valid, unexpired token for SOME user.
+   * Without this check any authenticated account — an ordinary BUYER — could open
+   * /ws/admin and send UNLOCK_SLOT, LOCK_SLOT, REBOOT_ESP or TEST_SOLENOID_UNLOCK, since
+   * adminHandler performs no authorisation of its own. That is a physical-world
+   * privilege escalation: it opens real lockers holding other people's property.
+   *
+   * The REST side has always been covered by the adminOnly middleware; the WebSocket side
+   * had no equivalent. Found in the Phase 0 §0.3 audit.
+   */
+  if (payload.role !== 'ADMIN') {
+    log.ws.error(`Rejected /ws/admin connection for non-admin role "${payload.role}"`);
+    ws.close(4003, 'Forbidden');
     return;
   }
 

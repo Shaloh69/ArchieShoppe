@@ -14,12 +14,23 @@ interface CameraMessage {
   cameras?: CameraInfo[];
 }
 
+/** Constant-time string comparison. Length is compared first, which leaks only length. */
+function secretsMatch(provided: string, expected: string): boolean {
+  const a = Buffer.from(provided, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage): void {
   const urlParams = new URLSearchParams(req.url?.split('?')[1] ?? '');
   const key = urlParams.get('key');
 
-  // Simple shared-secret auth — camera server sets CAMERA_WS_SECRET in its .env
-  if (!key || key !== env.CAMERA_WS_SECRET) {
+  // Simple shared-secret auth — camera server sets CAMERA_WS_SECRET in its .env.
+  // Compared in constant time: a plain !== leaks, through how long the reject takes, how
+  // many leading characters of a guessed key are right, which is enough to recover the
+  // secret one character at a time. Same class of bug as the PayMongo webhook comparison
+  // fixed in Phase 0 §0.2.
+  if (!key || !secretsMatch(key, env.CAMERA_WS_SECRET)) {
     ws.close(4001, 'Unauthorized');
     console.warn('[ws/camera] Rejected connection — invalid key');
     return;
