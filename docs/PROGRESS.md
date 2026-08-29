@@ -20,8 +20,30 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — NOT STARTED. This is the bulk of the phase.
+- [ ] §2.1 route work — IN PROGRESS (2 of ~24 routes done)
+  - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
+        categories derived from the API, real error state, honest pricing.
+  - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
+        added, auth gate given a message + escape, table overflow fixed.
+  - [ ] `shop /` landing — still just a redirect to /browse; needs a real landing page.
+  - [ ] everything else in §2.1
 - [ ] §2.2 cross-cutting loading / empty / error states per page
+
+### Tools built during §2.1 (reusable, worth knowing about)
+- `npm run screenshot -- <url> --login=admin|seller|buyer` — signs in through the real
+  form first, so authenticated pages can be captured. Most admin routes need it.
+- `npm run find-overflow -- <url> [--login=…]` — lists every element extending past the
+  viewport, innermost first. Written after three wrong guesses at a table-overflow bug;
+  measuring beat guessing immediately.
+
+### Gotchas discovered the hard way (do not rediscover these)
+- **Never write a block comment between JSX attributes.** It silently swallows the next
+  attribute — a `className` vanished this way and the symptom looked identical to the
+  layout bug being fixed. Put comments outside the opening tag, and do not let the comment
+  text contain a literal comment terminator or it ends early and breaks the build.
+- **HeroUI applies `classNames.base` to its OWN wrapper**, which sits between your scroll
+  container and the content. A `min-w-[…]` there wins the layout and nothing can clip it.
+  Same reason `ScrollShadow`'s className never put `overflow-x-auto` where it was needed.
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
