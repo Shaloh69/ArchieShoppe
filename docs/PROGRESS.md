@@ -20,7 +20,7 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — IN PROGRESS (5 of ~24 routes done)
+- [ ] §2.1 route work — IN PROGRESS (7 of ~24 routes done)
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -33,8 +33,9 @@ Branch: `redesign/phase-2-page-templates`
         systemic status-chip contrast bug across all three apps while here.
   - [x] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
         established the shared chart kit and the validated chart-colour rules.
-  - [ ] `admin /analytics/orders` and `/analytics/inventory` — endpoints and API clients
-        are ready; chart kit exists. These are the next two.
+  - [x] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
+  - [x] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
+        All three analytics pages are now in the sidebar under a new ANALYTICS group.
   - [ ] everything else in §2.1
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
@@ -69,6 +70,16 @@ Branch: `redesign/phase-2-page-templates`
   means) and sage-600/teal-600 failed the normal-vision separation floor outright. See
   `docs/DESIGN-SYSTEM.md` §2.2b before colouring any chart. Most charts should use ONE
   hue anyway; colouring nominal categories individually is an anti-pattern.
+- **An UNLAYERED `a { color: … }` beats every Tailwind text utility.** Tailwind 4 puts
+  utilities in a cascade layer, and unlayered rules win over layered ones regardless of
+  specificity — so a bare anchor rule in globals.css silently overrode `text-white` on
+  every link in admin AND kiosk. It hid until an active nav item's text colour landed on
+  exactly its own background and rendered as a blank pill. Base styles belong in
+  `@layer base`. Shop already had it right; the other two did not.
+- **Turbopack does not always pick up changes to a config module** imported by a client
+  component. Three nav items were edited into `config/navigation.ts`, typechecked fine, and
+  simply were not in the DOM until the dev server was restarted. If an edit "did not take",
+  restart before debugging the code.
 - **`NEXT_PUBLIC_*` is inlined at build time.** Setting it on a `npm run screenshot`
   invocation does nothing to an already-running dev server. Restart the server, or do not
   depend on it for correctness.

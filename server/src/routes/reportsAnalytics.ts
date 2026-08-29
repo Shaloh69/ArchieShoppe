@@ -464,7 +464,10 @@ router.get('/orders-funnel', authenticate, adminOnly, async (req: AuthRequest, r
       policyHours: 24,
       measuredFrom: 'order_events completion row',
       sampleSize: holdDurations.length,
-      medianObservedHours: median(holdDurations),
+      // One decimal: this is read as "about a day", and 24.38 implies precision the
+      // five-minute cron cadence does not support.
+      medianObservedHours:
+        median(holdDurations) === null ? null : Math.round(median(holdDurations)! * 10) / 10,
       // An hour of slack over the 24h policy: the cron runs every 5 minutes, so a genuine
       // release lands a few minutes late, not an hour. Anything past 25h means the cron
       // is actually lagging, which is the thing worth alerting on.

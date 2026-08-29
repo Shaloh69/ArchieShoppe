@@ -22,8 +22,19 @@ html, body {
   color: theme(--color-text-1);
 }
 
-a { color: theme(--color-brand-primary-700); transition: color 150ms ease; }
-a:hover { color: theme(--color-brand-primary-800); }
+/*
+ * These MUST live in @layer base.
+ *
+ * Tailwind 4 puts utilities in a cascade layer, and an UNLAYERED rule beats a layered
+ * one regardless of specificity — so a bare `a { color: ... }` silently overrode
+ * text-white, text-text-1 and every other text-colour utility on every anchor in the
+ * app. It went unnoticed until the active sidebar link's colour landed on exactly its
+ * own background and the item rendered as a blank pill.
+ */
+@layer base {
+  a { color: theme(--color-brand-primary-700); transition: color 150ms ease; }
+  a:hover { color: theme(--color-brand-primary-800); }
+}
 
 .focus-ring {
   @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-primary-600/40 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-bg-0;

@@ -34,7 +34,7 @@ export interface NavItem {
   label: string;
   href: string;
   shortLabel?: string;
-  group?: "operations" | "governance";
+  group?: "operations" | "analytics" | "governance";
 }
 
 const NAV_ICON: Record<string, ReactNode> = {
@@ -75,19 +75,40 @@ function SidebarNavLink({ href, label, onNavigate }: NavItem & { onNavigate?: ()
         onClick={onNavigate}
         className={clsx(
           "group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-          active ? "text-white" : "text-brand-primary-300 hover:bg-brand-primary-800/60 hover:text-white",
+          // The active background is a plain class on the link itself, NOT an absolutely
+          // positioned overlay. See the note on the indicator below.
+          active
+            ? "bg-brand-primary-700 text-white"
+            : "text-brand-primary-300 hover:bg-brand-primary-800/60 hover:text-white",
         )}
       >
+        {/*
+          A 3px left bar, not a full-bleed pill.
+
+          The pill was an absolutely positioned motion.span covering the whole link, and it
+          painted OVER its own label — the active nav item rendered as a solid block with no
+          text. Two attempts to fix that by stacking (zIndex: -1, then explicit z-0/z-10)
+          both failed, because framer-motion's `layoutId` projection manages transform and
+          z-index on the animating element itself and overrode them.
+
+          Fighting that was the wrong move. The active background is now a normal class on
+          the link, and the shared-layout element is a thin bar that overlaps nothing. No
+          stacking context to reason about, and the affordance reads more clearly anyway.
+        */}
         {active && (
           <motion.span
             layoutId="sidebar-indicator"
-            className="absolute inset-0 rounded-lg bg-brand-primary-700"
-            style={{ zIndex: -1 }}
+            className="absolute left-0 top-1/2 h-5 w-[3px] -translate-y-1/2 rounded-r bg-white"
             transition={{ type: "spring", stiffness: 380, damping: 32 }}
           />
         )}
         {icon && (
-          <span className={clsx("shrink-0", active ? "text-white" : "text-brand-primary-400 group-hover:text-white")}>
+          <span
+            className={clsx(
+              "shrink-0",
+              active ? "text-white" : "text-brand-primary-400 group-hover:text-white",
+            )}
+          >
             {icon}
           </span>
         )}
@@ -156,8 +177,13 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
   const router  = useRouter();
   const { user, logout } = useAuth();
 
-  const operations = useMemo(() => navItems.filter(item => item.group !== "governance"), [navItems]);
-  const governance  = useMemo(() => navItems.filter(item => item.group === "governance"),  [navItems]);
+  // Ungrouped items default to Operations, so adding a group never silently hides a link.
+  const operations = useMemo(
+    () => navItems.filter(item => item.group !== "governance" && item.group !== "analytics"),
+    [navItems],
+  );
+  const analytics  = useMemo(() => navItems.filter(item => item.group === "analytics"),  [navItems]);
+  const governance = useMemo(() => navItems.filter(item => item.group === "governance"), [navItems]);
 
   const handleLogout = async () => {
     try { await logout(); } catch { /* ignore */ }
@@ -180,7 +206,7 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
       <ScrollShadow className="flex-1 overflow-y-auto p-3" orientation="vertical">
         <motion.div variants={sidebarVariants} initial="hidden" animate="visible">
           <Accordion
-            defaultExpandedKeys={["operations", "governance"]}
+            defaultExpandedKeys={["operations", "analytics", "governance"]}
             itemClasses={{
               content: "pb-2",
               heading: "text-brand-primary-400",
@@ -193,6 +219,11 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
             <AccordionItem key="operations" aria-label="Operations" title="Operations">
               <div className="space-y-0.5">
                 {operations.map(item => <SidebarNavLink key={item.href} {...item} onNavigate={onNavigate} />)}
+              </div>
+            </AccordionItem>
+            <AccordionItem key="analytics" aria-label="Analytics" title="Analytics">
+              <div className="flex flex-col gap-1 pb-2">
+                {analytics.map(item => <SidebarNavLink key={item.href} {...item} onNavigate={onNavigate} />)}
               </div>
             </AccordionItem>
             <AccordionItem key="governance" aria-label="Governance" title="Governance">
