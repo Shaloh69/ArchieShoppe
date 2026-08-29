@@ -11,7 +11,15 @@ Component libraries you'll draw individual pieces from (not full page templates,
 real, MIT/free, copy-paste-able source):
 
 - **HyperUI** — https://www.hyperui.dev/ — free Tailwind components across Marketing,
-  Application, and eCommerce categories. Good for: product cards, cart drawers, pricing
+  Application and Neobrutalism categories.
+  **URL correction (Phase 2, 2026-08-29):** the `/components/ecommerce/*` paths this file
+  originally listed all 404. HyperUI reorganised: eCommerce pieces now live under
+  `/components/marketing/*`. The ones this project actually uses:
+  - https://www.hyperui.dev/components/marketing/product-collections (browse grid + filter patterns)
+  - https://www.hyperui.dev/components/marketing/product-cards
+  - https://www.hyperui.dev/components/application/stats (admin KPI cards)
+  - https://www.hyperui.dev/components/application/tables
+  - https://www.hyperui.dev/components/application/empty-states Good for: product cards, cart drawers, pricing
   tiers, stat cards. MIT-licensed, plain HTML/Tailwind you paste and convert to JSX.
 - **Preline UI** — https://preline.co/templates/ — free + paid Tailwind blocks and full
   page templates, has dedicated **Commerce** (storefront, marketplace, checkout) and
@@ -46,8 +54,11 @@ real, MIT/free, copy-paste-able source):
   `Analyzation.md` §1).
 
 ### `/app/browse` — Buyer browse/listing grid
-- **Structure reference:** HyperUI eCommerce "Product Grid" and "Product Card" components
-  — https://www.hyperui.dev/components/ecommerce
+- **Structure reference:** HyperUI "Product Collections" —
+  https://www.hyperui.dev/components/marketing/product-collections
+  (captured to `design/templates/shop-browse.png`). Take the **"Filtering (Side)"** variant:
+  a left filter rail beside a 4-column grid. It is the only variant that leaves room for
+  the category chips AND the price range this route needs.
 - **Filter/facet pattern reference:** Preline Commerce storefront template —
   https://preline.co/templates/ (Commerce category)
 - **What to take:** masonry-ish responsive product grid, condition/category chip filters,
@@ -55,8 +66,8 @@ real, MIT/free, copy-paste-able source):
   a blank page — see Phase 3 for the empty-state animation spec).
 
 ### `/app/item/[id]` — Item detail
-- **Structure reference:** HyperUI eCommerce product-detail blocks (image gallery + buy
-  box) — https://www.hyperui.dev/components/ecommerce
+- **Structure reference:** HyperUI product cards —
+  https://www.hyperui.dev/components/marketing/product-cards
 - **What to take:** left image gallery / right sticky buy-box layout, seller mini-card,
   "verified by AI on placement" trust badge (ties directly to the CV verification
   pipeline in `Analyzation.md` §10 — make this visible to buyers, it's a real
@@ -87,6 +98,12 @@ real, MIT/free, copy-paste-able source):
   shown inline.
 
 ### `/admin/analytics/*` — new analytics pages (orders funnel, verification, inventory)
+
+> **Backend note (Phase 2 §2.1b, done):** all ten report endpoints these pages consume are
+> built and tested — `/api/reports/` + `sales`, `commissions`, `refunds`, `payouts`,
+> `lockers`, `orders-funnel`, `verification`, `inventory`, `financial-health`, `users`.
+> Response shapes are pinned in `qa/tests/api-audit/reports.spec.ts`; read that before
+> building a page against one.
 See `ADMIN-METRICS.md` for what each page actually shows — these are new pages, not in
 the original TailAdmin/Preline reference set, so lean more heavily on component-level
 sources than full-page templates:

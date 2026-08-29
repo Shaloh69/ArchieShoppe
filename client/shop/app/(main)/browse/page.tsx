@@ -9,34 +9,48 @@ import { Skeleton } from "@heroui/skeleton";
 import { useAuth } from "@/contexts/auth-context";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { itemsApi, wishlistApi, type ApiItem } from "@/lib/api-client";
-import { categories } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError } from "@/lib/unithrift-toast";
 
-const CATEGORY_META: Record<string, { emoji: string; color: string }> = {
-  Clothing: { emoji: "👗", color: "bg-pink-100 text-pink-700" },
-  Electronics: { emoji: "📱", color: "bg-blue-100 text-blue-700" },
-  Books: { emoji: "📚", color: "bg-amber-100 text-amber-700" },
-  Accessories: { emoji: "👜", color: "bg-purple-100 text-purple-700" },
-  "School Supplies": { emoji: "✏️", color: "bg-green-100 text-green-700" },
-  Sports: { emoji: "⚽", color: "bg-cyan-100 text-cyan-700" },
-  Food: { emoji: "🍱", color: "bg-orange-100 text-orange-700" },
-  Other: { emoji: "📦", color: "bg-gray-100 text-gray-600" },
+/**
+ * Category presentation.
+ *
+ * The emoji are decoration only — the label always carries the meaning, so an unknown
+ * category degrades to a neutral tag rather than losing its identity.
+ *
+ * Previously this table also carried colour classes (bg-pink-100, bg-blue-100, …) which
+ * were raw Tailwind palette values, not design tokens — five off-brand hues sitting on a
+ * beige page. Chips now take their colour from the active/inactive state alone.
+ */
+const CATEGORY_EMOJI: Record<string, string> = {
+  Clothing: "👕",
+  Accessories: "👜",
+  Shoes: "👟",
+  Tech: "🎧",
 };
 
-const CONDITION_COLOR: Record<string, string> = {
-  NEW: "bg-brand-green-100 text-brand-green-700",
-  LIKE_NEW: "bg-brand-teal-100 text-brand-teal-700",
-  GOOD: "bg-brand-gold-100 text-brand-gold-700",
-  FAIR: "bg-brand-primary-100 text-brand-primary-700",
+/**
+ * Condition badges.
+ *
+ * The keys are the values the database ACTUALLY stores — "Like New", "Good", "Fair" —
+ * not the LIKE_NEW / GOOD / FAIR enum keys this table used to assume. That mismatch meant
+ * every lookup missed and every badge fell through to a black pill, which on the beige
+ * palette was the most visually wrong element on the page.
+ *
+ * Normalised on lookup so either shape resolves, since nothing constrains this column to
+ * one spelling at the database level.
+ */
+const CONDITION_STYLE: Record<string, string> = {
+  "like new": "bg-sage-100 text-sage-800",
+  good: "bg-teal-100 text-teal-800",
+  fair: "bg-amber-100 text-amber-800",
+  new: "bg-sage-100 text-sage-800",
 };
 
-const CONDITION_LABEL: Record<string, string> = {
-  NEW: "New",
-  LIKE_NEW: "Like New",
-  GOOD: "Good",
-  FAIR: "Fair",
-};
+function conditionClass(condition?: string | null): string {
+  const key = (condition ?? "").toLowerCase().replace(/_/g, " ").trim();
+  return CONDITION_STYLE[key] ?? "bg-surface-bg-3 text-text-2";
+}
 
 type SortKey = "newest" | "price_asc" | "price_desc";
 const SORT_OPTIONS: { key: SortKey; label: string }[] = [
@@ -150,19 +164,39 @@ export default function BrowsePage() {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<ApiItem[]>([]);
   const [loading, setLoading] = useState(true);
+  // Phase 2 §2.2: an API failure must not look identical to "no results". The previous
+  // `catch { setItems([]) }` swallowed every error into the empty state, so a dead API
+  // rendered a cheerful "No items found".
+  const [error, setError] = useState<string | null>(null);
+  // Categories come from the data, not from a hardcoded list. The mock list this page used
+  // had drifted from what the catalogue actually contains, so real categories were missing
+  // filters and dead ones had chips.
+  const [knownCategories, setKnownCategories] = useState<string[]>([]);
   const [showFilters, setShowFilters] = useState(false);
   const debouncedQuery = useDebouncedValue(query, 300);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params: Record<string, string> = { sortBy: sort };
       if (category !== "all") params.category = category;
       if (debouncedQuery) params.search = debouncedQuery;
       const res = await itemsApi.browse(params);
       setItems(res.items);
-    } catch {
+
+      // Keep the chip list in sync with what the catalogue actually holds. Only widen it
+      // on an unfiltered view — a filtered response would otherwise shrink the filters to
+      // whatever the current filter already matched, stranding the user in one category.
+      if (category === "all" && !debouncedQuery) {
+        const found = Array.from(
+          new Set(res.items.map((i) => i.category).filter((c): c is string => Boolean(c))),
+        ).sort();
+        if (found.length) setKnownCategories(found);
+      }
+    } catch (err) {
       setItems([]);
+      setError(err instanceof Error ? err.message : "Could not reach the marketplace.");
     } finally {
       setLoading(false);
     }
@@ -194,7 +228,9 @@ export default function BrowsePage() {
             Second-hand items — priced by students, for students
           </p>
         </div>
-        <span className="pointer-events-none absolute bottom-3 right-5 select-none text-5xl opacity-80">
+        {/* Hidden below sm: at phone widths the subtitle wraps to two lines and collides
+            with this. Decoration must never sit on top of copy. */}
+        <span className="pointer-events-none absolute bottom-3 right-5 hidden select-none text-5xl opacity-80 sm:block">
           🛍️
         </span>
       </motion.div>
@@ -291,8 +327,7 @@ export default function BrowsePage() {
         >
           All
         </button>
-        {categories.map((cat) => {
-          const meta = CATEGORY_META[cat];
+        {knownCategories.map((cat) => {
           const active = category === cat;
           return (
             <button
@@ -304,15 +339,16 @@ export default function BrowsePage() {
               }`}
               onClick={() => setCategory(cat)}
             >
-              <span className="text-base leading-none">{meta?.emoji}</span>
+              <span className="text-base leading-none">{CATEGORY_EMOJI[cat] ?? "🏷️"}</span>
               {cat}
             </button>
           );
         })}
       </motion.div>
 
-      {/* Count */}
-      {!loading && (
+      {/* Count. Suppressed on error: "0 items found" is a claim about the catalogue, and
+          when the request failed we do not actually know how many items there are. */}
+      {!loading && !error && (
         <motion.p
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
@@ -324,26 +360,70 @@ export default function BrowsePage() {
 
       {/* Product grid */}
       {loading ? (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:gap-4">
           {Array.from({ length: 6 }).map((_, i) => (
             <ProductSkeleton key={i} />
           ))}
         </div>
+      ) : error ? (
+        /*
+         * Error state — Phase 2 §2.2. Distinct from the empty state below, because
+         * "nothing is listed right now" and "we could not reach the server" call for
+         * completely different actions from the reader, and the previous code showed the
+         * first message for both.
+         */
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          className="mx-auto max-w-md rounded-2xl border border-border-subtle bg-surface-bg-1 px-6 py-12 text-center shadow-sm"
+        >
+          <p className="text-4xl">🔌</p>
+          <p className="mt-3 font-semibold text-text-1">Couldn&apos;t load listings</p>
+          <p className="mt-1 text-sm text-text-2">{error}</p>
+          <button
+            className="btn-cta mt-5 rounded-xl px-5 py-2 text-sm"
+            type="button"
+            onClick={() => fetchItems()}
+          >
+            Try again
+          </button>
+        </motion.div>
       ) : items.length === 0 ? (
+        /*
+         * Empty state. Note this is genuinely common here rather than an edge case: there
+         * are only six physical lockers, so the catalogue can never hold more than six
+         * active listings at once and an empty browse is a normal Tuesday, not a fault.
+         */
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           className="py-16 text-center"
         >
           <p className="text-4xl">📦</p>
-          <p className="mt-2 font-semibold text-text-2">No items found</p>
-          <p className="mt-1 text-sm text-text-4">
-            Try a different category or search term
+          <p className="mt-2 font-semibold text-text-2">
+            {category !== "all" || debouncedQuery ? "No matches" : "Nothing listed yet"}
           </p>
+          <p className="mt-1 text-sm text-text-3">
+            {category !== "all" || debouncedQuery
+              ? "Try a different category or search term"
+              : "Be the first to list something — rent a locker and drop it off."}
+          </p>
+          {(category !== "all" || debouncedQuery) && (
+            <button
+              className="mt-4 text-sm font-medium text-brand-primary-700 underline underline-offset-4"
+              type="button"
+              onClick={() => {
+                setCategory("all");
+                setQuery("");
+              }}
+            >
+              Clear filters
+            </button>
+          )}
         </motion.div>
       ) : (
         <motion.div
-          className="grid grid-cols-2 gap-3"
+          className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:gap-4"
           variants={gridVariants}
           initial="hidden"
           animate="visible"
@@ -370,14 +450,14 @@ export default function BrowsePage() {
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-gold-50 text-4xl">
-                        {CATEGORY_META[item.category ?? ""]?.emoji ?? "🏷️"}
+                        {CATEGORY_EMOJI[item.category ?? ""] ?? "🏷️"}
                       </div>
                     )}
                     {/* Condition badge */}
                     <span
-                      className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${CONDITION_COLOR[item.condition ?? ""] ?? "bg-black/40 text-white"}`}
+                      className={`absolute left-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold backdrop-blur-sm ${conditionClass(item.condition)}`}
                     >
-                      {CONDITION_LABEL[item.condition ?? ""] ?? item.condition}
+                      {item.condition}
                     </span>
                     {/* Heart/save button */}
                     <HeartButton
@@ -397,15 +477,23 @@ export default function BrowsePage() {
                         {item.seller.fullName}
                       </p>
                     )}
-                    <div className="mt-2 flex items-center justify-between">
-                      <p className="text-base font-extrabold text-brand-primary-600">
+                    {/*
+                      * `displayPrice` is the buyer-facing total: the seller's asking price
+                      * plus the platform fee (itemService: price * (1 + feeRate)).
+                      *
+                      * This used to render the seller's `price` beneath it with a
+                      * STRIKETHROUGH — the universal visual language for "was this, now
+                      * cheaper". But price is LOWER than displayPrice, so every card
+                      * advertised the fee-inclusive markup as a discount. Replaced with an
+                      * honest annotation: one price, stated as including the fee.
+                      */}
+                    <div className="mt-2">
+                      <p className="text-base font-extrabold text-brand-primary-700">
                         {peso(Number(item.displayPrice ?? item.price))}
                       </p>
                       {item.displayPrice &&
-                        item.displayPrice !== Number(item.price) && (
-                          <p className="text-[10px] text-text-4 line-through">
-                            {peso(Number(item.price))}
-                          </p>
+                        Number(item.displayPrice) !== Number(item.price) && (
+                          <p className="text-[10px] text-text-3">incl. service fee</p>
                         )}
                     </div>
                   </div>

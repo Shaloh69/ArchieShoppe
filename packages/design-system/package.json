@@ -2,7 +2,7 @@
   "name": "@unithrift/design-system",
   "version": "1.0.0",
   "private": true,
-  "description": "Shared beige design tokens and primitives for client/shop, client/admin and client/kiosk. One source of truth \u2014 see docs/decisions/client-app-topology.md.",
+  "description": "Shared beige design tokens and primitives for client/shop, client/admin and client/kiosk. One source of truth — see docs/decisions/client-app-topology.md.",
   "type": "module",
   "exports": {
     "./theme.css": "./theme.css",
@@ -24,5 +24,10 @@
   "peerDependencies": {
     "react": ">=18",
     "react-dom": ">=18"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.3",
+    "react": "^18.3.1",
+    "typescript": "^7.0.2"
   }
 }
