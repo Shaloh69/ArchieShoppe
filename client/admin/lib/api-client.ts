@@ -518,7 +518,13 @@ export interface ApiOverview {
   pendingRefunds: number;
   totalSlots: number;
   occupiedSlots: number;
+  /** Slots taken offline by an admin — capacity that is NOT available and NOT occupied. */
+  outOfServiceSlots: number;
+  /** Slots that can be rented right now. */
+  availableSlots: number;
   platformRevenue: string | number;
+  /** ADMIN-METRICS.md §3 — money owed back to users, sitting in wallets. */
+  platformFloat: string | number;
 }
 
 export interface ApiDailyRow {

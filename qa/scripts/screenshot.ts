@@ -10,6 +10,11 @@
  *   npm run screenshot -- http://localhost:3003/welcome --kiosk
  *   npm run screenshot -- http://localhost:3002/lockers design/templates/admin-lockers.png
  *   npm run screenshot -- http://localhost:3000/ --viewport=390x844 --full
+ *   npm run screenshot -- http://localhost:3002/overview --login=admin
+ *
+ * `--login=admin|seller|buyer` signs in through the real API first, so authenticated
+ * pages can be captured. Most admin routes are behind an auth gate, so without this the
+ * only thing screenshottable there is the login screen.
  *
  * With no output path it writes design/screenshots/<YYYY-MM-DD>/<route-slug>-<HHmmss>.png,
  * per FOLDER-STRUCTURE.md — that folder is gitignored scratch space, so this is safe to
@@ -67,12 +72,54 @@ function defaultOutputPath(url: URL): string {
   return path.join('design', 'screenshots', date, `${routeSlug(url)}-${time}.png`);
 }
 
+
+/** Demo accounts from server/prisma/seed.ts. */
+const ACCOUNTS: Record<string, { email: string; password: string }> = {
+  admin: {
+    email: process.env.ADMIN_EMAIL ?? 'admin@unithrift.edu.ph',
+    password: process.env.ADMIN_PASSWORD ?? 'AdminPassword123!',
+  },
+  seller: { email: 'seller@demo.com', password: 'Demo1234!' },
+  buyer: { email: 'buyer@demo.com', password: 'Demo1234!' },
+};
+
+/**
+ * Sign in through the app's own login form rather than by injecting a token.
+ *
+ * The refresh token lives in an HttpOnly cookie the page cannot set from script, and the
+ * access token lives in React context (memory) rather than storage — so there is nothing
+ * to inject. Driving the real form is the only way to end up in a genuine session, and it
+ * has the side benefit of failing loudly if login itself is broken.
+ */
+async function signIn(page: import('@playwright/test').Page, origin: string, who: string) {
+  const account = ACCOUNTS[who];
+  if (!account) {
+    throw new Error(`--login must be one of ${Object.keys(ACCOUNTS).join(', ')} (got "${who}")`);
+  }
+
+  await page.goto(`${origin}/auth/login`, { waitUntil: 'networkidle', timeout: 60_000 });
+
+  await page.locator('input[type="email"], input[name="email"]').first().fill(account.email);
+  await page.locator('input[type="password"]').first().fill(account.password);
+  await page.locator('button[type="submit"], button:has-text("Sign in")').first().click();
+
+  // Wait for the app to leave the login route rather than for a fixed delay.
+  await page
+    .waitForURL((u) => !u.pathname.startsWith('/auth/login'), { timeout: 30_000 })
+    .catch(() => {
+      throw new Error(
+        `Login as "${who}" did not navigate away from /auth/login. ` +
+          `Is the API running and the database seeded?`,
+      );
+    });
+}
+
 async function main() {
   const { positional, flags } = parseArgs(process.argv.slice(2));
   const [rawUrl, rawOutput] = positional;
 
   if (!rawUrl) {
-    console.error('usage: npm run screenshot -- <url> [output-path] [--kiosk] [--viewport=WxH] [--full]');
+    console.error('usage: npm run screenshot -- <url> [output-path] [--kiosk] [--viewport=WxH] [--full] [--login=admin|seller|buyer]');
     process.exit(1);
   }
 
@@ -96,6 +143,11 @@ async function main() {
   const page = await context.newPage();
 
   try {
+    const loginAs = flags.get('login');
+    if (loginAs && loginAs !== 'true') {
+      await signIn(page, url.origin, loginAs);
+    }
+
     await page.goto(url.href, { waitUntil: 'networkidle', timeout: 60_000 });
     // Web fonts swapping in after the capture is the most common cause of a screenshot
     // that doesn't match what the browser eventually shows.

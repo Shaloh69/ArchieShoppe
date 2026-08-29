@@ -268,6 +268,17 @@ export function AdminWorkspace({ navItems, children }: { navItems: NavItem[]; ch
     }
   }, [loading, user, router]);
 
+  // A session check that has not resolved in 8s is not slow, it is broken. Surface an
+  // escape rather than spinning indefinitely.
+  const STUCK_AFTER_MS = 8000;
+  const [stuck, setStuck] = useState(false);
+
+  useEffect(() => {
+    if (!loading && user) return;
+    const id = setTimeout(() => setStuck(true), STUCK_AFTER_MS);
+    return () => clearTimeout(id);
+  }, [loading, user]);
+
   const handleLogout = async () => {
     try { await logout(); } catch { /* ignore */ }
     router.push("/auth/login");
@@ -277,10 +288,40 @@ export function AdminWorkspace({ navItems, children }: { navItems: NavItem[]; ch
     ? user.fullName.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase()
     : "A";
 
+  /*
+   * Auth gate.
+   *
+   * This used to be a bare spinner on `loading || !user` with no message and no way out.
+   * If the API was unreachable the session check never resolved into a session, the
+   * redirect below never fired usefully, and an admin sat looking at a spinning circle
+   * forever with nothing to click — the exact failure Phase 3 §3.1 forbids, and what the
+   * Phase 0 audit captured on /overview.
+   *
+   * Now it says what it is doing, distinguishes "checking" from "redirecting", and after
+   * `STUCK_AFTER_MS` offers a real escape.
+   */
   if (loading || !user) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-surface-bg-0">
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-surface-bg-0 px-6 text-center">
         <div className="h-8 w-8 animate-spin rounded-full border-4 border-brand-primary-700 border-t-transparent" />
+        <p className="text-sm text-text-2">
+          {loading ? "Checking your session…" : "Redirecting to sign in…"}
+        </p>
+
+        {stuck && (
+          <div className="mt-2 max-w-sm rounded-xl border border-border-subtle bg-surface-bg-1 px-5 py-4 shadow-sm">
+            <p className="text-sm font-semibold text-text-1">This is taking longer than usual</p>
+            <p className="mt-1 text-sm text-text-2">
+              The admin API may be unreachable. Check that the server is running.
+            </p>
+            <NextLink
+              className="btn-cta mt-4 inline-block rounded-xl px-4 py-2 text-sm"
+              href="/auth/login"
+            >
+              Go to sign in
+            </NextLink>
+          </div>
+        )}
       </div>
     );
   }
