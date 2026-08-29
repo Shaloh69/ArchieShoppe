@@ -114,6 +114,12 @@ ArchieShoppe/
 │                                                          redesign does not restructure
 │                                                          these
 │
+├── infra/dev/                       ← NEW, Phase 0 §0.0b — LOCAL dev only
+│   └── docker-compose.dev.yml       ← the local MySQL that phases 0-5 develop against,
+│                                       so a fresh session reproduces it instead of
+│                                       guessing at ports and credentials. Distinct
+│                                       from the Phase 6 production compose below.
+│
 └── infra/                           ← NEW, added Phase 6
     ├── docker-compose.yml
     ├── nginx/default.conf           ← single reverse-proxy front door (Quick Tunnel

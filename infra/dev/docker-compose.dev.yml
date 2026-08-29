@@ -1,0 +1,40 @@
+# Local development database — Phase 0 §0.0b.
+#
+# CLAUDE.md §2: phases 0 through 5 must never run against the production Aiven MySQL
+# instance. This file is what "a local/staging database" means concretely, so a fresh
+# session can reproduce it without guessing at ports or credentials.
+#
+# This is NOT the production compose file. Phase 6 adds infra/docker-compose.yml with the
+# real service stack (web/api/classify/mysql/nginx/cloudflared) for desktop-gklhcri.
+#
+#   docker compose -f infra/dev/docker-compose.dev.yml up -d
+#   cd server && npx prisma db push && npx ts-node prisma/seed.ts
+#   cd server && npx ts-node prisma/seed-dev-fixtures.ts
+#
+# Port 3309, not 3306/3307/3308: this dev machine already runs MySQL containers for other
+# projects on those (roadsentinel-mysql on 3307, engirent-mysql-dev on 3308). Checked
+# rather than assumed — CLAUDE.md §1.7.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: unithrift-mysql-dev
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: unithrift_dev_root
+      MYSQL_DATABASE: unithrift
+      MYSQL_USER: unithrift
+      MYSQL_PASSWORD: unithrift_dev
+    ports:
+      - "3309:3306"
+    volumes:
+      - unithrift-mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uunithrift", "-punithrift_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  unithrift-mysql-data:
+    name: unithrift-mysql-data

@@ -13,9 +13,16 @@ export async function seedDatabase(prisma: PrismaClient): Promise<void> {
   }
 
   console.log('[seed] Seeding subscription plans...');
+  // All five plans documented in Analyzation.md §13 and offered by the shop UI
+  // (client/shop/lib/unithrift-mocks.ts). The seed previously created only two, so
+  // WEEKLY_2 / MONTHLY_2 / MONTHLY_3 were selectable in the UI but absent from the DB,
+  // and ADMIN-METRICS.md §2.4's "subscription plan mix" had nothing to report on.
   const plans = [
     { planKey: 'WEEKLY_1', name: '1 Week', durationDays: 7, price: 149, highlight: false },
-    { planKey: 'MONTHLY_1', name: '1 Month', durationDays: 30, price: 399, highlight: true },
+    { planKey: 'WEEKLY_2', name: '2 Weeks', durationDays: 14, price: 279, highlight: false },
+    { planKey: 'MONTHLY_1', name: '1 Month', durationDays: 30, price: 549, highlight: true },
+    { planKey: 'MONTHLY_2', name: '2 Months', durationDays: 60, price: 999, highlight: false },
+    { planKey: 'MONTHLY_3', name: '3 Months', durationDays: 90, price: 1399, highlight: false },
   ];
   for (const p of plans) {
     await prisma.lockerSubscriptionPlan.upsert({
