@@ -197,7 +197,18 @@ function verifyPaymongoSignature(rawBody: Buffer, signatureHeader: string): void
     .update(message)
     .digest('hex');
 
-  if (computed !== hash) {
+  // Constant-time compare. A plain `computed !== hash` leaks, through response timing,
+  // how many leading characters of a guessed signature were correct, which is enough to
+  // forge a signature one nibble at a time. timingSafeEqual needs equal-length buffers,
+  // so a length mismatch is rejected first — that leaks only the length, which is fixed
+  // and public for SHA-256 anyway.
+  const computedBuf = Buffer.from(computed, 'utf8');
+  const providedBuf = Buffer.from(hash, 'utf8');
+
+  if (
+    computedBuf.length !== providedBuf.length ||
+    !crypto.timingSafeEqual(computedBuf, providedBuf)
+  ) {
     throw Object.assign(new Error('Invalid webhook signature'), { status: 400 });
   }
 }

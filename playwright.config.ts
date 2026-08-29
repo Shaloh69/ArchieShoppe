@@ -79,11 +79,31 @@ export default defineConfig({
     {
       name: 'api-audit',
       testMatch: ['**/api-audit/**/*.spec.ts'],
+      // rate-limit.spec.ts needs a server WITHOUT the RATE_LIMIT_DISABLED bypass that the
+      // rest of the audit requires, so it runs from its own script instead.
+      testIgnore: ['**/api-audit/rate-limit.spec.ts'],
+      use: { baseURL: API_URL },
+    },
+    {
+      name: 'api-ratelimit',
+      testMatch: ['**/api-audit/rate-limit.spec.ts'],
       use: { baseURL: API_URL },
     },
   ],
 
   webServer: [
+    {
+      // The API the api-audit project exercises. RATE_LIMIT_DISABLED is a dev-only,
+      // production-impossible bypass (server/src/index.ts) — without it the audit's 150+
+      // requests trip the 100-req/15-min limiter and the run becomes a study of its own
+      // rate limiter. The limits themselves are verified by the api-ratelimit project.
+      command: 'npm run dev --prefix server',
+      url: `${API_URL}/api/health`,
+      reuseExistingServer: !process.env.CI,
+      timeout: WEB_SERVER_TIMEOUT,
+      stdout: 'pipe',
+      env: { RATE_LIMIT_DISABLED: '1' },
+    },
     {
       command: 'npm run dev --prefix client/shop',
       url: SHOP_URL,

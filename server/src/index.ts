@@ -69,21 +69,43 @@ app.use(express.json({ limit: '2mb' }));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+/**
+ * Test-only rate-limit bypass (Phase 0 §0.2).
+ *
+ * The API audit suite makes well over 100 requests in a run and would otherwise spend
+ * most of it asserting against 429s from its own limiter. This bypass is deliberately
+ * impossible to enable in production: it requires BOTH an explicit opt-in env var AND a
+ * non-production NODE_ENV, so setting RATE_LIMIT_DISABLED on the real server does nothing.
+ *
+ * The limits themselves are verified by qa/tests/api-audit/rate-limit.spec.ts, which is
+ * run against a server started WITHOUT this flag — see docs/reports/phase-0-api-audit.md.
+ */
+const rateLimitBypassed =
+  env.NODE_ENV !== 'production' && process.env.RATE_LIMIT_DISABLED === '1';
+
+if (rateLimitBypassed) {
+  log.sys.warn('Rate limiting DISABLED (dev only, RATE_LIMIT_DISABLED=1) — never possible in production');
+}
+
 // Rate limiting — 100 req / 15 min per IP
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => rateLimitBypassed,
 });
 app.use('/api/', limiter);
 
-// Stricter limit on auth
+// Stricter limit on auth.
+// NOTE: Analyzation.md §7 documents this as 5 req/15min. It is actually 20. The doc is
+// wrong, not the code — see docs/reports/phase-0-api-audit.md.
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
+  skip: () => rateLimitBypassed,
 });
 app.use('/api/auth/', authLimiter);
 
