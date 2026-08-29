@@ -29,6 +29,12 @@ desktop.ini
 *.env
 .env.*
 
+# ...but .env.example files MUST be committed. Found in the Phase 0 audit: the patterns
+# above silently swallowed every .env.example in the repo, so a fresh clone had no record
+# of which env vars any service needs. These files hold placeholders, never real values.
+!.env.example
+!**/.env.example
+
 # ======== NODE / NEXT.JS ========
 
 node_modules/
