@@ -179,7 +179,32 @@ Reachable and usable. `ssh transfer@100.122.239.125` works with key auth, no pas
 | cloudflared | **2026.3.0, already installed** |
 | MySQL | `mysqld` running natively on **3306** (EcoCharge's) |
 | Ports in use | 2179, 3306, 5040, 5357, 6463, 7680, 20241-20245, 30011-30014, 33060 |
-| Ports free | 80, 3000, 3001, 3002, 3003, 8000 — all clear for UniThrift |
+| Ports in use | 2179, 3306, 5040, 5357, 6463, 7680, 20241-20245, 30011-30014, 33060 **at the time of this scan** — see the correction in §5.1a |
+
+### 5.1a CORRECTION (2026-09-13): that port scan was misleading
+
+The original scan concluded "80, 3000, 3001, 3002, 3003, 8000 — all clear for UniThrift".
+**That was wrong.** It was taken on 2026-08-29 while EngiRent's stack happened to be down.
+
+`desktop-gklhcri` hosts **three** thesis projects, not two. Re-measured on the live server
+2026-09-13 with everything up:
+
+| Owner | Ports |
+|---|---|
+| **EngiRent** | 3000 web · 3001 admin · **5000 API** · 8001 ML · 3307 MySQL |
+| **EcoCharge** | 20241-20245 · 30010-30014 |
+| Windows / MySQL | 2179 · 3306 · 5040 · 5357 · 7680 · 13306 · 33060 |
+
+So 3000, 3001 and 8001 — three of the six ports the original scan declared free — are
+owned by EngiRent and were merely idle.
+
+**The general lesson, which matters more than the specific ports:** on a shared box, a port
+scan tells you who is *running*, not who *owns* what. EngiRent's stack goes down often
+enough that its project keeps a "stack down workflow" note. Check the other projects'
+configs before claiming a port.
+
+**UniThrift is allocated 31000-31004**, deliberately outside all three existing ranges
+rather than squeezed into a gap that only looked free.
 
 ### 5.1 The machine already hosts EcoCharge
 

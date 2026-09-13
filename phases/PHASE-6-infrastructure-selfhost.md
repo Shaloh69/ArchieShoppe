@@ -59,6 +59,57 @@ that understood, same as before.
       is a security improvement over the original plan, not just a hostname-churn
       workaround.
 
+## 6.1b The server is SHARED — three projects, one box (added 2026-09-13)
+
+`desktop-gklhcri` already hosts **EngiRent** and **EcoCharge**. The owner has asked that
+UniThrift copy EngiRent's hosting pattern on the same machine. That is workable — both
+projects have run there for months — but it constrains this phase in ways the original
+plan did not account for.
+
+**Access is already solved. `ssh transfer@desktop-gklhcri`** — key-based, no password,
+plain SSH over the tailnet. No Tailscale auth key, no `tailscale ssh`. The remote shell is
+PowerShell. Same account all three projects use. Verify with
+`ssh transfer@desktop-gklhcri 'hostname'`.
+
+**Port allocation — this is the part that bites.** Measured on the live server 2026-09-13:
+
+| Owner | Ports |
+|---|---|
+| EngiRent | 3000 web · 3001 admin · **5000 API** · 8001 ML · 3307 MySQL |
+| EcoCharge | 20241-20245 · 30010-30014 |
+| Windows / MySQL | 2179 · 3306 · 5040 · 5357 · 7680 · 13306 · 33060 |
+
+Phase 0 §0.5 originally reported 3000/3001/8000 as free. They are not — that scan was taken
+while EngiRent's stack was down, and it goes down often. Corrected in
+`docs/reports/phase-0-audit-report.md` §5.1a. **A port scan on this box tells you who is
+running, not who owns what.**
+
+- [ ] UniThrift uses the **31000-31004** block, outside all three existing ranges:
+      `31000` web (shop) · `31001` api · `31002` admin · `31003` kiosk · `31004` classify
+- [ ] MySQL is **not published on the host at all** — only the `api` service needs it, over
+      the internal Docker network. 3306, 3307 and 13306 are all already taken anyway.
+- [ ] nginx binds the tunnel-facing port inside the compose network, not a host port that
+      could collide
+
+**Deploy constraints inherited from EngiRent, learned there rather than here:**
+
+- Deploys are a **manual file copy over SSH, not `git pull`** — EngiRent's server tree has
+  diverged from its repo. Decide deliberately whether UniThrift accepts the same drift or
+  deploys from a clean checkout; drift is what made EngiRent's `tsconfig.json` fix fail on
+  the server after passing locally.
+- **Auto-mode refuses `scp` upload, base64-for-transfer, and writing a `.ps1`** over SSH,
+  and the refusal broadens with repeated attempts. `scp` *download* and single short
+  commands pass. Plan the file-transfer step around that rather than discovering it
+  mid-cutover.
+- Persistent processes need **Task Scheduler with `/RU SYSTEM /RL HIGHEST`**, not
+  `Start-Process` — see §6.6 and the EcoCharge precedent. A bare `Start-Process` over SSH
+  dies with the session.
+
+**Kiosk screens are PORTRAIT 1080x1920.** EngiRent's kiosk stylesheets carry a landscape
+"safety net" media query that renders a layout the kiosk never shows; capturing at 1920x1080
+produced a convincing lie and 12 screenshots had to be redone there. UniThrift's Playwright
+kiosk project is already 1080x1920 — keep it, and never capture kiosk routes in landscape.
+
 ## 6.2 Server PC service layout
 Docker Compose on `desktop-gklhcri` — one `docker-compose.yml` with services: `web`
 (Next.js), `api` (Node/Express+WS), `classify` (Python FastAPI), `mysql`, `nginx`
