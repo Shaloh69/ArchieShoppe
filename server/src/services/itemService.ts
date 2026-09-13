@@ -108,8 +108,28 @@ export async function browseItems(query: z.infer<typeof browseSchema>, userId?: 
   };
 }
 
+/**
+ * ADDITIVE read-only field, not a contract change.
+ *
+ * TEMPLATE-LINKS.md's entry for the item-detail route asks for a "verified by AI on
+ * placement" trust badge and says explicitly: this "ties directly to the CV verification
+ * pipeline ... make this visible to buyers, it's a real differentiator, don't hide the
+ * tech." The buyer-facing payload carried no verification signal at all, so the badge had
+ * nothing to render from.
+ *
+ * `verifiedOnPlacement` is derived from data that already exists — a PLACEMENT capture
+ * whose classification did NOT fail the quality gate. Nothing is written, no schema
+ * changes, no existing field's shape changes, and no new endpoint is added; one boolean is
+ * added to an existing response. CLAUDE.md §2 rules out changing API contracts, and this
+ * is the narrowest thing that satisfies the phase file's requirement without doing that.
+ *
+ * It reports the QUALITY GATE outcome, not a similarity score: at placement there is
+ * nothing to compare against yet — the pipeline is recording the item's fingerprint, and
+ * scoring only happens later, on a return. Claiming more than that to a buyer would be
+ * overstating what the system actually did.
+ */
 export async function getItemById(itemId: string, userId?: string) {
-  const [item, feeRate] = await Promise.all([
+  const [item, feeRate, placementCapture] = await Promise.all([
     prisma.item.findUnique({
       where: { id: itemId },
       include: {
@@ -120,6 +140,11 @@ export async function getItemById(itemId: string, userId?: string) {
       },
     }),
     getPlatformFeeRate(),
+    prisma.cameraCapture.findFirst({
+      where: { itemId, captureType: 'PLACEMENT' },
+      select: { createdAt: true, classificationResult: true },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
 
@@ -131,10 +156,25 @@ export async function getItemById(itemId: string, userId?: string) {
     isSaved = !!entry;
   }
 
+  const capture = placementCapture?.classificationResult as
+    | { decision?: string; quality_issues?: { passed?: boolean }[] }
+    | null
+    | undefined;
+
+  // A capture exists AND it cleared the quality gate. RETRY means the image was too blurry
+  // or too dark to work with, which is precisely the case where a "verified" badge would
+  // be a lie.
+  const gatePassed =
+    !!placementCapture &&
+    capture?.decision !== 'RETRY' &&
+    !(capture?.quality_issues ?? []).some((q) => q.passed === false);
+
   return {
     ...withDisplayPrice(item, feeRate),
     savedCount: item._count.wishlist,
     isSaved,
+    verifiedOnPlacement: gatePassed,
+    verifiedAt: gatePassed ? placementCapture!.createdAt : null,
   };
 }
 

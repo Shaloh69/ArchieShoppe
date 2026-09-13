@@ -20,7 +20,7 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — IN PROGRESS (7 of ~24 routes done)
+- [ ] §2.1 route work — IN PROGRESS (8 of ~24 routes done)
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -36,6 +36,10 @@ Branch: `redesign/phase-2-page-templates`
   - [x] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
   - [x] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
         All three analytics pages are now in the sidebar under a new ANALYTICS group.
+  - [x] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
+        on placement" trust badge TEMPLATE-LINKS asks for. Needed one ADDITIVE read-only
+        field on the item detail response (`verifiedOnPlacement`), documented in
+        server/src/services/itemService.ts — no contract change, no schema change.
   - [ ] everything else in §2.1
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 

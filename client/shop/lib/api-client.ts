@@ -410,6 +410,16 @@ export interface ApiItem {
   subscriptionEndsAt?: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Detail endpoint only. True when a PLACEMENT camera capture exists for this item AND it
+   * cleared the CV quality gate — i.e. the pipeline successfully recorded the item's
+   * fingerprint when the seller dropped it off.
+   *
+   * Deliberately NOT a similarity score: at placement there is nothing to compare against
+   * yet. Scoring happens later, on a return.
+   */
+  verifiedOnPlacement?: boolean;
+  verifiedAt?: string | null;
 }
 
 export interface ApiReview {
