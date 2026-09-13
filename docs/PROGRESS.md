@@ -191,6 +191,26 @@ token swap does not reach, so that is now generated from the same anchors too. R
    5 of 6 simultaneous logins for one account returned 409, because refresh-token JWTs
    were byte-identical within a second and collided on a unique index.
 
+## Kiosk PC — identified 2026-09-13
+
+The **UniThrift kiosk PC** is `desktop-plnv8vd` at **`100.127.67.64`**, Windows, owned by
+the Tailscale account `albertarche11@gmail.com` (Admin). Confirmed by the owner.
+
+Distinct from every other box on this tailnet: `desktop-gklhcri` (`100.122.239.125`) is the
+self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's *own* kiosk.
+
+- Reachable: `tailscale ping` gives 5ms over a **direct** path (`192.168.254.117:41641`),
+  so it is on the same LAN as this dev machine, not relaying through DERP.
+- **SSH (22) and RDP (3389) are both closed.** There is currently no way to drive it
+  remotely, which Phase 4 §4.4 and Phase 6 §6.1 both need. Enabling OpenSSH Server is an
+  interactive action on that machine (`CLAUDE.md` §7.1) — the exact commands are in
+  `docs/reports/phase-0-audit-report.md` §5.3 and the project memory. **Not blocking
+  Phase 2–5**, which run entirely locally.
+- Nothing else about the box is known yet — account name, whether Node/Python/git exist,
+  camera enumeration, whether an ESP32 is attached. EcoCharge's kiosk turned out to have
+  none of node/git/PlatformIO, so assume nothing; audit it the way Phase 0 §0.5 audited
+  the server.
+
 ## Known blockers / waiting on human
 _None._ One decision was taken to the human before Phase 0 began (three-app topology,
 `docs/decisions/client-app-topology.md`) and is now resolved. Nothing is currently blocked.

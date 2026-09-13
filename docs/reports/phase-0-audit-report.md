@@ -210,6 +210,29 @@ Not decided here — it is a Phase 6 decision, and `CLAUDE.md` §7.5 says to mak
 choice, document it in `docs/decisions/`, and keep going. Flagged now so Phase 6 starts
 from reality rather than from the phase file's Linux assumptions.
 
+### 5.3 The kiosk PC — identified 2026-09-13 (after this report was first written)
+
+`desktop-plnv8vd` at **`100.127.67.64`**, Windows, Tailscale account
+`albertarche11@gmail.com`. Confirmed by the owner. Reachable at 5ms over a direct path, so
+it shares a LAN with the dev machine rather than relaying.
+
+**Neither SSH (22) nor RDP (3389) is open**, so it cannot be driven remotely yet. Phase 4
+§4.4 and Phase 6 §6.1 both need that. Enabling OpenSSH Server is interactive
+(`CLAUDE.md` §7.1); on Windows, in an elevated PowerShell on that machine:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+```
+
+SSH rather than RDP: Claude Code can drive the former and not the latter.
+
+Everything else about the box is still unknown — local account name, whether Node/Python/
+git are installed, USB camera enumeration order, whether an ESP32 is attached. The sibling
+EcoCharge kiosk had none of node/git/PlatformIO and only a Windows Store python stub, so
+this one gets the same §0.5-style audit rather than any assumption.
+
 ## 6. §0.6 — Hardware and camera layer
 
 ### 6.1 ESP32 firmware
