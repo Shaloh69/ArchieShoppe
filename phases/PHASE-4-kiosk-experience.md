@@ -56,6 +56,14 @@ This is the one screen with no direct template — build to this spec:
       known limitation) gets a real fix here: a device registry so a second kiosk with
       its own ESP32 board doesn't collide on device identity — small, explicitly-scoped
       backend addition, same rule as 4.2.
+- [!] **Remote access to the kiosk PC** — `desktop-plnv8vd` / `100.127.67.64`, owned by
+      `albertarche11@gmail.com`. Joined the tailnet and reachable (5 ms direct), but
+      **OpenSSH Server is not enabled**, so nothing about the box can be audited or driven.
+      Blocked on a person: enabling it is an interactive action on that machine
+      (`CLAUDE.md` §7.1). Paste-safe commands were given to the owner 2026-09-13; the first
+      attempt failed only because a terminal wrapped each command at a bare argument.
+      Note the join happened BEFORE this phase's software exists — the opposite of the
+      sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
       **software** it needs (this redesigned kiosk build, device-aware camera config,
       device registry) must be ready before that join happens — sequence it that way,

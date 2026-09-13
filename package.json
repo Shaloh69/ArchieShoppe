@@ -10,7 +10,8 @@
     "test:api": "playwright test --project=api-audit",
     "test:smoke": "playwright test qa/tests/smoke.spec.ts",
     "test:api:ratelimit": "playwright test --project=api-ratelimit",
-    "find-overflow": "tsx qa/scripts/find-overflow.ts"
+    "find-overflow": "tsx qa/scripts/find-overflow.ts",
+    "phases": "tsx qa/scripts/phase-status.ts"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

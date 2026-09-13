@@ -40,7 +40,7 @@ that understood, same as before.
       `100.x.y.z` Tailscale IP — this IP is stable and does NOT change on restart, unlike
       the Quick Tunnel hostname, which is exactly why it's used for anything that can't
       tolerate a changing address (§6.4)
-- [ ] Your dev machine and (later, per Phase 4) the second Kiosk PC join the same
+- [~] Your dev machine and (later, per Phase 4) the second Kiosk PC join the same
       Tailscale tailnet — use Tailscale ACLs (Admin console → Access Controls) to scope
       what each device can reach: the Kiosk PC should only need to reach the API server's
       port and nothing else on the tailnet (principle of least access, this is a public-
@@ -48,7 +48,7 @@ that understood, same as before.
       a new device on the tailnet is itself an interactive step (approve it in the
       Tailscale admin console) — this is the one unavoidable human-click moment left in
       this phase now that Quick Tunnel removed the Cloudflare login step.
-- [ ] SSH key-based access from dev machine to `desktop-gklhcri` over its Tailscale IP —
+- [x] SSH key-based access from dev machine to `desktop-gklhcri` over its Tailscale IP —
       confirm this works before doing anything else in this phase, since Claude Code will
       drive most of this remotely over that connection
 - [ ] **Decide the traffic split now, it drives everything below:** public/buyer/admin
@@ -233,7 +233,7 @@ solved properly here rather than left as a caveat:
       addition per `CLAUDE.md` §2) showing the currently active public URL, read from the
       same shared file the webhook-updater script writes. This is the practical answer to
       "wait, what's the URL right now" after any restart.
-- [ ] Test the whole chain once, deliberately: manually restart the `cloudflared`
+- [!] Test the whole chain once, deliberately: manually restart the `cloudflared`
       container, confirm (a) it gets a new hostname, (b) the webhook-updater script fires
       and PayMongo's dashboard shows the new URL, (c) the admin panel's System Status
       card shows the new URL, (d) a real test webhook from PayMongo's dashboard against
@@ -296,7 +296,7 @@ would need touching, everything else stays exactly as built here.
 - [ ] Client API/WS calls confirmed working with zero build-time hostname dependency
       (verified by literally restarting `cloudflared` and confirming the app still works
       against the new hostname without a rebuild)
-- [ ] PayMongo webhook auto-update script tested end-to-end per §6.4's last checkbox
+- [!] PayMongo webhook auto-update script tested end-to-end per §6.4's last checkbox
 - [ ] Admin "System Status" URL display working
 - [ ] ESP32 confirmed connecting over the Tailscale IP, unaffected by a `cloudflared`
       restart (test this explicitly — restart the tunnel, confirm the kiosk hardware

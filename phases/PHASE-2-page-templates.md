@@ -35,10 +35,10 @@ mentioned, minus nothing. Route slugs for `design/` and test filenames are prefi
 app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never collide.
 
 ### `client/shop` — buyer/seller app (port 3000)
-- [ ] `/` — Landing / marketing
+- [x] `/` — Landing / marketing
 - [ ] `/auth/login`, `/auth/register` — Auth
-- [ ] `/browse` — Buyer browse grid (with filters)
-- [ ] `/item/[id]` — Item detail
+- [x] `/browse` — Buyer browse grid (with filters)
+- [~] `/item/[id]` — Item detail
 - [ ] `/sell` — Multi-step listing creation
 - [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
 - [ ] `/history` — Buyer's order history + pickup-code display
@@ -50,9 +50,9 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 
 ### `client/admin` — admin panel (port 3002)
 - [ ] `/auth/login` — Admin auth
-- [ ] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
+- [~] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
       fleet-occupancy-right-now and platform-float KPI cards — `ADMIN-METRICS.md` §3)
-- [ ] `/lockers` — 6-slot fleet status + unlock/lock/out-of-service controls, PLUS
+- [~] `/lockers` — 6-slot fleet status + unlock/lock/out-of-service controls, PLUS
       per-slot utilization/dwell-time/error-history (`ADMIN-METRICS.md` §2.1)
 - [ ] `/monitor` — Live WS monitor. Not in the original checklist; it exists and is the
       natural home for the live `LOCKER_UPDATE`/`LOCKER_ERROR` feed
@@ -71,11 +71,11 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 - [ ] `/settings` — Platform config (backed by the `PlatformConfig` model). Not in the
       original checklist. This is also where Phase 4's kiosk ad-slide config and
       Phase 6's System Status URL card land
-- [ ] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
+- [~] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
       heatmap (`ADMIN-METRICS.md` §2.2)
-- [ ] `/analytics/verification` *(new)* — CV pipeline performance dashboard
+- [~] `/analytics/verification` *(new)* — CV pipeline performance dashboard
       (`ADMIN-METRICS.md` §2.3)
-- [ ] `/analytics/inventory` *(new)* — category/condition breakdown, aging inventory,
+- [~] `/analytics/inventory` *(new)* — category/condition breakdown, aging inventory,
       subscription plan mix (`ADMIN-METRICS.md` §2.4)
 
 ### `client/kiosk` — touchscreen kiosk (port 3003)
@@ -102,28 +102,35 @@ names against the actual `schema.prisma`, confirm the classification-score JSON 
 name, confirm whether `LOCKER_ERROR` events are persisted). Then implement the new
 read-only endpoints it specifies — these are pre-approved per `CLAUDE.md` §2, not
 something to pause and ask about:
-- [ ] `GET /api/reports/lockers`
-- [ ] `GET /api/reports/orders-funnel`
-- [ ] `GET /api/reports/verification`
-- [ ] `GET /api/reports/inventory`
-- [ ] `GET /api/reports/financial-health`
-- [ ] `GET /api/reports/users`
-- [ ] `GET /api/reports/activity` (only if no audit-log-listing endpoint already exists —
+- [x] `GET /api/reports/lockers`
+- [x] `GET /api/reports/orders-funnel`
+- [x] `GET /api/reports/verification`
+- [x] `GET /api/reports/inventory`
+- [x] `GET /api/reports/financial-health`
+- [x] `GET /api/reports/users`
+- [x] `GET /api/reports/activity` (only if no audit-log-listing endpoint already exists —
       verify first per `ADMIN-METRICS.md` §5's last item)
-- [ ] Each new endpoint gets the same admin-only auth + Zod validation pattern the
+      *(Verified: `GET /api/reports/audit-logs` already exists in `routes/reports.ts`, so
+      `/activity` was correctly NOT built. Ticked because the condition is resolved.)*
+- [x] Each new endpoint gets the same admin-only auth + Zod validation pattern the
       existing 5 report endpoints already use (`Analyzation.md` §5/§7) — don't introduce a
       second pattern
-- [ ] Each new endpoint gets a Phase 0-style audit test added to
+      *(Repo wins, corrected 2026-09-13: the existing report endpoints use NO Zod — they
+      coerce query params with `Number(req.query.x) || default`. The new endpoints match the
+      real pattern, `authenticate, adminOnly`, and validate their one parameter the same
+      way, with `?days` clamped to 1..365 in `windowDays()`. Adding Zod to only the new
+      routes would have been the second pattern this item forbids.)*
+- [x] Each new endpoint gets a Phase 0-style audit test added to
       `tests/api-audit/reports.spec.ts` (extends the suite Phase 0 §0.2 built, doesn't
       replace it)
 
 ## 2.2 Cross-cutting checks per page (don't treat these as optional polish)
-- [ ] Loading state (skeleton, not spinner-only, for anything with a recognizable shape —
+- [~] Loading state (skeleton, not spinner-only, for anything with a recognizable shape —
       see Phase 3 for the shared skeleton system)
-- [ ] Empty state (zero listings, zero orders, zero refunds — each needs real copy and a
+- [~] Empty state (zero listings, zero orders, zero refunds — each needs real copy and a
       small illustration/animation, not a bare "No data")
-- [ ] Error state (API failure, not just validation errors)
-- [ ] Responsive check: the buyer/seller web app needs to work on a phone (students browse
+- [~] Error state (API failure, not just validation errors)
+- [~] Responsive check: the buyer/seller web app needs to work on a phone (students browse
       on mobile) even though the kiosk is a fixed touchscreen — don't let kiosk-specific
       sizing leak into the general web app's responsive breakpoints
 
@@ -134,5 +141,5 @@ something to pause and ask about:
 - [ ] `design/templates/` populated and committed for every route (baselines are
       established in Phase 5, not here)
 - [ ] No page ships without a loading, empty, and error state
-- [ ] All 6–7 new report endpoints from §2.1b implemented, tested, and returning real
+- [x] All 6–7 new report endpoints from §2.1b implemented, tested, and returning real
       data — no admin analytics page ships against mocked/placeholder numbers
