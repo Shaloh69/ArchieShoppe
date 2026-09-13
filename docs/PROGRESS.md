@@ -20,30 +20,42 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [ ] §2.1 route work — IN PROGRESS (8 of ~24 routes done)
+- [~] §2.1 route work — IN PROGRESS. **2 routes done, 6 built but not done** (corrected
+      2026-09-13 — this line previously said "8 of ~24 routes done", recalled rather than
+      derived). §2.0's definition of done includes a saved template reference in
+      `design/templates/`; only `shop-landing.png` and `shop-browse.png` exist, so the other
+      six below are working pages that still owe their template capture. The phase file is
+      the source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
-  - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
+  - [~] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
         added, auth gate given a message + escape, table overflow fixed.
   - [x] `shop /` landing — built from scratch against Flowbite marketing hero blocks.
         Was a bare redirect, so the product had no front door. Live stats and the platform
         fee are read from the API, never hardcoded.
-  - [x] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
+  - [~] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
         live state and 30-day utilisation in the same object, not two widgets. Fixed a
         systemic status-chip contrast bug across all three apps while here.
-  - [x] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
+  - [~] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
         established the shared chart kit and the validated chart-colour rules.
-  - [x] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
-  - [x] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
+  - [~] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
+  - [~] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
         All three analytics pages are now in the sidebar under a new ANALYTICS group.
-  - [x] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
+  - [~] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
         on placement" trust badge TEMPLATE-LINKS asks for. Needed one ADDITIVE read-only
         field on the item detail response (`verifiedOnPlacement`), documented in
         server/src/services/itemService.ts — no contract change, no schema change.
   - [ ] everything else in §2.1
+  - **Next concrete step:** capture the template references the six `[~]` routes owe
+    (TEMPLATE-LINKS.md entry → `design/templates/<app>-<route>.png`), compare, tick. Then
+    continue the unbuilt routes.
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
+- `npm run phases` (`qa/scripts/phase-status.ts`) — derived phase standings from the
+  phase files. Standing owner rule (CLAUDE.md §9): report it at the end of every session and
+  every completed piece of work. Practices: `docs/CLAUDE-CODE-PLAYBOOK.md`; per-turn gates:
+  `.claude/hooks/unithrift-gates.sh`, registered in `.claude/settings.json`.
 - `npm run screenshot -- <url> --login=admin|seller|buyer` — signs in through the real
   form first, so authenticated pages can be captured. Most admin routes need it.
 - `npm run find-overflow -- <url> [--login=…]` — lists every element extending past the

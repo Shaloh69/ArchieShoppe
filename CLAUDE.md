@@ -205,3 +205,21 @@ this section.
   the repo wins — flag the conflict, update the phase file, then proceed.
 - For anything not covered by §7's stop conditions, use your judgment and keep going —
   that's the entire point of this document existing.
+
+## 9. Claude Code practices and the phase report (standing owner instruction, 2026-09-13)
+
+Working practice lives in `docs/CLAUDE-CODE-PLAYBOOK.md`, adopted from the sibling EcoCharge
+project and grounded in this repo's own incidents. `.claude/hooks/unithrift-gates.sh`
+restates its sharpest points on every turn. This file still wins on any conflict.
+
+- **Report the phase standings every time.** End every session, and every completed piece of
+  work inside one, by running `npm run phases` and reporting the real table. **Derive it,
+  never recall it** — this project has already reported "8 of ~24 routes done" from memory
+  while the phase file's own checklist supported two. Tick the phase file first, honestly:
+  `[x]` only when that phase's definition of done is met, `[~]` when built but not yet
+  meeting it, `[!]` when blocked on a person. Lead with the BLOCKED items — they are the only
+  rows that need the owner rather than more work. Keep it to the table plus a few sentences.
+- **Verify the output, not the status.** Re-read the file, look at the screenshot, read the
+  JSON. A success message is the script describing itself.
+- **Measure after one failed guess** at a visual or layout bug (`npm run find-overflow`,
+  `npm run screenshot`, a `getComputedStyle` probe) instead of guessing again.
