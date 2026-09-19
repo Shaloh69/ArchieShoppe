@@ -173,15 +173,25 @@ export const walletApi = {
     );
   },
 
-  topUp: (body: { amount: number; successUrl: string; cancelUrl: string }) =>
-    apiFetch<{
-      checkoutSessionId: string;
-      checkoutUrl: string;
-      amount: number;
-    }>("/api/wallet/top-up", {
+  /** Which top-up flow is live, and where to send money under MANUAL. */
+  paymentOptions: () => apiFetch<ApiPaymentOptions>("/api/wallet/payment-options"),
+
+  /**
+   * MANUAL (default): returns instructions and a reference code, checkoutUrl is null.
+   * PAYMONGO: returns a checkout URL to redirect to. successUrl/cancelUrl are ignored
+   * under MANUAL, so one call shape works for both.
+   */
+  topUp: (body: { amount: number; successUrl?: string; cancelUrl?: string }) =>
+    apiFetch<ApiTopUpResponse>("/api/wallet/top-up", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Top-up requests and PayMongo payments, newest first. Manual rows have paymentMethod "manual". */
+  payments: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; payments: ApiTopUpPayment[] }>(`/api/wallet/payments${qs}`);
+  },
 
   createQrPh: (amount: number) =>
     apiFetch<{ sourceId: string; qrCode: string | null; checkoutUrl: string | null; amount: number; expiresAt: string | null }>("/api/wallet/qrph", {
@@ -468,6 +478,55 @@ export interface ApiWalletTxn {
   referenceId?: string;
   description?: string;
   createdAt: string;
+}
+
+export interface ApiPaymentOptions {
+  mode: "MANUAL" | "PAYMONGO";
+  channel: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  confirmWindow: string;
+  minAmount: number;
+  maxAmount: number;
+}
+
+export interface ApiManualTopUpInstructions {
+  amount: number;
+  currency: "PHP";
+  channel: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  confirmWindow: string;
+  /** Goes in the GCash note, e.g. "UT-7KQ4MX". */
+  reference: string;
+}
+
+export type ApiTopUpResponse =
+  | {
+      paymentMode: "MANUAL";
+      status: "AWAITING_CONFIRMATION";
+      id: string;
+      checkoutSessionId: string;
+      checkoutUrl: null;
+      amount: number;
+      instructions: ApiManualTopUpInstructions;
+    }
+  | {
+      paymentMode?: undefined;
+      checkoutSessionId: string;
+      checkoutUrl: string;
+      amount: number;
+    };
+
+export interface ApiTopUpPayment {
+  id: string;
+  /** The reference code for manual rows; a PayMongo session/intent id otherwise. */
+  checkoutSessionId: string;
+  amount: string;
+  status: "pending" | "paid" | "rejected" | "failed" | string;
+  paymentMethod: "manual" | "checkout" | "qrph" | string;
+  createdAt: string;
+  completedAt?: string | null;
 }
 
 export interface ApiCashoutRequest {

@@ -19,11 +19,13 @@ import {
   TableRow,
 } from "@heroui/table";
 
+import { ManualTopUpSection } from "@/components/unithrift/manual-top-up";
 import { EmptyBlock } from "@/components/unithrift/state-block";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { useAuth } from "@/contexts/auth-context";
 import {
   walletApi,
+  type ApiPaymentOptions,
   type ApiWalletTxn,
   type ApiCashoutRequest,
 } from "@/lib/api-client";
@@ -360,6 +362,18 @@ export default function WalletPage() {
   const [txns, setTxns]                   = useState<ApiWalletTxn[]>([]);
   const [loading, setLoading]             = useState(true);
   const [topupLoading, setTopupLoading]   = useState(false);
+  // Which top-up flow is live. MANUAL is the default since 2026-09-19
+  // (docs/decisions/manual-payments.md); PayMongo tabs only render when the server says so.
+  const [payOptions, setPayOptions]       = useState<ApiPaymentOptions | null>(null);
+  const [payOptionsError, setPayOptionsError] = useState(false);
+
+  useEffect(() => {
+    walletApi
+      .paymentOptions()
+      .then(setPayOptions)
+      .catch(() => setPayOptionsError(true));
+  }, []);
+
 
   const fetchTxns = useCallback(async () => {
     setLoading(true);
@@ -372,6 +386,11 @@ export default function WalletPage() {
 
   useEffect(() => { fetchTxns(); }, [fetchTxns]);
 
+  const onCredited = useCallback(() => {
+    refreshUser();
+    fetchTxns();
+  }, [refreshUser, fetchTxns]);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const topup = params.get("topup");
@@ -380,7 +399,7 @@ export default function WalletPage() {
       refreshUser();
       fetchTxns();
       window.history.replaceState({}, "", window.location.pathname);
-    } else if (topup === "failed") {
+    } else if (topup === "failed" || topup === "cancelled") {
       notifyError({ title: "Top-up failed", description: "Payment was not completed." });
       window.history.replaceState({}, "", window.location.pathname);
     }
@@ -397,9 +416,17 @@ export default function WalletPage() {
       const origin = window.location.origin;
       const session = await walletApi.topUp({
         amount: Math.round(value * 100),
-        successUrl: `${origin}/app/wallet?topup=success`,
-        cancelUrl:  `${origin}/app/wallet?topup=cancelled`,
+        // There is no /app prefix in this app. These used to point at /app/wallet, so a
+        // completed PayMongo payment returned the user to a 404.
+        successUrl: `${origin}/wallet?topup=success`,
+        cancelUrl:  `${origin}/wallet?topup=cancelled`,
       });
+      if (session.paymentMode === "MANUAL") {
+        // The server switched to manual payments since this page loaded. Re-render the
+        // manual flow rather than navigating to a null URL.
+        setPayOptions(await walletApi.paymentOptions());
+        return;
+      }
       router.push(session.checkoutUrl);
     } catch (e) {
       notifyError({ title: "Top-up failed", description: (e as Error).message });
@@ -428,6 +455,32 @@ export default function WalletPage() {
       {/* Top-up / QR Ph / Cashout tabs */}
       <Card className="border border-border-subtle bg-surface-bg-2">
         <CardBody className="p-4 sm:p-6">
+          {!payOptions && !payOptionsError ? (
+            <div className="flex justify-center py-10"><Spinner /></div>
+          ) : payOptions?.mode === "MANUAL" ? (
+            <Tabs aria-label="Wallet actions" color="primary" variant="underlined">
+              <Tab key="manual" title={`Top up by ${payOptions.channel}`}>
+                <div className="mt-4">
+                  <ManualTopUpSection options={payOptions} onCredited={onCredited} />
+                </div>
+              </Tab>
+              <Tab key="cashout" title="Cash Out">
+                <div className="mt-4">
+                  <CashoutSection onRequested={onCredited} />
+                </div>
+              </Tab>
+            </Tabs>
+          ) : payOptionsError ? (
+            <div className="py-8 text-center">
+              <p className="font-semibold text-text-1">Couldn&apos;t load top-up options</p>
+              <Button className="btn-cta mt-3" size="sm" onPress={() => {
+                setPayOptionsError(false);
+                walletApi.paymentOptions().then(setPayOptions).catch(() => setPayOptionsError(true));
+              }}>
+                Retry
+              </Button>
+            </div>
+          ) : (
           <Tabs aria-label="Wallet actions" color="primary" variant="underlined">
             <Tab key="qrph" title="QR Ph (InstaPay)">
               <div className="mt-4">
@@ -465,6 +518,7 @@ export default function WalletPage() {
               </div>
             </Tab>
           </Tabs>
+          )}
         </CardBody>
       </Card>
 
