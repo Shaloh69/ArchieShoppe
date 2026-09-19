@@ -20,12 +20,13 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **2 routes done, 6 built but not done** (corrected
+- [~] §2.1 route work — IN PROGRESS. **2 routes done, 7 built but not done** (corrected
       2026-09-13 — this line previously said "8 of ~24 routes done", recalled rather than
-      derived). §2.0's definition of done includes a saved template reference in
-      `design/templates/`; only `shop-landing.png` and `shop-browse.png` exist, so the other
-      six below are working pages that still owe their template capture. The phase file is
-      the source of truth — run `npm run phases`.
+      derived; the 7th, admin `/top-ups`, was added 2026-09-19 by the payments ruling).
+      §2.0's definition of done includes a saved template reference in `design/templates/`;
+      only `shop-landing.png` and `shop-browse.png` exist, so the other seven are working
+      pages that still owe their template capture. The phase file is the source of truth —
+      run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [~] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -45,6 +46,10 @@ Branch: `redesign/phase-2-page-templates`
         on placement" trust badge TEMPLATE-LINKS asks for. Needed one ADDITIVE read-only
         field on the item detail response (`verifiedOnPlacement`), documented in
         server/src/services/itemService.ts — no contract change, no schema change.
+  - [~] `admin /top-ups` — manual top-up approval queue (payments ruling 2026-09-19).
+        Verified end to end in real browsers: a throwaway user requested ₱250, got
+        `UT-E54Y22`, the admin approved it in the queue, balance went 0 → 250 and the shop
+        showed "Added to wallet"; the reject path left the balance at 0. No overflow at 390.
   - [ ] everything else in §2.1
   - **Next concrete step:** capture the template references the six `[~]` routes owe
     (TEMPLATE-LINKS.md entry → `design/templates/<app>-<route>.png`), compare, tick. Then
@@ -207,6 +212,19 @@ token swap does not reach, so that is now generated from the same anchors too. R
    5 of 6 simultaneous logins for one account returned 409, because refresh-token JWTs
    were byte-identical within a second and collided on a unique index.
 
+6. **HIGH — forgeable PayMongo webhook. FIXED 2026-09-19.** `PAYMONGO_WEBHOOK_SECRET`
+   defaulted to the literal `whsec_placeholder`. Any deployment that never set it would
+   accept a `payment.paid` event HMAC-signed with that public string, and credit a wallet.
+   The defaults are gone, `PAYMENT_MODE=PAYMONGO` refuses to start on missing or sample
+   secrets, and under MANUAL the route returns 503 before any signature code runs.
+   `manual-topup.spec.ts` sends exactly that forgery and expects 503.
+
+7. **HIGH — cashout paid twice under concurrency. FIXED 2026-09-19.** `approveCashout` and
+   `denyCashout` checked `PENDING` and wrote in separate queries. Two concurrent decisions
+   (two admins, or a double-click) both passed: deny+deny refunded the wallet twice, and
+   approve+deny marked it PAID and refunded it. Both now claim the row with a conditional
+   `updateMany` inside the same transaction as any refund (`claimPendingCashout`).
+
 ## Kiosk PC — identified 2026-09-13
 
 The **UniThrift kiosk PC** is `desktop-plnv8vd` at **`100.127.67.64`**, Windows, owned by
@@ -228,13 +246,20 @@ self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's 
   the server.
 
 ## Known blockers / waiting on human
-_None._ One decision was taken to the human before Phase 0 began (three-app topology,
-`docs/decisions/client-app-topology.md`) and is now resolved. Nothing is currently blocked.
+*(Corrected 2026-09-19: this said "None" while the phase files carried `[!]` items. Derive
+it with `npm run phases`, which lists every `[!]`.)* As of 2026-09-19, blocked on a person:
+- **Phase 4 — kiosk PC remote access.** OpenSSH is not enabled on `desktop-plnv8vd`.
+- **Phase 6 — the real GCash account** users send top-ups to, for the server's `.env`.
+Neither blocks Phase 2, the current phase.
 
 Two things to be aware of but NOT blocking:
-- **No PayMongo API key.** The owner does not have one. Phase 6 §6.4's webhook-updater is
-  built to read it from env and no-op loudly when absent; the admin System Status card
-  makes the manual dashboard edit a copy-paste. Not a blocker.
+- **PayMongo is OFF — payments ruling, 2026-09-19.** The owner: *"Change paymongo to a
+  manual approve as of now check engirents flow for that."* Wallet top-ups are paid by GCash
+  and approved by an admin in `client/admin` `/top-ups` (`PAYMENT_MODE=MANUAL`, the
+  default). Full record: `docs/decisions/manual-payments.md`. This dissolved both Phase 6
+  items that were blocked on a PayMongo key. It created one new person-only item: the real
+  GCash account name and number for the server's `.env` (Phase 6 §6.4, `[!]`). Locally,
+  `server/.env` has a deliberately fake `09000000000` account so the flow can be exercised.
 - **`desktop-gklhcri` is a Windows box already running EcoCharge.** Phase 6 assumes Linux
   + Docker Compose + `.sh` scripts. Real access: `ssh transfer@desktop-gklhcri`,
   PowerShell shell, apps under `D:\EcoCharge\`, services registered as Scheduled Tasks
@@ -242,6 +267,11 @@ Two things to be aware of but NOT blocking:
   Phase 6 will be adapted; §0.5 confirms what's actually installed first.
 
 ## Decisions made this session worth remembering
+- **Payments are manual (2026-09-19, owner ruling).** GCash + admin approval in
+  `/top-ups`; PayMongo dormant behind `PAYMENT_MODE`. Followed EngiRent's 2026-09-06 flow
+  but UniThrift's own cashout approve/deny route shape. No schema change: requests reuse
+  `paymongo_payments` (`paymentMethod='manual'`, reference in `checkoutSessionId`).
+  `docs/decisions/manual-payments.md`.
 - **The redesign targets `client/shop` + `client/admin` + `client/kiosk`**, the three apps
   `render.yaml` deploys — NOT `client/web`, which every phase file assumed and which is
   deployed by nothing. Confirmed with the owner. Phase 2's route checklist and
@@ -319,20 +349,19 @@ Three things a page author must know:
   otherwise read as healthy hardware.
 
 ## Next concrete step
-Phase 2 §2.1 — the route work, which is the bulk of the phase. Follow §2.0's per-page loop:
-open the route's entry in `TEMPLATE-LINKS.md`, save a reference screenshot to
-`design/templates/<app>-<route>.png`, rebuild with Phase 1 tokens, screenshot the
-implementation with `npm run screenshot`, compare, tick the box.
+*(Rewritten 2026-09-19. The previous version still listed `/`, `/browse`, `/overview`,
+`/lockers` and the analytics pages as next, all of which were already built.)*
 
-Suggested order (cheapest structural wins first, and it front-loads the pages the new
-endpoints unblock):
-1. `client/shop` `/` landing and `/browse` — highest-traffic, and `/browse` still renders
-   from `lib/unithrift-mocks.ts` rather than the API (Phase 0 §3.5).
-2. `client/admin` `/overview` and `/lockers` — the two the new endpoints most directly feed,
-   and `/overview` currently hangs on a bare spinner forever when the API is down.
-3. The three new `/admin/analytics/*` pages.
-4. `client/kiosk` — but read `phases/PHASE-4-kiosk-experience.md` first; Phase 4 owns the
-   kiosk's real design and Phase 2 should not pre-empt it beyond token application.
+Phase 2 §2.1. Run `npm run phases` first; the phase file is the source of truth.
+1. **Capture the template references the seven `[~]` routes owe** (item detail, overview,
+   lockers, the three analytics pages, and the new `/top-ups`): open each route's
+   `TEMPLATE-LINKS.md` entry, save `design/templates/<app>-<route>.png`, compare against
+   the built page, then tick `[x]`.
+2. **Then the unbuilt routes**, following §2.0's per-page loop: shop `/wallet` (its top-up
+   flow is now manual; the page still needs its redesign), `/sell`, `/history`,
+   `/listings`, `/profile`, auth; admin `/monitor`, `/listings`, `/transactions`,
+   `/cashouts`, `/refunds`, `/users`, `/reports`, `/audit`, `/settings`; then `client/kiosk`,
+   reading `phases/PHASE-4-kiosk-experience.md` first.
 
 Design rules: `docs/DESIGN-SYSTEM.md`. Route list: `phases/PHASE-2-page-templates.md` §2.1,
 already rewritten for the real three-app structure.

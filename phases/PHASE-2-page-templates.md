@@ -42,7 +42,10 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 - [ ] `/sell` — Multi-step listing creation
 - [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
 - [ ] `/history` — Buyer's order history + pickup-code display
-- [ ] `/wallet` — Balance, top-up, transaction ledger
+- [ ] `/wallet` — Balance, top-up, transaction ledger. *(2026-09-19: the top-up flow was
+      replaced with the manual GCash flow under the payments ruling —
+      `docs/decisions/manual-payments.md`. That is a functional change, not the §2.1
+      redesign; the page itself is still unbuilt against its template.)*
 - [ ] `/profile` — User profile / account settings
 - [ ] `/refunds/new` — Refund request flow. **Does not exist yet** — audit found no
       refund-request page in `client/shop`, though `POST /api/refunds` is implemented.
@@ -58,6 +61,12 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       natural home for the live `LOCKER_UPDATE`/`LOCKER_ERROR` feed
 - [ ] `/listings` — Admin view of all item listings. Not in the original checklist
 - [ ] `/transactions` — Wallet/payment transaction table. Not in the original checklist
+- [~] `/top-ups` *(new, 2026-09-19)* — manual top-up approval queue, required by the
+      payments ruling (`docs/decisions/manual-payments.md`): approving is the only thing that
+      credits a wallet while PayMongo is off. Built against TEMPLATE-LINKS `/admin/*`
+      (TailAdmin review queue, same structure as `/cashouts`), real data, loading / empty /
+      error states, screenshot-verified at 1440 and 390, no overflow. `[~]` because §2.0's
+      saved template reference is not captured yet.
 - [ ] `/cashouts` — Seller cashout request queue. Not in the original checklist; backed
       by the `CashoutRequest` model and `routes/cashouts.ts`, neither of which appears in
       `Analyzation.md`

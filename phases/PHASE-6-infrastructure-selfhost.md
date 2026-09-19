@@ -218,26 +218,41 @@ solved properly here rather than left as a caveat:
       `NEXT_PUBLIC_API_URL`/`NEXT_PUBLIC_WS_URL`, change them to derive from
       `window.location` instead. This is a real, necessary code change, not optional
       Phase 6 config.
-- [ ] **PayMongo's webhook can't derive anything — it's an external service calling
-      *into* your server, so it needs a real, current URL registered with PayMongo
-      whenever the hostname changes.** Build a small `infra/scripts/update-webhook-url.sh`
-      (or a tiny Node script) that: (1) captures the current Quick Tunnel hostname from
-      `cloudflared`'s own startup log line (`INF | https://xxxx.trycloudflare.com |`),
-      (2) writes it to a shared file the `api` container can read on boot, and (3) calls
-      PayMongo's API to update the registered webhook URL to
-      `https://<current-hostname>/api/webhooks/paymongo`. Run this automatically every
-      time the `cloudflared` container (re)starts — wire it in as a Compose
-      `depends_on` + entrypoint step, not a manual thing you remember to run.
+> **PAYMENTS RULING — 2026-09-19, owner instruction: "Change paymongo to a manual approve
+> as of now."** Wallet top-ups are paid by GCash and approved by an admin in `/top-ups`
+> (`docs/decisions/manual-payments.md`). Nothing calls into this server from PayMongo, so
+> the webhook-URL problem below is **dormant, not solved**: the webhook route refuses every
+> call while `PAYMENT_MODE=MANUAL`. It comes back, unchanged, the day `PAYMENT_MODE=PAYMONGO`
+> is set. Same shape as EngiRent's 2026-09-06 ruling, which dissolved the same items there.
+
+- [ ] **Capture the current Quick Tunnel hostname into a file the stack can read.** A small
+      script (or `cloudflared` entrypoint step) that reads the hostname from `cloudflared`'s
+      own startup log line (`INF | https://xxxx.trycloudflare.com |`) and writes it to a
+      shared file the `api` container reads. Runs on every `cloudflared` (re)start, not by
+      hand. The System Status card below reads this file.
+- *DORMANT under the payments ruling — re-arm if `PAYMENT_MODE=PAYMONGO`:* extend that
+      script to call PayMongo's API and re-register the webhook URL as
+      `https://<current-hostname>/api/webhooks/paymongo` on every restart. PayMongo is an
+      external service calling *into* the server, so it cannot derive the hostname itself.
+- [!] **The real GCash account users send top-ups to** — `PAYMENT_MANUAL_ACCOUNT_NAME` and
+      `PAYMENT_MANUAL_ACCOUNT_NUMBER` in the server's gitignored `.env` on `desktop-gklhcri`.
+      Blocked on the owner: it is their account, and it must never be written into the repo.
+      Until it is set, `POST /api/wallet/top-up` refuses with 503 rather than taking a
+      request the user has nowhere to pay.
+- [ ] **Manual top-up verified on the self-hosted server, end to end:** a real small GCash
+      transfer quoting its `UT-` reference, approved in the admin `/top-ups` queue over the
+      public tunnel, credits the wallet exactly once and shows "Added to wallet" in the shop.
 - [ ] **Surface the current public URL somewhere a human can find it without SSHing in.**
       Add a small "System Status" card to `/admin` (a genuinely useful, explicitly-scoped
       addition per `CLAUDE.md` §2) showing the currently active public URL, read from the
-      same shared file the webhook-updater script writes. This is the practical answer to
+      same shared file the hostname-capture script writes. This is the practical answer to
       "wait, what's the URL right now" after any restart.
-- [!] Test the whole chain once, deliberately: manually restart the `cloudflared`
-      container, confirm (a) it gets a new hostname, (b) the webhook-updater script fires
-      and PayMongo's dashboard shows the new URL, (c) the admin panel's System Status
-      card shows the new URL, (d) a real test webhook from PayMongo's dashboard against
-      the new URL succeeds end-to-end.
+- [ ] Test the whole chain once, deliberately: manually restart the `cloudflared`
+      container, confirm (a) it gets a new hostname, (b) the hostname file updates, and
+      (c) the admin panel's System Status card shows the new URL.
+      *(Unblocked 2026-09-19 by the payments ruling: this used to also require PayMongo's
+      dashboard to show the new webhook URL and a real test webhook to succeed, which
+      needed a PayMongo key nobody has. Those two steps return with `PAYMENT_MODE=PAYMONGO`.)*
 
 ## 6.5 Environment variable / config updates (everywhere a Render URL was hardcoded)
 - [ ] Remove `NEXT_PUBLIC_API_URL` / `NEXT_PUBLIC_WS_URL` as build-time envs entirely —
@@ -252,8 +267,10 @@ solved properly here rather than left as a caveat:
 - [ ] `CLIENT_URL` (CORS) on the Node API → since nginx makes web+api same-origin for
       browser traffic, CORS for browser calls mostly falls away; explicitly allow the
       Tailscale-IP origin for any direct internal admin access that bypasses nginx
-- [ ] PayMongo webhook URL — handled by the auto-update script in §6.4, not a one-time
-      manual dashboard edit
+- *DORMANT under the payments ruling:* PayMongo webhook URL — would be handled by the
+      §6.4 script's PayMongo step, not a one-time manual dashboard edit
+- [ ] `PAYMENT_MODE=MANUAL` set explicitly in the server's `.env` (it is the default, but
+      the deployed config should say what it does rather than rely on a default)
 - [ ] Remove the UptimeRobot keep-alive ping (Phase 0 flagged it) — it was solving a
       Render-free-tier problem that no longer exists once this PC is always-on
 
@@ -296,7 +313,9 @@ would need touching, everything else stays exactly as built here.
 - [ ] Client API/WS calls confirmed working with zero build-time hostname dependency
       (verified by literally restarting `cloudflared` and confirming the app still works
       against the new hostname without a rebuild)
-- [!] PayMongo webhook auto-update script tested end-to-end per §6.4's last checkbox
+- [ ] Manual top-up verified end to end on the self-hosted server per §6.4 (replaces
+      "PayMongo webhook auto-update script tested end-to-end", dormant since the
+      2026-09-19 payments ruling)
 - [ ] Admin "System Status" URL display working
 - [ ] ESP32 confirmed connecting over the Tailscale IP, unaffected by a `cloudflared`
       restart (test this explicitly — restart the tunnel, confirm the kiosk hardware

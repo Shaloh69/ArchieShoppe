@@ -83,7 +83,12 @@ real, MIT/free, copy-paste-able source):
 - **Structure reference:** TailAdmin finance/wallet dashboard views —
   https://tailadmin.com/
 - **What to take:** balance hero card, transaction ledger table with type badges
-  (top-up/payout/refund), PayMongo checkout redirect confirmation screen.
+  (top-up/payout/refund), and — since the 2026-09-19 payments ruling — the **manual-payment
+  step of an invoice checkout**, not a PayMongo redirect screen: amount due, where to send
+  it (GCash name + number), a reference code to quote with a copy button, and an honest
+  "a person confirms this, usually within X". Then a short list of the user's own requests
+  with their status. See `docs/decisions/manual-payments.md`. (The PayMongo checkout
+  redirect confirmation screen returns only if `PAYMENT_MODE=PAYMONGO` does.)
 
 ### `/admin/*` — Admin panel (reports, refunds queue, locker fleet, users)
 - **Structure reference:** TailAdmin full dashboard template —
@@ -95,7 +100,9 @@ real, MIT/free, copy-paste-able source):
   endpoints: sales, commissions, refunds, payouts — build one card per metric that
   endpoint returns), a 6-slot locker status grid mirroring the physical kiosk's S-01…S-06
   layout, refund review queue with the classification score from the Python CV service
-  shown inline.
+  shown inline. The **manual top-up queue** (`/top-ups`, added 2026-09-19) and the cashout
+  queue use this same review-queue structure: amount, user, the reference to match, and an
+  approve/reject pair behind a confirm dialog that states what approving does to money.
 
 ### `/admin/analytics/*` — new analytics pages (orders funnel, verification, inventory)
 

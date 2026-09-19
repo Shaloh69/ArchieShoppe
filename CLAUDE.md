@@ -9,8 +9,9 @@
 
 **UniThrift** is a smart-locker second-hand marketplace built for University of Cebu
 Lapu-Lapu and Mandaue (UCLM) students. A seller lists an item on a web app, rents a
-physical locker slot, and drops the item in. A buyer browses, pays via GCash/Maya/card,
-gets a 6-character pickup code, and unlocks the assigned locker at a touchscreen kiosk.
+physical locker slot, and drops the item in. A buyer browses, pays from their wallet
+(topped up by GCash and confirmed by an admin while PayMongo is off — see §2), gets a
+6-character pickup code, and unlocks the assigned locker at a touchscreen kiosk.
 Six ESP32-controlled solenoid locks, six USB cameras, and a Python CV pipeline (ResNet50 +
 SIFT + SSIM + OCR) verify items on placement and on return-for-refund.
 
@@ -51,6 +52,12 @@ DB schema, or WebSocket message shapes** as part of the redesign — this is a f
 infra project, not a backend rewrite. If a redesign need genuinely requires a new endpoint
 (e.g. a kiosk ad-content endpoint), propose it in the relevant phase file, don't add it
 silently.
+
+**Carve-out — payments (owner ruling, 2026-09-19).** Wallet top-ups are paid by GCash and
+approved by an admin in `/top-ups`, not through PayMongo (`PAYMENT_MODE=MANUAL`). The routes,
+response fields and admin queue that ruling needed are a deliberate, owner-directed change,
+not drift. Full record: `docs/decisions/manual-payments.md`. PayMongo is dormant, not
+deleted, and `PAYMENT_MODE=PAYMONGO` brings it back.
 
 **Phases 0–5 run against a local/staging database, never production.** Real customer
 data, real wallet balances, real pending refunds live in the Aiven MySQL instance behind
