@@ -193,7 +193,7 @@ function verifyPaymongoSignature(rawBody: Buffer, signatureHeader: string): void
 
   const message = `${timestamp}.${rawBody.toString()}`;
   const computed = crypto
-    .createHmac('sha256', env.PAYMONGO_WEBHOOK_SECRET)
+    .createHmac('sha256', env.PAYMONGO_WEBHOOK_SECRET!)
     .update(message)
     .digest('hex');
 
@@ -214,6 +214,13 @@ function verifyPaymongoSignature(rawBody: Buffer, signatureHeader: string): void
 }
 
 export async function handleWebhook(rawBody: Buffer, signatureHeader: string) {
+  // Fail closed. Under PAYMENT_MODE=MANUAL nothing is registered with PayMongo, so any call
+  // here is at best stray and at worst a forgery. The route already refuses in MANUAL mode;
+  // this guard is for any other caller, and for a missing secret, which would otherwise
+  // reach createHmac as `undefined`.
+  if (env.PAYMENT_MODE !== 'PAYMONGO' || !env.PAYMONGO_WEBHOOK_SECRET) {
+    throw Object.assign(new Error('PayMongo webhooks are disabled'), { status: 503 });
+  }
   verifyPaymongoSignature(rawBody, signatureHeader);
 
   const event = JSON.parse(rawBody.toString());

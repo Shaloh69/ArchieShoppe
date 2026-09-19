@@ -60,7 +60,15 @@ export const WALLET_ENDPOINTS: EndpointSpec[] = [
     skipHappyPath: true },
   { method: 'post', path: '/wallet/top-up', auth: 'user', documented: true, skipHappyPath: true,
     invalidBody: { amount: -50 },
-    notes: 'Happy path skipped: creates a live PayMongo checkout session.' },
+    notes: 'Happy path skipped here: under PAYMENT_MODE=MANUAL it queues a request for an admin, '
+      + 'under PAYMONGO it opens a live checkout. Exercised on throwaway accounts in manual-topup.spec.ts.' },
+  // Added 2026-09-19 with the manual-payments ruling (docs/decisions/manual-payments.md).
+  { method: 'get', path: '/wallet/payment-options', auth: 'user', documented: false },
+  { method: 'get', path: '/wallet/admin/top-ups', auth: 'admin', documented: false },
+  { method: 'post', path: '/wallet/admin/top-ups/does-not-exist/approve', auth: 'admin', documented: false,
+    skipHappyPath: true, notes: 'Credits a wallet. Exercised properly in manual-topup.spec.ts.' },
+  { method: 'post', path: '/wallet/admin/top-ups/does-not-exist/reject', auth: 'admin', documented: false,
+    skipHappyPath: true },
   { method: 'post', path: '/wallet/qrph', auth: 'user', documented: false, skipHappyPath: true,
     invalidBody: { amount: 'not-a-number' } },
   { method: 'post', path: '/wallet/cashout', auth: 'user', documented: false, skipHappyPath: true,
