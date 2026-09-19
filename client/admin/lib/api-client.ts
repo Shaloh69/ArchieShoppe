@@ -341,6 +341,33 @@ export const cashoutsApi = {
     }),
 };
 
+// ─── Manual top-ups (admin) ───────────────────────────────────────────────────
+// PAYMENT_MODE=MANUAL (docs/decisions/manual-payments.md). Approving is what credits the
+// user's wallet — the server makes it exactly-once, so a double-click gets a 409, not a
+// second credit.
+export const topUpsApi = {
+  adminAll: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{
+      total: number;
+      counts: { pending: number; paid: number; rejected: number };
+      requests: ApiManualTopUp[];
+    }>(`/api/wallet/admin/top-ups${qs}`);
+  },
+
+  approve: (id: string, adminNotes?: string) =>
+    apiFetch<{ request: ApiManualTopUp }>(`/api/wallet/admin/top-ups/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ adminNotes }),
+    }),
+
+  reject: (id: string, adminNotes?: string) =>
+    apiFetch<{ request: ApiManualTopUp }>(`/api/wallet/admin/top-ups/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ adminNotes }),
+    }),
+};
+
 // ─── Reports (admin) ──────────────────────────────────────────────────────────
 /* ── Phase 2 §2.1b analytics report shapes ──────────────────────────────────
    These mirror server/src/routes/reportsAnalytics.ts. Response shapes are pinned by
@@ -665,6 +692,18 @@ export interface ApiAuditLog {
   action: string;
   metadata?: unknown;
   createdAt: string;
+}
+
+export interface ApiManualTopUp {
+  id: string;
+  userId: string;
+  user?: { id: string; fullName: string; email: string };
+  /** The code the user puts in the GCash note, e.g. "UT-7KQ4MX". */
+  reference: string;
+  amount: string;
+  status: "pending" | "paid" | "rejected";
+  createdAt: string;
+  completedAt?: string | null;
 }
 
 export interface ApiCashoutRequest {

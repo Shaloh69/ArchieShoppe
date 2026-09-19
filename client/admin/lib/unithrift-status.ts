@@ -46,6 +46,13 @@ export const orderStatusClass: Record<OrderStatus, string> = {
   CANCELLED: tint.neutral,
 };
 
+/** Manual top-up requests (PAYMENT_MODE=MANUAL). Lowercase: these are the stored values. */
+export const topUpStatusClass: Record<"pending" | "paid" | "rejected", string> = {
+  pending: tint.warning,
+  paid: tint.success,
+  rejected: tint.danger,
+};
+
 export const itemStatusClass: Record<ItemStatus, string> = {
   DRAFT: tint.neutral,
   ACTIVE: tint.success,

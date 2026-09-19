@@ -41,6 +41,7 @@ const NAV_ICON: Record<string, ReactNode> = {
   "/overview":     <IconLayoutGrid size={15} />,
   "/transactions": <IconCreditCard size={15} />,
   "/refunds":      <IconUndo size={15} />,
+  "/top-ups":      <IconCreditCard size={15} />,
   "/cashouts":     <IconCreditCard size={15} />,
   "/lockers":      <IconLockClosed size={15} />,
   "/listings":     <IconTag size={15} />,

@@ -19,6 +19,14 @@ export const adminNav: NavItem[] = [
     href: "/refunds",
     group: "operations",
   },
+  // Manual top-ups (PAYMENT_MODE=MANUAL): the only way money enters a wallet while PayMongo
+  // is off, so it sits next to Cashouts, the queue for money leaving one.
+  {
+    label: "Top-ups",
+    shortLabel: "Top-ups",
+    href: "/top-ups",
+    group: "operations",
+  },
   {
     label: "Cashouts",
     shortLabel: "Cashouts",
