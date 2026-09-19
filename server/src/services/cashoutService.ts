@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CashoutMethod, CashoutStatus } from '@prisma/client';
+import { CashoutMethod, CashoutStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 
@@ -59,20 +59,42 @@ export async function requestCashout(
   return request;
 }
 
-export async function approveCashout(requestId: string, adminId: string, adminNotes?: string) {
-  const request = await prisma.cashoutRequest.findUnique({ where: { id: requestId } });
-  if (!request) throw Object.assign(new Error('Cashout request not found'), { status: 404 });
-  if (request.status !== CashoutStatus.PENDING) {
-    throw Object.assign(new Error('Request is not in PENDING status'), { status: 400 });
+/**
+ * Claims a PENDING request for exactly one decision. The status check and the write are one
+ * conditional UPDATE, so of two concurrent decisions only one can win.
+ *
+ * Fixed 2026-09-19. Both functions used to read the status, check it, and then write in a
+ * separate query. Two admins (or one double-click) acting at once could both pass the check,
+ * and deny+deny refunded the wallet twice, while approve+deny both marked the cashout
+ * PAID (money sent by hand) and returned the funds to the wallet. Either way the user got
+ * paid twice.
+ */
+async function claimPendingCashout(
+  tx: Prisma.TransactionClient,
+  requestId: string,
+  status: CashoutStatus,
+  adminNotes?: string,
+) {
+  const claimed = await tx.cashoutRequest.updateMany({
+    where: { id: requestId, status: CashoutStatus.PENDING },
+    data: { status, adminNotes: adminNotes ?? null, processedAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    const exists = await tx.cashoutRequest.findUnique({ where: { id: requestId }, select: { id: true } });
+    throw exists
+      ? Object.assign(new Error('Request is not in PENDING status'), { status: 400 })
+      : Object.assign(new Error('Cashout request not found'), { status: 404 });
   }
+  return tx.cashoutRequest.findUniqueOrThrow({ where: { id: requestId } });
+}
 
-  const updated = await prisma.cashoutRequest.update({
+export async function approveCashout(requestId: string, adminId: string, adminNotes?: string) {
+  const request = await prisma.$transaction((tx) =>
+    claimPendingCashout(tx, requestId, CashoutStatus.PAID, adminNotes),
+  );
+
+  const updated = await prisma.cashoutRequest.findUniqueOrThrow({
     where: { id: requestId },
-    data: {
-      status: CashoutStatus.PAID,
-      adminNotes: adminNotes ?? null,
-      processedAt: new Date(),
-    },
     include: { user: { select: { fullName: true, email: true } } },
   });
 
@@ -86,36 +108,24 @@ export async function approveCashout(requestId: string, adminId: string, adminNo
 }
 
 export async function denyCashout(requestId: string, adminId: string, adminNotes?: string) {
-  const request = await prisma.cashoutRequest.findUnique({ where: { id: requestId } });
-  if (!request) throw Object.assign(new Error('Cashout request not found'), { status: 404 });
-  if (request.status !== CashoutStatus.PENDING) {
-    throw Object.assign(new Error('Request is not in PENDING status'), { status: 400 });
-  }
-
-  // Return the funds to wallet
-  await prisma.$transaction([
-    prisma.cashoutRequest.update({
-      where: { id: requestId },
+  // Claim and refund in ONE transaction: the refund only runs if this call won the claim.
+  const request = await prisma.$transaction(async (tx) => {
+    const claimed = await claimPendingCashout(tx, requestId, CashoutStatus.DENIED, adminNotes);
+    await tx.user.update({
+      where: { id: claimed.userId },
+      data: { walletBalance: { increment: claimed.amount.toNumber() } },
+    });
+    await tx.walletTransaction.create({
       data: {
-        status: CashoutStatus.DENIED,
-        adminNotes: adminNotes ?? null,
-        processedAt: new Date(),
-      },
-    }),
-    prisma.user.update({
-      where: { id: request.userId },
-      data: { walletBalance: { increment: request.amount.toNumber() } },
-    }),
-    prisma.walletTransaction.create({
-      data: {
-        userId: request.userId,
+        userId: claimed.userId,
         type: 'CASHOUT_RETURN',
-        amount: request.amount.toNumber(),
+        amount: claimed.amount.toNumber(),
         referenceId: requestId,
         description: `Cashout denied — funds returned to wallet`,
       },
-    }),
-  ]);
+    });
+    return claimed;
+  });
 
   await createAuditLog('ADMIN', adminId, requestId, 'CASHOUT_DENIED', {
     amount: request.amount.toNumber(),
