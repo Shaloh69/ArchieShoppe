@@ -152,6 +152,16 @@ async function main() {
     // Web fonts swapping in after the capture is the most common cause of a screenshot
     // that doesn't match what the browser eventually shows.
     await page.evaluate(() => document.fonts.ready);
+    // Found 2026-09-22 on /auth/register: most pages fade in on mount (`initial={opacity:0}`,
+    // `animate={opacity:1}`) specifically so content is never left invisible the way an
+    // earlier whileInView bug did — but nothing here ever waited for that fade to actually
+    // finish, so a capture landing in the ~300-800ms window before it completed produced a
+    // convincingly blank page: real DOM content (327 chars of visible text, confirmed by
+    // reading it), opacity measured at 0 via getComputedStyle. 11 pages across all three
+    // apps use this pattern; the slowest observed stagger (`delay: 0.24 + i * 0.08`) plus its
+    // own 0.4s duration lands under 1s for any grid seen so far. 1000ms clears all of them
+    // with margin — cheap next to a false "this page is broken" finding.
+    await page.waitForTimeout(1000);
     await page.screenshot({ path: outputPath, fullPage });
     console.log(`saved ${outputPath}  (${viewport.width}x${viewport.height}${fullPage ? ', full page' : ''})`);
   } finally {
