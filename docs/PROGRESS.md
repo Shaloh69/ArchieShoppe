@@ -286,7 +286,13 @@ token swap does not reach, so that is now generated from the same anchors too. R
 ### §0.5 Target server PC audit (`desktop-gklhcri`) — partially done
 - [x] `tailscale status` — `desktop-gklhcri` ONLINE at `100.122.239.125`
 - [ ] SSH in and record OS/Node/Python/MySQL/disk/RAM/always-on
-### §0.6 ESP32 / camera hardware audit — NOT STARTED
+### §0.6 ESP32 / camera hardware audit — firmware side done, physical kiosk PC audit
+still not started
+*(Corrected 2026-09-23: this said "NOT STARTED" while `phases/PHASE-0-audit.md`'s own
+two checklist items were already `[x]`.)* Firmware-repo state confirmed and cleaned up
+2026-09-23 (see the Phase 4 kiosk-PC note below) — a stale duplicate draft removed, the
+real firmware compiles clean with PlatformIO. **Not yet done:** camera enumeration order
+on the physical kiosk PC, and anything requiring the still-blocked kiosk PC SSH access.
 
 ## SECURITY FINDINGS — all fixed unless stated (CLAUDE.md §7.3)
 
@@ -384,6 +390,19 @@ it with `npm run phases`, which lists every `[!]`.)*
   Corrected script now verifies by reading the file back instead of trusting the write.
   See `phases/PHASE-4-kiosk-experience.md` for it, the public key, and what's needed
   from the owner next (run it elevated, report what it actually prints).
+- **Phase 4 — install PlatformIO on the kiosk PC and flash the ESP32 — NEW, 2026-09-23,
+  owner instruction, blocked on the same SSH item above.** The ESP32 is physically
+  plugged into `desktop-plnv8vd` via USB, so flashing needs that machine specifically.
+  Did everything that didn't need kiosk access: `esp32/unithrift_kiosk/` carried a
+  stale earlier draft (a top-level `.ino` + root-level header copies) that PlatformIO
+  was never actually building and that had real regressions vs the maintained
+  `include/*.h` — wrong relay pins, no door debounce, a TLS connect missing
+  `setInsecure()` that would likely fail on real hardware. Removed the stale copies,
+  then actually compiled the real firmware with PlatformIO — `pio run` → `[SUCCESS]`,
+  a real `firmware.bin`. Flash is at 90% (1,179,412 / 1,310,720 bytes), worth knowing
+  before adding the device-registry/keypad work this phase already plans. Wrote
+  `esp32/unithrift_kiosk/README.md` (build/flash/monitor, WiFi provisioning, the GPIO
+  36/39 floating-pin constraint). See `phases/PHASE-4-kiosk-experience.md` §4.4.
 
 Neither blocks Phase 2, the current phase.
 

@@ -144,6 +144,35 @@ This is the one screen with no direct template — build to this spec:
       its own.
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
+- [!] **Install PlatformIO on the kiosk PC and flash the ESP32** — owner instruction
+      2026-09-23, the ESP32 is physically plugged into `desktop-plnv8vd` via USB (the
+      kiosk PC, not the dev machine). **Blocked on the same SSH item directly above** —
+      flashing needs the board physically present, so this can only happen on that
+      machine, either by the owner directly or by me once SSH access works.
+
+      **Everything that didn't need kiosk access, done today:** the firmware project
+      (`esp32/unithrift_kiosk/`) carried a stale, incomplete earlier draft alongside the
+      real one — a top-level `unithrift_kiosk.ino` plus root-level copies of `config.h`,
+      `door_sensor.h`, `relay_control.h`, `ws_client.h`, none of them on PlatformIO's
+      actual build path (confirmed: no `src_dir`/`include_dir` override in
+      `platformio.ini`, and `main.cpp`'s own `#include` lines resolve against
+      `include/`, not the project root) and missing real fixes present in the
+      maintained copies — wrong relay GPIO pins, no door-sensor debounce, and a TLS
+      WebSocket connect missing `setInsecure()` (the ESP32 has no CA root store, so
+      that version would likely fail to connect at all). Removed the stale copies;
+      `src/main.cpp` + `include/*.h` was always the real firmware. Then actually
+      compiled it with PlatformIO on the dev machine (already installed there from
+      earlier project work) — `pio run` → `[SUCCESS]`, a real linked `firmware.elf` and
+      flashable `.bin`. **Flash usage is at 90%** (1,179,412 / 1,310,720 bytes) — little
+      headroom left for the device registry or keypad work this phase already plans;
+      worth reconsidering `CORE_DEBUG_LEVEL` and library choices before adding much
+      more. Wrote `esp32/unithrift_kiosk/README.md` covering the build/flash/monitor
+      commands, first-boot WiFi provisioning (AP `UniThrift-Kiosk-Setup`), and the
+      GPIO 36/39 floating-pin constraint already handled by `-DDOOR_SKIP_FLOATING`.
+
+      What's left needs the physical board: `pio run --target upload` on
+      `desktop-plnv8vd` itself, then completing WiFi provisioning on the real kiosk
+      network (README has the full sequence). Same blocker as the item above.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
       **software** it needs (this redesigned kiosk build, device-aware camera config,
       device registry) must be ready before that join happens — sequence it that way,
