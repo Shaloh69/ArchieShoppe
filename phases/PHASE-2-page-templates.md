@@ -38,7 +38,9 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 - [x] `/` — Landing / marketing
 - [ ] `/auth/login`, `/auth/register` — Auth
 - [x] `/browse` — Buyer browse grid (with filters)
-- [~] `/item/[id]` — Item detail
+- [x] `/item/[id]` — Item detail. Reference captured 2026-09-22 from HyperUI product
+      cards (`design/templates/shop-item.png`); built page matches its gallery/sticky-
+      buy-box structure, trust badge present, no overflow at 390.
 - [ ] `/sell` — Multi-step listing creation
 - [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
 - [ ] `/history` — Buyer's order history + pickup-code display
@@ -53,20 +55,32 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 
 ### `client/admin` — admin panel (port 3002)
 - [ ] `/auth/login` — Admin auth
-- [~] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
-      fleet-occupancy-right-now and platform-float KPI cards — `ADMIN-METRICS.md` §3)
-- [~] `/lockers` — 6-slot fleet status + unlock/lock/out-of-service controls, PLUS
-      per-slot utilization/dwell-time/error-history (`ADMIN-METRICS.md` §2.1)
+- [x] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
+      fleet-occupancy-right-now and platform-float KPI cards — `ADMIN-METRICS.md` §3).
+      Reference captured 2026-09-22 from TailAdmin (`design/templates/admin-overview.png`);
+      sidebar+topbar shell and KPI card row match. A `find-overflow` false positive on the
+      refund table (flagged +61px at 390 while `document.documentElement.scrollWidth`
+      measured exactly 390 — the table sits inside `ResponsiveTable`'s own scroll
+      container, correctly clipped) was fixed in the tool itself; the page has no real
+      overflow.
+- [x] `/lockers` — 6-slot fleet status + unlock/lock/out-of-service controls, PLUS
+      per-slot utilization/dwell-time/error-history (`ADMIN-METRICS.md` §2.1). Reference
+      captured 2026-09-22 from Preline's IoT dashboard category
+      (`design/templates/admin-lockers.png`, TEMPLATE-LINKS' secondary reference — a
+      closer structural match than the generic TailAdmin page for a connected-device
+      grid); the S-01…S-06 card grid matches, no overflow at 390.
 - [ ] `/monitor` — Live WS monitor. Not in the original checklist; it exists and is the
       natural home for the live `LOCKER_UPDATE`/`LOCKER_ERROR` feed
 - [ ] `/listings` — Admin view of all item listings. Not in the original checklist
 - [ ] `/transactions` — Wallet/payment transaction table. Not in the original checklist
-- [~] `/top-ups` *(new, 2026-09-19)* — manual top-up approval queue, required by the
+- [x] `/top-ups` *(new, 2026-09-19)* — manual top-up approval queue, required by the
       payments ruling (`docs/decisions/manual-payments.md`): approving is the only thing that
       credits a wallet while PayMongo is off. Built against TEMPLATE-LINKS `/admin/*`
       (TailAdmin review queue, same structure as `/cashouts`), real data, loading / empty /
-      error states, screenshot-verified at 1440 and 390, no overflow. `[~]` because §2.0's
-      saved template reference is not captured yet.
+      error states, screenshot-verified at 1440 and 390, no overflow. Reference captured
+      2026-09-22, same TailAdmin source as `/overview`
+      (`design/templates/admin-top-ups.png`); verified in real browsers end to end in the
+      previous session (request → admin approve → wallet credited).
 - [ ] `/cashouts` — Seller cashout request queue. Not in the original checklist; backed
       by the `CashoutRequest` model and `routes/cashouts.ts`, neither of which appears in
       `Analyzation.md`
@@ -80,12 +94,22 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 - [ ] `/settings` — Platform config (backed by the `PlatformConfig` model). Not in the
       original checklist. This is also where Phase 4's kiosk ad-slide config and
       Phase 6's System Status URL card land
-- [~] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
+- [x] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
       heatmap (`ADMIN-METRICS.md` §2.2)
-- [~] `/analytics/verification` *(new)* — CV pipeline performance dashboard
+- [x] `/analytics/verification` *(new)* — CV pipeline performance dashboard
       (`ADMIN-METRICS.md` §2.3)
-- [~] `/analytics/inventory` *(new)* — category/condition breakdown, aging inventory,
+- [x] `/analytics/inventory` *(new)* — category/condition breakdown, aging inventory,
       subscription plan mix (`ADMIN-METRICS.md` §2.4)
+
+  *(All three analytics pages, 2026-09-22: TEMPLATE-LINKS gives one shared component
+  source for the whole family, not a page each — `ui.shadcn.com/charts`. Its gallery page
+  embeds ten sandboxed preview iframes that never reach `networkidle` and render blank;
+  captured a single live chart-card example instead
+  (`ui.shadcn.com/view/new-york-v4/chart-area-interactive`, real rendered SVG, verified by
+  reading the saved PNG) and reused it for all three route slugs
+  (`design/templates/admin-analytics-{orders,verification,inventory}.png`). Each built page
+  matches the title+description header / KPI tiles / chart-card structure; no overflow at
+  390.)*
 
 ### `client/kiosk` — touchscreen kiosk (port 3003)
 - [ ] `/welcome` — Attract-loop/ad screen. This is the route the original checklist

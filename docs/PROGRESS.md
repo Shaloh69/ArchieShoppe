@@ -20,40 +20,55 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **2 routes done, 7 built but not done** (corrected
-      2026-09-13 — this line previously said "8 of ~24 routes done", recalled rather than
-      derived; the 7th, admin `/top-ups`, was added 2026-09-19 by the payments ruling).
-      §2.0's definition of done includes a saved template reference in `design/templates/`;
-      only `shop-landing.png` and `shop-browse.png` exist, so the other seven are working
-      pages that still owe their template capture. The phase file is the source of truth —
-      run `npm run phases`.
+- [~] §2.1 route work — IN PROGRESS. **9 of ~24 routes done** (updated 2026-09-22: the
+      remaining seven `[~]` routes below all got their §2.0 template reference captured
+      and compared this session — §2.0's definition of done includes a saved reference in
+      `design/templates/`, and now all nine built routes have one). The phase file is the
+      source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
-  - [~] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
-        added, auth gate given a message + escape, table overflow fixed.
+  - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
+        added, auth gate given a message + escape, table overflow fixed. Template
+        reference captured 2026-09-22 (TailAdmin). A `find-overflow` false positive on
+        the refund table was found and fixed in the tool itself while verifying this
+        page — see the gotcha below.
   - [x] `shop /` landing — built from scratch against Flowbite marketing hero blocks.
         Was a bare redirect, so the product had no front door. Live stats and the platform
         fee are read from the API, never hardcoded.
-  - [~] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
+  - [x] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
         live state and 30-day utilisation in the same object, not two widgets. Fixed a
-        systemic status-chip contrast bug across all three apps while here.
-  - [~] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
+        systemic status-chip contrast bug across all three apps while here. Template
+        reference captured 2026-09-22 (Preline IoT dashboard — the closer secondary
+        match for a connected-device grid).
+  - [x] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
         established the shared chart kit and the validated chart-colour rules.
-  - [~] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
-  - [~] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
+  - [x] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
+  - [x] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
         All three analytics pages are now in the sidebar under a new ANALYTICS group.
-  - [~] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
+        Template reference for all three captured 2026-09-22: TEMPLATE-LINKS gives one
+        shared component source (`ui.shadcn.com/charts`) rather than a page each. Its
+        gallery embeds ten sandboxed preview iframes that never reach `networkidle` and
+        render blank — captured one live chart-card example page instead
+        (`.../view/new-york-v4/chart-area-interactive`) and reused it for all three.
+  - [x] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
         on placement" trust badge TEMPLATE-LINKS asks for. Needed one ADDITIVE read-only
         field on the item detail response (`verifiedOnPlacement`), documented in
         server/src/services/itemService.ts — no contract change, no schema change.
-  - [~] `admin /top-ups` — manual top-up approval queue (payments ruling 2026-09-19).
+        Template reference captured 2026-09-22 (HyperUI product cards).
+  - [x] `admin /top-ups` — manual top-up approval queue (payments ruling 2026-09-19).
         Verified end to end in real browsers: a throwaway user requested ₱250, got
         `UT-E54Y22`, the admin approved it in the queue, balance went 0 → 250 and the shop
         showed "Added to wallet"; the reject path left the balance at 0. No overflow at 390.
+        Template reference captured 2026-09-22 (TailAdmin, same source as `/overview`).
   - [ ] everything else in §2.1
-  - **Next concrete step:** capture the template references the six `[~]` routes owe
-    (TEMPLATE-LINKS.md entry → `design/templates/<app>-<route>.png`), compare, tick. Then
-    continue the unbuilt routes.
+  - **Next concrete step:** all nine built routes now have their §2.0 template reference
+    captured and ticked. Continue with the unbuilt §2.1 routes: shop `/auth/login`,
+    `/auth/register`, `/sell`, `/listings`, `/history`, `/wallet` (redesign — its top-up
+    flow is already manual), `/profile`, `/refunds/new` (does not exist, build it); admin
+    `/auth/login`, `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
+    `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`. Then
+    `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's loop
+    per route: template reference → rebuild → real data → screenshot → compare → tick.
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
@@ -65,7 +80,12 @@ Branch: `redesign/phase-2-page-templates`
   form first, so authenticated pages can be captured. Most admin routes need it.
 - `npm run find-overflow -- <url> [--login=…]` — lists every element extending past the
   viewport, innermost first. Written after three wrong guesses at a table-overflow bug;
-  measuring beat guessing immediately.
+  measuring beat guessing immediately. **Fixed 2026-09-22:** it flagged a table inside
+  `ResponsiveTable`'s own `overflow-x-auto` wrapper as "overflowing" on `/overview`,
+  even though `document.documentElement.scrollWidth` measured exactly 390 at the same
+  time — `getBoundingClientRect()` reports an element's full unclipped layout width
+  regardless of a clipping ancestor. Now skips any element with a containing ancestor
+  whose computed `overflow-x` is `auto`/`hidden`/`scroll`.
 
 ### Gotchas discovered the hard way (do not rediscover these)
 - **Never write a block comment between JSX attributes.** It silently swallows the next
