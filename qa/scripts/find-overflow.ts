@@ -54,15 +54,22 @@ async function main() {
       const account = ACCOUNTS[who];
       if (!account) throw new Error(`--login must be one of ${Object.keys(ACCOUNTS).join(', ')}`);
 
-      await page.goto(`${url.origin}/auth/login`, { waitUntil: 'networkidle', timeout: 60_000 });
+      await page.goto(`${url.origin}/auth/login`, { waitUntil: 'load', timeout: 60_000 });
       await page.locator('input[type="email"], input[name="email"]').first().fill(account.email);
       await page.locator('input[type="password"]').first().fill(account.password);
       await page.locator('button[type="submit"]').first().click();
       await page.waitForURL((u) => !u.pathname.startsWith('/auth/login'), { timeout: 30_000 });
     }
 
-    await page.goto(url.href, { waitUntil: 'networkidle', timeout: 60_000 });
+    // 'load', not 'networkidle' — see the matching comment in screenshot.ts (2026-09-22):
+    // a page's own speculative <Link> prefetch can leave the network non-idle long enough
+    // to hang the navigation itself, on a page that has otherwise finished loading.
+    await page.goto(url.href, { waitUntil: 'load', timeout: 60_000 });
     await page.evaluate(() => document.fonts.ready);
+    // Same mount-fade race screenshot.ts was fixed for: a `transform: translateY(...)`
+    // mid-animation wouldn't itself misreport horizontal overflow, but measuring before
+    // layout has settled is still measuring the wrong moment.
+    await page.waitForTimeout(1000);
 
     const offenders = await page.evaluate(() => {
       const vw = document.documentElement.clientWidth;

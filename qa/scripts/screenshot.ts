@@ -97,7 +97,7 @@ async function signIn(page: import('@playwright/test').Page, origin: string, who
     throw new Error(`--login must be one of ${Object.keys(ACCOUNTS).join(', ')} (got "${who}")`);
   }
 
-  await page.goto(`${origin}/auth/login`, { waitUntil: 'networkidle', timeout: 60_000 });
+  await page.goto(`${origin}/auth/login`, { waitUntil: 'load', timeout: 60_000 });
 
   await page.locator('input[type="email"], input[name="email"]').first().fill(account.email);
   await page.locator('input[type="password"]').first().fill(account.password);
@@ -148,7 +148,16 @@ async function main() {
       await signIn(page, url.origin, loginAs);
     }
 
-    await page.goto(url.href, { waitUntil: 'networkidle', timeout: 60_000 });
+    // 'load', not 'networkidle'. Found 2026-09-22 on /sell: the page's own bottom-nav
+    // <Link> to /browse gets speculatively prefetched by Next.js, and that background RSC
+    // request doesn't settle inside Playwright's 500ms-quiet window before its own 30s
+    // navigation timeout gives up — the goto itself hung the full 60s. Confirmed with a
+    // request tracker: exactly one prefetch, no retry loop, aborts and clears within ~3s
+    // by plain observation, so the PAGE isn't hanging — 'networkidle' is just the wrong
+    // tool for a real Next.js dev app with speculative prefetching, matching Playwright's
+    // own advice to avoid it for real-world sites. 'load' plus the fonts/settle waits
+    // below covers what 'networkidle' was actually buying us, without the false hangs.
+    await page.goto(url.href, { waitUntil: 'load', timeout: 60_000 });
     // Web fonts swapping in after the capture is the most common cause of a screenshot
     // that doesn't match what the browser eventually shows.
     await page.evaluate(() => document.fonts.ready);
