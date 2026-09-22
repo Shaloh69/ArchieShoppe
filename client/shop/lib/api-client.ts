@@ -416,6 +416,14 @@ export interface ApiItem {
   status: string;
   slotId?: string;
   slot?: { slotId: string; status: string };
+  /**
+   * The 6-char code the kiosk's `POST /items/verify-seller-code` actually checks to unlock
+   * the assigned slot — a distinct value from `slotId`, already returned by
+   * `POST /items` but never declared on this type or shown to the seller. Own-listing
+   * responses only (the create response, and presumably `/my/listings`); never present on
+   * items other users can see.
+   */
+  sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
   subscriptionEndsAt?: string;
   createdAt: string;
