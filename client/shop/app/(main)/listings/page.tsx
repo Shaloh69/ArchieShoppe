@@ -26,6 +26,7 @@ import { StatusChip } from "@/components/unithrift/status-chip";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { peso, shortDate, shortDateTime } from "@/lib/unithrift-format";
 import { itemsApi, type ApiItem } from "@/lib/api-client";
+import { conditions } from "@/lib/unithrift-mocks";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
 const statuses = ["all", "DRAFT", "ACTIVE", "SOLD", "REMOVED", "PENDING"];
@@ -138,7 +139,13 @@ export default function SellerListingsPage() {
             classNames={{
               base: "border border-border-subtle rounded-xl bg-surface-bg-2 min-w-[860px]",
               th: "bg-surface-bg-3 text-text-2",
-              tr: "border-b border-border-subtle hover:bg-[#11203A]",
+              /*
+               * FIXED: hover:bg-[#11203A] was a leftover from the pre-redesign dark
+               * blue-grey palette — a jarring dark-navy flash on row hover in an
+               * otherwise warm beige/terracotta, light-surface UI. Matches the hover
+               * tint used everywhere else (e.g. admin /overview, /top-ups).
+               */
+              tr: "border-b border-border-subtle hover:bg-brand-primary-50",
               td: "text-text-2",
             }}
           >
@@ -203,8 +210,33 @@ export default function SellerListingsPage() {
                   <p className="text-text-1">{selected.title}</p>
                   <p>Price: {peso(Number(selected.price))}</p>
                   <p>Category: {selected.category}</p>
-                  <p>Condition: {selected.condition}</p>
+                  {/*
+                    FIXED: showed the raw server enum ("LIKE_NEW") instead of a label —
+                    same class of bug as the /sell review step (2026-09-22). Shares the
+                    same {value,label} list, not a second mapping.
+                  */}
+                  <p>
+                    Condition:{" "}
+                    {conditions.find((c) => c.value === selected.condition)?.label ??
+                      selected.condition}
+                  </p>
                   <p>Slot: {selected.slotId ?? "Unassigned"}</p>
+                  {/*
+                    ADDED: a DRAFT item can't be dropped off without this code (the
+                    kiosk's own unlock endpoint checks it, not the slot) — the /sell
+                    confirmation screen shows it once, but a seller who navigated away
+                    had no way back to it from here. Own-listing response only
+                    (getMyListings explicitly returns sellerCode for the caller's own
+                    items — never present on items other users can see).
+                  */}
+                  {selected.status === "DRAFT" && selected.sellerCode ? (
+                    <p>
+                      Seller code:{" "}
+                      <span className="font-mono font-semibold tracking-wider text-text-1">
+                        {selected.sellerCode}
+                      </span>
+                    </p>
+                  ) : null}
                   <p>
                     Plan:{" "}
                     {selected.subscriptionPlan?.name ??
