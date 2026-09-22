@@ -57,11 +57,20 @@ This is the one screen with no direct template — build to this spec:
       its own ESP32 board doesn't collide on device identity — small, explicitly-scoped
       backend addition, same rule as 4.2.
 - [!] **Remote access to the kiosk PC** — `desktop-plnv8vd` / `100.127.67.64`, owned by
-      `albertarche11@gmail.com`. Joined the tailnet and reachable (5 ms direct), but
-      **OpenSSH Server is not enabled**, so nothing about the box can be audited or driven.
-      Blocked on a person: enabling it is an interactive action on that machine
-      (`CLAUDE.md` §7.1). Paste-safe commands were given to the owner 2026-09-13; the first
-      attempt failed only because a terminal wrapped each command at a bare argument.
+      `albertarche11@gmail.com`. Joined the tailnet and reachable (5 ms direct). **OpenSSH
+      Server is now confirmed running, 2026-09-22** — measured, not assumed: `tailscale
+      ping` succeeds direct (63ms, not relay), raw TCP to port 22 is open, and a real SSH
+      handshake completes (host key exchanged, added to `known_hosts`) before failing on
+      `Permission denied (publickey,password,keyboard-interactive)`. That is the server
+      correctly rejecting an unauthorized key, not a network or firewall problem — a clean
+      distinction from the 2026-09-13 state, where nothing on port 22 answered at all.
+      **What's left, blocked on the owner:** the dev machine's public key
+      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAT2XcxaYhbAB17iHfpUEUIY5Nsim7W4Rgk7kjulm8XS
+      shaloh@MinnieDumpor` — same key already authorized on `desktop-gklhcri`) needs to be
+      added to that account's `authorized_keys` on the kiosk PC itself, an interactive
+      action (`CLAUDE.md` §7.1). We also still do not know whether `albertarche11` is the
+      real local Windows username or just the Tailscale login identity — SSH's own
+      "Permission denied" response never reveals which, by design.
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the

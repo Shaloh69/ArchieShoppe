@@ -272,20 +272,19 @@ it with `npm run phases`, which lists every `[!]`.)*
 - **Phase 6 — the real GCash account — RESOLVED 2026-09-22.** The owner provided it;
   set in local dev `.env`, verified live via `GET /api/wallet/payment-options`. See
   `phases/PHASE-6-infrastructure-selfhost.md` §6.4.
-- **Phase 4 — kiosk PC remote access — STILL BLOCKED, contradicts the owner's report.**
-  The owner said "Kiosk is now up" (2026-09-22). Measured, not assumed: `tailscale
-  status` shows `desktop-plnv8vd` as `active` (not `offline` like the two idle Pi boxes),
-  but `relay "hkg", tx 468 rx 0` — zero bytes ever received back. Four separate
-  `tailscale ping` attempts and raw TCP connects to both port 22 (SSH) and 3389 (RDP) all
-  timed out, repeatably. This is consistent with the tailnet control-plane connection
-  being alive while the data plane is not — e.g. OpenSSH Server enabled but not started,
-  or Windows Firewall not opening the inbound rule, or the machine actually asleep/locked
-  in a state that keeps Tailscale's keepalive going but drops real traffic. Needs the
-  owner to check, on the kiosk PC itself, that `Get-Service sshd` shows `Running` (not
-  just installed) and that Windows Defender Firewall has an inbound rule for it — the
-  three PowerShell lines from the earlier session only ran `Start-Service`, which does
-  not survive a reboot without `Set-Service -StartupType Automatic`, already included,
-  but worth reconfirming after whatever "now up" refers to.
+- **Phase 4 — kiosk PC remote access — NARROWER BLOCKER, 2026-09-22.** The first check
+  this session (right after the owner said "Kiosk is now up") showed the tailnet
+  control-plane connected but the data plane silent — ping and both port 22/3389 timed
+  out. Re-measured after the owner shared the Tailscale admin console showing
+  `Connected`: this time `tailscale ping` succeeded direct (63ms, not relay), port 22
+  was genuinely open, and a real SSH handshake completed (host key exchanged) before
+  failing on `Permission denied (publickey,password,keyboard-interactive)`. **OpenSSH
+  Server is confirmed running now** — whatever was fixed between the two checks worked.
+  What remains is narrower: the dev machine's public key needs to be added to the
+  kiosk's `authorized_keys` (same key already authorized on `desktop-gklhcri`), and we
+  still don't know if `albertarche11` is the real local Windows username or just the
+  Tailscale login — SSH's "Permission denied" doesn't distinguish the two. See
+  `phases/PHASE-4-kiosk-experience.md` for the exact key and the copy-paste PowerShell.
 
 Neither blocks Phase 2, the current phase.
 
