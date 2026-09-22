@@ -267,9 +267,26 @@ self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's 
 
 ## Known blockers / waiting on human
 *(Corrected 2026-09-19: this said "None" while the phase files carried `[!]` items. Derive
-it with `npm run phases`, which lists every `[!]`.)* As of 2026-09-19, blocked on a person:
-- **Phase 4 — kiosk PC remote access.** OpenSSH is not enabled on `desktop-plnv8vd`.
-- **Phase 6 — the real GCash account** users send top-ups to, for the server's `.env`.
+it with `npm run phases`, which lists every `[!]`.)*
+
+- **Phase 6 — the real GCash account — RESOLVED 2026-09-22.** The owner provided it;
+  set in local dev `.env`, verified live via `GET /api/wallet/payment-options`. See
+  `phases/PHASE-6-infrastructure-selfhost.md` §6.4.
+- **Phase 4 — kiosk PC remote access — STILL BLOCKED, contradicts the owner's report.**
+  The owner said "Kiosk is now up" (2026-09-22). Measured, not assumed: `tailscale
+  status` shows `desktop-plnv8vd` as `active` (not `offline` like the two idle Pi boxes),
+  but `relay "hkg", tx 468 rx 0` — zero bytes ever received back. Four separate
+  `tailscale ping` attempts and raw TCP connects to both port 22 (SSH) and 3389 (RDP) all
+  timed out, repeatably. This is consistent with the tailnet control-plane connection
+  being alive while the data plane is not — e.g. OpenSSH Server enabled but not started,
+  or Windows Firewall not opening the inbound rule, or the machine actually asleep/locked
+  in a state that keeps Tailscale's keepalive going but drops real traffic. Needs the
+  owner to check, on the kiosk PC itself, that `Get-Service sshd` shows `Running` (not
+  just installed) and that Windows Defender Firewall has an inbound rule for it — the
+  three PowerShell lines from the earlier session only ran `Start-Service`, which does
+  not survive a reboot without `Set-Service -StartupType Automatic`, already included,
+  but worth reconfirming after whatever "now up" refers to.
+
 Neither blocks Phase 2, the current phase.
 
 Two things to be aware of but NOT blocking:
@@ -277,9 +294,9 @@ Two things to be aware of but NOT blocking:
   manual approve as of now check engirents flow for that."* Wallet top-ups are paid by GCash
   and approved by an admin in `client/admin` `/top-ups` (`PAYMENT_MODE=MANUAL`, the
   default). Full record: `docs/decisions/manual-payments.md`. This dissolved both Phase 6
-  items that were blocked on a PayMongo key. It created one new person-only item: the real
-  GCash account name and number for the server's `.env` (Phase 6 §6.4, `[!]`). Locally,
-  `server/.env` has a deliberately fake `09000000000` account so the flow can be exercised.
+  items that were blocked on a PayMongo key. **The one new person-only item it created —
+  the real GCash account for the server's `.env` — the owner supplied 2026-09-22; see
+  Known blockers above.** `server/.env` now has the real account, gitignored as always.
 - **`desktop-gklhcri` is a Windows box already running EcoCharge.** Phase 6 assumes Linux
   + Docker Compose + `.sh` scripts. Real access: `ssh transfer@desktop-gklhcri`,
   PowerShell shell, apps under `D:\EcoCharge\`, services registered as Scheduled Tasks

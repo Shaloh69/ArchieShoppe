@@ -234,11 +234,13 @@ solved properly here rather than left as a caveat:
       script to call PayMongo's API and re-register the webhook URL as
       `https://<current-hostname>/api/webhooks/paymongo` on every restart. PayMongo is an
       external service calling *into* the server, so it cannot derive the hostname itself.
-- [!] **The real GCash account users send top-ups to** — `PAYMENT_MANUAL_ACCOUNT_NAME` and
-      `PAYMENT_MANUAL_ACCOUNT_NUMBER` in the server's gitignored `.env` on `desktop-gklhcri`.
-      Blocked on the owner: it is their account, and it must never be written into the repo.
-      Until it is set, `POST /api/wallet/top-up` refuses with 503 rather than taking a
-      request the user has nowhere to pay.
+- [x] **The real GCash account users send top-ups to.** Provided by the owner 2026-09-22
+      and set in the local dev `.env` (`PAYMENT_MANUAL_ACCOUNT_NAME`,
+      `PAYMENT_MANUAL_ACCOUNT_NUMBER`) — never written into this repo. Verified live:
+      `GET /api/wallet/payment-options` (after an API restart, since dotenv only loads
+      at boot) returns the real name and number. Copying the same two values into
+      `desktop-gklhcri`'s own `.env` is ordinary Phase 6 deployment work once that phase
+      starts, not a remaining blocker.
 - [ ] **Manual top-up verified on the self-hosted server, end to end:** a real small GCash
       transfer quoting its `UT-` reference, approved in the admin `/top-ups` queue over the
       public tunnel, credits the wallet exactly once and shows "Added to wallet" in the shop.
