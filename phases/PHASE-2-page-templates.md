@@ -141,10 +141,25 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       retractable) — it's a real, permanent, clearly-labelled QA row on demo/seed data
       only, not something a real user could see attributed to them; noting it here
       rather than leaving it undocumented. No overflow at 390.
-- [ ] `/wallet` — Balance, top-up, transaction ledger. *(2026-09-19: the top-up flow was
-      replaced with the manual GCash flow under the payments ruling —
-      `docs/decisions/manual-payments.md`. That is a functional change, not the §2.1
-      redesign; the page itself is still unbuilt against its template.)*
+- [x] `/wallet` — Balance, top-up, transaction ledger. Template reference captured
+      2026-09-24 (TailAdmin, TEMPLATE-LINKS' named source for this page,
+      `design/templates/shop-wallet.png`). Its top-up flow already redesigned for the
+      manual GCash payments ruling (`docs/decisions/manual-payments.md`); the rest of
+      the page — balance hero card, Cash Out tab, transaction ledger — was already
+      built to the design system.
+
+      Verified with real seed data (`student02`/`student05@demo.uclm.edu.ph`, real
+      transaction history: holds, top-ups, a cashout), not the empty demo accounts.
+      **Cash Out is `skipHappyPath: true` in the API audit — the same untested-happy-
+      path shape that made `/sell` broken — so drove a real request through the UI**:
+      `POST /wallet/cashout` → 201, balance debited immediately, a new PENDING row
+      appeared in both the Cash Out tab's own history and the main ledger with a
+      correctly formatted description. This one worked; denied it via the admin
+      endpoint afterward to return the funds and keep the real admin queue clear.
+      Also double-checked the `HOLD` ledger chip, which looked unstyled at a glance —
+      `getComputedStyle` on the actual chip container (not its inner text span, which
+      is transparent by design) showed a real `rgb(248, 236, 218)` background; correct,
+      just low-contrast against the page at a glance, not a bug. No overflow at 390.
 - [ ] `/profile` — User profile / account settings
 - [ ] `/refunds/new` — Refund request flow. **Does not exist yet** — audit found no
       refund-request page in `client/shop`, though `POST /api/refunds` is implemented.
