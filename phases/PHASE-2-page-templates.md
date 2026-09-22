@@ -53,7 +53,52 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 - [x] `/item/[id]` — Item detail. Reference captured 2026-09-22 from HyperUI product
       cards (`design/templates/shop-item.png`); built page matches its gallery/sticky-
       buy-box structure, trust badge present, no overflow at 390.
-- [ ] `/sell` — Multi-step listing creation
+- [x] `/sell` — Multi-step listing creation. Reference captured 2026-09-22 (shadcn's
+      blocks gallery, `design/templates/shop-sell.png` — TEMPLATE-LINKS names this page
+      generally rather than one specific block); the built stepper (item details →
+      subscription plan → review → seller code) matches its card-based structural
+      language. Added a real drag-drop zone with a live thumbnail preview to the photo
+      field, which previously showed only a filename label — TEMPLATE-LINKS explicitly
+      asked for both.
+
+      **Found and fixed while verifying — item creation had never actually worked.**
+      Driving a real submission (not reading the code) got a 400 from `POST /items` on
+      two things at once: (1) the client appended flat FormData fields, but the route
+      parses one JSON-encoded `data` field plus a separate `image` file
+      (`server/src/routes/items.ts`) — every field arrived as an unparsed string; (2)
+      `condition` sent human labels ("Like New") against a strict server enum
+      (`NEW | LIKE_NEW | GOOD | FAIR`), and separately `price` was multiplied by 100
+      (the wallet/PayMongo centavos convention, applied here by mistake — `Item.price`
+      is `Decimal(10,2)`, plain pesos, no conversion). Fixed all three; a real
+      submission now returns 201, and the confirmation screen — itself missing the
+      actual `sellerCode` the kiosk's unlock endpoint requires, showing only the slot
+      number — now shows the real code returned by the API the whole time but never
+      wired into the client's `ApiItem` type. Verified with two real listings created
+      end to end. No overflow at 390 on the form or the seller-code screen.
+
+      Also found and fixed a systemic tool issue while investigating: `npm run
+      screenshot` and `npm run find-overflow` both hung the full 60s on this page,
+      because Next.js speculatively prefetches the bottom nav's `/browse` link and that
+      background request doesn't settle inside Playwright's `networkidle` window — not
+      a loop, confirmed by tracking every request; the page itself was fine. Both tools
+      now use `waitUntil: 'load'` instead, matching Playwright's own guidance against
+      `networkidle` for real apps with this kind of prefetching.
+
+      New regression spec: `qa/tests/api-audit/item-creation.spec.ts` — pins the real
+      `POST /items` contract directly against the API (correct shape succeeds and
+      returns a seller code; the old broken shape is rejected; a real photo upload
+      round-trips; an invalid condition is rejected), independent of the client, so a
+      future change to either side that breaks the other is caught here. Self-cleaning:
+      a fresh throwaway seller starts at ₱0 and creating an item charges the plan fee,
+      discovered when the first version of this spec failed with "Insufficient wallet
+      balance"; each test now funds itself through the real manual-top-up-and-approve
+      path, then deletes what it created in `afterEach`. Written after this session's
+      own manual verification runs (no cleanup) silently exhausted the shared 6-slot
+      demo fleet and started 503ing every other `/sell` attempt with "No locker slots
+      available" — confirmed empirically that `DELETE /items/:id` genuinely frees the
+      slot for reassignment (create → delete → re-query the fleet), restored the fleet
+      to its original state, and ran the spec three times back to back to confirm it
+      is both stable and leaves no residue.
 - [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
 - [ ] `/history` — Buyer's order history + pickup-code display
 - [ ] `/wallet` — Balance, top-up, transaction ledger. *(2026-09-19: the top-up flow was

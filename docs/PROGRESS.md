@@ -20,10 +20,9 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **11 of ~24 routes done** (updated 2026-09-22, later
-      the same day: shop `/auth/login`+`/auth/register` and admin `/auth/login` both
-      verified against their template and ticked; see below). The phase file is the
-      source of truth — run `npm run phases`.
+- [~] §2.1 route work — IN PROGRESS. **12 of ~24 routes done.** shop `/sell` was the
+      day's biggest find: **item creation had never actually worked at all** — fixed,
+      see below. The phase file is the source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -69,15 +68,54 @@ Branch: `redesign/phase-2-page-templates`
         apps share that fade-in-on-mount pattern, so this was a systemic false-blank risk,
         not a one-off — fixed in `qa/scripts/screenshot.ts` (1000ms settle after
         `document.fonts.ready`), not the page. No overflow at 390 on any of the three.
+  - [x] `shop /sell` — reference captured 2026-09-22 (shadcn blocks gallery, the page
+        TEMPLATE-LINKS names generally rather than one specific block). Added a real
+        drag-drop zone with a live thumbnail preview to the photo field —
+        TEMPLATE-LINKS asked for both; it only had a filename label before.
+
+        **The big one: item creation had never worked, at all, for anyone.** Found by
+        driving a real submission end to end rather than reading the code — `POST
+        /items` 400'd. Two independent causes at once: the client sent flat FormData
+        fields while the route parses one JSON `data` field plus a separate `image`
+        file, so every value arrived as an unparsed string; and `condition` sent
+        human labels ("Like New") against the server's strict enum while `price` was
+        separately multiplied by 100 — the wallet/PayMongo centavos convention,
+        applied here by mistake (`Item.price` is `Decimal(10,2)`, plain pesos). Fixed
+        all three. Also found the confirmation screen never showed the seller code
+        the kiosk's own unlock endpoint requires — only the slot number — even though
+        the API had been returning it the whole time; it just wasn't in the client's
+        `ApiItem` type. Fixed and verified twice with real listings created end to
+        end (`POST /items` → 201, real seller codes `SNZRNW` and `WWNEAH` displayed
+        correctly). No overflow at 390 on the form or the seller-code screen.
+
+        Also found and fixed a tool issue while investigating: `npm run screenshot`
+        and `npm run find-overflow` both hung the full 60s on this page — Next.js
+        speculatively prefetches the bottom nav's `/browse` link, and that background
+        request doesn't settle inside Playwright's `networkidle` window (confirmed:
+        one request, no loop, the page itself loads fine). Both tools now use
+        `waitUntil: 'load'` instead.
+
+        New spec `qa/tests/api-audit/item-creation.spec.ts` pins the real contract
+        directly against the API. Self-cleaning: manual verification this session
+        (no cleanup) exhausted the shared 6-slot demo fleet and started 503ing every
+        other `/sell` attempt — confirmed `DELETE /items/:id` genuinely frees a slot
+        (create → delete → re-query), restored the fleet to its original state, and
+        the spec now funds and deletes its own items every run. 3 clean runs back to
+        back confirmed both stability and no residue. Full suite: 219 passed, 6
+        skipped (up from 216/5 — the new spec's 3 real passes + 1 environment skip,
+        no regressions elsewhere).
   - [ ] everything else in §2.1
-  - **Next concrete step:** 11 routes done — the six analytics/overview/lockers/top-ups/
-    item routes, plus all three auth screens as of 2026-09-22. Continue with the unbuilt
-    §2.1 routes: shop `/sell`, `/listings`, `/history`, `/wallet` (redesign — its top-up
-    flow is already manual), `/profile`, `/refunds/new` (does not exist, build it); admin
-    `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`, `/users`, `/reports`,
-    `/audit` (redesign only, page exists), `/settings`. Then `client/kiosk`, reading
-    `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's loop per route: template
-    reference → rebuild → real data → screenshot → compare → tick.
+  - **Next concrete step:** 12 routes done — all of the above, as of 2026-09-22.
+    Continue with the unbuilt §2.1 routes: shop `/listings`, `/history`, `/wallet`
+    (redesign — its top-up flow is already manual), `/profile`, `/refunds/new` (does
+    not exist, build it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`,
+    `/refunds`, `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`.
+    Then `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow
+    §2.0's loop per route: template reference → rebuild → real data → screenshot →
+    compare → tick. **Worth doing for every remaining page that submits data (not just
+    reads it): drive a real submission once, the way `/sell` needed, rather than
+    trusting that a clean typecheck and a rendered form mean the request behind it
+    actually works.**
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
