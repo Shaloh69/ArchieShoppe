@@ -99,7 +99,28 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       slot for reassignment (create → delete → re-query the fleet), restored the fleet
       to its original state, and ran the spec three times back to back to confirm it
       is both stable and leaves no residue.
-- [ ] `/listings` — Seller's own listings (`GET /api/items/seller/mine`)
+- [x] `/listings` — Seller's own listings. *(Endpoint name corrected 2026-09-23:
+      `GET /api/items/seller/mine` is `Analyzation.md` §5's name for this and does not
+      exist — the real route is `GET /api/items/my/listings`, already flagged as doc
+      drift in `qa/tests/api-audit/_endpoints.ts`.)* Not in TEMPLATE-LINKS' original
+      list; reused the TailAdmin data-table reference already captured for
+      `/overview`/`/top-ups` (`design/templates/shop-listings.png`) — same structural
+      pattern (filterable table + detail drawer), same source TEMPLATE-LINKS points
+      admin pages at.
+
+      Already substantially built (search, status filter, a details drawer). Found and
+      fixed while verifying: a leftover `hover:bg-[#11203A]` from the pre-redesign dark
+      blue-grey palette — a jarring navy flash on row hover in the warm beige UI, the
+      only occurrence of that hex anywhere in the codebase — and the drawer showed the
+      raw condition enum (`LIKE_NEW`) as plain text instead of a label, same class of
+      bug as `/sell`'s review step, fixed the same way (shared `{value,label}` list, no
+      second mapping). Added the seller code to the drawer for DRAFT items: the kiosk's
+      unlock endpoint checks it, not the slot, and `/sell`'s confirmation screen shows
+      it only once — a seller who navigated away had no way back to it. `getMyListings`
+      already returns `sellerCode` for the caller's own items; just wasn't displayed.
+      Verified with a real throwaway DRAFT listing (created, viewed in the drawer,
+      confirmed the code shown matched the one the API returned, deleted to free the
+      slot again). No overflow at 390.
 - [ ] `/history` — Buyer's order history + pickup-code display
 - [ ] `/wallet` — Balance, top-up, transaction ledger. *(2026-09-19: the top-up flow was
       replaced with the manual GCash flow under the payments ruling —

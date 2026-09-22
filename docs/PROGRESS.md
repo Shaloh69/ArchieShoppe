@@ -20,9 +20,9 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **12 of ~24 routes done.** shop `/sell` was the
-      day's biggest find: **item creation had never actually worked at all** — fixed,
-      see below. The phase file is the source of truth — run `npm run phases`.
+- [~] §2.1 route work — IN PROGRESS. **13 of ~24 routes done.** shop `/sell` was the
+      biggest find: **item creation had never actually worked at all** — fixed, see
+      below. The phase file is the source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -104,18 +104,27 @@ Branch: `redesign/phase-2-page-templates`
         back confirmed both stability and no residue. Full suite: 219 passed, 6
         skipped (up from 216/5 — the new spec's 3 real passes + 1 environment skip,
         no regressions elsewhere).
+  - [x] `shop /listings` — already substantially built (search, status filter, detail
+        drawer). Found and fixed a leftover `hover:bg-[#11203A]` from the pre-redesign
+        dark blue-grey palette (the only occurrence of that hex anywhere in the
+        codebase) and a raw-enum condition display, same class of bug as `/sell`'s
+        review step. Added the seller code to the drawer for DRAFT items — the API
+        already returned it, it just wasn't shown, and it's the only way back to that
+        code once a seller leaves `/sell`'s confirmation screen. Verified with a real
+        throwaway DRAFT listing, deleted after. Also corrected a stale endpoint name in
+        the phase file (`Analyzation.md`'s `/items/seller/mine` doesn't exist; the real
+        route is `/items/my/listings`). No overflow at 390.
   - [ ] everything else in §2.1
-  - **Next concrete step:** 12 routes done — all of the above, as of 2026-09-22.
-    Continue with the unbuilt §2.1 routes: shop `/listings`, `/history`, `/wallet`
-    (redesign — its top-up flow is already manual), `/profile`, `/refunds/new` (does
-    not exist, build it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`,
-    `/refunds`, `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`.
-    Then `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow
-    §2.0's loop per route: template reference → rebuild → real data → screenshot →
-    compare → tick. **Worth doing for every remaining page that submits data (not just
-    reads it): drive a real submission once, the way `/sell` needed, rather than
-    trusting that a clean typecheck and a rendered form mean the request behind it
-    actually works.**
+  - **Next concrete step:** 13 routes done — all of the above, as of 2026-09-23.
+    Continue with the unbuilt §2.1 routes: shop `/history`, `/wallet` (redesign — its
+    top-up flow is already manual), `/profile`, `/refunds/new` (does not exist, build
+    it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
+    `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`. Then
+    `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's
+    loop per route: template reference → rebuild → real data → screenshot → compare →
+    tick. **Worth doing for every remaining page that submits data (not just reads it):
+    drive a real submission once, the way `/sell` needed, rather than trusting that a
+    clean typecheck and a rendered form mean the request behind it actually works.**
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
