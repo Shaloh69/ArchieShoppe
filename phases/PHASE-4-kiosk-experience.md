@@ -64,13 +64,39 @@ This is the one screen with no direct template — build to this spec:
       `Permission denied (publickey,password,keyboard-interactive)`. That is the server
       correctly rejecting an unauthorized key, not a network or firewall problem — a clean
       distinction from the 2026-09-13 state, where nothing on port 22 answered at all.
-      **What's left, blocked on the owner:** the dev machine's public key
-      (`ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIAT2XcxaYhbAB17iHfpUEUIY5Nsim7W4Rgk7kjulm8XS
-      shaloh@MinnieDumpor` — same key already authorized on `desktop-gklhcri`) needs to be
-      added to that account's `authorized_keys` on the kiosk PC itself, an interactive
-      action (`CLAUDE.md` §7.1). We also still do not know whether `albertarche11` is the
-      real local Windows username or just the Tailscale login identity — SSH's own
-      "Permission denied" response never reveals which, by design.
+      **What's left, blocked on the owner:** a dedicated key needs to be added to that
+      account's `authorized_keys` on the kiosk PC itself, an interactive action
+      (`CLAUDE.md` §7.1). Owner instruction 2026-09-23: create one specifically for this
+      host rather than reusing the `desktop-gklhcri` key. Generated
+      `~/.ssh/id_ed25519_kiosk` (ed25519, no passphrase, matching the automated-access
+      pattern the `desktop-gklhcri` key already uses) and a matching `~/.ssh/config`
+      entry (`Host unithrift-kiosk 100.127.67.64`) so future connections use it
+      automatically. Its **public** key (safe to share, the private half never leaves
+      the dev machine):
+
+      ```
+      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk
+      ```
+
+      We still do not know whether `albertarche11` is the real local Windows username or
+      just the Tailscale login identity — SSH's own "Permission denied" response never
+      reveals which, by design. The owner-facing PowerShell block (run as Administrator
+      on the kiosk PC) handles both the admin-group and standard-account case and prints
+      `whoami` as its first line either way:
+
+      ```powershell
+      $key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk"
+      whoami
+      if ((whoami /groups) -match "BUILTIN\\Administrators") {
+          Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $key
+          icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F" | Out-Null
+          "added to administrators_authorized_keys"
+      } else {
+          New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
+          Add-Content -Path "$env:USERPROFILE\.ssh\authorized_keys" -Value $key
+          "added to $env:USERPROFILE\.ssh\authorized_keys"
+      }
+      ```
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the

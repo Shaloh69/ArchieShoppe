@@ -334,11 +334,14 @@ it with `npm run phases`, which lists every `[!]`.)*
   was genuinely open, and a real SSH handshake completed (host key exchanged) before
   failing on `Permission denied (publickey,password,keyboard-interactive)`. **OpenSSH
   Server is confirmed running now** — whatever was fixed between the two checks worked.
-  What remains is narrower: the dev machine's public key needs to be added to the
-  kiosk's `authorized_keys` (same key already authorized on `desktop-gklhcri`), and we
-  still don't know if `albertarche11` is the real local Windows username or just the
-  Tailscale login — SSH's "Permission denied" doesn't distinguish the two. See
-  `phases/PHASE-4-kiosk-experience.md` for the exact key and the copy-paste PowerShell.
+  What remains is narrower: a public key needs to be added to the kiosk's
+  `authorized_keys`, and we still don't know if `albertarche11` is the real local
+  Windows username or just the Tailscale login — SSH's "Permission denied" doesn't
+  distinguish the two. **Owner instruction 2026-09-23 ("Create a key"): generated a
+  dedicated keypair for this host** (`~/.ssh/id_ed25519_kiosk`) rather than reusing the
+  `desktop-gklhcri` one as originally planned, with a matching `~/.ssh/config` entry so
+  future connections pick it up automatically. See
+  `phases/PHASE-4-kiosk-experience.md` for the public key and the copy-paste PowerShell.
 
 Neither blocks Phase 2, the current phase.
 
