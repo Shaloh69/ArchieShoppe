@@ -349,8 +349,12 @@ it with `npm run phases`, which lists every `[!]`.)*
   distinguish the two. **Owner instruction 2026-09-23 ("Create a key"): generated a
   dedicated keypair for this host** (`~/.ssh/id_ed25519_kiosk`) rather than reusing the
   `desktop-gklhcri` one as originally planned, with a matching `~/.ssh/config` entry so
-  future connections pick it up automatically. See
-  `phases/PHASE-4-kiosk-experience.md` for the public key and the copy-paste PowerShell.
+  future connections pick it up automatically. **Owner reported running the script
+  2026-09-24; re-tested, still rejected**, identical error to before it ran. SSH gives
+  the same "Permission denied" whether the key is missing, in the wrong file, corrupted
+  in copy-paste (this machine's own prior history), or the username is wrong — no way
+  to tell which from here. See `phases/PHASE-4-kiosk-experience.md` for the public key,
+  the copy-paste PowerShell, and exactly what's needed from the owner next.
 
 Neither blocks Phase 2, the current phase.
 

@@ -97,6 +97,21 @@ This is the one screen with no direct template — build to this spec:
           "added to $env:USERPROFILE\.ssh\authorized_keys"
       }
       ```
+
+      **Owner reported running this 2026-09-24; re-tested and still rejected** —
+      identical `Permission denied (publickey,password,keyboard-interactive)`, same as
+      before the script ran. Re-checked, not assumed: same connection attempt, same
+      dedicated key, no environment gap on this end. SSH deliberately gives that exact
+      same response whether the key is simply missing, landed in the wrong file for the
+      account type, got corrupted in a copy-paste (this machine's own prior history —
+      §PHASE-4 above, the 2026-09-13 attempt failed the same way over a wrapped
+      terminal argument), or the username is wrong — there is no way to tell which from
+      the client side. Needs, from the owner, whichever of these is easiest to get:
+      (a) what `whoami` printed and which of the two "added to ..." lines the script
+      printed, or (b) the output of
+      `Get-Content C:\ProgramData\ssh\administrators_authorized_keys -ErrorAction SilentlyContinue; Get-Content "$env:USERPROFILE\.ssh\authorized_keys" -ErrorAction SilentlyContinue`
+      run on the kiosk PC, to confirm the key landed intact and in the file that
+      actually matches the account.
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
