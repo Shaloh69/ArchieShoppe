@@ -20,7 +20,7 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **13 of ~24 routes done.** shop `/sell` was the
+- [~] §2.1 route work — IN PROGRESS. **14 of ~24 routes done.** shop `/sell` was the
       biggest find: **item creation had never actually worked at all** — fixed, see
       below. The phase file is the source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
@@ -114,12 +114,20 @@ Branch: `redesign/phase-2-page-templates`
         throwaway DRAFT listing, deleted after. Also corrected a stale endpoint name in
         the phase file (`Analyzation.md`'s `/items/seller/mine` doesn't exist; the real
         route is `/items/my/listings`). No overflow at 390.
+  - [x] `shop /history` — already substantially built (Purchases/Sales tabs, expandable
+        order cards with a timeline, pickup code, seller, a real event feed, a star
+        review modal). `buyer@demo.com` has zero orders; found a seeded account with
+        real ones (`student02@demo.uclm.edu.ph`, 6 purchases) and drove the actual page
+        against it — both tabs, an expanded card with real data, and a genuine review
+        submission (`POST /api/reviews` → 201, card updated live to "You reviewed this
+        order"). No DELETE route exists for reviews, so that one is permanent — real,
+        clearly QA-labelled, on demo data only. No overflow at 390.
   - [ ] everything else in §2.1
-  - **Next concrete step:** 13 routes done — all of the above, as of 2026-09-23.
-    Continue with the unbuilt §2.1 routes: shop `/history`, `/wallet` (redesign — its
-    top-up flow is already manual), `/profile`, `/refunds/new` (does not exist, build
-    it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
-    `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`. Then
+  - **Next concrete step:** 14 routes done — all of the above, as of 2026-09-24.
+    Continue with the unbuilt §2.1 routes: shop `/wallet` (redesign — its top-up flow
+    is already manual), `/profile`, `/refunds/new` (does not exist, build it); admin
+    `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`, `/users`,
+    `/reports`, `/audit` (redesign only, page exists), `/settings`. Then
     `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's
     loop per route: template reference → rebuild → real data → screenshot → compare →
     tick. **Worth doing for every remaining page that submits data (not just reads it):

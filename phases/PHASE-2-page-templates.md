@@ -121,7 +121,26 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       Verified with a real throwaway DRAFT listing (created, viewed in the drawer,
       confirmed the code shown matched the one the API returned, deleted to free the
       slot again). No overflow at 390.
-- [ ] `/history` — Buyer's order history + pickup-code display
+- [x] `/history` — Buyer's order history + pickup-code display. Not in TEMPLATE-LINKS'
+      original list; reused its named category (Preline/Flowbite timeline/activity-feed
+      blocks, already the reference for the admin audit log) — captured Flowbite's
+      blocks index (`design/templates/shop-history.png`), which happens to show real
+      "Order Tracking"/"Order History"/"Review History" block categories directly on
+      it.
+
+      Already substantially built: Purchases/Sales tabs, expandable order cards with a
+      visual timeline, pickup code, seller, and a real event feed, a star-rating review
+      modal. Verified with real seed data throughout, not the empty demo accounts —
+      `buyer@demo.com` has zero orders; found a seeded student account
+      (`student02@demo.uclm.edu.ph`) with 6 real purchases and drove the actual page
+      against it: both tabs, an expanded card with real slot/pickup code/seller/events,
+      and — the one real mutation on this page — submitted a genuine review (5 stars +
+      comment) through the UI, confirmed `POST /api/reviews` returned 201 and the card
+      updated to "You reviewed this order" without a refresh. **No cleanup path exists
+      for it** (`reviews.ts` has no DELETE route, by design — reviews aren't meant to be
+      retractable) — it's a real, permanent, clearly-labelled QA row on demo/seed data
+      only, not something a real user could see attributed to them; noting it here
+      rather than leaving it undocumented. No overflow at 390.
 - [ ] `/wallet` — Balance, top-up, transaction ledger. *(2026-09-19: the top-up flow was
       replaced with the manual GCash flow under the payments ruling —
       `docs/decisions/manual-payments.md`. That is a functional change, not the §2.1
