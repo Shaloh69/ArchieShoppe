@@ -68,10 +68,33 @@ async function main() {
       const vw = document.documentElement.clientWidth;
       const rows: { tag: string; width: number; right: number; cls: string; depth: number }[] = [];
 
+      // An element wider than the viewport is only a real bug if it actually pushes the
+      // PAGE wide -- i.e. nothing between it and <body> is clipping/scrolling it. A table
+      // inside an `overflow-x-auto` wrapper (ResponsiveTable's own pattern) is routinely
+      // wider than 390px on purpose; getBoundingClientRect() still reports its full
+      // unclipped layout width, which used to report that table as "overflowing" even
+      // though document.documentElement.scrollWidth never exceeds the viewport and the
+      // page itself never scrolls sideways. Confirmed false-positive 2026-09-22 on
+      // /overview's refund table: scrollWidth === clientWidth === 390 at the same time
+      // this check flagged the <table> as +61px. Fixed by skipping anything with a
+      // containing ancestor whose computed overflow-x is auto/hidden/scroll -- that
+      // ancestor is doing its job, not the element that's "too wide" inside it.
+      //
+      // The ancestor walk is inlined (not a separate named helper) on purpose: tsx/esbuild
+      // injects a module-level `__name` keep-names helper for named functions, which is out
+      // of scope once this callback is toString()'d and shipped to the browser alone --
+      // `ReferenceError: __name is not defined`, one JS-engine-boundary gotcha to remember.
       document.querySelectorAll<HTMLElement>('body *').forEach((el) => {
         const r = el.getBoundingClientRect();
         // Ignore slivers and decorative absolutely-positioned bleed.
         if (r.right <= vw + 1 || r.width < 80) return;
+
+        let clipped = false;
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          const ox = getComputedStyle(p).overflowX;
+          if (ox === 'auto' || ox === 'hidden' || ox === 'scroll') { clipped = true; break; }
+        }
+        if (clipped) return;
 
         let depth = 0;
         for (let p = el.parentElement; p; p = p.parentElement) depth++;
