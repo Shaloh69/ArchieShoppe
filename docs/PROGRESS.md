@@ -20,7 +20,7 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **15 of ~24 routes done.** shop `/sell` was the
+- [~] §2.1 route work — IN PROGRESS. **16 of ~24 routes done.** shop `/sell` was the
       biggest find: **item creation had never actually worked at all** — fixed, see
       below. The phase file is the source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
@@ -130,10 +130,17 @@ Branch: `redesign/phase-2-page-templates`
         to return the funds. Also measured the `HOLD` ledger chip, which looked
         unstyled at a glance — its real background is `rgb(248, 236, 218)`, correctly
         applied, just low-contrast against the page. No overflow at 390.
+  - [x] `shop /profile` — already fully built (avatar, stats, grouped settings menu,
+        edit + upgrade modals). Three real mutations driven on a throwaway account
+        (never `buyer@demo.com` — the seller upgrade is explicitly irreversible): name
+        change → 200 live-updated; role upgrade → 200, real "You're now a Seller!"
+        toast, nav gained a Sell tab live. Avatar upload fails with a clear toast — the
+        same known Supabase-placeholder limitation as item photos, degrades gracefully.
+        No overflow at 390.
   - [ ] everything else in §2.1
-  - **Next concrete step:** 15 routes done — all of the above, as of 2026-09-24.
-    Continue with the unbuilt §2.1 routes: shop `/profile`, `/refunds/new` (does not
-    exist, build it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`,
+  - **Next concrete step:** 16 routes done — all of the above, as of 2026-09-24.
+    Continue with the unbuilt §2.1 routes: shop `/refunds/new` (does not exist, build
+    it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`,
     `/refunds`, `/users`, `/reports`, `/audit` (redesign only, page exists),
     `/settings`. Then `client/kiosk`, reading
     `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's

@@ -160,7 +160,25 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       `getComputedStyle` on the actual chip container (not its inner text span, which
       is transparent by design) showed a real `rgb(248, 236, 218)` background; correct,
       just low-contrast against the page at a glance, not a bug. No overflow at 390.
-- [ ] `/profile` — User profile / account settings
+- [x] `/profile` — User profile / account settings. Not in TEMPLATE-LINKS' original
+      list, and no clean structural match among the named references either — this is
+      a mobile-style settings menu (grouped rows, icons, chevrons), not a dashboard or
+      a form. Reused the shadcn blocks gallery already captured for `/sell`
+      (`design/templates/shop-profile.png`) as the nearest general source rather than
+      force-fitting a TailAdmin/Preline dashboard reference onto a page that isn't one.
+
+      Already fully built: header card with tap-to-upload avatar, stats row, grouped
+      menu sections, edit-profile and become-a-seller modals. Three real mutations,
+      all driven through the actual UI on a throwaway account (never `buyer@demo.com`
+      — the seller upgrade is explicitly irreversible, confirmed both in the modal's
+      own copy and by testing it): `PATCH /api/users/me` (name change) → 200, UI
+      updated live; `PATCH /api/users/me/role` → 200, real "You're now a Seller!"
+      toast, nav gained a Sell tab and the menu grew a Selling section, live, no
+      refresh. Avatar upload (`POST /api/users/me/avatar`) fails with a clear
+      `Upload failed: fetch failed` toast — the same Supabase-placeholder environment
+      limitation already established for item photos (`SUPABASE_URL` defaults to a
+      placeholder domain nobody has real credentials for here); confirmed it fails
+      gracefully rather than breaking the page, not a new finding. No overflow at 390.
 - [ ] `/refunds/new` — Refund request flow. **Does not exist yet** — audit found no
       refund-request page in `client/shop`, though `POST /api/refunds` is implemented.
       Build it in this phase; it is not a new endpoint, only a missing UI.
