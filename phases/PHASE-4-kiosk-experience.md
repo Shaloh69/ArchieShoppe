@@ -100,18 +100,48 @@ This is the one screen with no direct template — build to this spec:
 
       **Owner reported running this 2026-09-24; re-tested and still rejected** —
       identical `Permission denied (publickey,password,keyboard-interactive)`, same as
-      before the script ran. Re-checked, not assumed: same connection attempt, same
-      dedicated key, no environment gap on this end. SSH deliberately gives that exact
-      same response whether the key is simply missing, landed in the wrong file for the
-      account type, got corrupted in a copy-paste (this machine's own prior history —
-      §PHASE-4 above, the 2026-09-13 attempt failed the same way over a wrapped
-      terminal argument), or the username is wrong — there is no way to tell which from
-      the client side. Needs, from the owner, whichever of these is easiest to get:
-      (a) what `whoami` printed and which of the two "added to ..." lines the script
-      printed, or (b) the output of
-      `Get-Content C:\ProgramData\ssh\administrators_authorized_keys -ErrorAction SilentlyContinue; Get-Content "$env:USERPROFILE\.ssh\authorized_keys" -ErrorAction SilentlyContinue`
-      run on the kiosk PC, to confirm the key landed intact and in the file that
-      actually matches the account.
+      before the script ran. **Diagnosed for real 2026-09-24 from a screenshot of the
+      actual PowerShell transcript**, not guessed: two things, both now known.
+
+      1. **The real local Windows account is named `My Computer`** (with a space) —
+         `whoami` printed `desktop-plnv8vd\my computer`. `albertarche11` was always
+         only the Tailscale login identity, never the local account.
+      2. **The write genuinely failed, and the script's own success line was wrong.**
+         `whoami /groups` correctly matched `BUILTIN\Administrators` (the account IS an
+         admin), so the script took the `administrators_authorized_keys` branch — but
+         that PowerShell window was not itself running elevated, and Windows denied the
+         write to `C:\ProgramData\ssh\`: `Add-Content : Access to the path
+         '...administrators_authorized_keys' is denied.` PowerShell's default
+         non-terminating-error behaviour let the script carry on past that and print
+         `"added to administrators_authorized_keys"` regardless — a false success
+         message from a script *I* wrote, the exact failure mode this project's own
+         rules exist to catch. Group membership is not the same as an elevated process
+         token; the fix is opening PowerShell itself as Administrator (right-click →
+         Run as Administrator), not just being logged in as an admin-capable account.
+
+      Corrected script — verifies by reading the file back rather than trusting the
+      write call, and fails loudly instead of printing a hopeful string regardless:
+
+      ```powershell
+      $key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk"
+      whoami
+      try {
+          Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $key -ErrorAction Stop
+          icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F" | Out-Null
+          if ((Get-Content C:\ProgramData\ssh\administrators_authorized_keys) -match [regex]::Escape($key)) {
+              "CONFIRMED: key is in the file"
+          } else {
+              "WARNING: write reported no error but the key was not found on read-back"
+          }
+      } catch {
+          "FAILED: $($_.Exception.Message)"
+          "This almost always means PowerShell itself isn't running elevated -- close this window, reopen PowerShell via right-click on its icon -> Run as Administrator, then run this block again."
+      }
+      ```
+
+      Still needs the owner to run this (as Administrator) and report exactly what it
+      prints — the earlier "added to ..." message is now known to be untrustworthy on
+      its own.
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the

@@ -373,11 +373,17 @@ it with `npm run phases`, which lists every `[!]`.)*
   dedicated keypair for this host** (`~/.ssh/id_ed25519_kiosk`) rather than reusing the
   `desktop-gklhcri` one as originally planned, with a matching `~/.ssh/config` entry so
   future connections pick it up automatically. **Owner reported running the script
-  2026-09-24; re-tested, still rejected**, identical error to before it ran. SSH gives
-  the same "Permission denied" whether the key is missing, in the wrong file, corrupted
-  in copy-paste (this machine's own prior history), or the username is wrong — no way
-  to tell which from here. See `phases/PHASE-4-kiosk-experience.md` for the public key,
-  the copy-paste PowerShell, and exactly what's needed from the owner next.
+  2026-09-24; re-tested, still rejected**, identical error to before it ran. **Diagnosed
+  for real from a screenshot of the actual PowerShell transcript, 2026-09-24**: (1) the
+  real local account is named `My Computer` (with a space) — `albertarche11` was only
+  ever the Tailscale login; (2) the write genuinely failed
+  (`Add-Content : Access... is denied` on `C:\ProgramData\ssh\`, because the PowerShell
+  window wasn't running elevated even though the account is in the Administrators
+  group) and the script's own "added to ..." line printed anyway, a **false success
+  from a script I wrote** — PowerShell doesn't stop on that class of error by default.
+  Corrected script now verifies by reading the file back instead of trusting the write.
+  See `phases/PHASE-4-kiosk-experience.md` for it, the public key, and what's needed
+  from the owner next (run it elevated, report what it actually prints).
 
 Neither blocks Phase 2, the current phase.
 
