@@ -20,10 +20,9 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **9 of ~24 routes done** (updated 2026-09-22: the
-      remaining seven `[~]` routes below all got their §2.0 template reference captured
-      and compared this session — §2.0's definition of done includes a saved reference in
-      `design/templates/`, and now all nine built routes have one). The phase file is the
+- [~] §2.1 route work — IN PROGRESS. **11 of ~24 routes done** (updated 2026-09-22, later
+      the same day: shop `/auth/login`+`/auth/register` and admin `/auth/login` both
+      verified against their template and ticked; see below). The phase file is the
       source of truth — run `npm run phases`.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
@@ -60,15 +59,25 @@ Branch: `redesign/phase-2-page-templates`
         `UT-E54Y22`, the admin approved it in the queue, balance went 0 → 250 and the shop
         showed "Added to wallet"; the reject path left the balance at 0. No overflow at 390.
         Template reference captured 2026-09-22 (TailAdmin, same source as `/overview`).
+  - [x] `shop /auth/login` + `/auth/register`, `admin /auth/login` — reference captured
+        2026-09-22 (shadcn `login-01`; the gallery page's own sandboxed preview iframes
+        never finish loading, same issue as the analytics charts, so used the standalone
+        view page). **Found and fixed a real bug while verifying:** `/auth/register`
+        captured as fully blank — real DOM content existed but its mount-fade animation
+        genuinely hadn't finished (`opacity: 0` measured) when `npm run screenshot`
+        fired, because nothing in the tool ever waited for it. 11 pages across all three
+        apps share that fade-in-on-mount pattern, so this was a systemic false-blank risk,
+        not a one-off — fixed in `qa/scripts/screenshot.ts` (1000ms settle after
+        `document.fonts.ready`), not the page. No overflow at 390 on any of the three.
   - [ ] everything else in §2.1
-  - **Next concrete step:** all nine built routes now have their §2.0 template reference
-    captured and ticked. Continue with the unbuilt §2.1 routes: shop `/auth/login`,
-    `/auth/register`, `/sell`, `/listings`, `/history`, `/wallet` (redesign — its top-up
+  - **Next concrete step:** 11 routes done — the six analytics/overview/lockers/top-ups/
+    item routes, plus all three auth screens as of 2026-09-22. Continue with the unbuilt
+    §2.1 routes: shop `/sell`, `/listings`, `/history`, `/wallet` (redesign — its top-up
     flow is already manual), `/profile`, `/refunds/new` (does not exist, build it); admin
-    `/auth/login`, `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
-    `/users`, `/reports`, `/audit` (redesign only, page exists), `/settings`. Then
-    `client/kiosk`, reading `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's loop
-    per route: template reference → rebuild → real data → screenshot → compare → tick.
+    `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`, `/users`, `/reports`,
+    `/audit` (redesign only, page exists), `/settings`. Then `client/kiosk`, reading
+    `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's loop per route: template
+    reference → rebuild → real data → screenshot → compare → tick.
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
@@ -86,6 +95,13 @@ Branch: `redesign/phase-2-page-templates`
   time — `getBoundingClientRect()` reports an element's full unclipped layout width
   regardless of a clipping ancestor. Now skips any element with a containing ancestor
   whose computed `overflow-x` is `auto`/`hidden`/`scroll`.
+- `npm run screenshot` — **fixed 2026-09-22:** captured `/auth/register` as fully blank.
+  Most pages fade in on mount (`initial={opacity:0}`, `animate={opacity:1}`) precisely so
+  content is never left invisible the way an earlier `whileInView` bug did, but the tool
+  never waited for that fade to finish before screenshotting — a capture landing in the
+  window before it completed got real DOM content at `opacity: 0`. 11 pages across all
+  three apps use this exact pattern. Now waits 1000ms after `document.fonts.ready`,
+  comfortably past the slowest observed stagger.
 
 ### Gotchas discovered the hard way (do not rediscover these)
 - **Never write a block comment between JSX attributes.** It silently swallows the next

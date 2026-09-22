@@ -36,7 +36,19 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
 
 ### `client/shop` — buyer/seller app (port 3000)
 - [x] `/` — Landing / marketing
-- [ ] `/auth/login`, `/auth/register` — Auth
+- [x] `/auth/login`, `/auth/register` — Auth. Reference captured 2026-09-22 from
+      shadcn's `login-01` block (`design/templates/shop-auth-login.png`) — the gallery page
+      itself embeds sandboxed preview iframes that never finish loading, same issue as the
+      analytics charts; used the standalone view page instead
+      (`.../view/new-york-v4/login-01`). Both pages match its centered-card structure.
+      Found and fixed a real bug while verifying: `/auth/register` captured as a fully
+      blank page — real DOM content existed (327 chars of text) but its mount-fade
+      animation genuinely hadn't finished (`opacity: 0` measured via `getComputedStyle`)
+      when `npm run screenshot` fired, because nothing in the tool ever waited for it.
+      Fixed in the tool itself (`qa/scripts/screenshot.ts`), not the page — 11 pages
+      across all three apps share this exact fade-in-on-mount pattern, so this was a
+      systemic risk to every future screenshot, not a one-off. No overflow at 390 on
+      either page.
 - [x] `/browse` — Buyer browse grid (with filters)
 - [x] `/item/[id]` — Item detail. Reference captured 2026-09-22 from HyperUI product
       cards (`design/templates/shop-item.png`); built page matches its gallery/sticky-
@@ -54,7 +66,10 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       Build it in this phase; it is not a new endpoint, only a missing UI.
 
 ### `client/admin` — admin panel (port 3002)
-- [ ] `/auth/login` — Admin auth
+- [x] `/auth/login` — Admin auth. Same TEMPLATE-LINKS reference as shop auth (shadcn
+      `login-01`, `design/templates/admin-auth-login.png`); already rebuilt light-surface
+      with a proper centered card, icon, and labeled fields — matches structurally. No
+      overflow at 390.
 - [x] `/overview` — Dashboard overview (KPIs from `/api/reports/overview`, PLUS
       fleet-occupancy-right-now and platform-float KPI cards — `ADMIN-METRICS.md` §3).
       Reference captured 2026-09-22 from TailAdmin (`design/templates/admin-overview.png`);
