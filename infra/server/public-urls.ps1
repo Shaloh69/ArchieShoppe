@@ -1,20 +1,20 @@
 # UniThrift - print (and record) the CURRENT public URLs.
 #
-# Run ON THE SERVER:  powershell -ExecutionPolicy Bypass -File D:\UniThrift\repo\infra\server\public-urls.ps1
+# Run ON THE SERVER:  powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\public-urls.ps1
 #
 # The Cloudflare quick tunnels hand out a new random hostname whenever their process restarts, so
 # nobody should ever write one down. This reads the newest one for each tunnel out of its own log
-# and writes D:\UniThrift\run\public-urls.txt. Nothing else in the stack reads a hostname: the apps
+# and writes E:\UniThrift\run\public-urls.txt. Nothing else in the stack reads a hostname: the apps
 # call relative URLs behind a same-origin proxy (client/*/next.config.js), which is the whole point.
 #
 # It also checks each URL actually answers, because "the log says a URL" is not "the URL works".
 $ErrorActionPreference = "Continue"
-$run = "D:\UniThrift\run"
+$run = "E:\UniThrift\run"
 New-Item -ItemType Directory -Force -Path $run | Out-Null
 
 $lines = @()
 foreach ($name in @("shop", "admin")) {
-    $log = "D:\UniThrift\logs\tunnel-$name.log"
+    $log = "E:\UniThrift\logs\tunnel-$name.log"
     $url = $null
     if (Test-Path $log) {
         # The log also mentions api.trycloudflare.com (the tunnel-request endpoint); skip it.

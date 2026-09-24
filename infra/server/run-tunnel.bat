@@ -11,8 +11,8 @@ rem Same flags the sibling projects on this machine already use, on purpose.
 set NAME=%1
 set PORT=%2
 :loop
-echo [%date% %time%] tunnel %NAME% starting -> 127.0.0.1:%PORT% >> D:\UniThrift\logs\tunnel-%NAME%.log
-"C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --no-autoupdate --url http://127.0.0.1:%PORT% >> D:\UniThrift\logs\tunnel-%NAME%.log 2>&1
-echo [%date% %time%] tunnel %NAME% exited with code %errorlevel%; restarting in 10 s >> D:\UniThrift\logs\tunnel-%NAME%.log
+echo [%date% %time%] tunnel %NAME% starting -> 127.0.0.1:%PORT% >> E:\UniThrift\logs\tunnel-%NAME%.log
+"C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --no-autoupdate --url http://127.0.0.1:%PORT% >> E:\UniThrift\logs\tunnel-%NAME%.log 2>&1
+echo [%date% %time%] tunnel %NAME% exited with code %errorlevel%; restarting in 10 s >> E:\UniThrift\logs\tunnel-%NAME%.log
 ping -n 11 127.0.0.1 >nul
 goto loop

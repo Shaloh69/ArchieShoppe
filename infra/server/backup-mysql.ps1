@@ -12,16 +12,18 @@
 #     exception.
 #   * A file that merely EXISTS is not a backup. It must be a plausible size and contain CREATE
 #     TABLE, otherwise it is deleted and the run fails loudly. An untested backup is a hope.
-#   * A second copy goes to a DIFFERENT PHYSICAL DISK (E:), so a dead drive does not take both.
+#   * The database lives in Docker's disk image on D: (an HDD). The primary backup is on E: (an SSD,
+#     a different physical disk from the data) and a second copy goes to D: (a different disk from
+#     the primary), so no single dead drive takes the data and every backup with it.
 #     That is not off-site: it does not survive a dead machine, a fire or ransomware.
 #   * Retention is by age, not by count, so a crash loop that triggered many runs cannot evict older
 #     good backups.
 # Pure ASCII (PowerShell 5.1 reads BOM-less files as ANSI).
 $ErrorActionPreference = "Stop"
 
-$BackupDir = "D:\UniThrift\backups\mysql"
-$MirrorDir = "E:\UniThrift-Backups"
-$LogFile   = "D:\UniThrift\logs\backup.log"
+$BackupDir = "E:\UniThrift\backups\mysql"
+$MirrorDir = "D:\UniThrift-Backups"
+$LogFile   = "E:\UniThrift\logs\backup.log"
 $Retention = 14        # days
 $MinBytes  = 2048      # below this it is a failed dump, not a backup
 

@@ -1,7 +1,7 @@
 # UniThrift - Windows Firewall rules for ports 31000-31009. Idempotent.
 #
 # Run ON THE SERVER, elevated:
-#   powershell -ExecutionPolicy Bypass -File D:\UniThrift\repo\infra\server\firewall.ps1
+#   powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\firewall.ps1
 #
 # Why this is needed. This machine already has an inbound allow rule "Node.js JavaScript
 # Runtime" for the PUBLIC profile with ANY remote address, and the Wi-Fi and Radmin VPN

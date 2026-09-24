@@ -1,12 +1,17 @@
 # UniThrift - one-time server provisioning. Idempotent: safe to run again.
 #
-# Run ON THE SERVER (desktop-gklhcri), elevated, from a checkout at D:\UniThrift\repo:
-#   powershell -ExecutionPolicy Bypass -File D:\UniThrift\repo\infra\server\init-server.ps1 `
+# Run ON THE SERVER (desktop-gklhcri), elevated, from a checkout at E:\UniThrift\repo:
+#   powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\init-server.ps1 `
 #       -GcashName "<name>" -GcashNumber "<number>"
 #
 # What it does:
-#   1. Creates D:\UniThrift\{logs,media,backups\mysql,run,secrets}  (D: has ~600 GB; C: has ~15)
-#   2. Starts a MySQL 8 container "unithrift-mysql" on 127.0.0.1:31005 with a named volume
+#   1. Creates E:\UniThrift\{logs,media,backups\mysql,run,secrets}. E: is a Samsung SSD, measured at
+#      3,096 small files/s against 65 files/s on D:, a 5400 rpm laptop HDD - a 47x difference
+#      that decides npm ci, Next builds and log writes. C: is an SSD too but has only ~15 GB free.
+#   2. Starts a MySQL 8 container "unithrift-mysql" on 127.0.0.1:31005 with a named volume. Docker
+#      Desktop keeps named volumes in its own disk image on D: (the HDD); relocating that would
+#      disturb EngiRent and EcoCharge, so the database stays there. Its first-time InnoDB
+#      initialisation took over 5 min for that reason; steady-state load here is tiny.
 #   3. Writes repo\server\.env with freshly generated secrets, if it does not already exist
 #
 # Rules this script exists to keep (each learned on this machine, from EcoCharge):
@@ -24,7 +29,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Root    = "D:\UniThrift"
+$Root    = "E:\UniThrift"
 $Repo    = Join-Path $Root "repo"
 $EnvFile = Join-Path $Repo "server\.env"
 $Utf8NoBom = New-Object System.Text.UTF8Encoding($false)
@@ -76,13 +81,13 @@ if ($exists -eq "unithrift-mysql") {
 # against the temporary server; requiring two consecutive answers avoids that.)
 $appPwNow = (Get-Content $appPwFile -Raw).Trim()
 $ok = 0
-for ($i = 0; $i -lt 60; $i++) {
+for ($i = 0; $i -lt 200; $i++) {   # up to 10 min: first-time init on the HDD volume is slow
     Start-Sleep -Seconds 3
     $out = docker exec -e ("MYSQL_PWD=" + $appPwNow) unithrift-mysql mysqladmin ping -h 127.0.0.1 -u unithrift --silent 2>&1
     if ($LASTEXITCODE -eq 0) { $ok++ } else { $ok = 0 }
     if ($ok -ge 2) { break }
 }
-if ($ok -lt 2) { throw "mysql did not become ready within 180 s" }
+if ($ok -lt 2) { throw "mysql did not become ready within 10 minutes - check: docker logs unithrift-mysql" }
 Write-Output "mysql is accepting connections as the app user"
 
 # --- 3. server .env ------------------------------------------------------------------------------
@@ -112,7 +117,7 @@ if (Test-Path $EnvFile) {
         "ADMIN_EMAIL=admin@unithrift.edu.ph",
         ("ADMIN_PASSWORD=" + $adminPw),
         "STORAGE_DRIVER=local",
-        "MEDIA_DIR=D:\UniThrift\media",
+        "MEDIA_DIR=E:\UniThrift\media",
         ("CAMERA_WS_SECRET=" + (New-Secret 24)),
         ("ESP_WS_SECRET=" + $espSecret)
     )

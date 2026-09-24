@@ -12,10 +12,10 @@ rem process whose exit code and stdout the loop below cannot see.
 set APP=%1
 set PORT=%2
 set HOSTADDR=%3
-cd /d D:\UniThrift\repo\client\%APP% || exit /b 1
+cd /d E:\UniThrift\repo\client\%APP% || exit /b 1
 :loop
-echo [%date% %time%] %APP% starting on %HOSTADDR%:%PORT% >> D:\UniThrift\logs\%APP%.log
-"C:\Program Files\nodejs\node.exe" node_modules\next\dist\bin\next start --port %PORT% --hostname %HOSTADDR% >> D:\UniThrift\logs\%APP%.log 2>&1
-echo [%date% %time%] %APP% exited with code %errorlevel%; restarting in 5 s >> D:\UniThrift\logs\%APP%.log
+echo [%date% %time%] %APP% starting on %HOSTADDR%:%PORT% >> E:\UniThrift\logs\%APP%.log
+"C:\Program Files\nodejs\node.exe" node_modules\next\dist\bin\next start --port %PORT% --hostname %HOSTADDR% >> E:\UniThrift\logs\%APP%.log 2>&1
+echo [%date% %time%] %APP% exited with code %errorlevel%; restarting in 5 s >> E:\UniThrift\logs\%APP%.log
 ping -n 6 127.0.0.1 >nul
 goto loop

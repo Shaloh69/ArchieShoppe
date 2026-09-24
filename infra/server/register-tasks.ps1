@@ -1,7 +1,7 @@
 # UniThrift - register the services as Windows Scheduled Tasks.
 #
 # Run ON THE SERVER, elevated:
-#   powershell -ExecutionPolicy Bypass -File D:\UniThrift\repo\infra\server\register-tasks.ps1
+#   powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\register-tasks.ps1
 #   powershell -ExecutionPolicy Bypass -File ...\register-tasks.ps1 -Only UniThriftAPI,UniThriftShop
 #
 # Why Scheduled Tasks and not NSSM/PM2/Start-Process: NSSM and PM2 are not installed here, and a
@@ -18,7 +18,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$Bat = "D:\UniThrift\repo\infra\server"
+$Bat = "E:\UniThrift\repo\infra\server"
 
 $tasks = @(
     @{ Name = "UniThriftAPI";         Args = "$Bat\run-api.bat" },
