@@ -18,6 +18,7 @@ import {
 
 import { useAuth } from "@/contexts/auth-context";
 import {
+  assetUrl,
   itemsApi,
   ordersApi,
   wishlistApi,
@@ -324,11 +325,7 @@ export default function ItemDetailPage() {
           <img
             alt={item.title}
             className="aspect-square max-h-[560px] w-full object-cover"
-            src={
-              item.imageUrl.startsWith("http")
-                ? item.imageUrl
-                : `${process.env.NEXT_PUBLIC_API_URL}${item.imageUrl}`
-            }
+            src={assetUrl(item.imageUrl)}
           />
         ) : (
           <div className="flex aspect-square max-h-[560px] w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-gold-100 text-7xl">

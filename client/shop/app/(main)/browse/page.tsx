@@ -8,7 +8,7 @@ import { Skeleton } from "@heroui/skeleton";
 
 import { useAuth } from "@/contexts/auth-context";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { itemsApi, wishlistApi, type ApiItem } from "@/lib/api-client";
+import { assetUrl, itemsApi, wishlistApi, type ApiItem } from "@/lib/api-client";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError } from "@/lib/unithrift-toast";
 
@@ -442,11 +442,7 @@ export default function BrowsePage() {
                       <img
                         alt={item.title}
                         className="h-full w-full object-cover transition-transform duration-300 hover:scale-105"
-                        src={
-                          item.imageUrl.startsWith("http")
-                            ? item.imageUrl
-                            : `${process.env.NEXT_PUBLIC_API_URL}${item.imageUrl}`
-                        }
+                        src={assetUrl(item.imageUrl)}
                       />
                     ) : (
                       <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-gold-50 text-4xl">

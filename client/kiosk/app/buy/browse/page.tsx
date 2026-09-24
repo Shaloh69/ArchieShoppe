@@ -8,7 +8,7 @@ import { Chip } from "@heroui/chip";
 import { Spinner } from "@heroui/spinner";
 
 import { useAuth } from "@/contexts/auth-context";
-import { itemsApi, type ApiItem } from "@/lib/api-client";
+import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { categories } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 
@@ -92,11 +92,7 @@ export default function KioskBuyBrowsePage() {
                   <img
                     alt={item.title}
                     className="aspect-[16/10] w-full rounded-lg object-cover"
-                    src={
-                      item.imageUrl?.startsWith("http")
-                        ? item.imageUrl
-                        : `${process.env.NEXT_PUBLIC_API_URL}${item.imageUrl}`
-                    }
+                    src={assetUrl(item.imageUrl)}
                   />
                 ) : (
                   <div className="aspect-[16/10] rounded-lg bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />

@@ -6,7 +6,7 @@ import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Spinner } from "@heroui/spinner";
 
-import { itemsApi, type ApiItem } from "@/lib/api-client";
+import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { peso } from "@/lib/unithrift-format";
 
 export default function KioskBuyItemPage() {
@@ -70,11 +70,7 @@ export default function KioskBuyItemPage() {
             <img
               alt={item.title}
               className="aspect-[4/3] w-full rounded-xl object-cover"
-              src={
-                item.imageUrl?.startsWith("http")
-                  ? item.imageUrl
-                  : `${process.env.NEXT_PUBLIC_API_URL}${item.imageUrl}`
-              }
+              src={assetUrl(item.imageUrl)}
             />
           ) : (
             <div className="aspect-[4/3] rounded-xl bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />

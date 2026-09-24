@@ -1,4 +1,20 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+// Same-origin by default. In production every request goes to a RELATIVE path (/api/...,
+// /media/..., /ws/...) on whatever origin the page was loaded from, and this app's own Next
+// server proxies it to the API (see next.config.js rewrites). That is the whole point: the public
+// hostname is a Cloudflare quick tunnel that changes whenever cloudflared restarts, and a
+// NEXT_PUBLIC_* value is inlined into the JS bundle at build time, so any hostname baked in
+// here goes stale without a redeploy (Phase 6 §6.4).
+//
+// NEXT_PUBLIC_API_URL is now a DEVELOPMENT override only (.env.local points it at the local API
+// so `next dev` works without the proxy). Leave it unset for production builds.
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/** Turn an API-returned asset URL into something an <img src> can use. */
+export function assetUrl(url: string): string {
+  return url.startsWith("http") ? url : `${API_BASE}${url}`;
+}
+
+const BASE = API_BASE;
 
 // In-memory access token — never stored in localStorage
 let _accessToken: string | null = null;

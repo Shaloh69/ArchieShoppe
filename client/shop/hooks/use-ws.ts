@@ -3,7 +3,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getAccessToken } from "@/lib/api-client";
 
-const WS_BASE = process.env.NEXT_PUBLIC_WS_URL ?? "ws://localhost:3001";
+// Same-origin by default, derived at RUNTIME from where the page is actually being served, so it
+// is correct behind whichever quick-tunnel hostname is current (or a Tailscale IP over plain
+// http). NEXT_PUBLIC_WS_URL is a development override only; a value baked in at build time would
+// go stale the next time cloudflared restarts (Phase 6 §6.4).
+function wsBase(): string {
+  if (process.env.NEXT_PUBLIC_WS_URL) return process.env.NEXT_PUBLIC_WS_URL;
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  return `${proto}://${window.location.host}`;
+}
 
 export interface WsMessage {
   type: string;
@@ -20,7 +28,7 @@ export function useAdminWs(onMessage: (msg: WsMessage) => void) {
     const token = getAccessToken();
     if (!token) return;
 
-    const url = `${WS_BASE}/ws/admin?token=${encodeURIComponent(token)}`;
+    const url = `${wsBase()}/ws/admin?token=${encodeURIComponent(token)}`;
     const ws = new WebSocket(url);
     wsRef.current = ws;
 
