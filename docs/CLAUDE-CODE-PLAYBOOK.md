@@ -244,7 +244,7 @@ definition of done is not met), run `npm run phases`, and report the table. Then
    send `UNLOCK_SLOT` to a physical locker; two timing-unsafe secret comparisons.
 6. **Never overstate to buyers** — trust-badge wording, fee display, hardcoded fee.
 7. **Additive read-only API fields only, documented at the change** — `CLAUDE.md` §2.
-8. **Shared host: UniThrift owns 31000–31004 only**; a quiet port is not a free port.
+8. **Shared host: UniThrift owns 31000–31009 only**; a quiet port is not a free port.
 9. **Tailwind 4 traps:** `@theme` tree-shakes unreferenced tokens (use `@theme static`); an
    unlayered base rule beats every utility (base styles go in `@layer base`); HeroUI keeps its
    own palette in `hero.ts` that token changes never reach.
@@ -257,3 +257,8 @@ definition of done is not met), run `npm run phases`, and report the table. Then
     shows — EngiRent redid 12 screenshots over it.
 13. **Charts are validated, not eyeballed.** The beige palette cannot carry a six-series
     categorical chart; most charts should use one hue (`docs/DESIGN-SYSTEM.md` §2.2b).
+14. **On the shared host, stop a process by task name, port, or a PID from this same command —
+    never by name or command-line content.** An interactive recovery command matched every
+    process on the box whose command line contained `dist.index.js`, a generic compiled-Node
+    convention EngiRent's own API plausibly shares; its port-5000 process restarted a few
+    minutes later. `docs/decisions/shared-server-process-safety.md` has the full account.

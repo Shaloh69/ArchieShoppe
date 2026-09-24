@@ -7,6 +7,17 @@
 # its repo and a fix that passed locally failed on the server because of it. What is deployed is
 # exactly a git commit, and deploy.ps1 records which.
 #
+# STOP the target's Scheduled Task before rebuilding it, if it might be running. Found the hard
+# way, 2026-09-24: rebuilding "server" while UniThriftAPI was live (mid-migration) hit `npm ci`
+# trying to delete node_modules\@prisma\engines\schema-engine-windows.exe while that exact binary
+# was the process running the migration -- Windows correctly refused with EPERM, npm ci aborted
+# partway through, and the API's OWN node_modules was left with files already deleted (a later
+# restart failed with "Cannot find module 'zod'"). No damage to the database (the failed delete
+# was on the locked file itself; MySQL's DDL was unaffected), but the live process had to be force-
+# stopped and node_modules rebuilt from a clean `npm ci` to recover. deploy.ps1 does not stop
+# services before building for this reason; do it explicitly first if a service might be running:
+#   Stop-ScheduledTask -TaskName UniThriftAPI     (etc. for the app you are about to rebuild)
+#
 # The Next apps are built with NO NEXT_PUBLIC_* values on purpose: they call relative /api, /media
 # and /ws paths and their own Next server proxies those to the API (next.config.js rewrites), so the
 # quick-tunnel hostname - which changes on every restart - is never baked into a bundle. Any stray

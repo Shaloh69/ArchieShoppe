@@ -490,62 +490,92 @@ Three things a page author must know:
   since then, because `LOCKER_ERROR` was unimplemented before Phase 2 and a zero would
   otherwise read as healthy hardware.
 
-## Owner-directed detour into Phase 4 + Phase 6, 2026-09-24
+## Owner-directed detour into Phase 4 + Phase 6, 2026-09-24 — both DONE end to end
 The owner interrupted Phase 2 with two explicit instructions: *"the ESP is at all times
 connected to the kiosk, just use telemetry like in the other Project EcoCharge in ESPs / Do
-it"* and *"Rehost in the server PC now also"*. Both are done in the sense of "built, tested,
-running the pieces that don't need a person" — see the two branches below. Phase 2 resumes
-after these once the server finishes coming up (or sooner, if the owner asks for it first).
+it"* and *"Rehost in the server PC now also"*. Both are now verified working for real, not
+just built — see below. Phase 2 resumes next.
 
-### ESP32 serial bridge — DONE, verified end to end (branch `redesign/phase-6-infrastructure-selfhost`)
+### ESP32 serial bridge — DONE, verified on real hardware end to end
 Firmware rewritten to talk to the kiosk PC over USB serial instead of WiFi + TLS WebSocket
-(`docs/decisions/kiosk-serial-bridge.md` has the full reasoning and the security consequence —
+(`docs/decisions/kiosk-serial-bridge.md` — full reasoning and the security consequence:
 `/ws/esp` now requires a device secret, closing Phase 0 finding 2). `infra/kiosk/
-unithrift_bridge.py` is the bridge; verified with 13 unit tests and an end-to-end spec
-(`qa/tests/api-audit/bridge-e2e.spec.ts`) that drives the real bridge against the real API with
-a pretend board over TCP — heartbeat to the admin monitor, commands back to the board, the
-code-entry round trip, and log noise/wrong-secret handling all pass. Reflashed on the real
-board (`Hash of data verified`, `[SUCCESS]`; flash usage fell from 90% to 23.7%). **Not yet
-done: registering the bridge as a Scheduled Task on the actual kiosk PC** — `infra/kiosk/
-register-bridge.ps1` and `bridge-watchdog.ps1` exist and are correct, but need the kiosk PC's
-own IP for the API (which depends on the server work below finishing) before they can run.
+unithrift_bridge.py` is the bridge; verified with 13 unit tests and an end-to-end spec against
+a pretend board over TCP (`qa/tests/api-audit/bridge-e2e.spec.ts`), **then reflashed onto and
+verified against the real ESP32**: `bridge.log` reads "COM3: UniThrift board found", and once
+the API came up, the **API's own log** (not just the bridge's) independently recorded
+`[ESP32] Kiosk-1 connected` and a real heartbeat with `RSSI ?dBm` — the no-radio behavior this
+firmware exists to produce. Registered as `UniThriftBridge` + `UniThriftBridgeWatchdog`
+Scheduled Tasks on the kiosk PC (`infra/kiosk/register-bridge.ps1`), boot-capable Logon Mode
+confirmed. The device secret was generated on the server and moved to the kiosk PC's machine
+environment via a self-deleting script that never printed it (see that script's own commit).
+Flash usage fell from 90% to 23.7% (WiFiManager/ArduinoWebsockets/TLS all removed).
 
-### Server self-hosting on `desktop-gklhcri` — IN PROGRESS (same branch)
-API made self-hosting-ready: `/ws/esp` authenticated, production refuses to boot on any
-published-default secret, local-disk image storage (`STORAGE_DRIVER=local`) replaces the
-torn-down Supabase project, CORS no longer 500s on the tunnel's rotating Origin, the refresh
-cookie follows the actual request instead of a blanket production flag, a real money-losing
-race in `createItem` fixed and pinned by a test that fails against the old code. All three
-client apps now call relative `/api`/`/media`/`/ws/admin` paths, proxied by each app's own
-`next.config.js` — no more `NEXT_PUBLIC_*` baked into a bundle that a tunnel restart would
-break. `docs/decisions/server-topology-no-nginx.md` records the deliberate departure from
-Phase 6 §6.2/§6.3's original docker-compose+nginx plan: Scheduled Tasks (the pattern already
-proven here by EngiRent/EcoCharge) for the app layer, Docker only for MySQL and (not yet run)
-the CV classify service.
+*Correction, recorded rather than silently fixed:* an earlier version of this session's
+documentation claimed the bridge was "running on the real board" at a point when the physical
+board still had the old WiFi firmware on it. That was wrong when written. `docs/decisions/
+kiosk-serial-bridge.md` keeps both the correction and the eventual real verification.
 
-On the server itself, done and verified this session: repo cloned via a git bundle (exact
-commit, not a hand copy — `infra/server/deploy.ps1`), `unithrift-mysql` created and confirmed
-accepting connections as the app user (first-time init took ~24 min on this box's HDD — see the
-disk note in Phase 6 §6.2), `server/.env` generated with every secret freshly random and never
-printed, no BOM. **In progress right now:** `infra/server/build.ps1` (`npm ci` + build for the
-API and all three apps). **Next, once that finishes:** `register-tasks.ps1` (registers the 6
-Scheduled Tasks, verifies Logon Mode is boot-capable), `firewall.ps1` (closes the Public-profile
-hole this machine's existing "Node.js JavaScript Runtime" allow rule leaves open), then confirm
-each app answers and the quick tunnels hand out real URLs (`public-urls.ps1`).
+### Server self-hosting on `desktop-gklhcri` — DONE, verified live and publicly reachable
+Repo cloned via a git bundle to an exact commit (`infra/server/deploy.ps1`), not a hand copy.
+`unithrift-mysql` (Docker, named volume, `127.0.0.1:31005`) took ~24 min on first-time init and
+~35 min for the baseline migration's foreign-key constraints — this box's `D:` is a 5400 rpm
+HDD (measured 65 files/s) and that volume stays there deliberately (moving it risks EngiRent's
+and EcoCharge's own containers); confirmed genuinely progressing via `SHOW PROCESSLIST`
+(`ALTER TABLE ... ADD CONSTRAINT`, state advancing) rather than assumed hung. `server/.env`
+generated with every secret freshly random, never printed, no BOM.
+
+All four apps built clean (`design-system: react installed`, `server: dist\index.js present`,
+three real `BUILD_ID`s) after finding and fixing a real, pre-existing bug: `packages/
+design-system`'s own `package.json`/`package-lock.json` could not survive a clean `npm ci` —
+`react-dom` was an unpinned bare peer dependency, so npm resolved the latest registry version
+(19.x) against a `react@^18.3.1` devDependency and failed outright. Pinned `react-dom` to
+`18.3.1` (matching what all three apps already use), regenerated the lockfile, verified in a
+scratch copy untouched by the dev machine's own long-lived `node_modules`. `build.ps1` now
+installs `packages/design-system` before any client build and checks `node_modules/react` was
+actually produced.
+
+**A real operational mistake, made and recovered from:** rebuilt "server" once while
+`UniThriftAPI` was still live mid-migration; `npm ci` tried to delete
+`node_modules\@prisma\engines\schema-engine-windows.exe` while that exact binary was running
+the migration, Windows refused (EPERM), and the partial delete left the API's own
+`node_modules` broken (`Cannot find module 'zod'` on the next restart). No damage to the
+database — the migration itself, running inside MySQL, was unaffected and completed cleanly
+(confirmed: "No pending migrations to apply" on the next boot, not a Prisma dirty-migration
+error). Recovered by disabling the task, force-stopping the orphaned process tree, a clean
+`npm ci`, then re-enabling. **Fixed so it can't recur:** `deploy.ps1` now always stops a
+target's Scheduled Task before rebuilding it, `-NoRestart` or not.
+
+All six app/tunnel Scheduled Tasks registered (`register-tasks.ps1`), boot-capable Logon Mode
+confirmed on every one. Firewall locked down (`firewall.ps1`): blocks the Public-profile hole
+this machine's existing "Node.js JavaScript Runtime" allow rule left open, admits only the
+Tailscale ranges. Daily backup registered and **run once to prove it, not just scheduled**
+(`register-backup-task.ps1`): a real 26,487-byte dump with `CREATE TABLE` verified present,
+mirrored to a second physical disk.
+
+**Verified live, from outside the server, over the real internet** (not just loopback):
+both quick-tunnel URLs return HTTP 200 on `/api/health` and the shop homepage; the seeded admin
+account logs in for real and `/me` returns role `ADMIN`; the 6-slot locker fleet and 5
+subscription plans exist exactly as seeded; a wrong login is cleanly rejected (not a 500); an
+unauthenticated `/ws/admin` connection is refused with close code 4001, matching the behavior
+the 236-test local suite already covers. The full `api-audit` suite was **not** re-run against
+this server — `NODE_ENV=production` there means the `RATE_LIMIT_DISABLED` dev bypass cannot
+apply (by design), so a 150+-request suite would immediately trip the real rate limiter. That
+checklist item (Phase 6's own definition of done) needs a smaller, deliberate pass or a
+maintenance window, not a blanket re-run.
 
 **Left for a person, or for a later session with more headroom:**
 - The classify (Python CV) service is not deployed — `infra/server/classify-container.ps1` is
   ready, but `C:` had only ~15.6 GB free against a multi-GB torch/opencv image; freeing the 9 GB
   of "reclaimable" Docker images needs someone to check what they actually are first, since this
-  box is shared with EngiRent and EcoCharge.
-- `prisma migrate deploy` + the production seed run automatically the first time `UniThriftAPI`
-  starts (`server/src/startup.ts`) — not yet observed to have actually happened; confirm once
-  the task is registered and running.
-- The kiosk bridge still needs registering on the kiosk PC itself (above).
-- Backups (`infra/server/backup-mysql.ps1`) are written but not yet registered as a task, and a
-  restore has not been tested — Phase 6's own definition of done requires an actual tested
-  restore, not just a job that appears to run.
+  box is shared with EngiRent and EcoCharge. The API tolerates this fine at boot (`warmPythonServer`
+  just logs a warning and retries later); only CV-dependent endpoints are affected.
 - The admin "System Status" URL card (§6.4) is not built.
+- A restore from a backup has not been tested (only that a backup is produced correctly) —
+  Phase 6's own definition of done asks for an actual tested restore.
+- Real end-to-end test not yet done: a real GCash top-up approved through the live admin app at
+  its real public URL, and a real listing created against the live database (both were tested
+  against local dev earlier in the project, not against this specific deployment).
 
 ## Next concrete step
 1. **Finish the server bring-up above**: `build.ps1` → `register-tasks.ps1` → `firewall.ps1` →

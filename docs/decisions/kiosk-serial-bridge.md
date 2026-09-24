@@ -107,11 +107,13 @@ Phase 4 device-registry and keypad work would otherwise have hit.
 - `qa/tests/api-audit/websocket.spec.ts` — the old "documented exposure" test, inverted: no secret,
   a wrong secret, a bare secret without `Bearer`, and a secret in the query string are all refused
   with 401 before a socket opens; the right secret is accepted.
-- **The real board, 2026-09-24.** Reflashed the physical ESP32 in the kiosk with this firmware
-  (`pio run --target upload`, `Hash of data verified`, `[SUCCESS]`); restarted the kiosk PC's
-  bridge Scheduled Task and confirmed `bridge.log` reads "COM3: UniThrift board found" within
-  one probe cycle and the heartbeat file advances on real board data — the board genuinely
-  speaks the new `UT>`/`UT<` protocol, not just the simulator. The board-to-bridge half of the
-  path is verified on hardware; the bridge-to-server half over the real API was not yet
-  verified at the point this was written (the server's first database migration was still
-  running) — see `docs/PROGRESS.md` for the up-to-date state of that specific check.
+- **The real board, end to end, 2026-09-24.** Reflashed the physical ESP32 in the kiosk with
+  this firmware (`pio run --target upload`, `Hash of data verified`, `[SUCCESS]`); restarted
+  the kiosk PC's bridge Scheduled Task and confirmed `bridge.log` reads "COM3: UniThrift board
+  found" within one probe cycle. Once the self-hosted API came up (see `docs/PROGRESS.md`), the
+  bridge's own log read "connected to the API" within seconds, and — the decisive check — the
+  **API's own log** independently recorded `[ESP32] Kiosk-1 connected` followed by a real
+  `HEARTBEAT` line (`RSSI ?dBm up 10m30s heap 348688B`), the `?` for RSSI being exactly the
+  no-radio behavior this firmware was built to produce. Real board → real USB serial → real
+  bridge → real Tailscale link → real self-hosted API → real database, confirmed from both
+  ends independently, not inferred from one side's log alone.
