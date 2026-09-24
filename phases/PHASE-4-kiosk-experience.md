@@ -78,27 +78,7 @@ This is the one screen with no direct template — build to this spec:
       ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk
       ```
 
-      We still do not know whether `albertarche11` is the real local Windows username or
-      just the Tailscale login identity — SSH's own "Permission denied" response never
-      reveals which, by design. The owner-facing PowerShell block (run as Administrator
-      on the kiosk PC) handles both the admin-group and standard-account case and prints
-      `whoami` as its first line either way:
-
-      ```powershell
-      $key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk"
-      whoami
-      if ((whoami /groups) -match "BUILTIN\\Administrators") {
-          Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $key
-          icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F" | Out-Null
-          "added to administrators_authorized_keys"
-      } else {
-          New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\.ssh" | Out-Null
-          Add-Content -Path "$env:USERPROFILE\.ssh\authorized_keys" -Value $key
-          "added to $env:USERPROFILE\.ssh\authorized_keys"
-      }
-      ```
-
-      **Owner reported running this 2026-09-24; re-tested and still rejected** —
+      The owner ran a first install script 2026-09-24; re-tested and still rejected —
       identical `Permission denied (publickey,password,keyboard-interactive)`, same as
       before the script ran. **Diagnosed for real 2026-09-24 from a screenshot of the
       actual PowerShell transcript**, not guessed: two things, both now known.
@@ -119,29 +99,24 @@ This is the one screen with no direct template — build to this spec:
          token; the fix is opening PowerShell itself as Administrator (right-click →
          Run as Administrator), not just being logged in as an admin-capable account.
 
-      Corrected script — verifies by reading the file back rather than trusting the
-      write call, and fails loudly instead of printing a hopeful string regardless:
+      **The one script to use now:** [`infra/scripts/kiosk-install-ssh-key.ps1`](../infra/scripts/kiosk-install-ssh-key.ps1),
+      run as: (1) `Start-Process powershell -Verb RunAs` in any PowerShell, click Yes;
+      (2) paste the `& { ... }` block into the new window. Tested 2026-09-24 against scratch
+      files (not the real kiosk): refuses without elevation and writes nothing, keeps an
+      existing key on its own line even when the file has no trailing newline, is
+      idempotent, reports NOT DONE when a path can't be written, and only prints CONFIRMED
+      after reading the file back. It also prints `sshd_config`'s `Match`/`AuthorizedKeysFile`
+      lines and the service state, so if the key still is not accepted the reason is in the
+      output rather than a guess. Superseded the earlier inline versions of this script
+      (both known-wrong: the first printed a false success, the second only wrote the
+      admin file and appended without handling a missing trailing newline).
 
-      ```powershell
-      $key = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk"
-      whoami
-      try {
-          Add-Content -Path C:\ProgramData\ssh\administrators_authorized_keys -Value $key -ErrorAction Stop
-          icacls C:\ProgramData\ssh\administrators_authorized_keys /inheritance:r /grant "Administrators:F" /grant "SYSTEM:F" | Out-Null
-          if ((Get-Content C:\ProgramData\ssh\administrators_authorized_keys) -match [regex]::Escape($key)) {
-              "CONFIRMED: key is in the file"
-          } else {
-              "WARNING: write reported no error but the key was not found on read-back"
-          }
-      } catch {
-          "FAILED: $($_.Exception.Message)"
-          "This almost always means PowerShell itself isn't running elevated -- close this window, reopen PowerShell via right-click on its icon -> Run as Administrator, then run this block again."
-      }
-      ```
-
-      Still needs the owner to run this (as Administrator) and report exactly what it
-      prints — the earlier "added to ..." message is now known to be untrustworthy on
-      its own.
+      **Measured 2026-09-24:** the kiosk PC is offline on the tailnet right now (status
+      `idle; offline, last seen 2m ago`, ping and port 22 both time out) — it was seen
+      minutes earlier, so it is flapping, not gone. Nothing can be run against it from
+      here until it is back. Cause unverified — a sleep/hibernate power setting on that
+      machine is one candidate (`powercfg /a` would show it) and matters before the box
+      is expected to be always-on.
       Note the join happened BEFORE this phase's software exists — the opposite of the
       sequencing the item below asks for — so ACL scoping must be done when it lands.
 - [!] **Install PlatformIO on the kiosk PC and flash the ESP32** — owner instruction

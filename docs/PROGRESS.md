@@ -387,9 +387,16 @@ it with `npm run phases`, which lists every `[!]`.)*
   window wasn't running elevated even though the account is in the Administrators
   group) and the script's own "added to ..." line printed anyway, a **false success
   from a script I wrote** — PowerShell doesn't stop on that class of error by default.
-  Corrected script now verifies by reading the file back instead of trusting the write.
-  See `phases/PHASE-4-kiosk-experience.md` for it, the public key, and what's needed
-  from the owner next (run it elevated, report what it actually prints).
+  **2026-09-24, owner asked for "the complete working command":** replaced the earlier
+  inline scripts with one tested file, `infra/scripts/kiosk-install-ssh-key.ps1` (open an
+  elevated window with `Start-Process powershell -Verb RunAs`, paste its `& { }` block).
+  It checks elevation itself and refuses without writing, writes both key files, reads
+  back before printing CONFIRMED, and prints the sshd_config lines that decide which key
+  file is used. Tested against scratch files only — never against the kiosk. Also
+  `~/.ssh/config` `User` is now `"my computer"`. **The kiosk PC was offline on the tailnet
+  when checked (`last seen 2m ago`, ping/22 timing out)**, so nothing could be run
+  against it; still waiting on the owner to run the script and report what it prints.
+  See `phases/PHASE-4-kiosk-experience.md`.
 - **Phase 4 — install PlatformIO on the kiosk PC and flash the ESP32 — NEW, 2026-09-23,
   owner instruction, blocked on the same SSH item above.** The ESP32 is physically
   plugged into `desktop-plnv8vd` via USB, so flashing needs that machine specifically.
