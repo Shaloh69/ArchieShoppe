@@ -4,9 +4,10 @@
 
 // ─── LED Status Indicator ─────────────────────────────────────────────────────
 //
-//  LED_SOLID_ON  — solid on        → no WiFi / provisioning portal open
-//  LED_BLINK_2   — 2 blinks/cycle  → WiFi + WebSocket both connected (idle)
-//  LED_BURST_3   — 3 fast blinks   → API command sent or received; returns to
+//  LED_SOLID_ON  — solid on        → commands cannot reach the board: the kiosk-PC bridge
+//                                     is silent, or it has no connection to the API
+//  LED_BLINK_2   — 2 blinks/cycle  → bridge alive AND API reachable (idle, healthy)
+//  LED_BURST_3   — 3 fast blinks   → message sent to / received from the server; returns to
 //                                     previous state automatically when done
 //
 // All timing is non-blocking (millis-based). Call ledUpdate() every loop().
@@ -24,7 +25,7 @@ static unsigned long _ledTs    = 0;
 
 inline void ledInit() {
   pinMode(LED_PIN, OUTPUT);
-  digitalWrite(LED_PIN, HIGH); // solid on at boot — no WiFi yet
+  digitalWrite(LED_PIN, HIGH); // solid on at boot — bridge/server not confirmed yet
   _ledTs = millis();
 }
 
@@ -41,7 +42,7 @@ inline void ledSetState(LedState s) {
   _ledTs    = millis();
 }
 
-// Trigger a 3-blink activity burst from anywhere (wsSend / onWsMessage).
+// Trigger a 3-blink activity burst from anywhere (linkSend / onServerMessage).
 inline void ledTriggerActivity() {
   ledSetState(LED_BURST_3);
 }
