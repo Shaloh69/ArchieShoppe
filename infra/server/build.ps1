@@ -49,6 +49,22 @@ function Invoke-Step([string] $App, [string] $Dir, [string] $Label, [string[]] $
     Write-Output ($App + ": " + $Label + " OK")
 }
 
+# The three client apps resolve @unithrift/design-system through a real filesystem symlink
+# (client/*/node_modules/@unithrift/design-system -> packages/design-system) rather than an npm
+# workspace, so `npm ci` inside client/shop never installs THAT package's own dependencies.
+# packages/design-system/node_modules/react is gitignored and, on the dev machine, exists only
+# because someone once ran `npm install` inside that folder directly - invisible on a clean
+# checkout. Found the hard way: `next build`'s type-check step failed with "Cannot find module
+# 'react'" from inside the symlinked package on the very first server build. Its own
+# package.json/package-lock.json list react as a devDependency specifically so this step can
+# install it standalone. Must run before any client app build.
+if (($Only | Where-Object { $_ -ne "server" }).Count -gt 0) {
+    Invoke-Step "design-system" (Join-Path $Repo "packages\design-system") "npm ci" @("ci")
+    $reactPkg = Join-Path $Repo "packages\design-system\node_modules\react\package.json"
+    if (-not (Test-Path $reactPkg)) { throw "design-system: node_modules\react was not produced - the symlinked client builds will fail to type-check" }
+    $results += "design-system: react installed for the symlinked package"
+}
+
 foreach ($app in $Only) {
     if ($app -eq "server") {
         Invoke-Step "server" (Join-Path $Repo "server") "npm ci" @("ci")
