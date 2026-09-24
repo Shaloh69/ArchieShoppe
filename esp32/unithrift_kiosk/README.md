@@ -56,6 +56,24 @@ PlatformIO auto-detects the USB serial port; pass `--upload-port COMx` if it pic
 wrong one on a machine with other serial devices attached. `upload_speed = 460800` in
 `platformio.ini` — drop it (e.g. to `115200`) if the upload fails to sync.
 
+### Reflashing the real kiosk from the dev machine (over SSH)
+
+Set up 2026-09-24: the kiosk PC has PlatformIO 6.2.0, a copy of this folder at
+`C:\kiosk-setup\unithrift_kiosk`, and the board on **COM3** (its CP2102 driver had to be
+installed first — without it the board is invisible as a COM port, error 28).
+
+```bash
+scp -r esp32/unithrift_kiosk/* "unithrift-kiosk:C:/kiosk-setup/unithrift_kiosk/"   # push your edits
+ssh unithrift-kiosk "cd C:\kiosk-setup\unithrift_kiosk && python -m platformio run --target upload --upload-port COM3"
+```
+
+Give that `ssh` a generous or no client timeout (a first build takes ~8 minutes; later ones are
+much shorter) and run it with your tool's background option rather than a short `timeout` — a
+Windows SSH session does not kill a running build when the client disconnects, so a timed-out
+client leaves the build running and you can start a second one on top of it. Success looks like
+`Hash of data verified.` then `[SUCCESS]`. To watch boot output, read COM3 with pyserial
+(`serial.Serial('COM3', 115200)`); pulsing RTS resets the board.
+
 ## First boot / WiFi provisioning
 
 No WiFi credentials are baked into the firmware. On first boot (or after a credential
@@ -69,6 +87,13 @@ reset) the ESP32 opens its own access point:
 
 **To reset saved WiFi credentials:** hold the BOOT button (GPIO 0) while powering the
 board on, for more than 3 seconds.
+
+**Notes from the first real provisioning attempt (2026-09-24):** the ESP32 is 2.4 GHz only.
+The portal's SSID is WPA2-secured — confirmed with a *forced* radio scan; Windows' cached
+`netsh wlan show networks` list can show stale entries (it showed an open `ESP_5AF121` for this
+board's BSSID that was not real), so force a `WlanScan` before believing an SSID list. And
+`WS_HOST` in `config.h` still names the retired Render deployment, so provisioning WiFi alone
+will not bring the kiosk online until Phase 6 chooses the new server address.
 
 ## Monitor (see live serial output — logging, WS connect status, door events)
 

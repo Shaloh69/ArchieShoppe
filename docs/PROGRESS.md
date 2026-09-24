@@ -286,13 +286,14 @@ token swap does not reach, so that is now generated from the same anchors too. R
 ### §0.5 Target server PC audit (`desktop-gklhcri`) — partially done
 - [x] `tailscale status` — `desktop-gklhcri` ONLINE at `100.122.239.125`
 - [ ] SSH in and record OS/Node/Python/MySQL/disk/RAM/always-on
-### §0.6 ESP32 / camera hardware audit — firmware side done, physical kiosk PC audit
-still not started
-*(Corrected 2026-09-23: this said "NOT STARTED" while `phases/PHASE-0-audit.md`'s own
-two checklist items were already `[x]`.)* Firmware-repo state confirmed and cleaned up
-2026-09-23 (see the Phase 4 kiosk-PC note below) — a stale duplicate draft removed, the
-real firmware compiles clean with PlatformIO. **Not yet done:** camera enumeration order
-on the physical kiosk PC, and anything requiring the still-blocked kiosk PC SSH access.
+### §0.6 ESP32 / camera hardware audit — done 2026-09-24 (kiosk PC audited over SSH)
+Firmware-repo state confirmed and cleaned up 2026-09-23 (a stale duplicate draft removed, the
+real firmware compiles clean with PlatformIO). **Physical kiosk PC audited 2026-09-24:** six
+cameras enumerate `OK` (5× "icspring camera", 1× "USB 2.0 HD 720P PC Camera"); the ESP32 is
+attached as a CP2102 USB-UART bridge on **COM3** (it had no driver until fixed — see
+Phase 4). **Not yet done:** the mapping of camera slots to OpenCV device indexes — Windows
+PnP lists names, not the index order `camera_server` uses; that is Phase 4 §4.4's
+per-device-config work.
 
 ## SECURITY FINDINGS — all fixed unless stated (CLAUDE.md §7.3)
 
@@ -337,25 +338,26 @@ on the physical kiosk PC, and anything requiring the still-blocked kiosk PC SSH 
    approve+deny marked it PAID and refunded it. Both now claim the row with a conditional
    `updateMany` inside the same transaction as any refund (`claimPendingCashout`).
 
-## Kiosk PC — identified 2026-09-13
+## Kiosk PC — identified 2026-09-13, remote access working 2026-09-24
 
-The **UniThrift kiosk PC** is `desktop-plnv8vd` at **`100.127.67.64`**, Windows, owned by
-the Tailscale account `albertarche11@gmail.com` (Admin). Confirmed by the owner.
+The **UniThrift kiosk PC** is `desktop-plnv8vd` at **`100.127.67.64`**, Windows 10 Pro (build
+19045), owned by the Tailscale account `albertarche11@gmail.com` (Admin). Local Windows
+account: **`my computer`** (with a space). `ssh unithrift-kiosk` works (key auth, full admin
+token). Distinct from every other box on this tailnet: `desktop-gklhcri` (`100.122.239.125`)
+is the self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's *own*
+kiosk.
 
-Distinct from every other box on this tailnet: `desktop-gklhcri` (`100.122.239.125`) is the
-self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's *own* kiosk.
+- Same LAN as this dev machine (direct path via `192.168.254.117`). **Its only network link
+  is a USB WiFi adapter** (`GFiber_2.4_Coverage_e3280`, 2.4 GHz); the Ethernet port is
+  disconnected. Anything that would take that adapter off its network cuts SSH.
+- Audited 2026-09-24: 195 GB free of ~230 GB; had **no** Git/Node/Python/PlatformIO (only the
+  Microsoft Store Python stub). Now has Git 2.55.0, Python 3.14.7, PlatformIO 6.2.0 —
+  installed via direct installers because `winget` cannot run over SSH. **Node is still not
+  installed** — whether the kiosk PC needs it depends on how Phase 4 / Phase 6 decide to
+  serve the kiosk UI, which is not settled yet.
+- Reachability is intermittent: the node showed offline (ping and port 22 timing out) earlier
+  on 2026-09-24 and was back later. Cause unverified. Always re-measure before concluding.
 
-- Reachable: `tailscale ping` gives 5ms over a **direct** path (`192.168.254.117:41641`),
-  so it is on the same LAN as this dev machine, not relaying through DERP.
-- **SSH (22) and RDP (3389) are both closed.** There is currently no way to drive it
-  remotely, which Phase 4 §4.4 and Phase 6 §6.1 both need. Enabling OpenSSH Server is an
-  interactive action on that machine (`CLAUDE.md` §7.1) — the exact commands are in
-  `docs/reports/phase-0-audit-report.md` §5.3 and the project memory. **Not blocking
-  Phase 2–5**, which run entirely locally.
-- Nothing else about the box is known yet — account name, whether Node/Python/git exist,
-  camera enumeration, whether an ESP32 is attached. EcoCharge's kiosk turned out to have
-  none of node/git/PlatformIO, so assume nothing; audit it the way Phase 0 §0.5 audited
-  the server.
 
 ## Known blockers / waiting on human
 *(Corrected 2026-09-19: this said "None" while the phase files carried `[!]` items. Derive
@@ -364,52 +366,31 @@ it with `npm run phases`, which lists every `[!]`.)*
 - **Phase 6 — the real GCash account — RESOLVED 2026-09-22.** The owner provided it;
   set in local dev `.env`, verified live via `GET /api/wallet/payment-options`. See
   `phases/PHASE-6-infrastructure-selfhost.md` §6.4.
-- **Phase 4 — kiosk PC remote access — NARROWER BLOCKER, 2026-09-22.** The first check
-  this session (right after the owner said "Kiosk is now up") showed the tailnet
-  control-plane connected but the data plane silent — ping and both port 22/3389 timed
-  out. Re-measured after the owner shared the Tailscale admin console showing
-  `Connected`: this time `tailscale ping` succeeded direct (63ms, not relay), port 22
-  was genuinely open, and a real SSH handshake completed (host key exchanged) before
-  failing on `Permission denied (publickey,password,keyboard-interactive)`. **OpenSSH
-  Server is confirmed running now** — whatever was fixed between the two checks worked.
-  What remains is narrower: a public key needs to be added to the kiosk's
-  `authorized_keys`, and we still don't know if `albertarche11` is the real local
-  Windows username or just the Tailscale login — SSH's "Permission denied" doesn't
-  distinguish the two. **Owner instruction 2026-09-23 ("Create a key"): generated a
-  dedicated keypair for this host** (`~/.ssh/id_ed25519_kiosk`) rather than reusing the
-  `desktop-gklhcri` one as originally planned, with a matching `~/.ssh/config` entry so
-  future connections pick it up automatically. **Owner reported running the script
-  2026-09-24; re-tested, still rejected**, identical error to before it ran. **Diagnosed
-  for real from a screenshot of the actual PowerShell transcript, 2026-09-24**: (1) the
-  real local account is named `My Computer` (with a space) — `albertarche11` was only
-  ever the Tailscale login; (2) the write genuinely failed
-  (`Add-Content : Access... is denied` on `C:\ProgramData\ssh\`, because the PowerShell
-  window wasn't running elevated even though the account is in the Administrators
-  group) and the script's own "added to ..." line printed anyway, a **false success
-  from a script I wrote** — PowerShell doesn't stop on that class of error by default.
-  **2026-09-24, owner asked for "the complete working command":** replaced the earlier
-  inline scripts with one tested file, `infra/scripts/kiosk-install-ssh-key.ps1` (open an
-  elevated window with `Start-Process powershell -Verb RunAs`, paste its `& { }` block).
-  It checks elevation itself and refuses without writing, writes both key files, reads
-  back before printing CONFIRMED, and prints the sshd_config lines that decide which key
-  file is used. Tested against scratch files only — never against the kiosk. Also
-  `~/.ssh/config` `User` is now `"my computer"`. **The kiosk PC was offline on the tailnet
-  when checked (`last seen 2m ago`, ping/22 timing out)**, so nothing could be run
-  against it; still waiting on the owner to run the script and report what it prints.
-  See `phases/PHASE-4-kiosk-experience.md`.
-- **Phase 4 — install PlatformIO on the kiosk PC and flash the ESP32 — NEW, 2026-09-23,
-  owner instruction, blocked on the same SSH item above.** The ESP32 is physically
-  plugged into `desktop-plnv8vd` via USB, so flashing needs that machine specifically.
-  Did everything that didn't need kiosk access: `esp32/unithrift_kiosk/` carried a
-  stale earlier draft (a top-level `.ino` + root-level header copies) that PlatformIO
-  was never actually building and that had real regressions vs the maintained
-  `include/*.h` — wrong relay pins, no door debounce, a TLS connect missing
-  `setInsecure()` that would likely fail on real hardware. Removed the stale copies,
-  then actually compiled the real firmware with PlatformIO — `pio run` → `[SUCCESS]`,
-  a real `firmware.bin`. Flash is at 90% (1,179,412 / 1,310,720 bytes), worth knowing
-  before adding the device-registry/keypad work this phase already plans. Wrote
-  `esp32/unithrift_kiosk/README.md` (build/flash/monitor, WiFi provisioning, the GPIO
-  36/39 floating-pin constraint). See `phases/PHASE-4-kiosk-experience.md` §4.4.
+- **Phase 4 — kiosk PC remote access — RESOLVED 2026-09-24.** The owner ran
+  `infra/scripts/kiosk-install-ssh-key.ps1` in an elevated window (`CONFIRMED` twice,
+  `DONE`), and `ssh unithrift-kiosk whoami` then returned `desktop-plnv8vd\my computer`,
+  exit 0. Root causes of the earlier failures, so they are not repeated: the real account is
+  `my computer` (not the Tailscale login), and the first script ran non-elevated and printed
+  a false "added" after a denied write. Details: `phases/PHASE-4-kiosk-experience.md`.
+- **Phase 4 — ESP32 on the kiosk PC: installed and flashed 2026-09-24; two things left,
+  both need a person or a Phase 6 decision.** Verified on the machine: the board's CP2102
+  chip had **no driver** (Windows error 28) — installed Silicon Labs' driver, board is
+  COM3; installed Git/Python/PlatformIO; `pio run` built a 1,052,640-byte `firmware.bin`;
+  `pio run --target upload` → `Wrote 1052640 bytes … Hash of data verified.` `[SUCCESS]`;
+  serial shows `UniThrift Kiosk starting…` and a forced radio scan sees
+  `UniThrift-Kiosk-Setup` **WPA2-Personal**. **Left:** (1) **WiFi provisioning — the owner**,
+  from a phone (`UniThrift-Kiosk-Setup` / `kiosk1234` → `192.168.4.1` → the kiosk's 2.4 GHz
+  WiFi). It cannot be done from the PC over SSH (its only link is that same WiFi adapter) and
+  the password is the owner's to give. (2) **`include/config.h` still points at
+  `unithrift-api.onrender.com`** — the torn-down Render deployment — so after provisioning the
+  board will join WiFi and then reach no server until Phase 6 picks the new host (quick-tunnel
+  hostnames rotate; the ESP32 cannot join the tailnet) and closes the unauthenticated
+  `/ws/esp` in the same firmware change. Left unchanged on purpose.
+  *(Correction to my own mid-session reading: a cached `netsh wlan show networks` showed an
+  open `ESP_5AF121` at the board's BSSID and I first took it for an unsecured portal. A
+  forced `WlanScan` showed the real AP is WPA2 `UniThrift-Kiosk-Setup`; the open entry was a
+  stale cache. Windows does not rescan on `netsh` — force one before trusting an SSID list.)*
+
 
 Neither blocks Phase 2, the current phase.
 

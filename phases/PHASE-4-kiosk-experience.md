@@ -56,98 +56,82 @@ This is the one screen with no direct template — build to this spec:
       known limitation) gets a real fix here: a device registry so a second kiosk with
       its own ESP32 board doesn't collide on device identity — small, explicitly-scoped
       backend addition, same rule as 4.2.
-- [!] **Remote access to the kiosk PC** — `desktop-plnv8vd` / `100.127.67.64`, owned by
-      `albertarche11@gmail.com`. Joined the tailnet and reachable (5 ms direct). **OpenSSH
-      Server is now confirmed running, 2026-09-22** — measured, not assumed: `tailscale
-      ping` succeeds direct (63ms, not relay), raw TCP to port 22 is open, and a real SSH
-      handshake completes (host key exchanged, added to `known_hosts`) before failing on
-      `Permission denied (publickey,password,keyboard-interactive)`. That is the server
-      correctly rejecting an unauthorized key, not a network or firewall problem — a clean
-      distinction from the 2026-09-13 state, where nothing on port 22 answered at all.
-      **What's left, blocked on the owner:** a dedicated key needs to be added to that
-      account's `authorized_keys` on the kiosk PC itself, an interactive action
-      (`CLAUDE.md` §7.1). Owner instruction 2026-09-23: create one specifically for this
-      host rather than reusing the `desktop-gklhcri` key. Generated
-      `~/.ssh/id_ed25519_kiosk` (ed25519, no passphrase, matching the automated-access
-      pattern the `desktop-gklhcri` key already uses) and a matching `~/.ssh/config`
-      entry (`Host unithrift-kiosk 100.127.67.64`) so future connections use it
-      automatically. Its **public** key (safe to share, the private half never leaves
-      the dev machine):
+- [x] **Remote access to the kiosk PC** — `desktop-plnv8vd` / `100.127.67.64`, Windows 10
+      Pro (build 19045), local account **`my computer`** (with a space — `albertarche11` is
+      only the Tailscale login). **Done 2026-09-24, verified:** `ssh unithrift-kiosk whoami`
+      → `desktop-plnv8vd\my computer`, exit 0, public-key auth with the dedicated
+      `~/.ssh/id_ed25519_kiosk` (owner instruction 2026-09-23: a key for this host only).
+      SSH sessions carry the **full admin token** (`IsInRole(Administrator)` measured True) —
+      no UAC filtering over the OpenSSH exec channel.
 
-      ```
-      ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH04eB29+cf4rXZZKN27ZrUYxEEWXf3yRGFgzPTBufDZ shaloh@MinnieDumpor-unithrift-kiosk
-      ```
+      How it got there, kept because these failure modes recur: the key had to be in
+      `C:\ProgramData\ssh\administrators_authorized_keys` (an Administrators member's own
+      `~\.ssh\authorized_keys` is ignored) and written from a genuinely **elevated**
+      PowerShell. The first install script ran non-elevated, `Add-Content` was denied, and it
+      printed "added" anyway (PowerShell continues past non-terminating errors) — a false
+      success from a script of mine. Replaced by one tested script,
+      [`infra/scripts/kiosk-install-ssh-key.ps1`](../infra/scripts/kiosk-install-ssh-key.ps1)
+      (checks elevation, writes both key files, reads back before printing CONFIRMED, prints
+      the `sshd_config` lines that pick the key file). The owner ran it; it reported
+      `CONFIRMED` twice and `DONE`, and the login above then succeeded.
 
-      The owner ran a first install script 2026-09-24; re-tested and still rejected —
-      identical `Permission denied (publickey,password,keyboard-interactive)`, same as
-      before the script ran. **Diagnosed for real 2026-09-24 from a screenshot of the
-      actual PowerShell transcript**, not guessed: two things, both now known.
-
-      1. **The real local Windows account is named `My Computer`** (with a space) —
-         `whoami` printed `desktop-plnv8vd\my computer`. `albertarche11` was always
-         only the Tailscale login identity, never the local account.
-      2. **The write genuinely failed, and the script's own success line was wrong.**
-         `whoami /groups` correctly matched `BUILTIN\Administrators` (the account IS an
-         admin), so the script took the `administrators_authorized_keys` branch — but
-         that PowerShell window was not itself running elevated, and Windows denied the
-         write to `C:\ProgramData\ssh\`: `Add-Content : Access to the path
-         '...administrators_authorized_keys' is denied.` PowerShell's default
-         non-terminating-error behaviour let the script carry on past that and print
-         `"added to administrators_authorized_keys"` regardless — a false success
-         message from a script *I* wrote, the exact failure mode this project's own
-         rules exist to catch. Group membership is not the same as an elevated process
-         token; the fix is opening PowerShell itself as Administrator (right-click →
-         Run as Administrator), not just being logged in as an admin-capable account.
-
-      **The one script to use now:** [`infra/scripts/kiosk-install-ssh-key.ps1`](../infra/scripts/kiosk-install-ssh-key.ps1),
-      run as: (1) `Start-Process powershell -Verb RunAs` in any PowerShell, click Yes;
-      (2) paste the `& { ... }` block into the new window. Tested 2026-09-24 against scratch
-      files (not the real kiosk): refuses without elevation and writes nothing, keeps an
-      existing key on its own line even when the file has no trailing newline, is
-      idempotent, reports NOT DONE when a path can't be written, and only prints CONFIRMED
-      after reading the file back. It also prints `sshd_config`'s `Match`/`AuthorizedKeysFile`
-      lines and the service state, so if the key still is not accepted the reason is in the
-      output rather than a guess. Superseded the earlier inline versions of this script
-      (both known-wrong: the first printed a false success, the second only wrote the
-      admin file and appended without handling a missing trailing newline).
-
-      **Measured 2026-09-24:** the kiosk PC is offline on the tailnet right now (status
-      `idle; offline, last seen 2m ago`, ping and port 22 both time out) — it was seen
-      minutes earlier, so it is flapping, not gone. Nothing can be run against it from
-      here until it is back. Cause unverified — a sleep/hibernate power setting on that
-      machine is one candidate (`powercfg /a` would show it) and matters before the box
-      is expected to be always-on.
-      Note the join happened BEFORE this phase's software exists — the opposite of the
-      sequencing the item below asks for — so ACL scoping must be done when it lands.
+      Known caveats: (1) the node showed `offline, last seen 2m ago` earlier on 2026-09-24
+      (ping and port 22 timing out) and was back later the same day — cause unverified; a
+      sleep/hibernate setting is a candidate (`powercfg /a`) and matters before this box is
+      expected to be always-on. (2) **`winget` is unusable over SSH** — every source
+      operation fails `0x80070520` ("a specified logon session does not exist"; MSIX/AppX
+      deployment needs an interactive logon session). Use direct `.exe` installers instead.
+      (3) A Windows OpenSSH exec channel does **not** kill its children when the client
+      disconnects — a build kept running after my client timed out; check `Get-Process`
+      before retrying. (4) The join happened BEFORE this phase's software exists, so ACL
+      scoping (Phase 6 §6.1) must be done when it lands.
 - [!] **Install PlatformIO on the kiosk PC and flash the ESP32** — owner instruction
-      2026-09-23, the ESP32 is physically plugged into `desktop-plnv8vd` via USB (the
-      kiosk PC, not the dev machine). **Blocked on the same SSH item directly above** —
-      flashing needs the board physically present, so this can only happen on that
-      machine, either by the owner directly or by me once SSH access works.
+      2026-09-23 (the ESP32 is USB-plugged into `desktop-plnv8vd`, not the dev machine).
+      **Installed and flashed 2026-09-24, both verified on the machine. What remains needs a
+      person: WiFi provisioning, and a Phase 6 decision on the server target.**
 
-      **Everything that didn't need kiosk access, done today:** the firmware project
-      (`esp32/unithrift_kiosk/`) carried a stale, incomplete earlier draft alongside the
-      real one — a top-level `unithrift_kiosk.ino` plus root-level copies of `config.h`,
-      `door_sensor.h`, `relay_control.h`, `ws_client.h`, none of them on PlatformIO's
-      actual build path (confirmed: no `src_dir`/`include_dir` override in
-      `platformio.ini`, and `main.cpp`'s own `#include` lines resolve against
-      `include/`, not the project root) and missing real fixes present in the
-      maintained copies — wrong relay GPIO pins, no door-sensor debounce, and a TLS
-      WebSocket connect missing `setInsecure()` (the ESP32 has no CA root store, so
-      that version would likely fail to connect at all). Removed the stale copies;
-      `src/main.cpp` + `include/*.h` was always the real firmware. Then actually
-      compiled it with PlatformIO on the dev machine (already installed there from
-      earlier project work) — `pio run` → `[SUCCESS]`, a real linked `firmware.elf` and
-      flashable `.bin`. **Flash usage is at 90%** (1,179,412 / 1,310,720 bytes) — little
-      headroom left for the device registry or keypad work this phase already plans;
-      worth reconsidering `CORE_DEBUG_LEVEL` and library choices before adding much
-      more. Wrote `esp32/unithrift_kiosk/README.md` covering the build/flash/monitor
-      commands, first-boot WiFi provisioning (AP `UniThrift-Kiosk-Setup`), and the
-      GPIO 36/39 floating-pin constraint already handled by `-DDOOR_SKIP_FLOATING`.
+      Done and measured on the kiosk PC:
+      - The board was plugged in but its **CP2102 USB-UART chip (`VID_10C4&PID_EA60`) had no
+        driver** (Windows error 28) — so it was invisible as a COM port, not unplugged.
+        Installed Silicon Labs' official CP210x driver with `pnputil`; device `Status: OK`,
+        board is **COM3** (COM1 is the motherboard's built-in port). Chip ESP32-D0WD-V3
+        rev 3.1, MAC `b0:3f:d3:5a:f1:20`. Six cameras also enumerate `OK` (5× "icspring
+        camera" + 1× "USB 2.0 HD 720P PC Camera").
+      - Installed Git 2.55.0, Python 3.14.7, PlatformIO Core 6.2.0 (direct installers).
+      - Copied only `esp32/unithrift_kiosk/` to `C:\kiosk-setup\unithrift_kiosk` — no reason
+        to put server/admin source on a public-facing PC. `pio run` built a 1,052,640-byte
+        `firmware.bin` (the dev-machine build was 1,179,412 B; cause of the difference not
+        investigated — resolved toolchain/library versions is a guess, unverified).
+      - `pio run --target upload --upload-port COM3` → `Wrote 1052640 bytes … Hash of data
+        verified.` → `[SUCCESS]`. Serial on COM3 shows `[boot] UniThrift Kiosk starting...`
+        and the WiFiManager portal. A **forced radio scan** from the kiosk PC sees
+        **`UniThrift-Kiosk-Setup`, WPA2-Personal**, BSSID `b0:3f:d3:5a:f1:21` — the right
+        name, and secured. (A cached `netsh wlan show networks` listed a stale *open*
+        `ESP_5AF121` for the same BSSID, which I first misread as a real open portal; `netsh`
+        shows a cache and never rescans — force `WlanScan` before believing an SSID list.)
+      - Earlier the same day, no kiosk access needed: removed a stale duplicate draft
+        (`unithrift_kiosk.ino` + root-level headers) that PlatformIO never built and that had
+        real regressions (wrong relay pins, no door debounce, TLS connect missing
+        `setInsecure()`); wrote `esp32/unithrift_kiosk/README.md`. Flash usage is at 90% —
+        little headroom for the device registry / keypad work this phase plans.
 
-      What's left needs the physical board: `pio run --target upload` on
-      `desktop-plnv8vd` itself, then completing WiFi provisioning on the real kiosk
-      network (README has the full sequence). Same blocker as the item above.
+      Still open:
+      1. **WiFi provisioning — needs the owner.** From a phone, join `UniThrift-Kiosk-Setup`
+         (password `kiosk1234`), open `192.168.4.1`, enter the kiosk's real **2.4 GHz** WiFi
+         (the kiosk PC is on `GFiber_2.4_Coverage_e3280`; an ESP32 cannot use 5 GHz). It cannot
+         be done from the PC over SSH: that PC's only link is a USB WiFi adapter (Ethernet is
+         disconnected), so joining the ESP32's AP would drop the PC and the SSH session — and
+         the WiFi password is the owner's to supply, not mine to lift from the PC's saved
+         profiles.
+      2. **The firmware's server target is stale.** `include/config.h` hardcodes
+         `WS_HOST "unithrift-api.onrender.com"` (:443, TLS) — the Render deployment that was
+         deliberately torn down. Once provisioned the board will join WiFi and then fail to
+         reach any server. Left unchanged: the new target is a Phase 6 decision (Cloudflare
+         quick-tunnel hostnames rotate on restart, and the ESP32 cannot join the tailnet),
+         to be made together with the already-filed unauthenticated `/ws/esp`. Reflash from
+         here with `ssh unithrift-kiosk` + `python -m platformio run --target upload
+         --upload-port COM3` in `C:\kiosk-setup\unithrift_kiosk` (run it with a generous or
+         no client timeout — a first build takes ~8 minutes).
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
       **software** it needs (this redesigned kiosk build, device-aware camera config,
       device registry) must be ready before that join happens — sequence it that way,
