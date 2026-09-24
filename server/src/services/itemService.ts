@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { type Prisma, ItemStatus } from '@prisma/client';
+import { Prisma, ItemStatus } from '@prisma/client';
 import { prisma } from '../config/db';
-import { debitWallet } from './walletService';
+import { debitWalletInTx } from './walletService';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { generatePersonalCode } from '../utils/codeGenerator';
@@ -188,56 +188,97 @@ export async function createItem(
   });
   if (!plan) throw Object.assign(new Error('Subscription plan not found'), { status: 404 });
 
-  const slot = await prisma.lockerSlot.findFirst({ where: { status: 'EMPTY', currentItem: null } });
-  if (!slot) throw Object.assign(new Error('No locker slots available'), { status: 503 });
-
   const planPrice = plan.price.toNumber();
-  await debitWallet(
-    sellerId,
-    planPrice,
-    'SLOT_RENTAL',
-    undefined,
-    `Slot rental: ${plan.name} (${plan.durationDays}d @ ₱${(planPrice / plan.durationDays).toFixed(2)}/day)`,
-  );
-
-  // Generate unique seller kiosk code — shown in the app, entered at the kiosk to unlock the slot
-  let sellerCode: string;
-  let attempts = 0;
-  do {
-    sellerCode = generatePersonalCode();
-    const exists = await prisma.item.findUnique({ where: { sellerCode } });
-    if (!exists) break;
-    attempts++;
-  } while (attempts < 10);
-
   const subscriptionEndsAt = new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000);
 
-  const item = await prisma.item.create({
-    data: {
-      title: data.title,
-      category: data.category,
-      condition: data.condition,
-      price: data.price,
-      description: data.description,
-      imageUrl,
-      sellerCode: sellerCode!,
-      sellerId,
-      status: 'DRAFT',
-      slotId: slot.slotId,
-      subscriptionPlanId: data.subscriptionPlanId,
-      subscriptionEndsAt,
-    },
-    include: {
-      seller: { select: { id: true, fullName: true } },
-      slot: { select: { slotId: true } },
-      subscriptionPlan: true,
-    },
-  });
+  /*
+   * The slot-rental charge and the listing it pays for commit TOGETHER, or not at all.
+   *
+   * This used to pick a free slot, debit the wallet in its own transaction, and only THEN create
+   * the item. Nothing reserved the slot in between, and Item.slotId is unique, so two sellers
+   * listing at the same moment could be handed the same slot: the loser's item insert failed
+   * (409) AFTER their wallet had already been debited — charged for a slot they never got, with
+   * no listing and no refund. Found when a test that had previously skipped started really
+   * creating listings in parallel.
+   *
+   * Now: choose a slot, then debit + insert inside one transaction. If another request wins the
+   * slot first, the unique constraint aborts this transaction, the debit rolls back with it, and
+   * we simply pick the next free slot. Nothing is ever charged without a listing.
+   */
+  const MAX_ATTEMPTS = 8; // more than the six lockers plus a seller-code collision or two
+  const created = await (async () => {
+    for (let attempt = 1; ; attempt++) {
+      const slot = await prisma.lockerSlot.findFirst({
+        where: { status: 'EMPTY', currentItem: null },
+      });
+      if (!slot) throw Object.assign(new Error('No locker slots available'), { status: 503 });
 
+      // Generate unique seller kiosk code — shown in the app, entered at the kiosk to unlock the slot
+      let sellerCode: string;
+      let codeTries = 0;
+      do {
+        sellerCode = generatePersonalCode();
+        const exists = await prisma.item.findUnique({ where: { sellerCode } });
+        if (!exists) break;
+        codeTries++;
+      } while (codeTries < 10);
+
+      try {
+        const item = await prisma.$transaction(async (tx) => {
+          await debitWalletInTx(
+            tx,
+            sellerId,
+            planPrice,
+            'SLOT_RENTAL',
+            undefined,
+            `Slot rental: ${plan.name} (${plan.durationDays}d @ \u20b1${(planPrice / plan.durationDays).toFixed(2)}/day)`,
+          );
+          return tx.item.create({
+            data: {
+              title: data.title,
+              category: data.category,
+              condition: data.condition,
+              price: data.price,
+              description: data.description,
+              imageUrl,
+              sellerCode: sellerCode!,
+              sellerId,
+              status: 'DRAFT',
+              slotId: slot.slotId,
+              subscriptionPlanId: data.subscriptionPlanId,
+              subscriptionEndsAt,
+            },
+            include: {
+              seller: { select: { id: true, fullName: true } },
+              slot: { select: { slotId: true } },
+              subscriptionPlan: true,
+            },
+          });
+        });
+
+        return { item, slotId: slot.slotId, sellerCode: sellerCode! };
+      } catch (err) {
+        // Another request took this slot (or, very rarely, drew the same seller code) between our
+        // lookup and our insert. The transaction has already rolled back, debit included, so there
+        // is nothing to undo: just choose again. Anything else - insufficient balance, a bad plan -
+        // is a real error and propagates.
+        const lostRace =
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          (err.code === 'P2002' || err.code === 'P2034');
+        if (lostRace && attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+    }
+  })();
+
+  // Everything below runs exactly once, AFTER the commit, outside the retry. If it lived inside the
+  // try above, a unique-constraint error from any of it would be mistaken for a lost slot race and
+  // trigger a second listing and a second charge.
+  const { item } = created;
   await createAuditLog('ORDER', sellerId, item.id, 'ITEM_CREATED', {
-    slotId: slot.slotId,
+    slotId: created.slotId,
     plan: plan.planKey,
-    sellerCode: sellerCode!,
+    sellerCode: created.sellerCode,
   });
   broadcastToAdmins({ type: 'ITEM_UPDATE', itemId: item.id, status: 'DRAFT' });
 
