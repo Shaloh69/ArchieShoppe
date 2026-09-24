@@ -3,8 +3,17 @@
 **Date:** 2026-09-24
 **Decided by:** the owner — *"the ESP is at all times connected to the kiosk, just use telemetry
 like in the other Project EcoCharge in ESPs"*
-**Status:** in effect. Built, tested end to end without the USB cable, and running on the real
-board (see the runbook for what was verified on hardware and what was not).
+**Status:** in effect. Built, tested end to end against a simulated board first, then reflashed
+onto and verified against the real ESP32 in the kiosk. **Correction:** an earlier version of
+this line claimed the bridge was "running on the real board" at a point in this same session
+when the physical board still had the OLD WiFi-based firmware on it — the bridge could not
+have been talking to real hardware yet, and that sentence was wrong when written, not just
+stale. The real sequence: firmware rewritten and unit/e2e-tested against a TCP-simulated board
+(`bridge-e2e.spec.ts`) → committed → only later actually reflashed onto the physical ESP32 →
+bridge restarted → confirmed decoding real serial lines (`bridge.log`: "UniThrift board found",
+a heartbeat file advancing on real data). Not a security issue — an ordinary overclaim in my
+own status line, the exact class of mistake CLAUDE.md §9 ("verify the output, not the status")
+exists to catch. Left here, corrected, rather than silently edited away.
 
 ## Context
 
@@ -98,3 +107,11 @@ Phase 4 device-registry and keypad work would otherwise have hit.
 - `qa/tests/api-audit/websocket.spec.ts` — the old "documented exposure" test, inverted: no secret,
   a wrong secret, a bare secret without `Bearer`, and a secret in the query string are all refused
   with 401 before a socket opens; the right secret is accepted.
+- **The real board, 2026-09-24.** Reflashed the physical ESP32 in the kiosk with this firmware
+  (`pio run --target upload`, `Hash of data verified`, `[SUCCESS]`); restarted the kiosk PC's
+  bridge Scheduled Task and confirmed `bridge.log` reads "COM3: UniThrift board found" within
+  one probe cycle and the heartbeat file advances on real board data — the board genuinely
+  speaks the new `UT>`/`UT<` protocol, not just the simulator. The board-to-bridge half of the
+  path is verified on hardware; the bridge-to-server half over the real API was not yet
+  verified at the point this was written (the server's first database migration was still
+  running) — see `docs/PROGRESS.md` for the up-to-date state of that specific check.
