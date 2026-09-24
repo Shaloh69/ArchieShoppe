@@ -9,10 +9,11 @@ import rateLimit from 'express-rate-limit';
 import { env } from './config/env';
 import { errorHandler } from './middleware/errorHandler';
 import { log } from './utils/logger';
-import { runMigrations, runSeed, warmPythonServer, startKeepAlivePing } from './startup';
+import { runMigrations, runSeed, warmPythonServer } from './startup';
 import { initWebSocketServer } from './ws/wsServer';
 import { startHoldReleaseCron } from './cron/holdRelease';
 import { startSubscriptionExpiryCron } from './cron/subscriptionExpiry';
+import { MEDIA_URL_PREFIX } from './utils/storage';
 
 import authRoutes from './routes/auth';
 import itemRoutes from './routes/items';
@@ -30,7 +31,8 @@ import cashoutRoutes from './routes/cashouts';
 
 const app = express();
 
-// Trust Render's reverse proxy so rate-limit and IP-based logic work correctly
+// One reverse proxy sits in front of this API (each Next app's rewrite to /api, /ws, /media),
+// so trust exactly one hop when deriving the client IP for rate limiting.
 app.set('trust proxy', 1);
 
 // Security
@@ -43,9 +45,21 @@ const allowedOrigins = env.CLIENT_URL.split(',')
 app.use(
   cors({
     origin: (origin, cb) => {
-      // Allow server-to-server requests (no origin) and listed origins
+      // Server-to-server requests (no Origin) and listed origins get CORS headers.
       if (!origin || allowedOrigins.includes(origin)) return cb(null, true);
-      cb(new Error(`CORS: origin ${origin} not allowed`));
+      // Anyone else gets NO CORS headers — but is not rejected with an error. This used to
+      // `cb(new Error(...))`, which turns into a 500 for the whole request. Behind the same-origin
+      // proxy that is fatal: the browser's Origin is the current Cloudflare quick-tunnel hostname,
+      // which changes on every restart and can never be in a static allowlist, so EVERY browser
+      // request through the tunnel — even GET /api/health — failed. (Found by probing with a
+      // tunnel-style Origin header; a probe without one, e.g. Node's fetch, passes and hides it.)
+      //
+      // Withholding the headers is the standard CORS behaviour and is what actually protects
+      // users: the browser refuses to expose a cross-origin response that lacks them, and it
+      // never sends a non-simple request (any with an Authorization header, i.e. every
+      // authenticated one) after a preflight that lacks them. Same-origin traffic through the
+      // proxy never needed CORS in the first place.
+      return cb(null, false);
     },
     credentials: true,
   }),
@@ -123,7 +137,18 @@ app.use('/api/wishlist', wishlistRoutes);
 app.use('/api/reviews', reviewRoutes);
 app.use('/api/cashouts', cashoutRoutes);
 
-// Health check (for UptimeRobot + Python warm-up)
+// Uploaded images (utils/storage.ts, STORAGE_DRIVER=local). Deliberately outside /api so the
+// per-IP API rate limiter does not count every thumbnail on a page. The file names are
+// unguessable random hex, so a long immutable cache is safe; dotfiles and directory listings
+// are refused. helmet (above) already sends X-Content-Type-Options: nosniff for these.
+if (env.STORAGE_DRIVER === 'local') {
+  app.use(
+    MEDIA_URL_PREFIX,
+    express.static(env.MEDIA_DIR, { dotfiles: 'deny', index: false, maxAge: '7d', immutable: true }),
+  );
+}
+
+// Health check (uptime monitoring + Python warm-up)
 app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok', env: env.NODE_ENV, ts: new Date().toISOString() });
 });
@@ -144,7 +169,6 @@ async function bootstrap() {
     await warmPythonServer(env.PYTHON_SERVER_URL);
     startHoldReleaseCron();
     startSubscriptionExpiryCron();
-    startKeepAlivePing(`https://unithrift-api.onrender.com`);
 
     server.listen(env.PORT, () => {
       log.sys.ok(`UniThrift API listening on port ${env.PORT}  env=${env.NODE_ENV}`);

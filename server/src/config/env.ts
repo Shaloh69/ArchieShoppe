@@ -4,6 +4,12 @@ import path from 'path';
 
 dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
+// Defaults that are published in this repository. Named so the production check below can
+// recognise them; see the comment on that check for why they must never run in production.
+const DEFAULT_CAMERA_WS_SECRET = 'camera-dev-secret';
+const DEFAULT_PYTHON_API_KEY = 'dev-api-key';
+const DEFAULT_ADMIN_PASSWORD = 'AdminPassword123!';
+
 const envSchema = z.object({
   PORT: z.coerce.number().default(3001),
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
@@ -31,29 +37,67 @@ const envSchema = z.object({
   PAYMONGO_SECRET_KEY: z.string().optional(),
   PAYMONGO_WEBHOOK_SECRET: z.string().optional(),
   PYTHON_SERVER_URL: z.string().url().default('http://localhost:8001'),
-  PYTHON_API_KEY: z.string().default('dev-api-key'),
+  PYTHON_API_KEY: z.string().default(DEFAULT_PYTHON_API_KEY),
   // Comma-separated list of allowed CORS origins (e.g. "https://a.com,https://b.com")
   CLIENT_URL: z.string().default('http://localhost:3000'),
   ADMIN_EMAIL: z.string().email().default('admin@unithrift.edu.ph'),
-  ADMIN_PASSWORD: z.string().default('AdminPassword123!'),
+  ADMIN_PASSWORD: z.string().default(DEFAULT_ADMIN_PASSWORD),
   MAX_FILE_SIZE_MB: z.coerce.number().default(10),
-  // Supabase Storage
+  // Where uploaded images live. 'local' = files on this machine's disk under MEDIA_DIR, served
+  // at /media by the API (see utils/storage.ts). 'supabase' is dormant: the project it pointed
+  // at was torn down, so it is only here so switching back is one variable, not a rewrite.
+  STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
+  MEDIA_DIR: z.string().default(path.resolve(__dirname, '../../uploads')),
+  // Supabase Storage (only read when STORAGE_DRIVER=supabase)
   SUPABASE_URL: z.string().url().default('https://placeholder.supabase.co'),
   SUPABASE_SERVICE_KEY: z.string().default('placeholder'),
   SUPABASE_BUCKET: z.string().default('unithriftMedia'),
   // Shared secret for the camera laptop WebSocket connection
-  CAMERA_WS_SECRET: z.string().default('camera-dev-secret'),
+  CAMERA_WS_SECRET: z.string().default(DEFAULT_CAMERA_WS_SECRET),
+  // Shared secret the kiosk-PC bridge presents on /ws/esp (Authorization: Bearer <secret>).
+  // Optional in development so the local API works without a bridge; REQUIRED in production
+  // (see superRefine). The board itself never holds it — the bridge does, on the PC.
+  ESP_WS_SECRET: z.string().min(16, 'ESP_WS_SECRET must be at least 16 chars').optional(),
 }).superRefine((e, ctx) => {
-  if (e.PAYMENT_MODE !== 'PAYMONGO') return;
-  for (const key of ['PAYMONGO_SECRET_KEY', 'PAYMONGO_WEBHOOK_SECRET'] as const) {
-    const v = e[key];
-    if (!v || v.includes('placeholder') || v.endsWith('_xxx')) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: [key],
-        message: `${key} must be a real value when PAYMENT_MODE=PAYMONGO`,
-      });
+  if (e.PAYMENT_MODE === 'PAYMONGO') {
+    for (const key of ['PAYMONGO_SECRET_KEY', 'PAYMONGO_WEBHOOK_SECRET'] as const) {
+      const v = e[key];
+      if (!v || v.includes('placeholder') || v.endsWith('_xxx')) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: [key],
+          message: `${key} must be a real value when PAYMENT_MODE=PAYMONGO`,
+        });
+      }
     }
+  }
+
+  /*
+   * Production refuses to boot on a PUBLIC default secret.
+   *
+   * Four settings above default to values that are written into this repository. In
+   * development that is a convenience; on a server reachable from the internet it is a hole,
+   * for exactly the reason the PayMongo placeholder was one (a secret everyone can read is not
+   * a secret):
+   *   CAMERA_WS_SECRET  — anyone can open /ws/camera and feed the API forged capture images
+   *   PYTHON_API_KEY    — anyone who can reach the classifier can call it as the API
+   *   ADMIN_PASSWORD    — the first seed creates the admin account with this password
+   *   ESP_WS_SECRET     — anyone can open /ws/esp as Kiosk-1, evict the real bridge from
+   *                       espConnections, and receive the UNLOCK_SLOT commands meant for it
+   * Fail loudly at boot rather than run exposed and find out later.
+   */
+  if (e.NODE_ENV === 'production') {
+    const need = (key: string, ok: boolean, why: string) => {
+      if (!ok) ctx.addIssue({ code: z.ZodIssueCode.custom, path: [key], message: `${key} ${why}` });
+    };
+    need('CAMERA_WS_SECRET', e.CAMERA_WS_SECRET !== DEFAULT_CAMERA_WS_SECRET && e.CAMERA_WS_SECRET.length >= 16,
+      'must be set to a private value of at least 16 chars in production (the default is public)');
+    need('PYTHON_API_KEY', e.PYTHON_API_KEY !== DEFAULT_PYTHON_API_KEY && e.PYTHON_API_KEY.length >= 16,
+      'must be set to a private value of at least 16 chars in production (the default is public)');
+    need('ADMIN_PASSWORD', e.ADMIN_PASSWORD !== DEFAULT_ADMIN_PASSWORD && e.ADMIN_PASSWORD.length >= 12,
+      'must be set to a private value of at least 12 chars in production (the default is public)');
+    need('ESP_WS_SECRET', !!e.ESP_WS_SECRET,
+      'is required in production — /ws/esp is unauthenticated without it');
   }
 });
 

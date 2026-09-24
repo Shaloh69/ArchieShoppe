@@ -1,5 +1,5 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
-import { API_URL, authHeaders } from './_helpers';
+import { API_URL, authHeaders, registerThrowawaySeller, cheapestPlan, fundWallet } from './_helpers';
 
 /**
  * POST /items happy path — deliberately not covered by the generic table-driven audit
@@ -21,55 +21,6 @@ import { API_URL, authHeaders } from './_helpers';
  * so a future change to either side that breaks the other is caught here rather than by
  * a seller discovering it live.
  */
-
-async function registerThrowawaySeller(request: APIRequestContext) {
-  const email = `sell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
-  const password = 'Demo1234!';
-  const reg = await request.post(`${API_URL}/api/auth/register`, {
-    data: { email, password, fullName: 'Item Creation Audit', role: 'SELLER' },
-    failOnStatusCode: false,
-  });
-  expect(reg.status(), 'registering a throwaway seller should succeed').toBeLessThan(300);
-  const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
-  expect(login.status()).toBe(200);
-  const { accessToken } = await login.json();
-  return { Authorization: `Bearer ${accessToken}` };
-}
-
-/** The cheapest real plan, and its price — creating an item charges this to the wallet. */
-async function cheapestPlan(request: APIRequestContext): Promise<{ id: string; price: number }> {
-  const res = await request.get(`${API_URL}/api/lockers/plans`);
-  expect(res.status()).toBe(200);
-  const plans = await res.json();
-  const list = Array.isArray(plans) ? plans : plans.plans;
-  expect(list?.length, 'at least one real locker plan should exist').toBeGreaterThan(0);
-  const cheapest = [...list].sort((a, b) => Number(a.price) - Number(b.price))[0];
-  return { id: cheapest.id, price: Number(cheapest.price) };
-}
-
-/**
- * A fresh throwaway seller starts at ₱0, and creating an item charges the chosen plan's
- * fee to the wallet — confirmed by measurement, not assumed: the first version of this
- * spec failed with "Insufficient wallet balance" before this existed. Funds it through the
- * same manual top-up + admin-approve path built and proven this session
- * (manual-topup.spec.ts), not a direct DB write, so this spec exercises only real API calls
- * like the rest of the suite.
- */
-async function fundWallet(request: APIRequestContext, sellerHeaders: Record<string, string>, pesos: number) {
-  const created = await request.post(`${API_URL}/api/wallet/top-up`, {
-    headers: sellerHeaders,
-    data: { amount: Math.ceil(pesos) * 100 },
-  });
-  expect(created.status(), 'funding the throwaway seller via manual top-up').toBe(201);
-  const { id } = await created.json();
-
-  const admin = await authHeaders(request, 'admin');
-  const approved = await request.post(`${API_URL}/api/wallet/admin/top-ups/${id}/approve`, {
-    headers: admin,
-    data: { adminNotes: 'item-creation.spec.ts funding a throwaway seller' },
-  });
-  expect(approved.status(), 'approving the funding top-up').toBe(200);
-}
 
 /**
  * Ids this worker created, deleted after every test regardless of pass/fail. The demo
@@ -157,7 +108,7 @@ test.describe('API audit — item creation (the real contract, not the client)',
     expect(body.errors?.condition ?? body.errors?.price, JSON.stringify(body)).toBeTruthy();
   });
 
-  test('a real photo upload is stored and returned as imageUrl', async ({ request }) => {
+  test('a real photo upload is stored, returned as a relative /media URL, and served back intact', async ({ request }) => {
     const headers = await registerThrowawaySeller(request);
     const plan = await cheapestPlan(request);
     await fundWallet(request, headers, plan.price);
@@ -185,24 +136,44 @@ test.describe('API audit — item creation (the real contract, not the client)',
       failOnStatusCode: false,
     });
 
-    // Local/dev environments run with SUPABASE_URL/SERVICE_KEY defaulted to a placeholder
-    // (server/src/config/env.ts) since nobody has a real Supabase project configured here —
-    // the request correctly reaches the upload step and then 500s on the placeholder domain
-    // itself. Same shape as the PayMongo tests skipping without a real secret: this confirms
-    // the item WOULD be created (a real seller code and slot are what's actually under test
-    // elsewhere in this file), not that photo upload is broken.
-    if (res.status() === 500) {
-      const body = await res.json().catch(() => ({}));
-      test.skip(
-        /supabase/i.test(body?.message ?? ''),
-        `No real Supabase project configured in this environment: ${body?.message}`,
-      );
-    }
-
+    // This used to skip when the environment had no Supabase project (the placeholder domain made
+    // the upload 500). Storage is now local disk (server/src/utils/storage.ts, STORAGE_DRIVER=local),
+    // so there is nothing left to skip for: it either works or it is broken.
     expect(res.status(), await res.text()).toBe(201);
     const { item } = await res.json();
     createdItemIds.push(item.id);
-    expect(item.imageUrl, 'a real uploaded photo should produce a real imageUrl').toBeTruthy();
+
+    // Relative, never absolute: the public hostname is a quick tunnel that changes on restart, so an
+    // absolute URL stored in every row would go dead. Each app proxies /media/* to this API.
+    expect(item.imageUrl, 'stored as a relative /media URL').toMatch(/^\/media\/items\/[0-9a-f]{24}\.png$/);
+
+    // And it is really there: fetching it returns the exact bytes that were uploaded.
+    const img = await request.get(`${API_URL}${item.imageUrl}`);
+    expect(img.status()).toBe(200);
+    expect(img.headers()['content-type']).toMatch(/^image\/png/);
+    expect(img.headers()['x-content-type-options'], 'nosniff so a mislabelled file is never executed').toBe('nosniff');
+    expect(Buffer.compare(await img.body(), png), 'served bytes must equal uploaded bytes').toBe(0);
+  });
+
+  test('the /media route cannot be walked out of, and serves no dotfiles or listings', async ({ request }) => {
+    // A new public file-serving surface. Probe the classic escapes; every one must be a clean
+    // 4xx/404 and never the contents of a real file outside the media directory.
+    const probes = [
+      '/media/../package.json',
+      '/media/..%2f..%2fpackage.json',
+      '/media/%2e%2e/%2e%2e/package.json',
+      '/media/..%5c..%5cpackage.json',
+      '/media/items/../../.env',
+      '/media/.env',
+      '/media/',
+      '/media/items/',
+    ];
+    for (const probe of probes) {
+      const res = await request.get(`${API_URL}${probe}`, { failOnStatusCode: false });
+      expect(res.status(), `${probe} must not succeed`).toBeGreaterThanOrEqual(400);
+      const body = await res.text();
+      expect(body, `${probe} must not leak a real file`).not.toMatch(/"name":\s*"unithrift-server"|ACCESS_TOKEN_SECRET|DATABASE_URL/);
+    }
   });
 
   test('condition rejects anything outside the real enum', async ({ request }) => {

@@ -145,3 +145,6 @@ design/qa-report/
 test-results/
 playwright-report/
 .playwright/
+
+# Uploaded media when STORAGE_DRIVER=local (server/src/utils/storage.ts) -- user photos, never commit
+server/uploads/

@@ -1,7 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
-import { upload, uploadToSupabase } from '../utils/upload';
+import { upload, saveItemImage } from '../utils/upload';
 import * as itemService from '../services/itemService';
 import { sendCommandToEsp } from '../ws/espHandler';
 import { verifyAccessToken } from '../utils/jwt';
@@ -96,7 +96,7 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
 
   let imageUrl: string | undefined;
   if (req.file) {
-    imageUrl = await uploadToSupabase(req.file);
+    imageUrl = await saveItemImage(req.file);
   }
 
   const item = await itemService.createItem(req.user!.userId, parsed.data, imageUrl);
