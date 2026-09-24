@@ -110,48 +110,83 @@ running, not who owns what.**
 produced a convincing lie and 12 screenshots had to be redone there. UniThrift's Playwright
 kiosk project is already 1080x1920 — keep it, and never capture kiosk routes in landscape.
 
-## 6.2 Server PC service layout
-Docker Compose on `desktop-gklhcri` — one `docker-compose.yml` with services: `web`
-(Next.js), `api` (Node/Express+WS), `classify` (Python FastAPI), `mysql`, `nginx`
-(new — see §6.3), and `cloudflared`.
+## 6.2 Server PC service layout — REVISED 2026-09-24, no docker-compose for the app layer
+See `docs/decisions/server-topology-no-nginx.md` for the full reasoning. In short: each Next app
+already proxies `/api`, `/media` and `/ws/admin` to the API through its own `next.config.js`
+rewrites (done for the client same-origin fix, commit `7fd0c43`, before this server-topology
+decision), so a shared `nginx` front door adds nothing a per-app rewrite doesn't already do.
+`api`/`shop`/`admin`/`kiosk` run as SYSTEM Scheduled Tasks looping over `.bat` launchers
+(`infra/server/run-*.bat`, `register-tasks.ps1`) — the pattern already proven on this shared box
+by EngiRent and EcoCharge — not Docker Compose. `mysql` stays in Docker (below), and `classify`
+now does too, for a different reason (see its own item).
 > **REVISED — there is no data to migrate.** The Aiven database and the Supabase storage
 > bucket were deliberately torn down (confirmed with the owner), and the owner has directed
 > that the schema be created from scratch on the new host. The `mysqldump` export/import and
 > image-migration steps this section used to specify are removed rather than left as
 > instructions that cannot be followed. See `docs/decisions/schema-from-scratch.md`.
 
-- [ ] `mysql` service with a named Docker volume (not a bind mount you'll forget to back
-      up). Do NOT publish it on the host — port 3306 is already taken by EcoCharge's own
-      mysqld (Phase 0 §0.5), and only the `api` service needs to reach it, over the
-      internal Docker network
+- [x] `mysql` service with a named Docker volume (`unithrift-mysql-data`), not a bind mount.
+      Bound to `127.0.0.1:31005` only (not reachable off-box) — 3306/3307/13306/33060 all
+      belong to other software on this box (Phase 0 §0.5), and 31005 is UniThrift's own.
+      `infra/server/init-server.ps1` creates it, generates the app user's password, and does
+      not exit until `mysqladmin ping` succeeds twice as that user (not just "container is
+      Up"). **First-time init took several minutes** — see the disk note on `build.ps1` below;
+      this is expected on this box, not a hang.
 - [ ] Create the schema from scratch: `npx prisma migrate deploy` against the empty
       database. This applies the baseline in `prisma/migrations/` — a real, versioned
       history, replacing the `db push --accept-data-loss`-on-every-boot that Phase 0
       flagged as the largest data-integrity risk in the system. Already verified end to
-      end against a genuinely empty database
+      end against a genuinely empty database (locally) — not yet run on the server itself;
+      next step is `infra/server/build.ps1` then starting `UniThriftAPI` (`runMigrations()`
+      in `server/src/startup.ts` runs this automatically on boot)
 - [ ] Run the production seed (`npm run db:seed`): 6 locker slots, 5 subscription plans,
       platform config, the admin account. Do **not** run `db:seed:fixtures` — that is
-      dev-only demo data, and it refuses to run against a non-local host anyway
-- [ ] Uploads start empty. Point `UPLOAD_DIR` at a persistent local volume on the D: drive
-      (the server is Windows and C: has only ~21 GB free — Phase 0 §0.5) mounted into the
-      `api` container. This permanently fixes the ephemeral-storage problem noted in
-      `Analyzation.md` §15, since it is no longer Render's `/tmp`
-- [ ] Decide what replaces Supabase Storage for item images. The `@supabase/supabase-js`
-      client and the `SUPABASE_*` env vars are still wired into the server, and the project
-      they pointed at no longer exists — so either provision a new bucket or switch uploads
-      to the local volume above. Not deciding is not an option: image upload fails at
-      runtime either way
-- [ ] `api` (Node) talks to `classify` (Python) over the internal Docker network
-      (`http://classify:8000`) directly — this never goes through nginx or the tunnel,
-      it's service-to-service on a private Docker bridge network, so it's unaffected by
-      anything in §6.3/§6.4
+      dev-only demo data, and it refuses to run against a non-local host anyway. Also
+      automatic on API boot (`runSeed()` — only seeds an empty database)
+- [x] Uploads start empty, stored **locally** (not "on the D: drive" as originally written —
+      revised to `E:\UniThrift\media`, see the disk note below), served by the API itself at
+      `/media` (`server/src/utils/storage.ts`, `STORAGE_DRIVER=local`). This permanently fixes
+      the ephemeral-storage problem noted in `Analyzation.md` §15. Verified: a 9 MB multipart
+      upload through a client app's proxy round-trips byte-for-byte; traversal/dotfile probes
+      on `/media` all refused (`qa/tests/api-audit/item-creation.spec.ts`).
+- [x] Decided what replaces Supabase Storage: the local disk above (`STORAGE_DRIVER=local`,
+      the default). Supabase remains wired in as a dormant alternative
+      (`STORAGE_DRIVER=supabase`) for the same reason `PAYMENT_MODE=PAYMONGO` remains dormant —
+      nothing deletes it, nothing uses it by default.
+- [!] `api` (Node) talks to `classify` (Python) over `127.0.0.1:31004` (loopback), not an
+      internal Docker network as originally written — there is no docker-compose network for
+      Node to be "internal" to now. **The classify container itself is not yet built/running**
+      on the server: `infra/server/classify-container.ps1` exists and is correct (its
+      Dockerfile already provisions Tesseract OCR + torch/torchvision/opencv, which is why
+      THIS ONE service stays in Docker — see the decision doc's addendum), but running it needs
+      headroom on `C:` first (only ~15.6 GB free when checked, against a multi-GB image) —
+      genuinely needs a person to review what's using the 9 GB of "reclaimable" Docker images
+      before freeing any of it on a box shared with two other projects. Not proxied through
+      anything either way — always loopback-only, unaffected by §6.3/§6.4.
 
-## 6.3 One reverse proxy + one Quick Tunnel
-Because Quick Tunnel exposes exactly one local port, `nginx` becomes the single front
-door that fans out to `web`, `api`, and the WebSocket endpoints by path — then exactly
-one `cloudflared tunnel --url http://nginx:80` covers the whole public surface.
+**Disk note, found 2026-09-24, changes where things live vs. the original plan:** `D:` on this
+box is a 5400 rpm HDD (measured 65 small-files/s); `E:` is a Samsung SSD (measured 3,096
+files/s — 47x). The repo checkout, `npm ci`/build output, logs and `media/` all live on
+`E:\UniThrift` now, not `D:`, because a checkout + four `npm ci` runs on the HDD would take
+many times longer and every future deploy would pay that cost again. The MySQL Docker volume
+stays on `D:` regardless (Docker Desktop's own image lives there; moving it risks EngiRent's
+and EcoCharge's containers) — its load here is tiny, so the slow disk doesn't matter for it.
+Backups go primary to `E:` and mirror to `D:`, so the two copies are on different physical
+disks. See `infra/server/build.ps1`, `init-server.ps1`, `backup-mysql.ps1`.
 
-- [ ] Add an `nginx` service, config routing by path prefix on port 80:
+## 6.3 Each app's own front door — REVISED 2026-09-24, no shared nginx
+Originally: because Quick Tunnel exposes exactly one local port, `nginx` would be the single
+front door fanning out to `web`, `api` and the WebSocket endpoints by path, with one
+`cloudflared tunnel --url http://nginx:80` covering the whole public surface. **Not built —
+see `docs/decisions/server-topology-no-nginx.md`.** Each app already IS its own front door
+(`client/*/next.config.js` rewrites `/api`, `/media`, `/ws/admin` to the API on
+`API_INTERNAL_URL`, a stable localhost value baked in at build time), so `shop` and `admin` each
+get their own quick tunnel pointed straight at their own port instead of both sharing one nginx.
+The items below still apply — read "its own Next rewrite" wherever the original said "nginx".
+
+- [ ] ~~Add an `nginx` service~~ — not built, see above. If wanted later (a stable custom
+      domain, for instance) it slots in without changing anything else; see the decision
+      doc's closing section.
   ```nginx
   # infra/nginx/default.conf
   server {

@@ -490,20 +490,84 @@ Three things a page author must know:
   since then, because `LOCKER_ERROR` was unimplemented before Phase 2 and a zero would
   otherwise read as healthy hardware.
 
-## Next concrete step
-*(Rewritten 2026-09-19. The previous version still listed `/`, `/browse`, `/overview`,
-`/lockers` and the analytics pages as next, all of which were already built.)*
+## Owner-directed detour into Phase 4 + Phase 6, 2026-09-24
+The owner interrupted Phase 2 with two explicit instructions: *"the ESP is at all times
+connected to the kiosk, just use telemetry like in the other Project EcoCharge in ESPs / Do
+it"* and *"Rehost in the server PC now also"*. Both are done in the sense of "built, tested,
+running the pieces that don't need a person" — see the two branches below. Phase 2 resumes
+after these once the server finishes coming up (or sooner, if the owner asks for it first).
 
-Phase 2 §2.1. Run `npm run phases` first; the phase file is the source of truth.
+### ESP32 serial bridge — DONE, verified end to end (branch `redesign/phase-6-infrastructure-selfhost`)
+Firmware rewritten to talk to the kiosk PC over USB serial instead of WiFi + TLS WebSocket
+(`docs/decisions/kiosk-serial-bridge.md` has the full reasoning and the security consequence —
+`/ws/esp` now requires a device secret, closing Phase 0 finding 2). `infra/kiosk/
+unithrift_bridge.py` is the bridge; verified with 13 unit tests and an end-to-end spec
+(`qa/tests/api-audit/bridge-e2e.spec.ts`) that drives the real bridge against the real API with
+a pretend board over TCP — heartbeat to the admin monitor, commands back to the board, the
+code-entry round trip, and log noise/wrong-secret handling all pass. Reflashed on the real
+board (`Hash of data verified`, `[SUCCESS]`; flash usage fell from 90% to 23.7%). **Not yet
+done: registering the bridge as a Scheduled Task on the actual kiosk PC** — `infra/kiosk/
+register-bridge.ps1` and `bridge-watchdog.ps1` exist and are correct, but need the kiosk PC's
+own IP for the API (which depends on the server work below finishing) before they can run.
+
+### Server self-hosting on `desktop-gklhcri` — IN PROGRESS (same branch)
+API made self-hosting-ready: `/ws/esp` authenticated, production refuses to boot on any
+published-default secret, local-disk image storage (`STORAGE_DRIVER=local`) replaces the
+torn-down Supabase project, CORS no longer 500s on the tunnel's rotating Origin, the refresh
+cookie follows the actual request instead of a blanket production flag, a real money-losing
+race in `createItem` fixed and pinned by a test that fails against the old code. All three
+client apps now call relative `/api`/`/media`/`/ws/admin` paths, proxied by each app's own
+`next.config.js` — no more `NEXT_PUBLIC_*` baked into a bundle that a tunnel restart would
+break. `docs/decisions/server-topology-no-nginx.md` records the deliberate departure from
+Phase 6 §6.2/§6.3's original docker-compose+nginx plan: Scheduled Tasks (the pattern already
+proven here by EngiRent/EcoCharge) for the app layer, Docker only for MySQL and (not yet run)
+the CV classify service.
+
+On the server itself, done and verified this session: repo cloned via a git bundle (exact
+commit, not a hand copy — `infra/server/deploy.ps1`), `unithrift-mysql` created and confirmed
+accepting connections as the app user (first-time init took ~24 min on this box's HDD — see the
+disk note in Phase 6 §6.2), `server/.env` generated with every secret freshly random and never
+printed, no BOM. **In progress right now:** `infra/server/build.ps1` (`npm ci` + build for the
+API and all three apps). **Next, once that finishes:** `register-tasks.ps1` (registers the 6
+Scheduled Tasks, verifies Logon Mode is boot-capable), `firewall.ps1` (closes the Public-profile
+hole this machine's existing "Node.js JavaScript Runtime" allow rule leaves open), then confirm
+each app answers and the quick tunnels hand out real URLs (`public-urls.ps1`).
+
+**Left for a person, or for a later session with more headroom:**
+- The classify (Python CV) service is not deployed — `infra/server/classify-container.ps1` is
+  ready, but `C:` had only ~15.6 GB free against a multi-GB torch/opencv image; freeing the 9 GB
+  of "reclaimable" Docker images needs someone to check what they actually are first, since this
+  box is shared with EngiRent and EcoCharge.
+- `prisma migrate deploy` + the production seed run automatically the first time `UniThriftAPI`
+  starts (`server/src/startup.ts`) — not yet observed to have actually happened; confirm once
+  the task is registered and running.
+- The kiosk bridge still needs registering on the kiosk PC itself (above).
+- Backups (`infra/server/backup-mysql.ps1`) are written but not yet registered as a task, and a
+  restore has not been tested — Phase 6's own definition of done requires an actual tested
+  restore, not just a job that appears to run.
+- The admin "System Status" URL card (§6.4) is not built.
+
+## Next concrete step
+1. **Finish the server bring-up above**: `build.ps1` → `register-tasks.ps1` → `firewall.ps1` →
+   `public-urls.ps1`, confirm each app answers, confirm `UniThriftAPI`'s log shows migrations +
+   seed ran. Re-run `qa/tests/api-audit` against the server's URLs once it's reachable.
+2. **Register the kiosk bridge** (`infra/kiosk/register-bridge.ps1`) once the server's Tailscale
+   IP + port are confirmed, then confirm the real ESP32's heartbeat reaches the admin monitor
+   over the real path (kiosk PC → Tailscale → server), not just the TCP-pretend-board test.
+3. **Then resume Phase 2** where it left off — see the paragraph below, unchanged since
+   2026-09-19 except that `/sell`, `/listings` and `/wallet` are now built (Phase 2's own
+   checklist has the current per-route state; derive from there, not from memory).
+
+*(Original Phase 2 next-step text, still accurate for what it covers:)* Run `npm run phases`
+first; the phase file is the source of truth.
 1. **Capture the template references the seven `[~]` routes owe** (item detail, overview,
    lockers, the three analytics pages, and the new `/top-ups`): open each route's
    `TEMPLATE-LINKS.md` entry, save `design/templates/<app>-<route>.png`, compare against
    the built page, then tick `[x]`.
-2. **Then the unbuilt routes**, following §2.0's per-page loop: shop `/wallet` (its top-up
-   flow is now manual; the page still needs its redesign), `/sell`, `/history`,
-   `/listings`, `/profile`, auth; admin `/monitor`, `/listings`, `/transactions`,
-   `/cashouts`, `/refunds`, `/users`, `/reports`, `/audit`, `/settings`; then `client/kiosk`,
-   reading `phases/PHASE-4-kiosk-experience.md` first.
+2. **Then the unbuilt routes**, following §2.0's per-page loop: `/history`, `/profile`, auth;
+   admin `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`, `/users`,
+   `/reports`, `/audit`, `/settings`; then `client/kiosk`, reading
+   `phases/PHASE-4-kiosk-experience.md` first.
 
 Design rules: `docs/DESIGN-SYSTEM.md`. Route list: `phases/PHASE-2-page-templates.md` §2.1,
 already rewritten for the real three-app structure.
