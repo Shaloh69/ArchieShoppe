@@ -8,7 +8,14 @@
 ## Current phase
 Phase 2 — Per-Page Templates & Implementation (in progress)
 
-Branch: `redesign/phase-2-page-templates`
+Branch: `redesign/phase-6-infrastructure-selfhost` *(housekeeping note, 2026-09-25: this
+session resumed on the branch HEAD happened to be on rather than switching back to
+`redesign/phase-2-page-templates`. Verified first: `redesign/phase-2-page-templates` is a
+strict ancestor of this branch — `git merge-base --is-ancestor` confirms it — so nothing
+from Phase 2's own branch is missing here, this branch is simply Phase 2 plus the
+Phase 4/6 detour commits on top. Neither branch is merged into `redesign/integration` yet.
+Not a §7 stop condition — reasoned, documented, kept moving; a later session can rename/
+consolidate branches when a phase actually completes and merges.)*
 
 ### Phase 2 status
 - [x] **Pre-work: schema created from scratch on a real migration baseline.** The owner
@@ -20,9 +27,8 @@ Branch: `redesign/phase-2-page-templates`
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. **16 of ~24 routes done.** shop `/sell` was the
-      biggest find: **item creation had never actually worked at all** — fixed, see
-      below. The phase file is the source of truth — run `npm run phases`.
+- [~] §2.1 route work — IN PROGRESS. The phase file is the source of truth — run
+      `npm run phases` for the real count.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
   - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
@@ -137,17 +143,89 @@ Branch: `redesign/phase-2-page-templates`
         toast, nav gained a Sell tab live. Avatar upload fails with a clear toast — the
         same known Supabase-placeholder limitation as item photos, degrades gracefully.
         No overflow at 390.
-  - [ ] everything else in §2.1
-  - **Next concrete step:** 16 routes done — all of the above, as of 2026-09-24.
-    Continue with the unbuilt §2.1 routes: shop `/refunds/new` (does not exist, build
-    it); admin `/monitor`, `/listings`, `/transactions`, `/cashouts`,
-    `/refunds`, `/users`, `/reports`, `/audit` (redesign only, page exists),
-    `/settings`. Then `client/kiosk`, reading
-    `phases/PHASE-4-kiosk-experience.md` first. Follow §2.0's
-    loop per route: template reference → rebuild → real data → screenshot → compare →
-    tick. **Worth doing for every remaining page that submits data (not just reads it):
-    drive a real submission once, the way `/sell` needed, rather than trusting that a
-    clean typecheck and a rendered form mean the request behind it actually works.**
+  - [x] `admin /monitor`, `admin /lockers` (kiosk control), `admin /listings`,
+        `admin /transactions`, `admin /cashouts`, `admin /refunds`, `admin /users`,
+        `admin /reports`, `admin /audit`, `admin /settings` — this session's batch
+        (2026-09-25), owner redirect: "Focus Fully on Admin and Fully working with the
+        API... Getting More Pages Base on the Missing Features Also Kiosk Control." Full
+        detail in `phases/PHASE-2-page-templates.md`'s own per-route entries (that file
+        is the source of truth for what was checked and how); summary of what mattered:
+
+        **Kiosk control (owner's item 3).** The WS command surface
+        (`UNLOCK_SLOT`/`LOCK_SLOT`/`REBOOT_ESP`/`TEST_SOLENOID_*`/`CAPTURE_SLOT`) already
+        worked end to end against real hardware (verified in the prior session). Checking
+        what admin actually exposed of it — rather than assuming a gap or assuming it was
+        covered — found `/monitor` already had ESP health, raw solenoid test, and camera
+        capture, but no `REBOOT_ESP` anywhere; added, behind a confirm dialog. Separately,
+        `/lockers`' "Unlock (Emergency)"/"Lock" buttons turned out to be non-functional
+        against real hardware: they only ever called `PATCH /:slotId/status`, which
+        writes the DB/audit log/broadcast but never touches the ESP32 (confirmed by
+        reading `lockerService.updateSlotStatus`, not assumed). Fixed by also sending the
+        real WS command from those two actions specifically (not Out-of-service/
+        In-service, which share the same `EMPTY` status write but must stay hardware-
+        inert). Verified the full command set at the protocol level with a real
+        authenticated `/ws/admin` connection from this machine.
+
+        **Real bugs found by driving actions, not reading code (the established
+        pattern held again):** `PATCH /items/:id/activate` — the only real caller of
+        which is admin `/listings`' "Approve" button — checked `item.sellerId !==
+        callerId`, so admin calling it as itself always 403'd; nobody could ever approve
+        anybody else's listing. Fixed to accept an admin bypass like `removeItem` already
+        does; verified with a real DRAFT item created as a seller and approved as admin
+        (201 → 200, DRAFT → ACTIVE), regression test added. Also: `/reports` gained the
+        two ADMIN-METRICS.md §2.5/§2.6 tabs (Financial Health, Users & Growth) whose
+        backend endpoints (§2.1b) had zero UI anywhere despite being done and tested for
+        two sessions — driven via a real tab click each, screenshotted with numbers that
+        match direct API calls exactly. Adding those two tabs pushed the Tabs bar past
+        390px and the whole page scrolled sideways (HeroUI's Tabs root is `inline-flex`,
+        never respects a block ancestor's width) — measured `documentElement.scrollWidth`
+        644 vs `clientWidth` 390 before the fix, 390=390 after (`classNames.base:
+        "w-full"`). And: the pre-existing "Sales" tab had shown ₱0 forever — traced to
+        `seed-dev-fixtures.ts` tagging the buyer's debit `HOLD` where the real
+        `createOrder()` path tags the identical event `PURCHASE` (the only type
+        `/daily`'s sales aggregation counts); fixed the seed script for future re-seeds,
+        left the currently-running dev DB alone (not worth the disruption mid-session).
+
+        **A correction worth recording as its own lesson:** initially concluded from
+        reading service code alone that `Refund.classificationResult` would be null on
+        every real refund (only `processRefund` writes it, and nothing calls that with a
+        value) — then queried the live `/refunds/admin/all` response directly and found
+        seeded refunds carry a full real payload (confidence, decision, method_scores).
+        Code-tracing said one thing; the live system said another, and the live system
+        was right. Added the field (additive, already real, just never typed) and a "CV
+        Verification" block in the drawer, verified with a real drawer-open screenshot
+        showing "Confidence: 82.99%, Decision: PENDING" against real data.
+
+        **Deliberately not built:** a delete-user action for `/users` — the original
+        checklist said "role/verify/delete" but no delete-user route exists anywhere on
+        the server, and hard-deleting a user cascades across orders/items/wallet
+        history/refunds with no designed behaviour. That is exactly the kind of
+        destructive, schema-shaped feature `CLAUDE.md` §2 says to propose in a phase
+        file, not add silently — flagged here rather than built.
+
+        **Verified end to end with real money movement, throwaway accounts (not the
+        finite seeded scenarios), self-cleaning:** `/cashouts` — registered a seller,
+        funded ₱500 via real manual top-up, requested a ₱300 cashout (balance 500→200),
+        denied it as admin through the exact route the page calls (balance back to 500).
+        Full API audit suite re-run clean after all server-side changes: 239 passed, 5
+        skipped, 0 failed (one transient `ECONNRESET` under parallel load reproduced as
+        a pass in isolation — not a regression).
+
+        No overflow at 390 on any of the ten pages touched. Template references: reused
+        the existing TailAdmin/Preline/Flowbite families per `TEMPLATE-LINKS.md` rather
+        than capturing new sources — `admin-lockers.png` for `/monitor` (same connected-
+        device family), `admin-overview.png` for `/listings`/`/transactions`/`/users`/
+        `/settings` (generic dashboard), `admin-top-ups.png` for `/cashouts`/`/refunds`
+        (same review-queue structure), `admin-analytics-orders.png` for `/reports`
+        (KPI+chart family), `shop-history.png` for `/audit` (the timeline/activity-feed
+        category TEMPLATE-LINKS names for it).
+  - [ ] Remaining §2.1: shop `/refunds/new` (does not exist yet, build it — real refund
+        request flow, `POST /api/refunds` already implemented); `client/kiosk` (`/welcome`,
+        `/buy/*`, `/sell/*`, `/return` — none built yet, read
+        `phases/PHASE-4-kiosk-experience.md` first, it has its own motion/sizing rules
+        that don't apply to the web apps). Follow §2.0's loop per route: template
+        reference → rebuild → real data → screenshot → compare → tick, and drive a real
+        submission for anything that writes data, not just reads it.
 - [ ] §2.2 cross-cutting loading / empty / error states per page
 
 ### Tools built during §2.1 (reusable, worth knowing about)
@@ -210,6 +288,24 @@ Branch: `redesign/phase-2-page-templates`
 - **`NEXT_PUBLIC_*` is inlined at build time.** Setting it on a `npm run screenshot`
   invocation does nothing to an already-running dev server. Restart the server, or do not
   depend on it for correctness.
+- **HeroUI's `<Tabs>` root is `inline-flex` (shrink-to-fit) and never respects a block
+  ancestor's width.** A tabList with `overflow-x-scroll` only clips content once the tab
+  row itself is width-constrained — adding tabs to `/reports` pushed the row's natural
+  content width past 390px and the whole PAGE scrolled sideways, not just the intended
+  internal scrollbar (measured: `documentElement.scrollWidth` 644 vs `clientWidth` 390).
+  Any page adding a `<Tab>` needs `classNames={{ base: "w-full" }}` from the start, not
+  only once a tab count happens to overflow.
+- **Code-tracing what populates a field is not the same as checking what's actually
+  there.** Read `refundService.ts` and concluded `Refund.classificationResult` would be
+  null on every real refund (only one write path, and nothing calls it with a value) —
+  then queried the live API and found seeded refunds carry a full real payload. The
+  service-code read wasn't wrong about the live *code path*; it was wrong as a claim
+  about the *data*. Query the real state before writing "always null" into a comment.
+- **A rate-limited local dev API isn't a bug to route around by waiting it out** —
+  `RATE_LIMIT_DISABLED=1` (non-production only, `server/src/index.ts`) exists precisely
+  for repeated manual verification like this. Restarting the server also clears the
+  in-memory limiter's counters as a side effect, which is a useful fact but not a
+  substitute for just setting the flag up front in a session doing a lot of live driving.
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
@@ -443,6 +539,11 @@ Two things to be aware of but NOT blocking:
    build time anywhere.
 10. **No `.env.example` for any of the three client apps** (server, python_server and
     camera_server each have one). Phase 0 §0.1 requires one per service.
+11. **`PHASE-2-page-templates.md`'s `/users` checklist item says "role/verify/delete"** —
+    there is no delete-user route anywhere on the server, and none was silently added
+    (see the admin batch entry above for why: cascading deletes across orders/items/
+    wallet history/refunds need a designed decision, not a guess). Checklist copy
+    corrected in place rather than left to mislead the next session.
 
 ## Visual baseline of what exists today (reviewed, not just captured)
 - **shop** — Shopee-orange (`#ee4d2d`) on cream, mobile-first bottom tab bar rendered
@@ -571,39 +672,32 @@ maintenance window, not a blanket re-run.
   its real public URL, and a real listing created against the live database (both were tested
   against local dev earlier in the project, not against this specific deployment).
 
-## Next concrete step — owner redirect, 2026-09-25 (read this before anything else)
-Items 1 and 2 from the previous version of this section are **done**: server bring-up
-finished and verified (see the Phase 6 section above), kiosk bridge registered and confirmed
-live end to end, including surviving a real server reboot unattended. The owner's next
-instruction, given right before a `/clear`, supersedes what this section said next:
+## Next concrete step — after the 2026-09-25 admin + kiosk-control batch
 
-> "next session for now we will Focus Fully on Admin and Fully working with the API Also
-> Getting More Pages Base on the Missing Features Also Kiosk Control remember Each Page
-> should Have its Own Template ONLY MOVE to the next page if that page passes Playwrite"
+The owner's 2026-09-25 redirect ("Focus Fully on Admin and Fully working with the API Also
+Getting More Pages Base on the Missing Features Also Kiosk Control") is **done** for its
+first three items: every `client/admin` page is now real-API-wired and verified (ten pages
+this session — see the batch entry above in Phase 2's own checklist for what was found and
+fixed in each), the two missing ADMIN-METRICS.md tabs got built (`/reports` → Financial
+Health, Users & Growth), and kiosk control has a real admin UI surface
+(`UNLOCK_SLOT`/`LOCK_SLOT`/`REBOOT_ESP` all reachable and verified at the protocol level,
+not just `ESP_HEALTH` display).
 
-**The focus, in order:**
-1. **`client/admin`, fully — every page real-API-wired, nothing mocked.** Known not-yet-built
-   from Phase 2 §2.1: `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
-   `/users`, `/reports`, `/audit`, `/settings`. Verify by driving a real action on each
-   data-submitting page (the `/sell` lesson from Phase 2 §2.0 — flat-field/enum/centavos bugs
-   only surfaced by actually submitting), not by reading the code and assuming it works.
-2. **New pages for missing features** — derive "missing" from `ADMIN-METRICS.md` (schema-
-   derived admin metrics/views this project already scoped) and from what the API can already
-   do that no page exposes yet, not from guessing. Check the schema and existing routes before
-   inventing a page nobody asked for.
-3. **Kiosk control** — the WebSocket protocol already exists (`adminHandler.ts`:
-   `UNLOCK_SLOT`, `LOCK_SLOT`, `REBOOT_ESP`, `TEST_SOLENOID_UNLOCK/LOCK`, `CAPTURE_SLOT`) and
-   the bridge now genuinely delivers commands to real hardware (verified this session) — build
-   the admin UI surface that actually sends them, not just displays `ESP_HEALTH`. `/monitor`
-   may already show status; check what it does before assuming a command UI exists anywhere.
-4. **Only then**, whatever shop pages Phase 2 §2.1 still lists as unbuilt.
+**Item 4 — "only then, whatever shop pages Phase 2 §2.1 still lists as unbuilt" — is next:**
+1. **shop `/refunds/new`** — does not exist yet. `POST /api/refunds` is already implemented
+   and tested (`qa/tests/api-audit/refunds.spec.ts`); this is a missing UI only. Read the
+   refund-policy math already shown on admin `/refunds` (≤12h full, ≤24h 75%, >24h none,
+   10% commission) so the buyer-facing copy matches it honestly.
+2. **`client/kiosk`** — `/welcome`, `/buy/*`, `/sell/*`, `/return` are all still unbuilt.
+   Read `phases/PHASE-4-kiosk-experience.md` first — kiosk has its own sizing/motion rules
+   (large touch targets, portrait 1080×1920 screenshots, one task per screen) that do not
+   carry over from the web apps' patterns used in this session's batch.
 
-**The rule for all of the above, restated because it governs every page in this batch:**
-every page has exactly one owning template (`TEMPLATE-LINKS.md` / `phases/
-PHASE-2-page-templates.md`), open and named in the plan before writing its UI — and a page is
-not "done," and work does not move to the *next* page, until **that page's own** Playwright
-screenshot check passes against its template (`phases/PHASE-5-playwright-visual-qa.md`).
-Sequential, one page at a time; "looks right" is not the gate, a passing script run is.
+**The rule for all of the above, unchanged:** every page has exactly one owning template
+(`TEMPLATE-LINKS.md` / `phases/PHASE-2-page-templates.md`), named before writing its UI, and
+a page is not "done" until **that page's own** Playwright screenshot check passes against its
+template. For anything that writes data, drive a real submission once — reading the code and
+a clean typecheck are not enough, per this session's own `/listings` and `/reports` findings.
 
 Run `npm run phases` first regardless — it is the source of truth for what is actually built,
 not this paragraph or memory of a previous session.

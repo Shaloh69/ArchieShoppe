@@ -451,10 +451,18 @@ async function main(): Promise<void> {
       data: { orderId: order.id, event: 'ORDER_CREATED', actor: buyer.id, createdAt },
     });
 
+    /*
+     * The real order-creation path (orderService.ts createOrder()) tags this same
+     * "buyer pays at order time" debit as PURCHASE, not HOLD — confirmed by reading it.
+     * This fixture used to write HOLD instead, so /api/reports/daily's sales_count/
+     * sales_total (which only ever counts PURCHASE rows) was always 0 against seeded
+     * data despite real completed orders existing — found 2026-09-25 verifying the
+     * admin Reports page against real data, not by reading the seed script first.
+     */
     await prisma.walletTransaction.create({
       data: {
         userId: buyer.id,
-        type: 'HOLD',
+        type: 'PURCHASE',
         amount: money(-item.price),
         referenceId: order.id,
         description: 'Payment held for order',

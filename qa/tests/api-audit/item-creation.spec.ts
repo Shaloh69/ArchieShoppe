@@ -197,4 +197,40 @@ test.describe('API audit — item creation (the real contract, not the client)',
 
     expect(res.status()).toBe(400);
   });
+
+  test('an admin can activate a DRAFT item through /listings\' Approve action', async ({ request }) => {
+    /*
+     * Found 2026-09-25 building admin /listings: activateItem(itemId, sellerId) checked
+     * `item.sellerId !== sellerId`, so calling it as an admin (whose own userId is never
+     * the item's sellerId) always 403'd — the "Approve" button was non-functional for
+     * everyone but the seller re-activating their own item. Fixed by passing an isAdmin
+     * flag through, mirroring removeItem's existing owner-or-admin pattern.
+     */
+    const sellerHeaders = await registerThrowawaySeller(request);
+    const plan = await cheapestPlan(request);
+    await fundWallet(request, sellerHeaders, plan.price);
+
+    const created = await request.post(`${API_URL}/api/items`, {
+      headers: sellerHeaders,
+      multipart: {
+        data: JSON.stringify({
+          title: 'Admin-approve regression item',
+          description: 'Pins the admin /listings Approve action against the real API.',
+          price: 200,
+          category: 'Clothing',
+          condition: 'GOOD',
+          subscriptionPlanId: plan.id,
+        }),
+      },
+    });
+    expect(created.status()).toBe(201);
+    const { item } = await created.json();
+    createdItemIds.push(item.id);
+    expect(item.status).toBe('DRAFT');
+
+    const admin = await authHeaders(request, 'admin');
+    const res = await request.patch(`${API_URL}/api/items/${item.id}/activate`, { headers: admin });
+    expect(res.status(), await res.text()).toBe(200);
+    expect((await res.json()).item.status).toBe('ACTIVE');
+  });
 });

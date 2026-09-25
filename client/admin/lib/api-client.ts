@@ -449,6 +449,45 @@ export interface ApiVerificationReport {
   };
 }
 
+export interface ApiFinancialHealthReport {
+  days: number;
+  liabilities: {
+    platformFloat: number;
+    walletHolders: number;
+    pendingCashouts: { count: number; total: number };
+  };
+  topUps: { count: number; total: number; rows: { date: string; count: number; total: number }[] };
+  payments: {
+    attempted: number;
+    succeeded: number;
+    successRatePercent: number | null;
+    byStatus: { status: string; count: number }[];
+    byMethod: { method: string; total: number; paid: number; successRatePercent: number | null }[];
+  };
+}
+
+export interface ApiUserGrowthReport {
+  days: number;
+  totals: {
+    users: number;
+    byRole: { role: string; count: number }[];
+    verified: number;
+    unverified: number;
+    verifiedPercent: number | null;
+  };
+  signups: Record<string, number | string>[];
+  engagement: {
+    activeBuyers: number;
+    repeatBuyers: number;
+    repeatBuyerRatePercent: number | null;
+    activeSellers: number;
+    repeatSellers: number;
+    repeatSellerRatePercent: number | null;
+  };
+  topSellers: { userId: string; name: string; sales: number; earned: number }[];
+  topBuyers: { userId: string; name: string; purchases: number; spend: number }[];
+}
+
 export interface ApiInventoryReport {
   totals: { items: number; active: number; byStatus: { status: string; count: number }[] };
   byCategory: { category: string; count: number; totalValue: number; averagePrice: number }[];
@@ -503,6 +542,12 @@ export const reportsApi = {
     apiFetch<ApiVerificationReport>(`/api/reports/verification?days=${days}`),
 
   inventory: () => apiFetch<ApiInventoryReport>("/api/reports/inventory"),
+
+  financialHealth: (days = 30) =>
+    apiFetch<ApiFinancialHealthReport>(`/api/reports/financial-health?days=${days}`),
+
+  userGrowth: (days = 30) =>
+    apiFetch<ApiUserGrowthReport>(`/api/reports/users?days=${days}`),
 
   transactions: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -666,6 +711,20 @@ export interface ApiRefund {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+  /*
+   * Additive, read-only — `classificationResult` already exists on the Prisma `Refund`
+   * model and the admin/all + detail routes already return it (no `select` narrows it
+   * out), it was just never typed or shown. The live create/process code path never
+   * populates it (only `POST /refunds/:id/process` writes it, and nothing calls that
+   * with a value) — but seeded refunds carry a real, rich payload (confidence,
+   * method_scores, quality_issues, ocr), confirmed by querying the live API directly
+   * rather than assumed from reading the service code alone. Render what's there.
+   */
+  classificationResult?: {
+    decision?: string;
+    confidence?: number;
+    quality_issues?: { passed?: boolean; issue?: string }[];
+  } | null;
 }
 
 export interface ApiOverview {

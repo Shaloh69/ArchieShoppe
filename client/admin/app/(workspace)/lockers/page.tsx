@@ -29,6 +29,7 @@ export default function AdminLockersPage() {
   const [error, setError] = useState<string | null>(null);
   const [selectedSlotId, setSelectedSlotId] = useState<string | null>(null);
   const [actioning, setActioning] = useState(false);
+  const [espConnected, setEspConnected] = useState(false);
 
   const fetchSlots = useCallback(async () => {
     setLoading(true);
@@ -56,10 +57,16 @@ export default function AdminLockersPage() {
     fetchSlots();
   }, [fetchSlots]);
 
-  useAdminWs(
+  const { send: sendWs } = useAdminWs(
     useCallback(
       (msg) => {
         if (msg.type === "LOCKER_UPDATE") fetchSlots();
+        else if (msg.type === "ESP_HEALTH") {
+          const health = msg as unknown as { connected: boolean; lastSeen: number };
+          setEspConnected(
+            health.connected && Date.now() - health.lastSeen < 45_000,
+          );
+        }
       },
       [fetchSlots],
     ),
@@ -70,17 +77,32 @@ export default function AdminLockersPage() {
     [slots, selectedSlotId],
   );
 
+  /*
+   * "Unlock (Emergency)" and "Lock" are physical actions, not just record-keeping — an
+   * admin reaching for these wants the solenoid to move NOW, not a database row that says
+   * it moved. `PATCH /:slotId/status` (lockersApi.updateStatus) only ever writes
+   * lockerService.updateSlotStatus, which touches the DB/audit log/LOCKER_UPDATE broadcast
+   * and never talks to the ESP32 — confirmed by reading it, not assumed. The real hardware
+   * command is sent here, over the same admin WS surface /monitor's "Test Unlock" already
+   * proves reaches the real board. Out-of-service/In-service are availability flags only —
+   * they deliberately do NOT move the solenoid, so keying this off intent (not the shared
+   * "EMPTY" status both Unlock and In-service write) matters.
+   */
   const updateStatus = async (
     slotId: string,
     status: string,
     label: string,
+    wsCommand?: "UNLOCK_SLOT" | "LOCK_SLOT",
   ) => {
     setActioning(true);
     try {
+      if (wsCommand) sendWs({ type: wsCommand, deviceId: "Kiosk-1", slotId });
       await lockersApi.updateStatus(slotId, status);
       notifySuccess({
         title: `${label} applied`,
-        description: `Slot ${slotId} updated to ${status}.`,
+        description: wsCommand && !espConnected
+          ? `Slot ${slotId} record updated to ${status}. ESP32 is offline — the physical lock was not commanded.`
+          : `Slot ${slotId} updated to ${status}.`,
       });
       fetchSlots();
     } catch (e) {
@@ -260,6 +282,7 @@ export default function AdminLockersPage() {
                         selected.slotId,
                         "EMPTY",
                         "Unlock (Emergency)",
+                        "UNLOCK_SLOT",
                       )
                     }
                   >
@@ -269,11 +292,16 @@ export default function AdminLockersPage() {
                     className="btn-cta"
                     isLoading={actioning}
                     onPress={() =>
-                      updateStatus(selected.slotId, "LOCKED", "Lock")
+                      updateStatus(selected.slotId, "LOCKED", "Lock", "LOCK_SLOT")
                     }
                   >
                     Lock
                   </Button>
+                  {!espConnected && (
+                    <p className="text-center text-[11px] text-status-warning-600">
+                      ESP32 is offline — Unlock/Lock will only update the record.
+                    </p>
+                  )}
                   <Button
                     className="bg-status-danger-600 text-white hover:brightness-110"
                     isLoading={actioning}

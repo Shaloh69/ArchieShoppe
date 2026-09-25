@@ -104,7 +104,8 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
 });
 
 router.patch('/:id/activate', authenticate, async (req: AuthRequest, res: Response) => {
-  const item = await itemService.activateItem(req.params.id, req.user!.userId);
+  const isAdmin = req.user!.role === 'ADMIN';
+  const item = await itemService.activateItem(req.params.id, req.user!.userId, isAdmin);
   res.json({ item });
 });
 

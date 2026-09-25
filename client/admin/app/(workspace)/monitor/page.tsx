@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/button";
 import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Chip } from "@heroui/chip";
+import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Spinner } from "@heroui/spinner";
 import { Tooltip } from "@heroui/tooltip";
@@ -105,6 +106,10 @@ export default function MonitorPage() {
   // ── Solenoid test busy state ───────────────────────────────────────────────
   const [testBusy, setTestBusy] = useState<Record<string, boolean>>({});
 
+  // ── ESP reboot ────────────────────────────────────────────────────────────
+  const [rebootConfirmOpen, setRebootConfirmOpen] = useState(false);
+  const [rebooting, setRebooting] = useState(false);
+
   // ── WebSocket ─────────────────────────────────────────────────────────────
   const { connected, send } = useAdminWs(
     useCallback((msg) => {
@@ -147,6 +152,22 @@ export default function MonitorPage() {
         setSlots((prev) =>
           prev.map((s) => (s.slotId === slotId ? { ...s, status } : s)),
         );
+      } else if (msg.type === "ACK") {
+        const ack = msg as unknown as { original: string; success: boolean };
+        if (ack.original === "REBOOT_ESP") {
+          setRebooting(false);
+          if (ack.success) {
+            notifySuccess({
+              title: "Reboot sent",
+              description: "Kiosk-1 is restarting — it will reconnect shortly.",
+            });
+          } else {
+            notifyError({
+              title: "Reboot failed",
+              description: "ESP32 is not connected — nothing was sent.",
+            });
+          }
+        }
       }
     }, []),
   );
@@ -178,6 +199,13 @@ export default function MonitorPage() {
     } finally {
       setSavingAssign(null);
     }
+  };
+
+  // ── ESP reboot ─────────────────────────────────────────────────────────────
+  const rebootEsp = () => {
+    setRebooting(true);
+    send({ type: "REBOOT_ESP", deviceId: espHealth?.deviceId ?? "Kiosk-1" });
+    setRebootConfirmOpen(false);
   };
 
   // ── Solenoid test ──────────────────────────────────────────────────────────
@@ -285,6 +313,17 @@ export default function MonitorPage() {
               {fmtHeap(espHealth?.freeHeap ?? null)}
             </span>
           </CardBody>
+          <div className="border-t border-border-subtle px-4 py-3">
+            <Button
+              className="w-full border border-status-danger-300 bg-transparent text-status-danger-600 text-xs hover:bg-status-danger-50"
+              isDisabled={!espOnline || rebooting}
+              isLoading={rebooting}
+              size="sm"
+              onPress={() => setRebootConfirmOpen(true)}
+            >
+              Reboot ESP32
+            </Button>
+          </div>
         </Card>
 
         {/* Camera server health card */}
@@ -551,6 +590,31 @@ export default function MonitorPage() {
           </div>
         )}
       </div>
+
+      {/* ── Reboot confirm ──────────────────────────────────────────────── */}
+      <Modal isOpen={rebootConfirmOpen} onClose={() => setRebootConfirmOpen(false)} size="sm">
+        <ModalContent>
+          <ModalHeader className="text-text-1">Reboot ESP32?</ModalHeader>
+          <ModalBody>
+            <p className="text-sm text-text-2">
+              This restarts the kiosk&apos;s ESP32 board. All six locker slots will briefly
+              go offline (typically a few seconds) while it reconnects. In-progress unlock
+              or lock commands will not complete during that window.
+            </p>
+          </ModalBody>
+          <ModalFooter>
+            <Button variant="flat" onPress={() => setRebootConfirmOpen(false)}>
+              Cancel
+            </Button>
+            <Button
+              className="bg-status-danger-600 text-white"
+              onPress={rebootEsp}
+            >
+              Confirm Reboot
+            </Button>
+          </ModalFooter>
+        </ModalContent>
+      </Modal>
     </div>
   );
 }

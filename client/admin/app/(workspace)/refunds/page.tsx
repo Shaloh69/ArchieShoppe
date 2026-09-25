@@ -180,6 +180,30 @@ export default function AdminRefundsPage() {
                   </p>
                   <p>Seller fee: {peso(Number(selected.sellerFeeAmount))}</p>
                 </div>
+                <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-sm">
+                  <p className="mb-1 text-[10px] uppercase tracking-wide text-text-3">
+                    CV Verification
+                  </p>
+                  {selected.classificationResult?.confidence !== undefined &&
+                  selected.classificationResult?.confidence !== null ? (
+                    <>
+                      <p className="text-text-2">
+                        Confidence:{" "}
+                        <span className="font-semibold text-text-1">
+                          {selected.classificationResult.confidence}%
+                        </span>
+                      </p>
+                      <p className="text-text-2">
+                        Decision: {selected.classificationResult.decision ?? "—"}
+                      </p>
+                    </>
+                  ) : (
+                    <p className="text-text-3">
+                      No classification data — the return hasn&apos;t been captured
+                      against the placement photo yet.
+                    </p>
+                  )}
+                </div>
                 {tab === "PENDING" ? (
                   <div className="grid gap-2">
                     <Button

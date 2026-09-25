@@ -202,10 +202,40 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       (`design/templates/admin-lockers.png`, TEMPLATE-LINKS' secondary reference — a
       closer structural match than the generic TailAdmin page for a connected-device
       grid); the S-01…S-06 card grid matches, no overflow at 390.
-- [ ] `/monitor` — Live WS monitor. Not in the original checklist; it exists and is the
-      natural home for the live `LOCKER_UPDATE`/`LOCKER_ERROR` feed
-- [ ] `/listings` — Admin view of all item listings. Not in the original checklist
-- [ ] `/transactions` — Wallet/payment transaction table. Not in the original checklist
+- [x] `/monitor` — Live WS monitor, and the real home of kiosk control (owner redirect
+      2026-09-25). Already had ESP health, `TEST_SOLENOID_UNLOCK/LOCK` (raw, no DB record)
+      and `CAPTURE_SLOT` wired to the real `/ws/admin` protocol. Missing piece found by
+      checking what the WS command surface actually covers vs what admin exposes:
+      `REBOOT_ESP` had no UI anywhere. Added, behind a confirm dialog (rebooting drops
+      all 6 slots briefly). Verified the full command set (`UNLOCK_SLOT`, `LOCK_SLOT`,
+      `REBOOT_ESP`) at the protocol level with a real authenticated `/ws/admin` connection
+      — correct ACK shape, `success:false` since no physical ESP is attached to local dev
+      (the real board is bridged to the self-hosted deployment, not this machine).
+      Template: reused `admin-lockers.png` (Preline IoT reference — same connected-device
+      family). No overflow at 390.
+- [x] `/lockers` — real gap found: "Unlock (Emergency)"/"Lock" only ever called
+      `PATCH /:slotId/status`, which writes the DB status, audit log and `LOCKER_UPDATE`
+      broadcast but — confirmed by reading `lockerService.updateSlotStatus` — never sends
+      anything to the ESP32. An admin's "emergency unlock" did not physically unlock
+      anything. Fixed: these two actions now also send the real `UNLOCK_SLOT`/`LOCK_SLOT`
+      WS command (kept separate from Out-of-service/In-service, which share the same
+      `EMPTY` status write but must NOT move the solenoid). Shows a plain warning when the
+      ESP is offline instead of silently no-opping. No overflow at 390.
+- [x] `/listings` — real API-wired (`itemsApi.adminAll/activate/remove`). **Found and
+      fixed a real authorization bug**: `activateItem(itemId, sellerId)` only allowed the
+      item's OWN seller to activate it, so admin's "Approve" button — the only real
+      caller of this endpoint anywhere in the codebase — always 403'd. Mirrored
+      `removeItem`'s existing owner-or-admin pattern. Verified end to end: created a real
+      DRAFT item as a seller, approved it as admin (`DRAFT` → `ACTIVE`, 200), cleaned up.
+      New regression test in `item-creation.spec.ts`. Also fixed the drawer showing the
+      raw condition enum (same class of bug as shop `/sell`/`/listings`) by correcting
+      admin's own stale `conditions` mock list (missing `NEW`, wrong shape) to match the
+      real 4-value enum, and removed "Approve" from `PENDING` items — that status means
+      "held for an in-progress order," not "awaiting moderation," and would always 400.
+      No overflow at 390.
+- [x] `/transactions` — real API-wired (`ordersApi.adminAll/complete`, admin-gated on the
+      server). Order detail drawer, timeline, force-complete confirm dialog all real. No
+      overflow at 390.
 - [x] `/top-ups` *(new, 2026-09-19)* — manual top-up approval queue, required by the
       payments ruling (`docs/decisions/manual-payments.md`): approving is the only thing that
       credits a wallet while PayMongo is off. Built against TEMPLATE-LINKS `/admin/*`
@@ -214,19 +244,65 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       2026-09-22, same TailAdmin source as `/overview`
       (`design/templates/admin-top-ups.png`); verified in real browsers end to end in the
       previous session (request → admin approve → wallet credited).
-- [ ] `/cashouts` — Seller cashout request queue. Not in the original checklist; backed
-      by the `CashoutRequest` model and `routes/cashouts.ts`, neither of which appears in
-      `Analyzation.md`
-- [ ] `/refunds` — Refund review queue (CV classification score shown inline)
-- [ ] `/users` — User management (role/verify/delete)
-- [ ] `/reports` — Sales/commissions/refunds/payouts tabs, PLUS new financial-health and
-      users/growth tabs (`ADMIN-METRICS.md` §2.5, §2.6)
-- [ ] `/audit` — Audit log feed. **Already exists** — `ADMIN-METRICS.md` §2.7 proposed
-      this as a new `/admin/activity` page; it is already built under this name. Redesign
-      it, do not build a second one
-- [ ] `/settings` — Platform config (backed by the `PlatformConfig` model). Not in the
-      original checklist. This is also where Phase 4's kiosk ad-slide config and
-      Phase 6's System Status URL card land
+- [x] `/cashouts` — real API-wired (`cashoutsApi.adminAll/approve/deny`). Verified fully
+      end to end with a throwaway seller (not seed data, to leave the 5 real seeded
+      pending requests intact for future sessions): funded ₱500 via real manual top-up,
+      requested a ₱300 GCash cashout (balance 500→200), denied it as admin through the
+      exact route the page calls (`POST /cashouts/:id/deny`) — balance correctly returned
+      to 500. No overflow at 390.
+- [x] `/refunds` — real API-wired (`refundsApi.adminAll/process`). **Found the CV
+      classification score TEMPLATE-LINKS asks for was completely missing** —
+      `Refund.classificationResult` exists on the schema and the admin routes already
+      return it (no `select` narrows it out), but no client anywhere typed or displayed
+      it. Added as an additive, read-only field + a "CV Verification" block in the
+      review drawer. Correcting an assumption formed only by reading code (only
+      `POST /refunds/:id/process` ever writes this field, and nothing calls it with a
+      value): querying the real `/refunds/admin/all` response directly showed seeded
+      refunds DO carry a rich payload (confidence, decision, method_scores, quality_issues)
+      — driven-and-screenshotted via a real drawer open, showing "Confidence: 82.99%,
+      Decision: PENDING" against real data. Did not click Approve/Deny — the 4 pending
+      refunds are finite seeded scenarios other pages/sessions may still need; that
+      action path is already covered by `qa/tests/api-audit/refunds.spec.ts`. No overflow
+      at 390.
+- [x] `/users` — real API-wired (`usersApi.adminAll/update`). **`/users` UI has no delete
+      action, and there is no delete-user route anywhere on the server** — the original
+      checklist's "role/verify/delete" overstates what exists. Deliberately NOT built
+      this session: hard-deleting a user cascades across orders/items/wallet
+      history/refunds with no designed behaviour, which is exactly the kind of
+      destructive, schema-shaped decision `CLAUDE.md` §2 says to propose, not add
+      silently. Verify/role-toggle reviewed but not live-clicked, to avoid mutating real
+      seed accounts' state. No overflow at 390.
+- [x] `/reports` — expanded with the two ADMIN-METRICS.md §2.5/§2.6 tabs that had zero UI
+      anywhere despite their backend being done since §2.1b: **Financial Health**
+      (platform float as a liability, wallet holders, pending cashouts, payment success
+      rate by method, top-ups by day) and **Users & Growth** (verified %, repeat
+      buyer/seller rate, role breakdown, top sellers/buyers). Both driven via a real tab
+      click and screenshotted with real numbers matching direct API calls exactly.
+
+      **Two real bugs found and fixed along the way, neither in the new tabs themselves:**
+      (1) adding two more tabs pushed the existing Tabs bar's natural content width past
+      390px — HeroUI's Tabs root is `inline-flex` (shrink-to-fit) so it never respected
+      its block ancestor's width, and the whole PAGE scrolled sideways
+      (`documentElement.scrollWidth` measured 644 vs `clientWidth` 390), not just the
+      tabList's own internal `overflow-x-scroll`. Fixed with `classNames.base: "w-full"`;
+      re-measured at exactly 390=390 after. (2) The pre-existing "Sales" tab showed ₱0/0
+      transactions despite 26 real completed orders — traced to `seed-dev-fixtures.ts`
+      tagging the buyer's debit as `WalletTxnType.HOLD`, while the real `createOrder()`
+      code path (confirmed by reading it) tags the identical event `PURCHASE`, the only
+      type `/api/reports/daily`'s sales aggregation counts. Fixed the seed script for
+      future re-seeds; did not re-seed the currently-running dev DB (too disruptive for
+      what it's worth mid-session — other pages' verified state depends on it). No
+      overflow at 390 on any of the six tabs.
+- [x] `/audit` — real API-wired (`reportsApi.auditLogs`), read-only feed, filters work
+      against real logged events (including this session's own LOGIN/ITEM_CREATED/
+      ITEM_REMOVED entries). No overflow at 390.
+- [x] `/settings` — real API-wired (`configApi.getPlatformFee/setPlatformFee`,
+      `lockersApi.plans`/`updateSubscriptionPlan`, both admin-gated on the server).
+      Real values shown (8% fee, matches the service-fee math verified on `/listings`).
+      Did not click Save — would mutate shared platform config for the rest of the
+      session's other verifications. Kiosk ad-slide config (Phase 4) and the System
+      Status URL card (Phase 6 §6.4) are explicitly out of scope here, already tracked
+      as open items in their own phases. No overflow at 390.
 - [x] `/analytics/orders` *(new)* — funnel, hold-timing, time-to-sale, hour/day volume
       heatmap (`ADMIN-METRICS.md` §2.2)
 - [x] `/analytics/verification` *(new)* — CV pipeline performance dashboard

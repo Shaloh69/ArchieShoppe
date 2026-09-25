@@ -24,6 +24,7 @@ import { StatusChip } from "@/components/unithrift/status-chip";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { itemsApi, type ApiItem } from "@/lib/api-client";
+import { conditions } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
@@ -219,13 +220,21 @@ export default function AdminListingsPage() {
                   </p>
                   <p>Description: {selected.description}</p>
                   <p>Category: {selected.category}</p>
-                  <p>Condition: {selected.condition}</p>
+                  <p>
+                    Condition:{" "}
+                    {conditions.find((c) => c.value === selected.condition)?.label ??
+                      selected.condition}
+                  </p>
                   <p>Price: {peso(Number(selected.price))}</p>
                   <p>Status: {selected.status}</p>
                 </div>
                 <div className="grid gap-2">
-                  {selected.status === "PENDING" ||
-                  selected.status === "DRAFT" ? (
+                  {/*
+                    PENDING means "held for an in-progress order" (orderService sets it),
+                    not "awaiting moderation" — activateItem only ever accepts DRAFT and
+                    would 400 here. Approve is for DRAFT items only.
+                  */}
+                  {selected.status === "DRAFT" ? (
                     <Button
                       className="bg-status-success-600 text-white hover:brightness-110"
                       onPress={() => handleApprove(selected)}

@@ -318,10 +318,11 @@ export async function verifySellerCode(code: string) {
   return item;
 }
 
-export async function activateItem(itemId: string, sellerId: string) {
+export async function activateItem(itemId: string, actorId: string, isAdmin = false) {
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
-  if (item.sellerId !== sellerId) throw Object.assign(new Error('Access denied'), { status: 403 });
+  if (!isAdmin && item.sellerId !== actorId)
+    throw Object.assign(new Error('Access denied'), { status: 403 });
   if (item.status !== 'DRAFT')
     throw Object.assign(new Error('Only DRAFT items can be activated'), { status: 400 });
 
