@@ -219,13 +219,17 @@ Working practice lives in `docs/CLAUDE-CODE-PLAYBOOK.md`, adopted from the sibli
 project and grounded in this repo's own incidents. `.claude/hooks/unithrift-gates.sh`
 restates its sharpest points on every turn. This file still wins on any conflict.
 
-- **Report the phase standings every time.** End every session, and every completed piece of
-  work inside one, by running `npm run phases` and reporting the real table. **Derive it,
-  never recall it** — this project has already reported "8 of ~24 routes done" from memory
-  while the phase file's own checklist supported two. Tick the phase file first, honestly:
-  `[x]` only when that phase's definition of done is met, `[~]` when built but not yet
-  meeting it, `[!]` when blocked on a person. Lead with the BLOCKED items — they are the only
-  rows that need the owner rather than more work. Keep it to the table plus a few sentences.
+- **Report the phase standings every time, as a table, with the percentage.** End every
+  session, and every completed piece of work inside one, by running `npm run phases` and
+  pasting the real table it renders — every phase as its own row, plus the TOTAL row's
+  overall percentage — not a prose paraphrase of it. **Derive it, never recall it** — this
+  project has already reported "8 of ~24 routes done" from memory while the phase file's own
+  checklist supported two. Tick the phase file first, honestly: `[x]` only when that phase's
+  definition of done is met, `[~]` when built but not yet meeting it, `[!]` when blocked on a
+  person. Lead with the BLOCKED items — they are the only rows that need the owner rather
+  than more work. Keep it to the table plus a few sentences. (Standing owner instruction,
+  reaffirmed 2026-09-25: "Add to the RULES that you will ALWAYS FOLLOW to show a Phase
+  Report with percentage In Table Form.")
 - **Verify the output, not the status.** Re-read the file, look at the screenshot, read the
   JSON. A success message is the script describing itself.
 - **Measure after one failed guess** at a visual or layout bug (`npm run find-overflow`,

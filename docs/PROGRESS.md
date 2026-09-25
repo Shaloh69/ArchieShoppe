@@ -571,27 +571,39 @@ maintenance window, not a blanket re-run.
   its real public URL, and a real listing created against the live database (both were tested
   against local dev earlier in the project, not against this specific deployment).
 
-## Next concrete step
-1. **Finish the server bring-up above**: `build.ps1` → `register-tasks.ps1` → `firewall.ps1` →
-   `public-urls.ps1`, confirm each app answers, confirm `UniThriftAPI`'s log shows migrations +
-   seed ran. Re-run `qa/tests/api-audit` against the server's URLs once it's reachable.
-2. **Register the kiosk bridge** (`infra/kiosk/register-bridge.ps1`) once the server's Tailscale
-   IP + port are confirmed, then confirm the real ESP32's heartbeat reaches the admin monitor
-   over the real path (kiosk PC → Tailscale → server), not just the TCP-pretend-board test.
-3. **Then resume Phase 2** where it left off — see the paragraph below, unchanged since
-   2026-09-19 except that `/sell`, `/listings` and `/wallet` are now built (Phase 2's own
-   checklist has the current per-route state; derive from there, not from memory).
+## Next concrete step — owner redirect, 2026-09-25 (read this before anything else)
+Items 1 and 2 from the previous version of this section are **done**: server bring-up
+finished and verified (see the Phase 6 section above), kiosk bridge registered and confirmed
+live end to end, including surviving a real server reboot unattended. The owner's next
+instruction, given right before a `/clear`, supersedes what this section said next:
 
-*(Original Phase 2 next-step text, still accurate for what it covers:)* Run `npm run phases`
-first; the phase file is the source of truth.
-1. **Capture the template references the seven `[~]` routes owe** (item detail, overview,
-   lockers, the three analytics pages, and the new `/top-ups`): open each route's
-   `TEMPLATE-LINKS.md` entry, save `design/templates/<app>-<route>.png`, compare against
-   the built page, then tick `[x]`.
-2. **Then the unbuilt routes**, following §2.0's per-page loop: `/history`, `/profile`, auth;
-   admin `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`, `/users`,
-   `/reports`, `/audit`, `/settings`; then `client/kiosk`, reading
-   `phases/PHASE-4-kiosk-experience.md` first.
+> "next session for now we will Focus Fully on Admin and Fully working with the API Also
+> Getting More Pages Base on the Missing Features Also Kiosk Control remember Each Page
+> should Have its Own Template ONLY MOVE to the next page if that page passes Playwrite"
 
-Design rules: `docs/DESIGN-SYSTEM.md`. Route list: `phases/PHASE-2-page-templates.md` §2.1,
-already rewritten for the real three-app structure.
+**The focus, in order:**
+1. **`client/admin`, fully — every page real-API-wired, nothing mocked.** Known not-yet-built
+   from Phase 2 §2.1: `/monitor`, `/listings`, `/transactions`, `/cashouts`, `/refunds`,
+   `/users`, `/reports`, `/audit`, `/settings`. Verify by driving a real action on each
+   data-submitting page (the `/sell` lesson from Phase 2 §2.0 — flat-field/enum/centavos bugs
+   only surfaced by actually submitting), not by reading the code and assuming it works.
+2. **New pages for missing features** — derive "missing" from `ADMIN-METRICS.md` (schema-
+   derived admin metrics/views this project already scoped) and from what the API can already
+   do that no page exposes yet, not from guessing. Check the schema and existing routes before
+   inventing a page nobody asked for.
+3. **Kiosk control** — the WebSocket protocol already exists (`adminHandler.ts`:
+   `UNLOCK_SLOT`, `LOCK_SLOT`, `REBOOT_ESP`, `TEST_SOLENOID_UNLOCK/LOCK`, `CAPTURE_SLOT`) and
+   the bridge now genuinely delivers commands to real hardware (verified this session) — build
+   the admin UI surface that actually sends them, not just displays `ESP_HEALTH`. `/monitor`
+   may already show status; check what it does before assuming a command UI exists anywhere.
+4. **Only then**, whatever shop pages Phase 2 §2.1 still lists as unbuilt.
+
+**The rule for all of the above, restated because it governs every page in this batch:**
+every page has exactly one owning template (`TEMPLATE-LINKS.md` / `phases/
+PHASE-2-page-templates.md`), open and named in the plan before writing its UI — and a page is
+not "done," and work does not move to the *next* page, until **that page's own** Playwright
+screenshot check passes against its template (`phases/PHASE-5-playwright-visual-qa.md`).
+Sequential, one page at a time; "looks right" is not the gate, a passing script run is.
+
+Run `npm run phases` first regardless — it is the source of truth for what is actually built,
+not this paragraph or memory of a previous session.

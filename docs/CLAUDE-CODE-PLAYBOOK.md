@@ -142,11 +142,13 @@ and correctly, since ~24 routes of rebuild depended on it.
 ## 6. Report the phase standings — standing rule
 
 **Added 2026-09-13 on direct owner instruction:** *"add this rule that to check the phases
-and return a phase report every time to this project."*
+and return a phase report every time to this project."* **Reaffirmed 2026-09-25:** *"Add to
+the RULES that you will ALWAYS FOLLOW to show a Phase Report with percentage In Table Form."*
 
 **The rule.** Every session, and every completed piece of work inside a session, ends with
-the real phase standings. Not a summary of what was touched — the per-phase counts, with the
-blocked items called out.
+the real phase standings, **pasted as the table `npm run phases` renders — every phase its
+own row, the TOTAL row's overall percentage included** — not a prose summary of what was
+touched and not a paraphrase of the table's contents.
 
 **Derive it, never recall it.** Run:
 
