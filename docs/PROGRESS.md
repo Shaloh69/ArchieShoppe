@@ -302,15 +302,19 @@ per-device-config work.
    `adminHandler.ts` does no authorisation of its own. Any authenticated BUYER could open
    the admin socket and send `UNLOCK_SLOT` / `LOCK_SLOT` / `REBOOT_ESP` /
    `TEST_SOLENOID_UNLOCK` — i.e. open any physical locker holding someone else's property.
-   **The fix is in the repo but NOT deployed to Render.** Production is still exposed
-   until this branch reaches the live API.
+   **Render is gone; the fix is live on the self-hosted server as of Phase 6** (2026-09-24)
+   — verified directly against the real production API: an unauthenticated `/ws/admin`
+   connection is refused with close code 4001.
 
-2. **OPEN, scheduled to Phase 6 — `/ws/esp` has no authentication at all.**
-   deviceId is attacker-chosen; connecting as `Kiosk-1` also evicts the real board from
-   `espConnections`, a DoS against the locker hardware. Closing it needs a coordinated
-   firmware change (present a shared secret, as `/ws/camera` already does). Phase 6 is
-   already reflashing the ESP32 and moving hardware traffic onto Tailscale only, which is
-   the structural mitigation. Pinned by a test that asserts the current exposure.
+2. **FIXED 2026-09-24 (Phase 6) — `/ws/esp` had no authentication at all.**
+   `deviceId` was attacker-chosen; connecting as `Kiosk-1` also evicted the real board from
+   `espConnections`, a DoS against the locker hardware. Closed as part of the ESP32 serial-
+   bridge rework (`docs/decisions/kiosk-serial-bridge.md`): the kiosk-PC bridge presents
+   `ESP_WS_SECRET` as `Authorization: Bearer <secret>`; anyone else is refused with a plain
+   401 during the HTTP upgrade, before any socket opens. Production refuses to boot without
+   the secret set. The test that used to pin the exposure (`websocket.spec.ts`) is inverted
+   into five authorisation tests, all passing; verified live against the real board and the
+   real self-hosted API, not just the local test suite.
 
 3. **Timing-unsafe secret comparisons. FIXED.** PayMongo webhook HMAC (§0.2) and the
    `/ws/camera` shared secret (§0.3) both used `!==`. Now `crypto.timingSafeEqual`.
@@ -372,25 +376,15 @@ it with `npm run phases`, which lists every `[!]`.)*
   exit 0. Root causes of the earlier failures, so they are not repeated: the real account is
   `my computer` (not the Tailscale login), and the first script ran non-elevated and printed
   a false "added" after a denied write. Details: `phases/PHASE-4-kiosk-experience.md`.
-- **Phase 4 — ESP32 on the kiosk PC: installed and flashed 2026-09-24; two things left,
-  both need a person or a Phase 6 decision.** Verified on the machine: the board's CP2102
-  chip had **no driver** (Windows error 28) — installed Silicon Labs' driver, board is
-  COM3; installed Git/Python/PlatformIO; `pio run` built a 1,052,640-byte `firmware.bin`;
-  `pio run --target upload` → `Wrote 1052640 bytes … Hash of data verified.` `[SUCCESS]`;
-  serial shows `UniThrift Kiosk starting…` and a forced radio scan sees
-  `UniThrift-Kiosk-Setup` **WPA2-Personal**. **Left:** (1) **WiFi provisioning — the owner**,
-  from a phone (`UniThrift-Kiosk-Setup` / `kiosk1234` → `192.168.4.1` → the kiosk's 2.4 GHz
-  WiFi). It cannot be done from the PC over SSH (its only link is that same WiFi adapter) and
-  the password is the owner's to give. (2) **`include/config.h` still points at
-  `unithrift-api.onrender.com`** — the torn-down Render deployment — so after provisioning the
-  board will join WiFi and then reach no server until Phase 6 picks the new host (quick-tunnel
-  hostnames rotate; the ESP32 cannot join the tailnet) and closes the unauthenticated
-  `/ws/esp` in the same firmware change. Left unchanged on purpose.
-  *(Correction to my own mid-session reading: a cached `netsh wlan show networks` showed an
-  open `ESP_5AF121` at the board's BSSID and I first took it for an unsecured portal. A
-  forced `WlanScan` showed the real AP is WPA2 `UniThrift-Kiosk-Setup`; the open entry was a
-  stale cache. Windows does not rescan on `netsh` — force one before trusting an SSID list.)*
-
+- **Phase 4 — ESP32 on the kiosk PC — RESOLVED 2026-09-24/25, superseded rather than
+  finished as originally scoped.** The two items this used to list as blocked (WiFi
+  provisioning; the stale Render server target) were made moot, not resolved individually:
+  the owner replaced WiFi + TLS WebSocket with a permanent USB serial link the same session
+  ("the ESP is at all times connected to the kiosk, just use telemetry like in the other
+  Project EcoCharge in ESPs"). Verified live end to end from both the bridge's and the
+  API's own logs, and confirmed still running unattended a full day later through a real
+  server reboot. Full detail: `phases/PHASE-4-kiosk-experience.md`,
+  `docs/decisions/kiosk-serial-bridge.md`.
 
 Neither blocks Phase 2, the current phase.
 

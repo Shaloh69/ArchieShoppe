@@ -85,10 +85,16 @@ This is the one screen with no direct template — build to this spec:
       disconnects — a build kept running after my client timed out; check `Get-Process`
       before retrying. (4) The join happened BEFORE this phase's software exists, so ACL
       scoping (Phase 6 §6.1) must be done when it lands.
-- [!] **Install PlatformIO on the kiosk PC and flash the ESP32** — owner instruction
+- [x] **Install PlatformIO on the kiosk PC and flash the ESP32** — owner instruction
       2026-09-23 (the ESP32 is USB-plugged into `desktop-plnv8vd`, not the dev machine).
-      **Installed and flashed 2026-09-24, both verified on the machine. What remains needs a
-      person: WiFi provisioning, and a Phase 6 decision on the server target.**
+      **Done and verified live, 2026-09-24/25.** The two items originally left open here
+      (WiFi provisioning; the stale Render server target) were not resolved individually —
+      they were made **moot** by a later owner instruction the same session ("the ESP is at
+      all times connected to the kiosk, just use telemetry like in the other Project
+      EcoCharge in ESPs"), which replaced WiFi + TLS WebSocket with a permanent USB serial
+      link through a bridge process on the kiosk PC. Full design and security consequence:
+      `docs/decisions/kiosk-serial-bridge.md`. The board now has no WiFi stack, no server
+      address and no secret of its own — none of that is a thing to provision on it anymore.
 
       Done and measured on the kiosk PC:
       - The board was plugged in but its **CP2102 USB-UART chip (`VID_10C4&PID_EA60`) had no
@@ -97,41 +103,38 @@ This is the one screen with no direct template — build to this spec:
         board is **COM3** (COM1 is the motherboard's built-in port). Chip ESP32-D0WD-V3
         rev 3.1, MAC `b0:3f:d3:5a:f1:20`. Six cameras also enumerate `OK` (5× "icspring
         camera" + 1× "USB 2.0 HD 720P PC Camera").
-      - Installed Git 2.55.0, Python 3.14.7, PlatformIO Core 6.2.0 (direct installers).
-      - Copied only `esp32/unithrift_kiosk/` to `C:\kiosk-setup\unithrift_kiosk` — no reason
-        to put server/admin source on a public-facing PC. `pio run` built a 1,052,640-byte
-        `firmware.bin` (the dev-machine build was 1,179,412 B; cause of the difference not
-        investigated — resolved toolchain/library versions is a guess, unverified).
-      - `pio run --target upload --upload-port COM3` → `Wrote 1052640 bytes … Hash of data
-        verified.` → `[SUCCESS]`. Serial on COM3 shows `[boot] UniThrift Kiosk starting...`
-        and the WiFiManager portal. A **forced radio scan** from the kiosk PC sees
-        **`UniThrift-Kiosk-Setup`, WPA2-Personal**, BSSID `b0:3f:d3:5a:f1:21` — the right
-        name, and secured. (A cached `netsh wlan show networks` listed a stale *open*
-        `ESP_5AF121` for the same BSSID, which I first misread as a real open portal; `netsh`
-        shows a cache and never rescans — force `WlanScan` before believing an SSID list.)
+      - Installed Git 2.55.0, Python 3.14.7, PlatformIO Core 6.2.0 (direct installers), then
+        `pyserial` + `websocket-client` for the bridge.
+      - Reflashed with the serial-link firmware: `pio run --target upload --upload-port COM3`
+        → `Hash of data verified.` → `[SUCCESS]`. Flash usage fell from 90% to **23.7%**
+        (310,104 / 1,310,720 B) and RAM to 6.3%, once WiFiManager/ArduinoWebsockets/TLS were
+        removed — real headroom now for the device-registry/keypad work this phase plans,
+        where the old WiFi firmware left almost none.
+      - `infra/kiosk/unithrift_bridge.py` registered as `UniThriftBridge` +
+        `UniThriftBridgeWatchdog` Scheduled Tasks (`infra/kiosk/register-bridge.ps1`),
+        boot-capable Logon Mode confirmed. The device secret moved from the server to this
+        machine's environment via a self-deleting script that never printed it.
+      - **Verified live end to end, from both ends' own logs, independently:** the bridge's
+        log reads "COM3: UniThrift board found" and "connected to the API"; the **API's own
+        log** (not just the bridge's) separately recorded `[ESP32] Kiosk-1 connected` and a
+        real `HEARTBEAT` with `RSSI ?dBm` — the no-radio behavior this firmware exists to
+        produce. **Confirmed still running unattended a full day later, 2026-09-25**, having
+        survived a real server reboot: the API log shows the board's `uptime` climbing past
+        2h17m with zero gaps, and the bridge's own stats show it steadily forwarding data the
+        entire time (`board_lines` past 1,000, `api=up`) — the bridge reconnected the
+        WebSocket side on its own once the API came back, without touching the ESP32 or its
+        serial connection at all.
       - Earlier the same day, no kiosk access needed: removed a stale duplicate draft
         (`unithrift_kiosk.ino` + root-level headers) that PlatformIO never built and that had
         real regressions (wrong relay pins, no door debounce, TLS connect missing
-        `setInsecure()`); wrote `esp32/unithrift_kiosk/README.md`. Flash usage is at 90% —
-        little headroom for the device registry / keypad work this phase plans.
+        `setInsecure()`); wrote `esp32/unithrift_kiosk/README.md` (now covers the serial-link
+        reflash procedure too).
 
-      Still open:
-      1. **WiFi provisioning — needs the owner.** From a phone, join `UniThrift-Kiosk-Setup`
-         (password `kiosk1234`), open `192.168.4.1`, enter the kiosk's real **2.4 GHz** WiFi
-         (the kiosk PC is on `GFiber_2.4_Coverage_e3280`; an ESP32 cannot use 5 GHz). It cannot
-         be done from the PC over SSH: that PC's only link is a USB WiFi adapter (Ethernet is
-         disconnected), so joining the ESP32's AP would drop the PC and the SSH session — and
-         the WiFi password is the owner's to supply, not mine to lift from the PC's saved
-         profiles.
-      2. **The firmware's server target is stale.** `include/config.h` hardcodes
-         `WS_HOST "unithrift-api.onrender.com"` (:443, TLS) — the Render deployment that was
-         deliberately torn down. Once provisioned the board will join WiFi and then fail to
-         reach any server. Left unchanged: the new target is a Phase 6 decision (Cloudflare
-         quick-tunnel hostnames rotate on restart, and the ESP32 cannot join the tailnet),
-         to be made together with the already-filed unauthenticated `/ws/esp`. Reflash from
-         here with `ssh unithrift-kiosk` + `python -m platformio run --target upload
-         --upload-port COM3` in `C:\kiosk-setup\unithrift_kiosk` (run it with a generous or
-         no client timeout — a first build takes ~8 minutes).
+      *Correction, recorded rather than silently fixed:* an earlier version of this
+      session's own documentation claimed the WiFi firmware's setup AP was open/unsecured,
+      based on a stale `netsh wlan show networks` cache; a forced `WlanScan` showed it was
+      really WPA2. Moot now that the WiFi firmware itself is gone, kept here as the reason
+      to force a scan rather than trust `netsh`'s cache in general.
 - [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
       **software** it needs (this redesigned kiosk build, device-aware camera config,
       device registry) must be ready before that join happens — sequence it that way,
