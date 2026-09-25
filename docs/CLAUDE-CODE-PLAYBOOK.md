@@ -161,6 +161,15 @@ npm run phases
 decay into a remembered table. A recalled count is stale the moment a box is ticked, and
 this project has already reported progress its own phase files did not support.
 
+**And then hand off a continuation prompt — standing rule, added 2026-09-25 on direct owner
+instruction:** *"always end a prompt for the continuation in every session."* Right after the
+table, give one short, ready-to-paste prompt for the next session's first message. It points
+at `CLAUDE.md` → `docs/PROGRESS.md` → the current phase file (exactly `CLAUDE.md` §6's own
+protocol), names the real next concrete step from `docs/PROGRESS.md` — not a bare "continue"
+— and restates that only `CLAUDE.md` §7's five conditions pause for a person. `docs/PROGRESS.md`
+being accurate is necessary but not sufficient on its own; a session that opens cold still
+needs to be told to go read it, which is what this prompt is for.
+
 **Markers — use all four honestly:**
 
 | Marker | Means | Example from this repo |

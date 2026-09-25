@@ -230,6 +230,14 @@ restates its sharpest points on every turn. This file still wins on any conflict
   than more work. Keep it to the table plus a few sentences. (Standing owner instruction,
   reaffirmed 2026-09-25: "Add to the RULES that you will ALWAYS FOLLOW to show a Phase
   Report with percentage In Table Form.")
+- **End every session with a ready-to-paste continuation prompt, always** (standing owner
+  instruction, 2026-09-25: "always end a prompt for the continuation in every session").
+  After the phase-standings table, give one short prompt the owner can paste as the first
+  message of the next session: point it at `CLAUDE.md` → `docs/PROGRESS.md` → the current
+  phase file (§6's own continuity protocol — don't re-derive status, that file already has
+  it), name the actual next concrete step from `docs/PROGRESS.md` rather than a generic
+  "continue," and restate that only §7's five conditions pause for a person. This is what
+  makes §6's design real in practice: the continuity has to be handed over, not assumed.
 - **Verify the output, not the status.** Re-read the file, look at the screenshot, read the
   JSON. A success message is the script describing itself.
 - **Measure after one failed guess** at a visual or layout bug (`npm run find-overflow`,
