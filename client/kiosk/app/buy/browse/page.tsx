@@ -17,16 +17,22 @@ export default function KioskBuyBrowsePage() {
   const [category, setCategory] = useState("all");
   const [items, setItems] = useState<ApiItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
   const fetchItems = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const params: Record<string, string> = {};
       if (category !== "all") params.category = category;
       const res = await itemsApi.browse(params);
       setItems(res.items);
-    } catch {
+    } catch (e) {
+      // Distinct from "genuinely zero listings" — a dead API showing the same "No items
+      // available" copy as a real empty catalogue told a buyer to give up when the fix was
+      // just to retry. Same bug class already fixed on shop's /browse (Phase 2 §2.2).
       setItems([]);
+      setError((e as Error).message || "Couldn't reach the server");
     } finally {
       setLoading(false);
     }
@@ -80,6 +86,22 @@ export default function KioskBuyBrowsePage() {
         <div className="flex justify-center py-16">
           <Spinner size="lg" />
         </div>
+      ) : error ? (
+        <Card className="border border-status-danger-600/50 bg-surface-bg-2">
+          <CardBody className="items-center gap-3 p-10 text-center">
+            <p className="text-4xl">🔌</p>
+            <p className="text-xl font-semibold text-text-1">
+              Couldn&apos;t load listings
+            </p>
+            <p className="text-base text-text-2">{error}</p>
+            <Button
+              className="h-16 min-w-48 text-lg btn-cta"
+              onPress={() => fetchItems()}
+            >
+              Try again
+            </Button>
+          </CardBody>
+        </Card>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {items.map((item) => (

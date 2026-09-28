@@ -6,7 +6,7 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 2 — Per-Page Templates & Implementation (in progress)
+Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
 Branch: `redesign/phase-6-infrastructure-selfhost` *(housekeeping note, 2026-09-25: this
 session resumed on the branch HEAD happened to be on rather than switching back to
@@ -27,7 +27,7 @@ consolidate branches when a phase actually completes and merges.)*
       See `docs/decisions/schema-from-scratch.md`.
 - [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
       `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
-- [~] §2.1 route work — IN PROGRESS. The phase file is the source of truth — run
+- [x] §2.1 route work — DONE. The phase file is the source of truth — run
       `npm run phases` for the real count.
   - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
         categories derived from the API, real error state, honest pricing.
@@ -311,14 +311,17 @@ consolidate branches when a phase actually completes and merges.)*
         below): 249 passed, 5 skipped by design, 0 failed, serially
         (`--workers=1`). All test items self-clean (`afterEach` deletes/releases what
         they created) — checked after each run.
-- [~] §2.2 cross-cutting loading / empty / error states per page — reasonably covered
-      across the pages this project has built (skeletons on `/history`/`/refunds/new`,
-      honest hardware/network-failure states throughout kiosk, empty states with real
-      copy on `/browse`/`/welcome`'s recent-items slide) but **never formally swept
-      page-by-page against this checklist item specifically** — leaving `[~]` would be
-      more honest than `[x]` for a full phase sign-off; not reopened this session since
-      it wasn't this session's assigned scope, flagged here so the next session doesn't
-      assume it's been checked when it hasn't.
+- [x] §2.2 cross-cutting loading / empty / error states per page — DONE, swept
+      page-by-page 2026-09-28 across all 42 `page.tsx` files in all three apps (not
+      spot-checked from memory of building other things — every flagged gap was opened
+      and read). Two real, systemic gaps found and fixed: six table-shaped admin/shop
+      pages (`/listings` ×2, `/refunds`, `/transactions`, `/users`, `/audit`) used a bare
+      spinner instead of the already-built `LoadingRows` skeleton; `kiosk /buy/browse`
+      had the identical `catch { setItems([]) }` bug already fixed once on `shop
+      /browse`, silently relabelling a dead API as "No items available." Both fixed and
+      re-verified live (a Playwright script actually delayed/aborted the real requests
+      and screenshotted the result, not just a read of the new JSX). Full detail:
+      `phases/PHASE-2-page-templates.md` §2.2.
 
 ### Tools built during §2.1 (reusable, worth knowing about)
 - `npm run phases` (`qa/scripts/phase-status.ts`) — derived phase standings from the
@@ -433,6 +436,13 @@ consolidate branches when a phase actually completes and merges.)*
 - [x] **Phase 1 — Design System.** All 22 checklist items done. The beige system is live in
       all three apps, palette generated and WCAG-AA-gated, `/design-system` reference page
       built, merged to `redesign/integration`.
+- [x] **Phase 2 — Per-Page Templates & Implementation.** All 52 checklist items done
+      (`npm run phases`, 2026-09-28). Every named route across all three apps is built,
+      wired to real data, and Playwright-verified. Closed out this session: 404 pages,
+      polished error boundaries, and a real offline/connection-lost state (banner for
+      shop/admin, full-screen guard for kiosk) for all three apps, plus an honest
+      page-by-page §2.2 sweep that found and fixed two systemic bugs. See "Phase 2
+      close-out" below for full detail. Merged to `redesign/integration`.
 
 ## Phase 1 in one paragraph (for a session resuming cold)
 
@@ -791,41 +801,55 @@ maintenance window, not a blanket re-run.
   its real public URL, and a real listing created against the live database (both were tested
   against local dev earlier in the project, not against this specific deployment).
 
-## Next concrete step — after the 2026-09-25 shop-refunds + full-kiosk batch
+## Phase 2 close-out (2026-09-28 session)
 
-§2.1 (every named route across all three apps) is now **entirely built** — the last two
-items, shop `/refunds/new` and all of `client/kiosk` (`/welcome`, `/buy/*`, `/sell/*`,
-`/return`), shipped this session with real end-to-end Playwright coverage
-(`qa/tests/refunds-flow.spec.ts`, `qa/tests/kiosk-buy-flow.spec.ts`,
-`qa/tests/kiosk-sell-flow.spec.ts` — real browsers, real clicks, real API, not component
-renders). Full detail: the batch entry above in this file, and
-`phases/PHASE-2-page-templates.md`'s own per-route checklist (source of truth).
+Phase 2 is **complete** — `npm run phases` reports 52/52 for Phase 2, 0 in progress, 0 to
+do, and has moved "Current phase" to Phase 3. This session closed the three items left in
+the "All three apps" section plus the deferred §2.2 sweep:
 
-**What's left to close out Phase 2 — the "All three apps" section, still entirely
-unbuilt (`phases/PHASE-2-page-templates.md`, bottom of §2.1):**
-1. **404 pages** — none of `client/shop`, `client/admin`, `client/kiosk` has a
-   `not-found.tsx`; each falls through to whatever Next's default is.
-2. **Styled error boundaries** — `error.tsx` exists in all three but is unstyled (plain,
-   ungoverned by the design system).
-3. **Offline/connection-lost state** — kiosk especially needs this: it's a fixed public
-   device on Tailscale-routed WebSocket connectivity, and a network hiccup should show a
-   clear "reconnecting to server…" state, never a blank screen or a frozen half-loaded
-   one. Shop/admin need at least a baseline version too.
+1. **404 pages** — `not-found.tsx` added to all three apps (none had one before). Same
+   centered-card structure as `error.tsx`, warm copy, never a dead end.
+2. **Error boundary polish** — re-verified what was actually there first (it was already
+   token-styled, contrary to what this checklist previously said — a real drift-from-docs
+   finding, `CLAUDE.md` §8, corrected in place); added an icon and a second "way out"
+   action alongside Retry.
+3. **Offline/connection-lost state** — `useConnectionStatus()` hook (polls
+   `/api/health`, which is already rate-limit-exempt, plus the browser's own
+   online/offline events) driving a non-blocking banner on shop/admin and a full-screen
+   blocking overlay on kiosk. Verified with a REAL Playwright-driven
+   `context.setOffline(true)`/`setOffline(false)`, not a mock.
+4. **§2.2 honest sweep** — every `page.tsx` in all three apps (42 files) checked for real.
+   Two systemic bugs found and fixed: six table pages using a bare spinner instead of the
+   already-built `LoadingRows` skeleton, and `kiosk /buy/browse` silently mislabelling a
+   dead API as "no items" (the identical bug class already fixed once on `shop /browse`).
+   Both fixed and re-verified live (delayed/aborted real requests via Playwright, not a
+   read of the new JSX).
 
-After that, §2.2 (cross-cutting loading/empty/error states) needs an honest page-by-page
-sweep rather than the current `[~]` — spot-checked as reasonably covered while building
-other things, never formally verified against every route. Then Phase 2's own Definition
-of done: `design/templates/` populated for every route (baseline screenshots — Phase 5
-does the formal diffing, this phase just needs the reference images saved), and this file
-marked complete.
+Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-templates.md`
+(the "All three apps" section and §2.2 — that file is the source of truth). Merged to
+`redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
+that merge — only integration→main needs one).
+
+## Next concrete step — Phase 3, Animation & Motion Layer
+
+Phase 3 has not been started (`phases/PHASE-3-animation-motion.md`, 0/19 per
+`npm run phases`). Read that file in full first. Its first concrete item, §3.1's first
+bullet: a full-screen app-boot loader using the existing `<AnimatedBackground />` (Phase 1
+§1.4, already built — `packages/design-system/react/animated-background.tsx`) plus a
+centered Lottie mark. `lottie-react` is named in `CLAUDE.md` §2's dependency list but not
+yet installed in any of the three apps — confirm with `grep lottie-react client/*/package.json`
+before assuming it's there. Lottie source files need a per-file free-license check
+(`TEMPLATE-LINKS.md`'s loading-screen section has the link and the warning — LottieFiles
+has mixed licensing, don't assume the whole site is free-use).
 
 **The rule for all of the above, unchanged:** every page has exactly one owning template
-(`TEMPLATE-LINKS.md` / `phases/PHASE-2-page-templates.md`), named before writing its UI, and
-a page is not "done" until **that page's own** Playwright screenshot check passes against its
-template. For anything that writes data, drive a real submission once — reading the code and
-a clean typecheck are not enough, per this project's own repeated findings (`/sell`,
-`/listings`, `/reports`, and this session's kiosk capture-upload bug, all found only by
-driving a real submission, never by reading the code).
+(`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
+not "done" until **that page's own** Playwright screenshot check passes against its
+template. For anything that writes data or changes visible state, drive it for real once —
+reading the code and a clean typecheck are not enough, per this project's own repeated
+findings (`/sell`, `/listings`, `/reports`, the kiosk capture-upload bug, and this
+session's `kiosk /buy/browse` error-state bug — all found only by driving the real thing,
+never by reading the code).
 
-Run `npm run phases` first regardless — it is the source of truth for what is actually built,
-not this paragraph or memory of a previous session.
+Run `npm run phases` first regardless — it is the source of truth for what is actually
+built, not this paragraph or memory of a previous session.

@@ -4,7 +4,6 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 import { Select, SelectItem } from "@heroui/select";
-import { Spinner } from "@heroui/spinner";
 import {
   Drawer,
   DrawerBody,
@@ -20,7 +19,7 @@ import {
   TableRow,
 } from "@heroui/table";
 
-import { EmptyBlock } from "@/components/unithrift/state-block";
+import { EmptyBlock, LoadingRows } from "@/components/unithrift/state-block";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -124,9 +123,7 @@ export default function SellerListingsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-10">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows rows={5} />
       ) : filtered.length === 0 ? (
         <EmptyBlock
           description="No listings match current filters."

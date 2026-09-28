@@ -8,7 +8,7 @@ import {
   DrawerContent,
   DrawerHeader,
 } from "@heroui/drawer";
-import { Spinner } from "@heroui/spinner";
+import { LoadingRows } from "@/components/unithrift/state-block";
 import { Tab, Tabs } from "@heroui/tabs";
 import {
   Table,
@@ -98,9 +98,7 @@ export default function AdminRefundsPage() {
       </Tabs>
 
       {loading ? (
-        <div className="flex justify-center py-10">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows rows={5} />
       ) : (
         <ResponsiveTable>
           <Table

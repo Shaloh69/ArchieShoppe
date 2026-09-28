@@ -10,7 +10,7 @@ import {
 } from "@heroui/drawer";
 import { Input } from "@heroui/input";
 import { Select, SelectItem } from "@heroui/select";
-import { Spinner } from "@heroui/spinner";
+import { LoadingRows } from "@/components/unithrift/state-block";
 import {
   Table,
   TableBody,
@@ -146,9 +146,7 @@ export default function AdminListingsPage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-10">
-          <Spinner size="lg" />
-        </div>
+        <LoadingRows rows={5} />
       ) : (
         <ResponsiveTable>
           <Table

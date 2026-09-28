@@ -169,6 +169,19 @@ checklist itself, now checked off against real screens instead of describing a t
   https://lottiefiles.com/free-animations/loading (filter to "Free" license before using
   any file — confirm license per-file, LottieFiles has mixed licensing).
 
+**Phase 2, 2026-09-28 — 404 / error boundary / offline state, all three apps:** same "no
+page-level template" discipline as this section always specified, extended explicitly to
+the two states the original list named ("Loading / transition / error") but never spelled
+out by name: 404 (`not-found.tsx`) and the offline/connection-lost state. Built to the
+already-established local pattern instead (`error.tsx`'s own centered-card structure,
+warm on-brand copy, an icon, always a way back) rather than a new template — no external
+source exists for any of the three, same reasoning kiosk's own routes already used in this
+file. No `design/templates/*.png` reference captured for any of the six new
+files, matching how the kiosk routes above were also handled (no template screenshots
+exist for `/welcome`, `/buy/*`, `/sell/*`, `/return` either, for the identical reason).
+Full build/verification notes: `phases/PHASE-2-page-templates.md`'s "All three apps"
+checklist entry.
+
 ---
 
 ## Palette reference sources (for reconciling `CLAUDE.md` §3 in Phase 1)

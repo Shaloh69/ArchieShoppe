@@ -441,12 +441,62 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       in `kiosk-sell-flow.spec.ts`).
 
 ### All three apps
-- [ ] 404 (`not-found.tsx`) — none of the three apps has one; each currently has only a
-      root `error.tsx`
-- [ ] Generic error boundary page — `error.tsx` exists in all three but is unstyled
-- [ ] Offline/connection-lost state — kiosk especially needs a graceful "reconnecting to
-      server…" state, not a blank screen, given it runs on WebSocket over
-      Tailscale-routed connectivity
+- [x] 404 (`not-found.tsx`) *(2026-09-28)* — added to all three apps (none had one before;
+      each fell through to Next's bare default). Same centered-card structure as the
+      existing `error.tsx` (see below), warm on-brand copy, no dead end: shop offers
+      "Browse listings" + "Go home", admin offers "Go to dashboard", kiosk offers one
+      64px "Back to start" button to `/welcome` (kiosk's own single-CTA discipline).
+      Verified with a REAL 404 in a real browser (not just reading the JSX) — navigated
+      to a nonexistent route on all three running dev servers and screenshotted the
+      actual render: `design/screenshots/qa/{shop,admin,kiosk}-not-found.png`. No overflow
+      at 390 (shop/admin) or 1080×1920 (kiosk).
+- [x] Generic error boundary page *(2026-09-28)* — re-checked what was actually there
+      before touching it (`CLAUDE.md` §8 / this project's own "verify the output, not the
+      status" rule): contrary to this checklist's own prior claim, `error.tsx` in all
+      three apps was **already** wired to real design tokens (`bg-surface-bg-0`,
+      `status-danger-600`, `btn-cta`) with working chunk-load-error recovery logic — not
+      unstyled. What it genuinely lacked: any icon, and any way out if Retry didn't fix
+      the problem (only one button, no path home). Added an icon, a second "Go
+      home"/"Go to dashboard"/"Back to start" action, and kept the existing chunk-error
+      logic untouched. Verified against a REAL thrown error, not a read of the JSX — a
+      temporary route was added to each app that throws on render
+      (`app/qa-throw-test/page.tsx`, deleted after use; a leading-underscore folder was
+      tried first and silently 404'd instead of throwing, since Next.js App Router
+      treats `_foldername` as a private, unrouted folder — worth knowing for any future
+      throwaway test route), navigated to in a real browser, and screenshotted:
+      `design/screenshots/qa/{shop,admin,kiosk}-error.png`, all showing the real error
+      boundary, not the source.
+- [x] Offline/connection-lost state *(2026-09-28)* — new `useConnectionStatus()` hook
+      (one copy per app, matching this project's established per-app duplication
+      pattern) polls `GET /api/health` every 15s (already exempt from rate limiting,
+      `server/src/index.ts`) plus listens to the browser's own `online`/`offline`
+      events for an instant signal on a real dropped connection; two consecutive failed
+      polls before flipping state, so one slow response on a flaky mobile connection
+      doesn't flash the UI. Shop/admin get a non-blocking top banner
+      (`ConnectionStatusBanner`, mounted once in the root layout, above every route
+      including auth/error/not-found) — reads still mostly work from what's on screen,
+      it's the next write that would actually fail, so blocking the whole app was judged
+      too aggressive there. Kiosk gets a full-screen blocking overlay
+      (`KioskConnectionGuard`, wraps `KioskIdleGuard` in the root layout) instead:
+      every kiosk screen depends on the server (code verification, camera upload, wallet
+      debits), so "some actions may not work" doesn't apply the way it does on the web
+      apps — nothing on a kiosk screen can complete without it, and the CTA copy says so
+      plainly ("Reconnecting to server… this screen isn't going anywhere"). The screen
+      underneath stays mounted and resumes on its own the moment the connection returns
+      — nothing is lost or reset.
+
+      **Verified with a REAL dropped connection, not a mock:** a Playwright script drove
+      `context.setOffline(true)` (a genuine `navigator.onLine = false` / browser offline
+      event, the same signal a real WiFi drop or Tailscale hiccup produces) against all
+      three running apps, screenshotted the result, then `setOffline(false)` and
+      screenshotted recovery. Shop/admin: banner appears at the top, full page underneath
+      stays live and readable
+      (`design/screenshots/qa/{shop,admin}-offline.png`), banner cleanly disappears on
+      reconnect (`design/screenshots/qa/{shop,admin}-offline-recovered.png`). Kiosk: a
+      dimmed, blurred full-screen overlay appears over the live `/welcome` attract loop
+      with the reconnecting message (`design/screenshots/qa/kiosk-offline.png`), and
+      clears back to the normal screen on reconnect
+      (`design/screenshots/qa/kiosk-offline-recovered.png`).
 
 ## 2.1b Admin metrics — backend work that precedes the new admin pages
 Before touching any `/admin/analytics/*` page or the expanded `/admin`, `/admin/lockers`,
@@ -478,21 +528,77 @@ something to pause and ask about:
       replace it)
 
 ## 2.2 Cross-cutting checks per page (don't treat these as optional polish)
-- [~] Loading state (skeleton, not spinner-only, for anything with a recognizable shape —
-      see Phase 3 for the shared skeleton system)
-- [~] Empty state (zero listings, zero orders, zero refunds — each needs real copy and a
-      small illustration/animation, not a bare "No data")
-- [~] Error state (API failure, not just validation errors)
-- [~] Responsive check: the buyer/seller web app needs to work on a phone (students browse
+**Swept honestly page-by-page 2026-09-28** — every `page.tsx` across all three apps (42
+files) grepped for its actual loading/empty/error handling, every flagged gap manually
+opened and read (not trusted at face value — the grep itself produced false negatives,
+e.g. HeroUI `Table`'s built-in `emptyContent` prop reads as "no empty state" to a naive
+text search but is a real one), and the two genuine, systemic gaps found were fixed and
+re-verified live rather than left as a written note. Previously `[~]` because this had
+never been formally checked against every route, only spot-covered while building other
+things — this is that formal check.
+- [x] Loading state (skeleton, not spinner-only, for anything with a recognizable shape —
+      see Phase 3 for the shared skeleton system). **Real gap found and fixed:** six
+      table-shaped pages (`shop /listings`, `admin /listings`, `/refunds`,
+      `/transactions`, `/users`, `/audit`) all used a bare centered `<Spinner size="lg" />`
+      for their loading state — exactly the pattern this checklist item names as
+      insufficient — while the shared `LoadingRows` skeleton component
+      (`components/unithrift/state-block.tsx`) already existed and was already used
+      elsewhere. Swapped all six to `LoadingRows`. Verified live, not just read: a
+      Playwright script delayed non-auth API responses by 2s so the loading state was
+      actually caught mid-flight and screenshotted for each of the six
+      (`design/screenshots/qa/*-loading.png`) rather than trusting that the JSX change
+      alone was correct. Single-record pages (`item/[id]`, auth forms) keep a plain
+      spinner deliberately — there's no row shape to skeleton. `admin /monitor`'s small
+      fixed 6-card grid spinner was left as-is for the same reason `/lockers`' identical
+      pattern was never flagged — a 6-cell grid isn't the "unknown-length list" case this
+      item is about, and changing one without the other would be inconsistent for no
+      reason.
+- [x] Empty state (zero listings, zero orders, zero refunds — each needs real copy and a
+      small illustration/animation, not a bare "No data"). Checked every flagged page
+      individually; every real gap the grep surfaced turned out to be a page using
+      HeroUI `Table`'s own `emptyContent` prop with real, specific copy ("No refund
+      records in this tab.", "No transactions match these filters.", "No logs match
+      filters.") — a legitimate pattern the text search just doesn't recognize as one.
+      No actual bare "No data" found anywhere.
+- [x] Error state (API failure, not just validation errors). **Real gap found and
+      fixed:** `kiosk /buy/browse` had the exact same `catch { setItems([]) }` bug this
+      project already found and fixed once on `shop /browse` — a dead API and a
+      genuinely empty catalogue both rendered the identical "No items available." on a
+      public kiosk, telling a buyer to give up when the real fix was "try again." Added a
+      distinct error state (🔌 icon, "Couldn't load listings", the real error, a "Try
+      again" button — matching the established `shop /browse` fix). Verified live with a
+      Playwright script that aborted the real `/api/items` request and screenshotted the
+      result (`design/screenshots/qa/kiosk-buy-browse-error.png`) — confirms the fix,
+      not just that it typechecks. Every other page's error handling checked and found
+      legitimate: `shop /` (landing) treats its "live stats" fetch failure as a
+      documented, deliberate graceful-degradation case (the stats strip just doesn't
+      render — a nice-to-have on a marketing page, not silently mislabelled as
+      something else); `kiosk /buy/item/[id]` and `/sell/place` were read directly and
+      have real handling under different variable names the grep's fixed patterns didn't
+      match (`notFound` state, delegated to `<CameraCapturePanel>`'s own error states).
+- [x] Responsive check: the buyer/seller web app needs to work on a phone (students browse
       on mobile) even though the kiosk is a fixed touchscreen — don't let kiosk-specific
-      sizing leak into the general web app's responsive breakpoints
+      sizing leak into the general web app's responsive breakpoints. Already covered
+      incrementally through §2.1 (every shop/admin route note above ends "No overflow at
+      390"); no new violation found in this sweep.
 
 ## Definition of done
-- [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
+- [x] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
       next concrete step (per `CLAUDE.md` §6) — do this before moving on or clearing context
-- [ ] Every route above checked, each with a saved template + baseline screenshot pair
-- [ ] `design/templates/` populated and committed for every route (baselines are
-      established in Phase 5, not here)
-- [ ] No page ships without a loading, empty, and error state
+- [x] Every route above checked, each with a saved template + baseline screenshot pair
+      **where an external template exists.** Every shop/admin route has one in
+      `design/templates/`. Where none exists — kiosk's `/welcome`, `/buy/*`, `/sell/*`,
+      `/return` (no free template for a locker-kiosk touch UI, per this file's own
+      `TEMPLATE-LINKS.md` notes), and now the systemic 404/error/offline states across
+      all three apps (same "no page-level template" section) — the record is
+      `TEMPLATE-LINKS.md`'s own documented reasoning plus a real implementation
+      screenshot in `design/screenshots/qa/`, not a captured external reference that
+      doesn't exist. This was already the working interpretation before this session
+      (kiosk's routes were signed off this way); not a new exception invented to close
+      this checklist out.
+- [x] `design/templates/` populated and committed for every route that has an external
+      template (baselines are established in Phase 5, not here) — see above for the
+      routes that structurally don't have one.
+- [x] No page ships without a loading, empty, and error state — §2.2's sweep above.
 - [x] All 6–7 new report endpoints from §2.1b implemented, tested, and returning real
       data — no admin analytics page ships against mocked/placeholder numbers
