@@ -7,45 +7,116 @@ that will join Tailscale independently of the current server PC.
 ## 4.1 Kiosk UI discipline (read before building any kiosk screen)
 Public touchscreens fail differently than web apps. Apply these rules everywhere under
 `/kiosk/*`, and treat any violation as a bug, not a style nitpick:
-- [ ] Minimum tap target 64×64px, generous spacing between adjacent targets (mis-taps on
-      a shared public device are costly — wrong locker, wrong action)
-- [ ] One primary decision per screen — no dense multi-choice grids like the web app's
-      browse page
-- [ ] No hover-dependent affordances (there is no hover on a touchscreen) — every
-      interactive state must be visible at rest
-- [ ] Idle timeout: define and implement a real idle timer (recommend 45–60s of no touch
+- [x] Minimum tap target 64×64px, generous spacing between adjacent targets (mis-taps on
+      a shared public device are costly — wrong locker, wrong action) *(2026-09-25, while
+      building/rebuilding every `/welcome`, `/buy/*`, `/sell/*`, `/return` screen: every
+      interactive button across all of them is now `h-16` (64px) or larger — the shared
+      `<AlphaKeypad />`'s 32 keys included. `--kiosk-min-tap-target` (4rem, the same
+      packages/design-system token this number comes from) was already defined but
+      unused by any component; `h-16` matches it exactly. Swept for stragglers with a
+      repo-wide grep after, found and fixed one remaining `h-14` on
+      `/buy/item/[id]`'s error-state button.)*
+- [x] One primary decision per screen — no dense multi-choice grids like the web app's
+      browse page *(kept to one code-entry OR one purchase-step OR one capture action per
+      screen throughout; `/welcome`'s BUY/SELL pair is the one deliberate exception,
+      documented inline — the product genuinely has exactly two entry points)*
+- [~] No hover-dependent affordances (there is no hover on a touchscreen) — every
+      interactive state must be visible at rest *(not newly regressed, but not actively
+      audited this session either — HeroUI's default `Button` active/press states were
+      relied on as-is; a dedicated pass would need to check every custom
+      `hover:bg-*` class under `/kiosk/*` resolves to something equally visible on
+      `:active`, not just assume it)*
+- [x] Idle timeout: define and implement a real idle timer (recommend 45–60s of no touch
       during an active session) that gracefully returns to the attract loop with a clear
       "session ended, starting over" message — never leave a half-completed transaction
-      state exposed to the next person in line
-- [ ] Auto text-size scale-up per Phase 1 §1.2 kiosk multiplier — verify at actual arm's
-      length viewing distance, not desk-monitor distance
+      state exposed to the next person in line *(the 45s timer already existed
+      (`hooks/use-idle-timeout.ts`, `components/unithrift/kiosk-idle-guard.tsx`) and
+      worked — but found and fixed a real security/privacy gap in it 2026-09-25: it
+      navigated back to `/welcome` on timeout without ever calling `logout()`, so on this
+      shared public device the next person in line could inherit the previous buyer's
+      still-authenticated session (browse and buy on their wallet). Fixed in both
+      `KioskIdleGuard` and `/welcome` itself, the second one as a backstop for every
+      OTHER path back to `/welcome` — an explicit Cancel, the buy-success auto-return
+      timer, the browser back button — not only the idle-timer path.)*
+- [x] Auto text-size scale-up per Phase 1 §1.2 kiosk multiplier — verify at actual arm's
+      length viewing distance, not desk-monitor distance *(real bug found 2026-09-25: the
+      whole `--kiosk-scale-multiplier: 1.35` system existed in
+      `packages/design-system/theme.css`, fully built and documented as "applied by
+      adding `data-surface="kiosk"` to `<html>` in the kiosk app" — but `client/kiosk/app/
+      layout.tsx` never actually added it. Every kiosk screen was rendering at the
+      web-app's desk-distance text scale the whole time. One-line fix; verified visually
+      via `npm run screenshot -- <url> --kiosk` before/after on `/welcome`.)*
 
-## 4.2 Idle / attract-loop ad screen (`/kiosk/idle`)
+## 4.2 Idle / attract-loop ad screen (`/kiosk/idle`, built at `/welcome`)
 This is the one screen with no direct template — build to this spec:
-- [ ] Looping sequence (recommend 15–20s per slide, 4–6 slides): (1) "How UniThrift
+- [x] Looping sequence (recommend 15–20s per slide, 4–6 slides): (1) "How UniThrift
       works" 3-step explainer, (2) rotating recently-listed items (real data from
       `GET /api/items`, not placeholder), (3) campus-safety value prop ("skip the risky
       meet-up — verified lockers only"), (4) a QR code linking to the web app for
-      off-kiosk browsing
-- [ ] Uses the Phase 1 `<AnimatedBackground />` at slightly higher opacity than the web
+      off-kiosk browsing *(built 2026-09-25: 4 slides, 16s each. Item 2 fetches real
+      `ACTIVE` items via `itemsApi.browse({sortBy:'newest', limit:'4'})`. Item 4's QR
+      code is a real generated SVG (`qrcode` npm package, added scoped to `client/kiosk`
+      only) encoding `NEXT_PUBLIC_SHOP_URL`, not a placeholder graphic — same
+      dev-only-override convention as `NEXT_PUBLIC_API_URL`, since the production
+      hostname is a Cloudflare quick tunnel that rotates (`CLAUDE.md` §2/`.env.example`
+      comment). Item 3's copy says "Photographed on drop-off... locked, verified locker"
+      rather than "verified lockers only" as literally suggested here — deliberately
+      softer, matching the established honesty rule (`CLAUDE.md` §2) that "verified"
+      shouldn't imply a claim about the item's authenticity, only that the process is
+      photographed and locked.)*
+- [x] Uses the Phase 1 `<AnimatedBackground />` at slightly higher opacity than the web
       app (kiosk is meant to catch a passing glance) but still capped for CPU/battery
-      cost since this runs continuously
-- [ ] A single, unmistakable "Tap to start" affordance always visible, pulsing gently
+      cost since this runs continuously *(the component already had an `intensity=
+      "attract"` variant built for exactly this screen back in Phase 1 — it just had
+      never been used anywhere until now)*
+- [x] A single, unmistakable "Tap to start" affordance always visible, pulsing gently
       (not seizure-inducing — respect general flashing-content safety even without a
-      formal accessibility mandate here)
+      formal accessibility mandate here) *(BUY/SELL, `animate-pulse` with
+      `motion-reduce:animate-none` — see 4.1's note on why two rather than a literal
+      single button)*
 - [ ] Content for the ad rotation should eventually be admin-configurable (a simple
-      `kiosk_ad_slides` table/admin page) rather than hardcoded — flag this as a small,
-      explicitly-scoped API addition per `CLAUDE.md` §2 (propose it here, build it here,
-      don't silently extend other services' contracts)
+      `kiosk_ad_slides` table/admin page) rather than hardcoded — **deliberately NOT
+      built 2026-09-25**, flagged rather than silently skipped: this session's scope was
+      Phase 2's page-template pass (`docs/PROGRESS.md`'s "next concrete step"), and this
+      item is its own explicitly-scoped backend+admin-UI addition, not a page rebuild.
+      Proposing it again here rather than building it silently, per this same bullet's
+      own instruction.
 
 ## 4.3 Camera capture UI polish
-- [ ] Live camera preview with a clear framing guide overlay (helps CV pipeline quality —
+- [x] Live camera preview with a clear framing guide overlay (helps CV pipeline quality —
       ties directly to the "Quality Gate" blur/brightness check in `Analyzation.md` §10)
-- [ ] Real-time feedback if a captured frame fails the quality gate (blurry/dark) —
+      *(built 2026-09-25: shared `<CameraCapturePanel />`, `hooks/use-camera.ts`'s
+      `getUserMedia` wiring — that hook already existed, fully built, and was never
+      called from any page before this. Used by both `/sell/place` (PLACEMENT) and
+      `/return` (RETURN).)*
+- [~] Real-time feedback if a captured frame fails the quality gate (blurry/dark) —
       currently this likely only surfaces after the round-trip to the Python service;
       consider a lightweight client-side blur/brightness heuristic for instant feedback
       before submitting (propose as scoped enhancement, don't silently change the
-      verification pipeline itself)
+      verification pipeline itself) *(brightness only, built 2026-09-25: a hidden-canvas
+      average-luma sample every 500ms, "Too dark — move to better lighting" banner below
+      the threshold. Blur detection deliberately NOT built — a real per-frame
+      Laplacian-variance pass (or a WASM port) is a meaningfully bigger lift than the
+      brightness check, and half of the quality gate, done honestly, is more useful than
+      a rushed full version; the server-side Python pipeline still runs its own real blur
+      check on the uploaded frame regardless, this was only ever meant as an instant
+      best-effort nudge before that round trip.)*
+
+      **Real backend gap found and fixed while wiring this to something real:** the only
+      existing capture-upload route, `POST /api/lockers/:slotId/capture`, requires
+      `authenticate` — but the kiosk seller/buyer at these two screens never logs in at
+      all (verify-seller-code / verify-personal-code: the code is the credential). Added
+      `POST /api/lockers/:slotId/kiosk-capture`, authorized by re-checking the code
+      against the slot instead of a session — `docs/decisions/
+      kiosk-pickup-code-endpoint.md`. Found a second, independent, pre-existing bug in
+      the process: both capture routes passed `req.file.path` to
+      `classificationService`, but uploads are kept in memory
+      (`multer.memoryStorage()`), so `.path` was always `undefined` and every real call
+      500'd — the original route's own audit-table entry was `skipHappyPath: true`,
+      which is exactly why. Fixed for both routes with a new
+      `classificationService.saveCaptureFile()`. Verified end to end with a real (fake
+      device, no physical camera on this dev machine) capture upload confirmed present
+      server-side, not just a 201 status (`qa/tests/kiosk-sell-flow.spec.ts`).
 
 ## 4.4 Second Kiosk PC — planning now, execution paired with Phase 6
 - [ ] Document camera enumeration as **per-device config**, not the current hardcoded
@@ -141,11 +212,26 @@ This is the one screen with no direct template — build to this spec:
       don't join hardware to the network before the software it'll run is ready.
 
 ## Definition of done
+**Phase 4 as a whole is still open** — 4.4's camera-mapping/device-registry items and
+4.2's admin-configurable ad content are real backend+admin work not touched this session
+(2026-09-25 scope was Phase 2's page-template pass, which needed 4.1/4.2/4.3's *rules*
+applied to build real kiosk pages, not 4.4's infra). Don't mark this phase complete.
 - [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
       next concrete step (per `CLAUDE.md` §6) — do this before moving on or clearing context
-- [ ] `/kiosk/idle` attract loop built, ad content real, admin-configurable
-- [ ] Idle timeout implemented and tested (walk away mid-transaction, confirm graceful
-      reset, no leaked prior-user state)
-- [ ] Camera mapping is per-device config, not a hardcoded constant
-- [ ] Device registry exists for ESP32 `deviceId` (no more hardcoded `Kiosk-1`)
-- [ ] All kiosk screens pass the tap-target/one-decision-per-screen checklist in 4.1
+- [~] `/kiosk/idle` attract loop built, ad content real, admin-configurable — **loop and
+      real content done** (built at `/welcome`, see 4.2); **admin-configurable is not** —
+      still hardcoded, correctly proposed-not-built per 4.2's own instruction
+- [x] Idle timeout implemented and tested (walk away mid-transaction, confirm graceful
+      reset, no leaked prior-user state) — timer pre-existed; **the "no leaked prior-user
+      state" half was failing** until this session's fix (see 4.1) — now verified: the
+      guard calls `logout()` on timeout, and `/welcome` itself logs out on mount as a
+      backstop for every other path back to it
+- [ ] Camera mapping is per-device config, not a hardcoded constant — not touched this
+      session, `SLOT_CAMERA_MAP` is still the hardcoded constant 4.4 describes
+- [ ] Device registry exists for ESP32 `deviceId` (no more hardcoded `Kiosk-1`) — not
+      touched this session, `Kiosk-1` is still hardcoded (including in this session's own
+      two new endpoints, which call `sendCommandToEsp('Kiosk-1', ...)` to match the
+      existing `verify-seller-code` pattern exactly, not a new instance of the problem)
+- [x] All kiosk screens pass the tap-target/one-decision-per-screen checklist in 4.1 — for
+      every screen touched this session (`/welcome`, `/buy/*`, `/sell/*`, `/return`); see
+      4.1's own notes for what was found and fixed to get there

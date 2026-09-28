@@ -1,5 +1,5 @@
 /**
- * `npm run find-overflow -- <url> [--login=admin|seller|buyer] [--viewport=WxH]`
+ * `npm run find-overflow -- <url> [--login=admin|seller|buyer] [--viewport=WxH] [--kiosk]`
  *
  * Reports every element that extends past the right edge of the viewport, innermost first.
  *
@@ -33,16 +33,22 @@ async function main() {
 
   const rawUrl = positional[0];
   if (!rawUrl) {
-    console.error('usage: npm run find-overflow -- <url> [--login=admin] [--viewport=WxH]');
+    console.error('usage: npm run find-overflow -- <url> [--login=admin] [--viewport=WxH] [--kiosk]');
     process.exit(1);
   }
 
   const url = new URL(rawUrl);
   const vp = flags.get('viewport');
   const m = vp && vp !== 'true' ? /^(\d+)x(\d+)$/.exec(vp) : null;
+  // Matches qa/scripts/screenshot.ts's KIOSK_VIEWPORT — the real kiosk PC's portrait
+  // panel resolution, not the desktop default. --kiosk previously silently fell through
+  // to 1440x900 here, so a kiosk page's overflow check was measuring the wrong viewport
+  // entirely.
   const viewport = m
     ? { width: Number(m[1]), height: Number(m[2]) }
-    : { width: 1440, height: 900 };
+    : flags.has('kiosk')
+      ? { width: 1080, height: 1920 }
+      : { width: 1440, height: 900 };
 
   const browser = await chromium.launch();
   const context = await browser.newContext({ ...devices['Desktop Chrome'], viewport });

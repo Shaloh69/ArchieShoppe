@@ -24,8 +24,8 @@ router.post('/verify-seller-code', async (req, res: Response) => {
   }
   const item = await itemService.verifySellerCode(code.trim().toUpperCase());
   // Unlock the physical slot so the seller can deposit their item
-  sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: item.slotId });
-  res.json({ item });
+  const unlocked = sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: item.slotId });
+  res.json({ item, unlocked });
 });
 
 router.get('/', async (req: Request, res: Response) => {

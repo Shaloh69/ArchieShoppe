@@ -7,6 +7,7 @@ import { Button } from "@heroui/button";
 import { Spinner } from "@heroui/spinner";
 
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
+import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 
 export default function KioskBuyItemPage() {
@@ -51,7 +52,7 @@ export default function KioskBuyItemPage() {
               Item unavailable
             </p>
             <Button
-              className="h-14 text-lg btn-cta"
+              className="h-16 text-lg btn-cta"
               onPress={() => router.push("/buy/browse")}
             >
               Back to browse
@@ -77,10 +78,15 @@ export default function KioskBuyItemPage() {
           )}
           <div className="space-y-4">
             <h1 className="text-3xl font-semibold text-text-1">{item.title}</h1>
-            <p className="text-lg text-text-2">{item.condition}</p>
-            <p className="text-4xl font-semibold text-brand-primary-800">
-              {peso(Number(item.price))}
-            </p>
+            <p className="text-lg text-text-2">{conditionLabel(item.condition)}</p>
+            <div>
+              <p className="text-4xl font-semibold text-brand-primary-800">
+                {peso(item.displayPrice ?? Number(item.price))}
+              </p>
+              <p className="text-sm text-text-3">
+                Includes {peso(item.serviceFee ?? 0)} service fee
+              </p>
+            </div>
             <p className="text-base text-text-2">{item.description}</p>
             <Button
               className="kiosk-glow h-16 w-full text-xl btn-cta"

@@ -143,11 +143,14 @@ export const itemsApi = {
 
   // Kiosk sell flow — no auth required
   verifySellerCode: (code: string) =>
-    apiFetch<{ item: ApiItem }>("/api/items/verify-seller-code", {
-      method: "POST",
-      body: JSON.stringify({ code }),
-      skipAuth: true,
-    }),
+    apiFetch<{ item: ApiItem; unlocked: boolean }>(
+      "/api/items/verify-seller-code",
+      {
+        method: "POST",
+        body: JSON.stringify({ code }),
+        skipAuth: true,
+      },
+    ),
 
   subscriptionPlans: () =>
     apiFetch<{ plans: ApiLockerPlan[] }>("/api/items/plans", {
@@ -229,6 +232,19 @@ export const ordersApi = {
       body: JSON.stringify({ itemId }),
     }),
 
+  // Kiosk pickup/return — no auth required, the code is the credential. Matches an order
+  // in HELD (pickup) or REFUND_REQUESTED (return); real ESP unlock is a side effect,
+  // reported honestly via `unlocked` (false when no ESP32 is attached, e.g. local dev).
+  verifyPersonalCode: (code: string) =>
+    apiFetch<{ order: ApiOrder; unlocked: boolean }>(
+      "/api/orders/verify-personal-code",
+      {
+        method: "POST",
+        body: JSON.stringify({ code }),
+        skipAuth: true,
+      },
+    ),
+
   adminAll: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return apiFetch<{ total: number; orders: ApiOrder[] }>(
@@ -256,6 +272,29 @@ export const lockersApi = {
       method: "PATCH",
       body: JSON.stringify({ status }),
     }),
+
+  // Kiosk camera capture — browser getUserMedia captures a frame, uploads it here.
+  // No auth: the kiosk sell/return flows are code-based, not logged in (same as
+  // verify-seller-code / verify-personal-code), so this route re-checks the code itself
+  // instead of requiring a Bearer token. captureType PLACEMENT (sell) never runs
+  // classification inline; RETURN does, comparing against the PLACEMENT capture on file.
+  kioskCapture: (
+    slotId: string,
+    body: { image: Blob; captureType: "PLACEMENT" | "RETURN"; code: string },
+  ) => {
+    const form = new FormData();
+    form.append("image", body.image, "capture.jpg");
+    form.append("captureType", body.captureType);
+    form.append("code", body.code);
+    return apiFetch<{
+      capture: { id: string; imagePath: string };
+      classificationResult?: Record<string, unknown>;
+    }>(`/api/lockers/${slotId}/kiosk-capture`, {
+      method: "POST",
+      body: form,
+      skipAuth: true,
+    });
+  },
 };
 
 // ─── Refunds ──────────────────────────────────────────────────────────────────

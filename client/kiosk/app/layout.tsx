@@ -26,7 +26,12 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html suppressHydrationWarning lang="en" {...qaModeAttributes}>
+    <html
+      suppressHydrationWarning
+      data-surface="kiosk"
+      lang="en"
+      {...qaModeAttributes}
+    >
       <head />
       <body
         className={clsx(

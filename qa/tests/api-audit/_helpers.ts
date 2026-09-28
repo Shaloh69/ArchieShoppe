@@ -213,6 +213,20 @@ export async function registerThrowawaySeller(request: APIRequestContext) {
   return { Authorization: `Bearer ${accessToken}` };
 }
 
+export async function registerThrowawayBuyer(request: APIRequestContext) {
+  const email = `buy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
+  const password = 'Demo1234!';
+  const reg = await request.post(`${API_URL}/api/auth/register`, {
+    data: { email, password, fullName: 'Buyer Flow Audit', role: 'BUYER' },
+    failOnStatusCode: false,
+  });
+  expect(reg.status(), 'registering a throwaway buyer should succeed').toBeLessThan(300);
+  const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
+  expect(login.status()).toBe(200);
+  const { accessToken } = await login.json();
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
 /** The cheapest real plan, and its price — creating an item charges this to the wallet. */
 export async function cheapestPlan(request: APIRequestContext): Promise<{ id: string; price: number }> {
   const res = await request.get(`${API_URL}/api/lockers/plans`);

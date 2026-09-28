@@ -225,6 +225,40 @@ export async function getAllOrders(page = 1, limit = 20, status?: string) {
   return { total, page, limit, orders };
 }
 
+/**
+ * Kiosk pickup/return: buyer enters their 6-char personalCode on the touchscreen.
+ * No physical keypad exists on the ESP32 yet (PERSONAL_CODE_ENTERED in the firmware
+ * protocol is reserved for one — esp32/unithrift_kiosk/src/main.cpp calls it "future:
+ * keypad") so the kiosk browser app IS the code-entry surface for now, mirroring
+ * itemService.verifySellerCode's "the code is the credential" pattern for sellers.
+ * Matches HELD (first pickup) and REFUND_REQUESTED (bringing the item back for a
+ * return) — the same physical locker, entered with the same code either time.
+ */
+export async function verifyPersonalCode(code: string) {
+  const order = await prisma.order.findFirst({
+    where: { personalCode: code, status: { in: ['HELD', 'REFUND_REQUESTED'] } },
+    include: {
+      item: { select: { id: true, title: true, imageUrl: true } },
+      buyer: { select: { id: true, fullName: true } },
+      seller: { select: { id: true, fullName: true } },
+    },
+  });
+
+  if (!order) {
+    throw Object.assign(new Error('Invalid code or nothing to unlock right now'), {
+      status: 404,
+    });
+  }
+
+  await createAuditLog('LOCKER', order.buyerId, order.slotId, 'BUYER_KIOSK_ACCESS', {
+    orderId: order.id,
+    personalCode: code,
+    context: order.status === 'REFUND_REQUESTED' ? 'RETURN' : 'PICKUP',
+  });
+
+  return order;
+}
+
 export async function releaseExpiredHolds() {
   const now = new Date();
   const expired = await prisma.order.findMany({

@@ -179,9 +179,18 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
       limitation already established for item photos (`SUPABASE_URL` defaults to a
       placeholder domain nobody has real credentials for here); confirmed it fails
       gracefully rather than breaking the page, not a new finding. No overflow at 390.
-- [ ] `/refunds/new` — Refund request flow. **Does not exist yet** — audit found no
-      refund-request page in `client/shop`, though `POST /api/refunds` is implemented.
-      Build it in this phase; it is not a new endpoint, only a missing UI.
+- [x] `/refunds/new` *(new, 2026-09-25)* — Refund request flow. Reused the shadcn blocks
+      gallery reference already captured for `/sell`/`/profile`
+      (`design/templates/shop-sell.png`) — same card-based single-flow structural family,
+      no new template needed. Live policy preview mirrors
+      `refundService.determineRefundPolicy()` exactly (≤12h FULL, ≤24h 75%, >24h DENY),
+      labelled "estimated — recalculated when you submit" since the server is the real
+      authority. Added a "Request a refund" CTA to `/history`'s HELD order cards (none
+      existed before — there was no way to reach this page at all). Verified end to end
+      with a real throwaway buyer/seller/order (`qa/tests/refunds-flow.spec.ts`): real
+      login, real click from `/history`, a real `POST /api/refunds` submission with a
+      typed reason, confirmation screen showing the real amount (₱432 on a ₱400 item —
+      FULL policy, order <12h old). No overflow at 390.
 
 ### `client/admin` — admin panel (port 3002)
 - [x] `/auth/login` — Admin auth. Same TEMPLATE-LINKS reference as shop auth (shadcn
@@ -321,13 +330,115 @@ app (`shop-browse`, `admin-lockers`, `kiosk-welcome`) so the three apps never co
   390.)*
 
 ### `client/kiosk` — touchscreen kiosk (port 3003)
-- [ ] `/welcome` — Attract-loop/ad screen. This is the route the original checklist
-      called `/kiosk/idle`; the motion spec in Phase 4 applies to it unchanged
-- [ ] `/buy`, `/buy/login`, `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`,
-      `/buy/success` — Buyer pickup-code entry + unlock sequence
-- [ ] `/sell`, `/sell/slot`, `/sell/code`, `/sell/place` — Seller drop-off flow +
-      camera capture UI
-- [ ] `/return` — Refund return + camera capture UI. **Does not exist yet**; build it
+- [x] `/welcome` *(rebuilt 2026-09-25)* — Attract-loop/ad screen (Phase 4 §4.2 spec). Was
+      the pre-redesign "Choose Transaction" screen (visual baseline's own description:
+      "not an attract loop — no rotating content, no ads, no tap to start"). Now a real
+      4-slide loop (how-it-works 3-step, real recently-listed items from
+      `GET /api/items?sortBy=newest`, campus-safety value prop, a real generated QR code
+      to the shop app) using `<AnimatedBackground intensity="attract" />` — that component
+      already existed (Phase 1 §1.4) with an `attract` variant built for exactly this
+      screen, just never used anywhere. BUY/SELL are the persistent "tap to start"
+      affordance (two, since the product genuinely has two entry points).
+
+      **Real bug found and fixed while building this:** the kiosk app never set
+      `data-surface="kiosk"` on `<html>` — `packages/design-system/theme.css`'s whole
+      1.35× kiosk text-scale system (Phase 1 §1.2, `--kiosk-scale-multiplier`) existed and
+      was documented but silently never activated on every kiosk screen, not just this
+      one. One-line fix in `app/layout.tsx`.
+
+      **Security/privacy finding, fixed (`CLAUDE.md` §7.3):** `KioskIdleGuard`'s timeout
+      navigated back to `/welcome` but never called `logout()` — on this shared public
+      device, the next person in line could inherit the previous buyer's still-logged-in
+      session (browse and buy on their wallet) since the in-memory access token and
+      refresh cookie both survive a client-side route change on their own. Fixed in two
+      places (belt and suspenders): `KioskIdleGuard` now logs out on timeout, and
+      `/welcome` itself logs out on mount regardless of how it was reached (explicit
+      Cancel, the buy-success auto-return timer, browser back).
+- [x] `/buy`, `/buy/login`, `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`,
+      `/buy/success` *(2026-09-25)* — `/buy` root was a bare redirect to `/buy/login`;
+      rebuilt as the real "Buyer pickup-code entry + unlock sequence" the checklist always
+      called this group (most buyers arrive having already paid from their phone, not to
+      shop at the kiosk) — an on-screen alphanumeric keypad calling the new
+      `POST /api/orders/verify-personal-code`. "Buy something now" (login → browse → item
+      → confirm) is the secondary walk-up path, reached from a link on `/buy`.
+
+      **Found and fixed while verifying — three real honesty/correctness bugs:**
+      (1) `/buy/confirm`'s success toast claimed "Unlock issued for slot X" on every
+      purchase; `POST /api/orders` never sent any ESP command — nothing was ever unlocked.
+      Fixed by having confirm call the new verify-personal-code endpoint immediately after
+      creating the order (the buyer is standing right there), and `/buy/success` now
+      reports the REAL `unlocked` boolean instead of assuming success.
+      (2) `/buy/browse`, `/buy/item/[id]` and `/buy/confirm` all showed `item.price` —
+      the base price, not `item.displayPrice` (price + the platform fee the buyer
+      actually pays, a field the API already returned). Buyers were shown a lower number
+      than what `POST /api/orders` would actually charge them.
+      (3) `/buy/success` had a mojibake "âœ“" (broken UTF-8) in place of a checkmark, and
+      never showed the pickup code at all — a buyer who didn't screenshot the toast on
+      `/buy/confirm` had no way back to it.
+
+      New backend: `POST /api/orders/verify-personal-code` (mirrors the seller's existing
+      `verify-seller-code` exactly — unauthenticated, code is the credential, matches
+      HELD or REFUND_REQUESTED so the same code works for both a first pickup and a
+      return). Full reasoning: `docs/decisions/kiosk-pickup-code-endpoint.md`. Verified
+      end to end in a real browser, not just against the API
+      (`qa/tests/kiosk-buy-flow.spec.ts`): real login, real browse/buy, an honest "could
+      not reach the locker hardware" state (no ESP32 on this dev machine), and the same
+      real pickup code re-entered on `/buy`'s keypad unlocking the same order again. No
+      overflow at 1080×1920.
+- [x] `/sell`, `/sell/code`, `/sell/slot`, `/sell/place` *(2026-09-25)* — `/sell/code`'s
+      keypad was **digits only** (`["1".."9","0"]`) — a real, previously-shipped bug that
+      meant it could never accept a real seller code: `codeGenerator.ts`'s charset is
+      `ABCDEFGHJKLMNPQRSTUVWXYZ23456789` (letters minus I/O, digits minus 0/1), and every
+      seeded example code (`SNZRNW`, `WWNEAH`) contains letters. Replaced with a shared
+      `<AlphaKeypad />` component (all 32 real charset characters, laid out in the
+      charset's own order) — also used by `/buy` and `/return`'s code entry, so this
+      class of bug can't recur in three places independently.
+
+      `/sell/place` was **entirely fabricated**: an auto-incrementing progress bar
+      labelled "Sensor poll status" on a plain `setInterval`, no camera, no API call, no
+      relationship to anything real. Rebuilt on the real `hooks/use-camera.ts`
+      (`getUserMedia`, already existed, was never called anywhere) — live preview,
+      framing guide overlay, and a real-time brightness heuristic (Phase 4 §4.3;
+      deliberately brightness-only, not full blur detection — see the component's own
+      comment for why). `/sell/slot` also gained a "Try unlocking again" retry action —
+      driving this flow end to end surfaced that it had no recovery path at all when the
+      hardware unlock failed, a dead end for exactly the situation this dev machine is
+      always in (no ESP32 attached).
+
+      **New backend, found needed while wiring the capture button to something real:**
+      the existing `POST /api/lockers/:slotId/capture` requires `authenticate`, but the
+      kiosk seller at this screen never logged in (code is the credential, same as
+      above) — it structurally could not have been called from here. Added
+      `POST /api/lockers/:slotId/kiosk-capture`, same capture/classification logic,
+      authorized by re-checking the code against the slot instead of a session.
+      **Second, independent bug found in the process:** both capture routes passed
+      `req.file.path` into `classificationService.recordCapture()`/`verifyItem()`, but
+      `utils/upload.ts` uses `multer.memoryStorage()` — `.path` is never set, only
+      `.buffer` is. Every real call to either route 500'd (`_endpoints.ts` marks the
+      original route `skipHappyPath: true`, which is exactly why this had never been
+      caught). Fixed with a new `classificationService.saveCaptureFile()` that writes the
+      buffer to `MEDIA_DIR/captures/` first. Full reasoning for both endpoints:
+      `docs/decisions/kiosk-pickup-code-endpoint.md`.
+
+      Verified end to end in a real browser with Chromium's fake camera device
+      (`qa/tests/kiosk-sell-flow.spec.ts`): real alphanumeric code typed key-by-key, the
+      honest hardware-unreachable state and its retry both exercised, a real capture
+      uploaded and confirmed present server-side via `GET /:slotId/captures` — not just a
+      201 status. Copy says "Photographed on drop-off", never "Verified" (`CLAUDE.md`
+      §2's honesty rule). No overflow at 1080×1920.
+- [x] `/return` *(new, 2026-09-25)* — Refund return + camera capture UI. Reachable two
+      ways: from `/buy/success`'s "Continue to photo" button when the unlocked order
+      turns out to be `REFUND_REQUESTED` (already unlocked, skips straight to the
+      camera), or directly, via its own copy of the same pickup-code entry as `/buy`
+      (`verify-personal-code` matches `REFUND_REQUESTED` orders too — one endpoint, two
+      kiosk entry points, documented in the same decision file above). Camera step reuses
+      the shared `<CameraCapturePanel />` built for `/sell/place`, with `captureType:
+      RETURN` — the server compares it against the PLACEMENT capture on file
+      (`classificationService.verifyItem`) but the buyer is only ever told "photographed
+      for review," never a confidence score or a verified/rejected verdict — that stays
+      admin-only, per the same honesty rule. No overflow at 1080×1920 (structural check;
+      full flow not re-driven end to end beyond the shared component, already proven live
+      in `kiosk-sell-flow.spec.ts`).
 
 ### All three apps
 - [ ] 404 (`not-found.tsx`) — none of the three apps has one; each currently has only a

@@ -150,6 +150,14 @@ sources than full-page templates:
   safety messaging, QR to the web app). Motion spec lives in Phase 4, not lifted from a
   template.
 
+**Phase 2, 2026-09-25:** all of `/welcome`, `/buy/*`, `/sell/*`, `/return` built against
+this section's discipline notes (64px targets, single-task pacing) rather than a literal
+page template, since none exists for any of them — same as the idle screen above. Full
+build notes, real bugs found/fixed, and verification are in
+`phases/PHASE-2-page-templates.md`'s own `client/kiosk` checklist entries (the source of
+truth for what shipped) and `phases/PHASE-4-kiosk-experience.md` §4.1–4.3 (the discipline
+checklist itself, now checked off against real screens instead of describing a target).
+
 ### Auth screens (`/login`, `/register`)
 - **Structure reference:** shadcn/ui auth blocks — https://ui.shadcn.com/blocks
   (login-01 through login-05 patterns) or Flowbite auth blocks —

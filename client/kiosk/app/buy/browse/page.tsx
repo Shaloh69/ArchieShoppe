@@ -9,7 +9,7 @@ import { Spinner } from "@heroui/spinner";
 
 import { useAuth } from "@/contexts/auth-context";
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
-import { categories } from "@/lib/unithrift-mocks";
+import { categories, conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 
 export default function KioskBuyBrowsePage() {
@@ -52,7 +52,7 @@ export default function KioskBuyBrowsePage() {
 
       <div className="flex flex-wrap gap-2">
         <Button
-          className={`h-12 px-6 text-lg ${
+          className={`h-16 px-6 text-lg ${
             category === "all"
               ? "bg-brand-primary-500 text-white"
               : "bg-surface-bg-2 text-text-2 hover:bg-surface-bg-3"
@@ -64,7 +64,7 @@ export default function KioskBuyBrowsePage() {
         {categories.map((entry) => (
           <Button
             key={entry}
-            className={`h-12 px-6 text-lg ${
+            className={`h-16 px-6 text-lg ${
               category === entry
                 ? "bg-brand-primary-500 text-white"
                 : "bg-surface-bg-2 text-text-2 hover:bg-surface-bg-3"
@@ -100,13 +100,15 @@ export default function KioskBuyBrowsePage() {
                 <p className="text-xl font-semibold text-text-1">
                   {item.title}
                 </p>
-                <p className="text-sm text-text-2">{item.condition}</p>
+                <p className="text-sm text-text-2">
+                  {conditionLabel(item.condition)}
+                </p>
                 <p className="text-2xl font-semibold text-brand-primary-800">
-                  {peso(Number(item.price))}
+                  {peso(item.displayPrice ?? Number(item.price))}
                 </p>
                 <Button
                   as={NextLink}
-                  className="h-14 text-lg btn-cta"
+                  className="h-16 text-lg btn-cta"
                   href={`/buy/item/${item.id}`}
                 >
                   View

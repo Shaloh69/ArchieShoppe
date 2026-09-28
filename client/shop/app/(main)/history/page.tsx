@@ -15,6 +15,8 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
+import NextLink from "next/link";
+
 import { ordersApi, reviewsApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
@@ -298,6 +300,18 @@ function OrderCard({
                     </div>
                   ))}
                 </div>
+              )}
+
+              {/* Refund CTA — only while the item is still HELD (waiting in the locker,
+                  not yet picked up/completed) and no refund has been requested yet,
+                  matching requestRefund()'s own eligibility check server-side. */}
+              {order.status === "HELD" && !order.refund && (
+                <NextLink
+                  className="block w-full rounded-xl border border-status-danger-200 bg-status-danger-100 py-2 text-center text-sm font-semibold text-status-danger-700 transition-all hover:bg-status-danger-200 active:scale-[0.98]"
+                  href={`/refunds/new?orderId=${order.id}`}
+                >
+                  Request a refund
+                </NextLink>
               )}
 
               {/* Review CTA */}

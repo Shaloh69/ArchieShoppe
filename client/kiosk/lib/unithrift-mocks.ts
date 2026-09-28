@@ -11,7 +11,25 @@ import {
 export const walletBalance = 940;
 
 export const categories = ["Clothing", "Accessories", "Shoes", "Tech"];
-export const conditions = ["Like New", "Good", "Fair"] as const;
+
+/**
+ * Real server enum (`server/src/services/itemService.ts` `createItemSchema`:
+ * `z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'])`), matching the fix already made in
+ * client/shop/lib/unithrift-mocks.ts — this file had the same stale
+ * `["Like New", "Good", "Fair"] as const` display-label list, which meant kiosk pages
+ * rendered the raw enum value ("LIKE_NEW") instead of a label wherever they showed an
+ * item fetched from the real API.
+ */
+export const conditions = [
+  { value: "NEW", label: "Brand New" },
+  { value: "LIKE_NEW", label: "Like New" },
+  { value: "GOOD", label: "Good" },
+  { value: "FAIR", label: "Fair" },
+] as const;
+
+export function conditionLabel(value: string): string {
+  return conditions.find((c) => c.value === value)?.label ?? value;
+}
 export const lockerSubscriptionPlans: LockerSubscriptionPlan[] = [
   {
     id: "WEEKLY_1",

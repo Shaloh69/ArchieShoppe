@@ -219,14 +219,106 @@ consolidate branches when a phase actually completes and merges.)*
         (same review-queue structure), `admin-analytics-orders.png` for `/reports`
         (KPI+chart family), `shop-history.png` for `/audit` (the timeline/activity-feed
         category TEMPLATE-LINKS names for it).
-  - [ ] Remaining §2.1: shop `/refunds/new` (does not exist yet, build it — real refund
-        request flow, `POST /api/refunds` already implemented); `client/kiosk` (`/welcome`,
-        `/buy/*`, `/sell/*`, `/return` — none built yet, read
-        `phases/PHASE-4-kiosk-experience.md` first, it has its own motion/sizing rules
-        that don't apply to the web apps). Follow §2.0's loop per route: template
-        reference → rebuild → real data → screenshot → compare → tick, and drive a real
-        submission for anything that writes data, not just reads it.
-- [ ] §2.2 cross-cutting loading / empty / error states per page
+  - [x] `shop /refunds/new` + `client/kiosk` `/welcome`, `/buy/*`, `/sell/*`, `/return`
+        *(2026-09-25 batch)* — this was §2.1's last remaining item; **§2.1 is now
+        entirely built.** Full per-route detail (real bugs found/fixed, template
+        reasoning, verification) lives in `phases/PHASE-2-page-templates.md`'s own
+        checklist entries — that file is the source of truth, this is a summary:
+
+        **shop `/refunds/new`:** genuinely didn't exist. Built with a live refund-policy
+        preview that mirrors `refundService.determineRefundPolicy()` exactly, plus a
+        "Request a refund" CTA on `/history`'s HELD order cards (no path to this page
+        existed before). Verified with a real throwaway order end to end
+        (`qa/tests/refunds-flow.spec.ts`): real login, real click, a real
+        `POST /api/refunds` submission, a real ₱432-on-a-₱400-item confirmation matching
+        the FULL policy band. No overflow at 390.
+
+        **`client/kiosk` — read `phases/PHASE-4-kiosk-experience.md` first, as instructed,
+        and it mattered:** found the entire kiosk text-scale system (`data-surface=
+        "kiosk"`, Phase 1 §1.2) was built but never activated (one missing attribute on
+        `<html>`) — every kiosk screen had been rendering at web-app desk-distance scale.
+        Fixed once, benefits all pages, not just the ones rebuilt this session.
+
+        **Real security/privacy finding, fixed (`CLAUDE.md` §7.3):** the kiosk idle
+        timeout navigated back to `/welcome` without logging out — on this shared public
+        device, the next person in line could inherit the previous buyer's authenticated
+        session and spend their wallet. Fixed in the idle guard AND as a backstop on
+        `/welcome` itself (covers every path back there, not just the timer).
+
+        **`/welcome`** rebuilt from a bare "Choose Transaction" screen (not an attract
+        loop at all, per the pre-session visual baseline) into the real Phase 4 §4.2 spec:
+        4 real slides including live recently-listed items and a real generated QR code
+        (new scoped dependency, `qrcode`, kiosk-only) — using `<AnimatedBackground
+        intensity="attract" />`, which had existed since Phase 1 with exactly this variant
+        built and never used anywhere.
+
+        **`/buy/*`** rebuilt around a real "Buyer pickup-code entry + unlock sequence" (the
+        checklist's own long-standing description of this route group, previously true in
+        name only — `/buy` was a bare redirect to a fake, always-succeeds login). Found
+        and fixed three real honesty bugs while verifying: a purchase confirmation that
+        claimed "Unlock issued" when nothing had ever been unlocked (`POST /api/orders`
+        never sent an ESP command); three screens showing `item.price` instead of
+        `item.displayPrice` (buyers were shown a lower number than what checkout actually
+        charged); and a success screen with mojibake in place of a checkmark that never
+        showed the pickup code at all. New backend:
+        `POST /api/orders/verify-personal-code` (mirrors the seller's existing
+        `verify-seller-code` — code is the credential, no auth — matches HELD or
+        REFUND_REQUESTED so the same code serves both pickup and return).
+        `docs/decisions/kiosk-pickup-code-endpoint.md`. Verified with a real browser
+        end to end (`qa/tests/kiosk-buy-flow.spec.ts`): real login, real purchase, an
+        honest "couldn't reach the locker hardware" state (no ESP32 on this dev
+        machine — the same honesty the confirmation bug above was fixed to have), and the
+        same real code re-entered on `/buy`'s own keypad unlocking the same order again.
+
+        **`/sell/*`** — found `/sell/code`'s keypad was **digits-only**, a real bug that
+        meant it could never accept a real seller code at all (`codeGenerator.ts`'s
+        charset is letters-minus-I/O plus digits-minus-0/1; every seeded example code
+        contains letters). Replaced with a shared `<AlphaKeypad />` used by `/sell`,
+        `/buy`, and `/return` alike, so this class of bug can't recur independently in
+        three places. `/sell/place` was **entirely fabricated** — an auto-incrementing
+        progress bar with a fake "Sensor poll status" label, no camera, no API call.
+        Rebuilt on the real (already-built, never-called) `hooks/use-camera.ts`, with a
+        live preview, framing guide, and a real-time brightness heuristic. Found the
+        capture-upload route couldn't actually be called from an unauthenticated kiosk
+        screen (needs a session; the kiosk code-entry flows never have one) — added
+        `POST /api/lockers/:slotId/kiosk-capture`, code-authorized like the two verify-*
+        routes. **Found a second, independent, pre-existing bug in the process:** both
+        capture routes passed `req.file.path` to the classification service, but uploads
+        are memory-buffered, not disk-backed — `.path` was always `undefined` and every
+        real call 500'd (`skipHappyPath: true` in the audit table is exactly why nobody
+        had caught it). Fixed for both routes. `/sell/slot` also gained a "Try unlocking
+        again" retry action — driving the flow end to end surfaced it had no recovery
+        path when the hardware unlock failed, the exact situation every dev-machine test
+        run is always in. Verified with a real browser and Chromium's fake camera device
+        (`qa/tests/kiosk-sell-flow.spec.ts`): real alphanumeric code, the honest
+        hardware-unreachable state and its retry both exercised, a real capture uploaded
+        and confirmed server-side via `GET /:slotId/captures`, not just a 201.
+
+        **`/return`** — genuinely didn't exist. Reachable from `/buy/success` (already
+        unlocked, skips straight to camera) or directly via its own copy of the pickup-code
+        entry. Reuses the shared camera-capture component with `captureType: RETURN`; the
+        buyer is told "photographed for review," never a confidence score or a
+        verified/rejected verdict — that stays admin-only.
+
+        **Not built, deliberately, per Phase 4 §4.2's own instruction to propose rather
+        than silently build:** admin-configurable kiosk ad-slide content (still
+        hardcoded); Phase 4 §4.4's camera-per-device-config and ESP32 device registry
+        (both still the hardcoded constants that section describes — out of this
+        session's scope, which was Phase 2's page-template pass).
+
+        Full API-audit suite re-run clean after all server-side changes (twice, to rule
+        out parallel-load flakiness against the finite 6-slot demo fleet — see the gotcha
+        below): 249 passed, 5 skipped by design, 0 failed, serially
+        (`--workers=1`). All test items self-clean (`afterEach` deletes/releases what
+        they created) — checked after each run.
+- [~] §2.2 cross-cutting loading / empty / error states per page — reasonably covered
+      across the pages this project has built (skeletons on `/history`/`/refunds/new`,
+      honest hardware/network-failure states throughout kiosk, empty states with real
+      copy on `/browse`/`/welcome`'s recent-items slide) but **never formally swept
+      page-by-page against this checklist item specifically** — leaving `[~]` would be
+      more honest than `[x]` for a full phase sign-off; not reopened this session since
+      it wasn't this session's assigned scope, flagged here so the next session doesn't
+      assume it's been checked when it hasn't.
 
 ### Tools built during §2.1 (reusable, worth knowing about)
 - `npm run phases` (`qa/scripts/phase-status.ts`) — derived phase standings from the
@@ -306,6 +398,33 @@ consolidate branches when a phase actually completes and merges.)*
   for repeated manual verification like this. Restarting the server also clears the
   in-memory limiter's counters as a side effect, which is a useful fact but not a
   substitute for just setting the flag up front in a session doing a lot of live driving.
+- **A documented design-system feature existing in `theme.css` doesn't mean it's active.**
+  `--kiosk-scale-multiplier` and `[data-surface="kiosk"]` were fully built and commented
+  "applied by adding `data-surface="kiosk"` to `<html>` in the kiosk app" — but nothing
+  ever did. Every kiosk screen had been rendering at web-app text scale since Phase 1.
+  Grep for a token's definition proves it exists; it doesn't prove anything applies it.
+- **`multer.memoryStorage()` means `req.file.path` is always `undefined`** — only
+  `req.file.buffer` is populated. Two separate routes (kiosk capture upload, the original
+  authenticated one too) passed `.path` straight to a non-nullable Prisma column and
+  500'd on every real call, unnoticed because the API audit's generic table only checks
+  auth/validation shape (`skipHappyPath: true` for anything that needs a real upload) —
+  the same class of gap that let `/sell`'s item-creation bug ship earlier in this project.
+  If a route accepts `upload.single(...)`, check which storage engine before trusting
+  `.path` vs `.buffer`.
+- **An idle-timeout that only navigates, without ending the session, isn't a reset —
+  it's a handoff.** On a shared public device, the in-memory access token and the
+  refresh-token cookie both survive a client-side route change on their own; a timer that
+  sends the screen back to `/welcome` without calling `logout()` leaves the next person in
+  line able to act as the last one. If a public-kiosk screen can reach an authenticated
+  state, its "return to idle" path — EVERY path back to idle, not just the timer — needs
+  to end that session, not just navigate away from it.
+- **Finite shared test fixtures (the 6-slot demo locker fleet) turn real parallel test
+  workers into real flakiness, not just a theoretical risk.** A full suite run with
+  Playwright's default parallelism produced 4 different failures across two separate runs
+  this session (`503 No locker slots available`, a stray `undefined.id`, ambiguous
+  locators reading stale DOM) — every one of them passed cleanly both in isolation and in
+  a full `--workers=1` serial run. Before concluding a test is broken, rerun it alone; before
+  concluding a suite is broken, rerun the whole thing serially once.
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
@@ -672,32 +791,41 @@ maintenance window, not a blanket re-run.
   its real public URL, and a real listing created against the live database (both were tested
   against local dev earlier in the project, not against this specific deployment).
 
-## Next concrete step — after the 2026-09-25 admin + kiosk-control batch
+## Next concrete step — after the 2026-09-25 shop-refunds + full-kiosk batch
 
-The owner's 2026-09-25 redirect ("Focus Fully on Admin and Fully working with the API Also
-Getting More Pages Base on the Missing Features Also Kiosk Control") is **done** for its
-first three items: every `client/admin` page is now real-API-wired and verified (ten pages
-this session — see the batch entry above in Phase 2's own checklist for what was found and
-fixed in each), the two missing ADMIN-METRICS.md tabs got built (`/reports` → Financial
-Health, Users & Growth), and kiosk control has a real admin UI surface
-(`UNLOCK_SLOT`/`LOCK_SLOT`/`REBOOT_ESP` all reachable and verified at the protocol level,
-not just `ESP_HEALTH` display).
+§2.1 (every named route across all three apps) is now **entirely built** — the last two
+items, shop `/refunds/new` and all of `client/kiosk` (`/welcome`, `/buy/*`, `/sell/*`,
+`/return`), shipped this session with real end-to-end Playwright coverage
+(`qa/tests/refunds-flow.spec.ts`, `qa/tests/kiosk-buy-flow.spec.ts`,
+`qa/tests/kiosk-sell-flow.spec.ts` — real browsers, real clicks, real API, not component
+renders). Full detail: the batch entry above in this file, and
+`phases/PHASE-2-page-templates.md`'s own per-route checklist (source of truth).
 
-**Item 4 — "only then, whatever shop pages Phase 2 §2.1 still lists as unbuilt" — is next:**
-1. **shop `/refunds/new`** — does not exist yet. `POST /api/refunds` is already implemented
-   and tested (`qa/tests/api-audit/refunds.spec.ts`); this is a missing UI only. Read the
-   refund-policy math already shown on admin `/refunds` (≤12h full, ≤24h 75%, >24h none,
-   10% commission) so the buyer-facing copy matches it honestly.
-2. **`client/kiosk`** — `/welcome`, `/buy/*`, `/sell/*`, `/return` are all still unbuilt.
-   Read `phases/PHASE-4-kiosk-experience.md` first — kiosk has its own sizing/motion rules
-   (large touch targets, portrait 1080×1920 screenshots, one task per screen) that do not
-   carry over from the web apps' patterns used in this session's batch.
+**What's left to close out Phase 2 — the "All three apps" section, still entirely
+unbuilt (`phases/PHASE-2-page-templates.md`, bottom of §2.1):**
+1. **404 pages** — none of `client/shop`, `client/admin`, `client/kiosk` has a
+   `not-found.tsx`; each falls through to whatever Next's default is.
+2. **Styled error boundaries** — `error.tsx` exists in all three but is unstyled (plain,
+   ungoverned by the design system).
+3. **Offline/connection-lost state** — kiosk especially needs this: it's a fixed public
+   device on Tailscale-routed WebSocket connectivity, and a network hiccup should show a
+   clear "reconnecting to server…" state, never a blank screen or a frozen half-loaded
+   one. Shop/admin need at least a baseline version too.
+
+After that, §2.2 (cross-cutting loading/empty/error states) needs an honest page-by-page
+sweep rather than the current `[~]` — spot-checked as reasonably covered while building
+other things, never formally verified against every route. Then Phase 2's own Definition
+of done: `design/templates/` populated for every route (baseline screenshots — Phase 5
+does the formal diffing, this phase just needs the reference images saved), and this file
+marked complete.
 
 **The rule for all of the above, unchanged:** every page has exactly one owning template
 (`TEMPLATE-LINKS.md` / `phases/PHASE-2-page-templates.md`), named before writing its UI, and
 a page is not "done" until **that page's own** Playwright screenshot check passes against its
 template. For anything that writes data, drive a real submission once — reading the code and
-a clean typecheck are not enough, per this session's own `/listings` and `/reports` findings.
+a clean typecheck are not enough, per this project's own repeated findings (`/sell`,
+`/listings`, `/reports`, and this session's kiosk capture-upload bug, all found only by
+driving a real submission, never by reading the code).
 
 Run `npm run phases` first regardless — it is the source of truth for what is actually built,
 not this paragraph or memory of a previous session.
