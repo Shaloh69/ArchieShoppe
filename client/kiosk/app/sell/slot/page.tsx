@@ -1,11 +1,12 @@
-﻿"use client";
+"use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 
-import { notifyInfo, notifySuccess } from "@/lib/unithrift-toast";
+import { itemsApi } from "@/lib/api-client";
+import { notifyError, notifyInfo } from "@/lib/unithrift-toast";
 
 function KioskSellSlotContent() {
   const router = useRouter();
@@ -13,13 +14,36 @@ function KioskSellSlotContent() {
   const slot = searchParams.get("slot") ?? "N/A";
   const code = searchParams.get("code") ?? "";
   const item = searchParams.get("item") ?? "Item";
+  const [unlocked, setUnlocked] = useState(searchParams.get("unlocked") === "true");
+  const [retrying, setRetrying] = useState(false);
 
   const onContinue = () => {
-    notifySuccess({
-      title: "Slot access granted",
-      description: `Code ${code} consumed. Place your item in slot ${slot}.`,
-    });
-    router.push(`/sell/place?slot=${slot}&item=${encodeURIComponent(item)}`);
+    router.push(
+      `/sell/place?slot=${slot}&item=${encodeURIComponent(item)}&code=${code}`,
+    );
+  };
+
+  // Same recovery pattern as /buy/success: don't strand the seller on a dead-end screen
+  // just because the ESP32 didn't respond the first time — re-send the exact same code,
+  // which re-triggers the same unlock command (verify-seller-code is idempotent, it
+  // never mutates item state either time).
+  const retryUnlock = async () => {
+    if (!code) return;
+    setRetrying(true);
+    try {
+      const res = await itemsApi.verifySellerCode(code);
+      setUnlocked(res.unlocked);
+      if (!res.unlocked) {
+        notifyError({
+          title: "Still unreachable",
+          description: "Please see an attendant to open the slot manually.",
+        });
+      }
+    } catch (e) {
+      notifyError({ title: "Retry failed", description: (e as Error).message });
+    } finally {
+      setRetrying(false);
+    }
   };
 
   return (
@@ -30,12 +54,25 @@ function KioskSellSlotContent() {
             Your slot is #{slot}
           </h1>
           <p className="text-lg text-text-2">
-            Open the slot and place your item.
+            {unlocked
+              ? "The locker is unlocked — open it and place your item inside."
+              : "We couldn't reach the locker hardware. Try again, or see an attendant to open it."}
           </p>
           <div className="mx-auto h-44 w-44 rounded-xl border border-border-subtle bg-surface-bg-3" />
+
+          {!unlocked && (
+            <Button
+              className="h-16 w-full text-lg btn-cta"
+              isLoading={retrying}
+              onPress={retryUnlock}
+            >
+              Try unlocking again
+            </Button>
+          )}
+
           <div className="grid gap-3 md:grid-cols-2">
             <Button
-              className="h-14 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
+              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
               onPress={() => {
                 notifyInfo({
                   title: "Returning",
@@ -46,7 +83,11 @@ function KioskSellSlotContent() {
             >
               Cancel
             </Button>
-            <Button className="h-14 text-lg btn-cta" onPress={onContinue}>
+            <Button
+              className="h-16 text-lg btn-cta"
+              isDisabled={!unlocked}
+              onPress={onContinue}
+            >
               Continue
             </Button>
           </div>

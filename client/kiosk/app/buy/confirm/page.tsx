@@ -7,6 +7,7 @@ import { Button } from "@heroui/button";
 import { Spinner } from "@heroui/spinner";
 
 import { itemsApi, ordersApi, type ApiItem } from "@/lib/api-client";
+import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
@@ -49,11 +50,26 @@ function KioskBuyConfirmContent() {
       const res = await ordersApi.create(item.id);
       notifySuccess({
         title: "Order confirmed",
-        description: `Unlock issued for slot ${res.order.slotId}. Code: ${res.order.personalCode}`,
+        description: `Code ${res.order.personalCode} — unlocking slot ${res.order.slotId} now.`,
       });
-      router.push(
-        `/buy/success?slot=${res.order.slotId ?? "N/A"}&orderId=${res.order.id}`,
-      );
+      // The buyer is standing right here — unlock immediately with the code the order
+      // just returned, rather than sending them back to /buy to re-type it themselves.
+      let unlocked = false;
+      try {
+        const verify = await ordersApi.verifyPersonalCode(res.order.personalCode);
+        unlocked = verify.unlocked;
+      } catch {
+        // The order is real either way; success screen re-checks and shows a manual retry.
+      }
+      const params = new URLSearchParams({
+        orderId: res.order.id,
+        slot: res.order.slotId,
+        code: res.order.personalCode,
+        status: res.order.status,
+        unlocked: String(unlocked),
+        item: item.title,
+      });
+      router.push(`/buy/success?${params.toString()}`);
     } catch (e) {
       notifyError({
         title: "Purchase failed",
@@ -83,7 +99,13 @@ function KioskBuyConfirmContent() {
             <>
               <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-4 text-lg text-text-2">
                 <p>Item: {item.title}</p>
-                <p>Amount: {peso(Number(item.price))}</p>
+                <p>Condition: {conditionLabel(item.condition)}</p>
+                <p>
+                  Total: {peso(item.displayPrice ?? Number(item.price))}{" "}
+                  <span className="text-sm text-text-3">
+                    (incl. {peso(item.serviceFee ?? 0)} service fee)
+                  </span>
+                </p>
                 <p>Slot: {item.slotId ?? "N/A"}</p>
               </div>
               <p className="text-sm text-status-warning-600">
@@ -97,13 +119,13 @@ function KioskBuyConfirmContent() {
           )}
           <div className="grid gap-3 md:grid-cols-2">
             <Button
-              className="h-14 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
+              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
               onPress={() => router.back()}
             >
               Cancel
             </Button>
             <Button
-              className="h-14 text-lg btn-cta"
+              className="h-16 text-lg btn-cta"
               isDisabled={!item}
               isLoading={submitting}
               onPress={onConfirm}

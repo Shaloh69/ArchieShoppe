@@ -1,7 +1,7 @@
 import { z } from 'zod';
-import { type Prisma, ItemStatus } from '@prisma/client';
+import { Prisma, ItemStatus } from '@prisma/client';
 import { prisma } from '../config/db';
-import { debitWallet } from './walletService';
+import { debitWalletInTx } from './walletService';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { generatePersonalCode } from '../utils/codeGenerator';
@@ -108,8 +108,28 @@ export async function browseItems(query: z.infer<typeof browseSchema>, userId?: 
   };
 }
 
+/**
+ * ADDITIVE read-only field, not a contract change.
+ *
+ * TEMPLATE-LINKS.md's entry for the item-detail route asks for a "verified by AI on
+ * placement" trust badge and says explicitly: this "ties directly to the CV verification
+ * pipeline ... make this visible to buyers, it's a real differentiator, don't hide the
+ * tech." The buyer-facing payload carried no verification signal at all, so the badge had
+ * nothing to render from.
+ *
+ * `verifiedOnPlacement` is derived from data that already exists — a PLACEMENT capture
+ * whose classification did NOT fail the quality gate. Nothing is written, no schema
+ * changes, no existing field's shape changes, and no new endpoint is added; one boolean is
+ * added to an existing response. CLAUDE.md §2 rules out changing API contracts, and this
+ * is the narrowest thing that satisfies the phase file's requirement without doing that.
+ *
+ * It reports the QUALITY GATE outcome, not a similarity score: at placement there is
+ * nothing to compare against yet — the pipeline is recording the item's fingerprint, and
+ * scoring only happens later, on a return. Claiming more than that to a buyer would be
+ * overstating what the system actually did.
+ */
 export async function getItemById(itemId: string, userId?: string) {
-  const [item, feeRate] = await Promise.all([
+  const [item, feeRate, placementCapture] = await Promise.all([
     prisma.item.findUnique({
       where: { id: itemId },
       include: {
@@ -120,6 +140,11 @@ export async function getItemById(itemId: string, userId?: string) {
       },
     }),
     getPlatformFeeRate(),
+    prisma.cameraCapture.findFirst({
+      where: { itemId, captureType: 'PLACEMENT' },
+      select: { createdAt: true, classificationResult: true },
+      orderBy: { createdAt: 'desc' },
+    }),
   ]);
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
 
@@ -131,10 +156,25 @@ export async function getItemById(itemId: string, userId?: string) {
     isSaved = !!entry;
   }
 
+  const capture = placementCapture?.classificationResult as
+    | { decision?: string; quality_issues?: { passed?: boolean }[] }
+    | null
+    | undefined;
+
+  // A capture exists AND it cleared the quality gate. RETRY means the image was too blurry
+  // or too dark to work with, which is precisely the case where a "verified" badge would
+  // be a lie.
+  const gatePassed =
+    !!placementCapture &&
+    capture?.decision !== 'RETRY' &&
+    !(capture?.quality_issues ?? []).some((q) => q.passed === false);
+
   return {
     ...withDisplayPrice(item, feeRate),
     savedCount: item._count.wishlist,
     isSaved,
+    verifiedOnPlacement: gatePassed,
+    verifiedAt: gatePassed ? placementCapture!.createdAt : null,
   };
 }
 
@@ -148,56 +188,97 @@ export async function createItem(
   });
   if (!plan) throw Object.assign(new Error('Subscription plan not found'), { status: 404 });
 
-  const slot = await prisma.lockerSlot.findFirst({ where: { status: 'EMPTY', currentItem: null } });
-  if (!slot) throw Object.assign(new Error('No locker slots available'), { status: 503 });
-
   const planPrice = plan.price.toNumber();
-  await debitWallet(
-    sellerId,
-    planPrice,
-    'SLOT_RENTAL',
-    undefined,
-    `Slot rental: ${plan.name} (${plan.durationDays}d @ ₱${(planPrice / plan.durationDays).toFixed(2)}/day)`,
-  );
-
-  // Generate unique seller kiosk code — shown in the app, entered at the kiosk to unlock the slot
-  let sellerCode: string;
-  let attempts = 0;
-  do {
-    sellerCode = generatePersonalCode();
-    const exists = await prisma.item.findUnique({ where: { sellerCode } });
-    if (!exists) break;
-    attempts++;
-  } while (attempts < 10);
-
   const subscriptionEndsAt = new Date(Date.now() + plan.durationDays * 24 * 60 * 60 * 1000);
 
-  const item = await prisma.item.create({
-    data: {
-      title: data.title,
-      category: data.category,
-      condition: data.condition,
-      price: data.price,
-      description: data.description,
-      imageUrl,
-      sellerCode: sellerCode!,
-      sellerId,
-      status: 'DRAFT',
-      slotId: slot.slotId,
-      subscriptionPlanId: data.subscriptionPlanId,
-      subscriptionEndsAt,
-    },
-    include: {
-      seller: { select: { id: true, fullName: true } },
-      slot: { select: { slotId: true } },
-      subscriptionPlan: true,
-    },
-  });
+  /*
+   * The slot-rental charge and the listing it pays for commit TOGETHER, or not at all.
+   *
+   * This used to pick a free slot, debit the wallet in its own transaction, and only THEN create
+   * the item. Nothing reserved the slot in between, and Item.slotId is unique, so two sellers
+   * listing at the same moment could be handed the same slot: the loser's item insert failed
+   * (409) AFTER their wallet had already been debited — charged for a slot they never got, with
+   * no listing and no refund. Found when a test that had previously skipped started really
+   * creating listings in parallel.
+   *
+   * Now: choose a slot, then debit + insert inside one transaction. If another request wins the
+   * slot first, the unique constraint aborts this transaction, the debit rolls back with it, and
+   * we simply pick the next free slot. Nothing is ever charged without a listing.
+   */
+  const MAX_ATTEMPTS = 8; // more than the six lockers plus a seller-code collision or two
+  const created = await (async () => {
+    for (let attempt = 1; ; attempt++) {
+      const slot = await prisma.lockerSlot.findFirst({
+        where: { status: 'EMPTY', currentItem: null },
+      });
+      if (!slot) throw Object.assign(new Error('No locker slots available'), { status: 503 });
 
+      // Generate unique seller kiosk code — shown in the app, entered at the kiosk to unlock the slot
+      let sellerCode: string;
+      let codeTries = 0;
+      do {
+        sellerCode = generatePersonalCode();
+        const exists = await prisma.item.findUnique({ where: { sellerCode } });
+        if (!exists) break;
+        codeTries++;
+      } while (codeTries < 10);
+
+      try {
+        const item = await prisma.$transaction(async (tx) => {
+          await debitWalletInTx(
+            tx,
+            sellerId,
+            planPrice,
+            'SLOT_RENTAL',
+            undefined,
+            `Slot rental: ${plan.name} (${plan.durationDays}d @ \u20b1${(planPrice / plan.durationDays).toFixed(2)}/day)`,
+          );
+          return tx.item.create({
+            data: {
+              title: data.title,
+              category: data.category,
+              condition: data.condition,
+              price: data.price,
+              description: data.description,
+              imageUrl,
+              sellerCode: sellerCode!,
+              sellerId,
+              status: 'DRAFT',
+              slotId: slot.slotId,
+              subscriptionPlanId: data.subscriptionPlanId,
+              subscriptionEndsAt,
+            },
+            include: {
+              seller: { select: { id: true, fullName: true } },
+              slot: { select: { slotId: true } },
+              subscriptionPlan: true,
+            },
+          });
+        });
+
+        return { item, slotId: slot.slotId, sellerCode: sellerCode! };
+      } catch (err) {
+        // Another request took this slot (or, very rarely, drew the same seller code) between our
+        // lookup and our insert. The transaction has already rolled back, debit included, so there
+        // is nothing to undo: just choose again. Anything else - insufficient balance, a bad plan -
+        // is a real error and propagates.
+        const lostRace =
+          err instanceof Prisma.PrismaClientKnownRequestError &&
+          (err.code === 'P2002' || err.code === 'P2034');
+        if (lostRace && attempt < MAX_ATTEMPTS) continue;
+        throw err;
+      }
+    }
+  })();
+
+  // Everything below runs exactly once, AFTER the commit, outside the retry. If it lived inside the
+  // try above, a unique-constraint error from any of it would be mistaken for a lost slot race and
+  // trigger a second listing and a second charge.
+  const { item } = created;
   await createAuditLog('ORDER', sellerId, item.id, 'ITEM_CREATED', {
-    slotId: slot.slotId,
+    slotId: created.slotId,
     plan: plan.planKey,
-    sellerCode: sellerCode!,
+    sellerCode: created.sellerCode,
   });
   broadcastToAdmins({ type: 'ITEM_UPDATE', itemId: item.id, status: 'DRAFT' });
 
@@ -237,10 +318,11 @@ export async function verifySellerCode(code: string) {
   return item;
 }
 
-export async function activateItem(itemId: string, sellerId: string) {
+export async function activateItem(itemId: string, actorId: string, isAdmin = false) {
   const item = await prisma.item.findUnique({ where: { id: itemId } });
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
-  if (item.sellerId !== sellerId) throw Object.assign(new Error('Access denied'), { status: 403 });
+  if (!isAdmin && item.sellerId !== actorId)
+    throw Object.assign(new Error('Access denied'), { status: 403 });
   if (item.status !== 'DRAFT')
     throw Object.assign(new Error('Only DRAFT items can be activated'), { status: 400 });
 

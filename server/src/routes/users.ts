@@ -6,9 +6,8 @@ import bcrypt from 'bcryptjs';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { prisma } from '../config/db';
-import { supabase } from '../config/supabase';
-import { env } from '../config/env';
 import { upload } from '../utils/upload';
+import { saveMedia } from '../utils/storage';
 import { createAuditLog } from '../utils/audit';
 
 const router = Router();
@@ -108,21 +107,17 @@ router.post(
       res.status(400).json({ message: 'No image file provided' });
       return;
     }
-    // Upload to profiles/ folder in Supabase
+    // Store under profiles/ (local disk by default; see utils/storage.ts)
     const ext = path.extname(req.file.originalname).toLowerCase() || '.jpg';
     const name = `profiles/${crypto.randomBytes(12).toString('hex')}${ext}`;
-    const { error } = await supabase.storage
-      .from(env.SUPABASE_BUCKET)
-      .upload(name, req.file.buffer, {
-        contentType: req.file.mimetype,
-        upsert: false,
-      });
-    if (error) {
-      res.status(500).json({ message: `Upload failed: ${error.message}` });
+    let avatarUrl: string;
+    try {
+      avatarUrl = await saveMedia(name, req.file.buffer, req.file.mimetype);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      res.status(500).json({ message: `Upload failed: ${message}` });
       return;
     }
-    const { data } = supabase.storage.from(env.SUPABASE_BUCKET).getPublicUrl(name);
-    const avatarUrl: string = data.publicUrl;
 
     const user = await prisma.user.update({
       where: { id: req.user!.userId },

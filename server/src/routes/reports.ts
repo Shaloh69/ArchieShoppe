@@ -3,8 +3,16 @@ import { WalletTxnType, AuditType } from '@prisma/client';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { prisma } from '../config/db';
+import analyticsRoutes from './reportsAnalytics';
 
 const router = Router();
+
+/*
+ * Phase 2 §2.1b analytics endpoints. Same router, same auth chain, separate file only
+ * because this one would otherwise be ~700 lines. Mounted first so its concrete paths
+ * (/sales, /lockers, /verification, …) are matched before anything generic here.
+ */
+router.use(analyticsRoutes);
 
 router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
   const [
@@ -30,7 +38,28 @@ router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: 
     where: { type: 'COMMISSION' },
   });
 
-  const occupiedSlots = lockerSlots.filter((s) => s.status !== 'EMPTY').length;
+  /*
+   * COMMISSION rows are written NEGATIVE against the seller's ledger — the platform's
+   * earnings are their magnitude. Summing them raw made the dashboard render platform
+   * revenue as "-₱6,420", i.e. the single headline number on the admin overview showed
+   * the business running at a loss whenever it was actually earning.
+   */
+  const platformRevenue = Math.abs(revenue._sum.amount?.toNumber() ?? 0);
+
+  /*
+   * Occupancy counts slots that actually HOLD something, so OUT_OF_SERVICE is excluded.
+   * Counting `status !== 'EMPTY'` reported 5/6 occupied on a fleet with 4 items, 1 empty
+   * slot and 1 slot taken offline — overstating utilisation and hiding the free slot.
+   */
+  const outOfServiceSlots = lockerSlots.filter((s) => s.status === 'OUT_OF_SERVICE').length;
+  const occupiedSlots = lockerSlots.filter(
+    (s) => s.status !== 'EMPTY' && s.status !== 'OUT_OF_SERVICE',
+  ).length;
+
+  // ADMIN-METRICS.md §3: platform float belongs in the at-a-glance row, next to capacity.
+  // It is money owed back to users, and on a self-hosted system there is no payment
+  // provider's dashboard to read it from instead.
+  const float = await prisma.user.aggregate({ _sum: { walletBalance: true } });
 
   res.json({
     overview: {
@@ -42,7 +71,11 @@ router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: 
       pendingRefunds,
       totalSlots: lockerSlots.length,
       occupiedSlots,
-      platformRevenue: revenue._sum.amount ?? 0,
+      outOfServiceSlots,
+      // Capacity that can actually be rented right now.
+      availableSlots: lockerSlots.filter((s) => s.status === 'EMPTY').length,
+      platformRevenue,
+      platformFloat: Math.round((float._sum.walletBalance?.toNumber() ?? 0) * 100) / 100,
     },
   });
 });

@@ -6,9 +6,428 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 2 — Per-Page Templates & Implementation (not started)
+Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
-Branch: `redesign/phase-2-page-templates` (to be created off `redesign/integration`)
+Branch: `redesign/phase-6-infrastructure-selfhost` *(housekeeping note, 2026-09-25: this
+session resumed on the branch HEAD happened to be on rather than switching back to
+`redesign/phase-2-page-templates`. Verified first: `redesign/phase-2-page-templates` is a
+strict ancestor of this branch — `git merge-base --is-ancestor` confirms it — so nothing
+from Phase 2's own branch is missing here, this branch is simply Phase 2 plus the
+Phase 4/6 detour commits on top. Neither branch is merged into `redesign/integration` yet.
+Not a §7 stop condition — reasoned, documented, kept moving; a later session can rename/
+consolidate branches when a phase actually completes and merges.)*
+
+### Phase 2 status
+- [x] **Pre-work: schema created from scratch on a real migration baseline.** The owner
+      confirmed the Aiven/Supabase teardown was deliberate and directed a from-scratch
+      schema for the new host. That unblocked replacing
+      `prisma db push --accept-data-loss`-on-every-boot with `prisma migrate deploy`.
+      `prisma/migrations/00000000000000_init/` holds all 17 models unchanged.
+      Verified: dropped the DB, recreated empty, migrated, seeded — clean.
+      See `docs/decisions/schema-from-scratch.md`.
+- [x] **§2.1b backend — DONE.** Ten read-only report endpoints, 203 API checks passing.
+      `LOCKER_ERROR` persistence added (it was unimplemented, not merely unpersisted).
+- [x] §2.1 route work — DONE. The phase file is the source of truth — run
+      `npm run phases` for the real count.
+  - [x] `shop /browse` — rebuilt against HyperUI Product Collections. 4-col desktop grid,
+        categories derived from the API, real error state, honest pricing.
+  - [x] `admin /overview` — two wrong numbers fixed in the endpoint, platform-float KPI
+        added, auth gate given a message + escape, table overflow fixed. Template
+        reference captured 2026-09-22 (TailAdmin). A `find-overflow` false positive on
+        the refund table was found and fixed in the tool itself while verifying this
+        page — see the gotcha below.
+  - [x] `shop /` landing — built from scratch against Flowbite marketing hero blocks.
+        Was a bare redirect, so the product had no front door. Live stats and the platform
+        fee are read from the API, never hardcoded.
+  - [x] `admin /lockers` — rebuilt as ONE six-cell fleet grid per ADMIN-METRICS §4:
+        live state and 30-day utilisation in the same object, not two widgets. Fixed a
+        systemic status-chip contrast bug across all three apps while here. Template
+        reference captured 2026-09-22 (Preline IoT dashboard — the closer secondary
+        match for a connected-device grid).
+  - [x] `admin /analytics/verification` — the CV pipeline dashboard. First chart page;
+        established the shared chart kit and the validated chart-colour rules.
+  - [x] `admin /analytics/orders` — funnel, hold timing, hour/day heatmap, time-to-sale.
+  - [x] `admin /analytics/inventory` — catalogue health plus the two operational worklists.
+        All three analytics pages are now in the sidebar under a new ANALYTICS group.
+        Template reference for all three captured 2026-09-22: TEMPLATE-LINKS gives one
+        shared component source (`ui.shadcn.com/charts`) rather than a page each. Its
+        gallery embeds ten sandboxed preview iframes that never reach `networkidle` and
+        render blank — captured one live chart-card example page instead
+        (`.../view/new-york-v4/chart-area-interactive`) and reused it for all three.
+  - [x] `shop /item/[id]` — two-column gallery + sticky buy box, and the "verified by AI
+        on placement" trust badge TEMPLATE-LINKS asks for. Needed one ADDITIVE read-only
+        field on the item detail response (`verifiedOnPlacement`), documented in
+        server/src/services/itemService.ts — no contract change, no schema change.
+        Template reference captured 2026-09-22 (HyperUI product cards).
+  - [x] `admin /top-ups` — manual top-up approval queue (payments ruling 2026-09-19).
+        Verified end to end in real browsers: a throwaway user requested ₱250, got
+        `UT-E54Y22`, the admin approved it in the queue, balance went 0 → 250 and the shop
+        showed "Added to wallet"; the reject path left the balance at 0. No overflow at 390.
+        Template reference captured 2026-09-22 (TailAdmin, same source as `/overview`).
+  - [x] `shop /auth/login` + `/auth/register`, `admin /auth/login` — reference captured
+        2026-09-22 (shadcn `login-01`; the gallery page's own sandboxed preview iframes
+        never finish loading, same issue as the analytics charts, so used the standalone
+        view page). **Found and fixed a real bug while verifying:** `/auth/register`
+        captured as fully blank — real DOM content existed but its mount-fade animation
+        genuinely hadn't finished (`opacity: 0` measured) when `npm run screenshot`
+        fired, because nothing in the tool ever waited for it. 11 pages across all three
+        apps share that fade-in-on-mount pattern, so this was a systemic false-blank risk,
+        not a one-off — fixed in `qa/scripts/screenshot.ts` (1000ms settle after
+        `document.fonts.ready`), not the page. No overflow at 390 on any of the three.
+  - [x] `shop /sell` — reference captured 2026-09-22 (shadcn blocks gallery, the page
+        TEMPLATE-LINKS names generally rather than one specific block). Added a real
+        drag-drop zone with a live thumbnail preview to the photo field —
+        TEMPLATE-LINKS asked for both; it only had a filename label before.
+
+        **The big one: item creation had never worked, at all, for anyone.** Found by
+        driving a real submission end to end rather than reading the code — `POST
+        /items` 400'd. Two independent causes at once: the client sent flat FormData
+        fields while the route parses one JSON `data` field plus a separate `image`
+        file, so every value arrived as an unparsed string; and `condition` sent
+        human labels ("Like New") against the server's strict enum while `price` was
+        separately multiplied by 100 — the wallet/PayMongo centavos convention,
+        applied here by mistake (`Item.price` is `Decimal(10,2)`, plain pesos). Fixed
+        all three. Also found the confirmation screen never showed the seller code
+        the kiosk's own unlock endpoint requires — only the slot number — even though
+        the API had been returning it the whole time; it just wasn't in the client's
+        `ApiItem` type. Fixed and verified twice with real listings created end to
+        end (`POST /items` → 201, real seller codes `SNZRNW` and `WWNEAH` displayed
+        correctly). No overflow at 390 on the form or the seller-code screen.
+
+        Also found and fixed a tool issue while investigating: `npm run screenshot`
+        and `npm run find-overflow` both hung the full 60s on this page — Next.js
+        speculatively prefetches the bottom nav's `/browse` link, and that background
+        request doesn't settle inside Playwright's `networkidle` window (confirmed:
+        one request, no loop, the page itself loads fine). Both tools now use
+        `waitUntil: 'load'` instead.
+
+        New spec `qa/tests/api-audit/item-creation.spec.ts` pins the real contract
+        directly against the API. Self-cleaning: manual verification this session
+        (no cleanup) exhausted the shared 6-slot demo fleet and started 503ing every
+        other `/sell` attempt — confirmed `DELETE /items/:id` genuinely frees a slot
+        (create → delete → re-query), restored the fleet to its original state, and
+        the spec now funds and deletes its own items every run. 3 clean runs back to
+        back confirmed both stability and no residue. Full suite: 219 passed, 6
+        skipped (up from 216/5 — the new spec's 3 real passes + 1 environment skip,
+        no regressions elsewhere).
+  - [x] `shop /listings` — already substantially built (search, status filter, detail
+        drawer). Found and fixed a leftover `hover:bg-[#11203A]` from the pre-redesign
+        dark blue-grey palette (the only occurrence of that hex anywhere in the
+        codebase) and a raw-enum condition display, same class of bug as `/sell`'s
+        review step. Added the seller code to the drawer for DRAFT items — the API
+        already returned it, it just wasn't shown, and it's the only way back to that
+        code once a seller leaves `/sell`'s confirmation screen. Verified with a real
+        throwaway DRAFT listing, deleted after. Also corrected a stale endpoint name in
+        the phase file (`Analyzation.md`'s `/items/seller/mine` doesn't exist; the real
+        route is `/items/my/listings`). No overflow at 390.
+  - [x] `shop /history` — already substantially built (Purchases/Sales tabs, expandable
+        order cards with a timeline, pickup code, seller, a real event feed, a star
+        review modal). `buyer@demo.com` has zero orders; found a seeded account with
+        real ones (`student02@demo.uclm.edu.ph`, 6 purchases) and drove the actual page
+        against it — both tabs, an expanded card with real data, and a genuine review
+        submission (`POST /api/reviews` → 201, card updated live to "You reviewed this
+        order"). No DELETE route exists for reviews, so that one is permanent — real,
+        clearly QA-labelled, on demo data only. No overflow at 390.
+  - [x] `shop /wallet` — balance card, Cash Out, and the ledger were already built;
+        template reference captured (TailAdmin, TEMPLATE-LINKS' named source). Cash Out
+        is `skipHappyPath: true` in the API audit — same untested-happy-path shape that
+        made `/sell` broken — so drove a real cashout through the UI: 201, balance
+        debited, correct ledger + history rows, denied afterward via the admin endpoint
+        to return the funds. Also measured the `HOLD` ledger chip, which looked
+        unstyled at a glance — its real background is `rgb(248, 236, 218)`, correctly
+        applied, just low-contrast against the page. No overflow at 390.
+  - [x] `shop /profile` — already fully built (avatar, stats, grouped settings menu,
+        edit + upgrade modals). Three real mutations driven on a throwaway account
+        (never `buyer@demo.com` — the seller upgrade is explicitly irreversible): name
+        change → 200 live-updated; role upgrade → 200, real "You're now a Seller!"
+        toast, nav gained a Sell tab live. Avatar upload fails with a clear toast — the
+        same known Supabase-placeholder limitation as item photos, degrades gracefully.
+        No overflow at 390.
+  - [x] `admin /monitor`, `admin /lockers` (kiosk control), `admin /listings`,
+        `admin /transactions`, `admin /cashouts`, `admin /refunds`, `admin /users`,
+        `admin /reports`, `admin /audit`, `admin /settings` — this session's batch
+        (2026-09-25), owner redirect: "Focus Fully on Admin and Fully working with the
+        API... Getting More Pages Base on the Missing Features Also Kiosk Control." Full
+        detail in `phases/PHASE-2-page-templates.md`'s own per-route entries (that file
+        is the source of truth for what was checked and how); summary of what mattered:
+
+        **Kiosk control (owner's item 3).** The WS command surface
+        (`UNLOCK_SLOT`/`LOCK_SLOT`/`REBOOT_ESP`/`TEST_SOLENOID_*`/`CAPTURE_SLOT`) already
+        worked end to end against real hardware (verified in the prior session). Checking
+        what admin actually exposed of it — rather than assuming a gap or assuming it was
+        covered — found `/monitor` already had ESP health, raw solenoid test, and camera
+        capture, but no `REBOOT_ESP` anywhere; added, behind a confirm dialog. Separately,
+        `/lockers`' "Unlock (Emergency)"/"Lock" buttons turned out to be non-functional
+        against real hardware: they only ever called `PATCH /:slotId/status`, which
+        writes the DB/audit log/broadcast but never touches the ESP32 (confirmed by
+        reading `lockerService.updateSlotStatus`, not assumed). Fixed by also sending the
+        real WS command from those two actions specifically (not Out-of-service/
+        In-service, which share the same `EMPTY` status write but must stay hardware-
+        inert). Verified the full command set at the protocol level with a real
+        authenticated `/ws/admin` connection from this machine.
+
+        **Real bugs found by driving actions, not reading code (the established
+        pattern held again):** `PATCH /items/:id/activate` — the only real caller of
+        which is admin `/listings`' "Approve" button — checked `item.sellerId !==
+        callerId`, so admin calling it as itself always 403'd; nobody could ever approve
+        anybody else's listing. Fixed to accept an admin bypass like `removeItem` already
+        does; verified with a real DRAFT item created as a seller and approved as admin
+        (201 → 200, DRAFT → ACTIVE), regression test added. Also: `/reports` gained the
+        two ADMIN-METRICS.md §2.5/§2.6 tabs (Financial Health, Users & Growth) whose
+        backend endpoints (§2.1b) had zero UI anywhere despite being done and tested for
+        two sessions — driven via a real tab click each, screenshotted with numbers that
+        match direct API calls exactly. Adding those two tabs pushed the Tabs bar past
+        390px and the whole page scrolled sideways (HeroUI's Tabs root is `inline-flex`,
+        never respects a block ancestor's width) — measured `documentElement.scrollWidth`
+        644 vs `clientWidth` 390 before the fix, 390=390 after (`classNames.base:
+        "w-full"`). And: the pre-existing "Sales" tab had shown ₱0 forever — traced to
+        `seed-dev-fixtures.ts` tagging the buyer's debit `HOLD` where the real
+        `createOrder()` path tags the identical event `PURCHASE` (the only type
+        `/daily`'s sales aggregation counts); fixed the seed script for future re-seeds,
+        left the currently-running dev DB alone (not worth the disruption mid-session).
+
+        **A correction worth recording as its own lesson:** initially concluded from
+        reading service code alone that `Refund.classificationResult` would be null on
+        every real refund (only `processRefund` writes it, and nothing calls that with a
+        value) — then queried the live `/refunds/admin/all` response directly and found
+        seeded refunds carry a full real payload (confidence, decision, method_scores).
+        Code-tracing said one thing; the live system said another, and the live system
+        was right. Added the field (additive, already real, just never typed) and a "CV
+        Verification" block in the drawer, verified with a real drawer-open screenshot
+        showing "Confidence: 82.99%, Decision: PENDING" against real data.
+
+        **Deliberately not built:** a delete-user action for `/users` — the original
+        checklist said "role/verify/delete" but no delete-user route exists anywhere on
+        the server, and hard-deleting a user cascades across orders/items/wallet
+        history/refunds with no designed behaviour. That is exactly the kind of
+        destructive, schema-shaped feature `CLAUDE.md` §2 says to propose in a phase
+        file, not add silently — flagged here rather than built.
+
+        **Verified end to end with real money movement, throwaway accounts (not the
+        finite seeded scenarios), self-cleaning:** `/cashouts` — registered a seller,
+        funded ₱500 via real manual top-up, requested a ₱300 cashout (balance 500→200),
+        denied it as admin through the exact route the page calls (balance back to 500).
+        Full API audit suite re-run clean after all server-side changes: 239 passed, 5
+        skipped, 0 failed (one transient `ECONNRESET` under parallel load reproduced as
+        a pass in isolation — not a regression).
+
+        No overflow at 390 on any of the ten pages touched. Template references: reused
+        the existing TailAdmin/Preline/Flowbite families per `TEMPLATE-LINKS.md` rather
+        than capturing new sources — `admin-lockers.png` for `/monitor` (same connected-
+        device family), `admin-overview.png` for `/listings`/`/transactions`/`/users`/
+        `/settings` (generic dashboard), `admin-top-ups.png` for `/cashouts`/`/refunds`
+        (same review-queue structure), `admin-analytics-orders.png` for `/reports`
+        (KPI+chart family), `shop-history.png` for `/audit` (the timeline/activity-feed
+        category TEMPLATE-LINKS names for it).
+  - [x] `shop /refunds/new` + `client/kiosk` `/welcome`, `/buy/*`, `/sell/*`, `/return`
+        *(2026-09-25 batch)* — this was §2.1's last remaining item; **§2.1 is now
+        entirely built.** Full per-route detail (real bugs found/fixed, template
+        reasoning, verification) lives in `phases/PHASE-2-page-templates.md`'s own
+        checklist entries — that file is the source of truth, this is a summary:
+
+        **shop `/refunds/new`:** genuinely didn't exist. Built with a live refund-policy
+        preview that mirrors `refundService.determineRefundPolicy()` exactly, plus a
+        "Request a refund" CTA on `/history`'s HELD order cards (no path to this page
+        existed before). Verified with a real throwaway order end to end
+        (`qa/tests/refunds-flow.spec.ts`): real login, real click, a real
+        `POST /api/refunds` submission, a real ₱432-on-a-₱400-item confirmation matching
+        the FULL policy band. No overflow at 390.
+
+        **`client/kiosk` — read `phases/PHASE-4-kiosk-experience.md` first, as instructed,
+        and it mattered:** found the entire kiosk text-scale system (`data-surface=
+        "kiosk"`, Phase 1 §1.2) was built but never activated (one missing attribute on
+        `<html>`) — every kiosk screen had been rendering at web-app desk-distance scale.
+        Fixed once, benefits all pages, not just the ones rebuilt this session.
+
+        **Real security/privacy finding, fixed (`CLAUDE.md` §7.3):** the kiosk idle
+        timeout navigated back to `/welcome` without logging out — on this shared public
+        device, the next person in line could inherit the previous buyer's authenticated
+        session and spend their wallet. Fixed in the idle guard AND as a backstop on
+        `/welcome` itself (covers every path back there, not just the timer).
+
+        **`/welcome`** rebuilt from a bare "Choose Transaction" screen (not an attract
+        loop at all, per the pre-session visual baseline) into the real Phase 4 §4.2 spec:
+        4 real slides including live recently-listed items and a real generated QR code
+        (new scoped dependency, `qrcode`, kiosk-only) — using `<AnimatedBackground
+        intensity="attract" />`, which had existed since Phase 1 with exactly this variant
+        built and never used anywhere.
+
+        **`/buy/*`** rebuilt around a real "Buyer pickup-code entry + unlock sequence" (the
+        checklist's own long-standing description of this route group, previously true in
+        name only — `/buy` was a bare redirect to a fake, always-succeeds login). Found
+        and fixed three real honesty bugs while verifying: a purchase confirmation that
+        claimed "Unlock issued" when nothing had ever been unlocked (`POST /api/orders`
+        never sent an ESP command); three screens showing `item.price` instead of
+        `item.displayPrice` (buyers were shown a lower number than what checkout actually
+        charged); and a success screen with mojibake in place of a checkmark that never
+        showed the pickup code at all. New backend:
+        `POST /api/orders/verify-personal-code` (mirrors the seller's existing
+        `verify-seller-code` — code is the credential, no auth — matches HELD or
+        REFUND_REQUESTED so the same code serves both pickup and return).
+        `docs/decisions/kiosk-pickup-code-endpoint.md`. Verified with a real browser
+        end to end (`qa/tests/kiosk-buy-flow.spec.ts`): real login, real purchase, an
+        honest "couldn't reach the locker hardware" state (no ESP32 on this dev
+        machine — the same honesty the confirmation bug above was fixed to have), and the
+        same real code re-entered on `/buy`'s own keypad unlocking the same order again.
+
+        **`/sell/*`** — found `/sell/code`'s keypad was **digits-only**, a real bug that
+        meant it could never accept a real seller code at all (`codeGenerator.ts`'s
+        charset is letters-minus-I/O plus digits-minus-0/1; every seeded example code
+        contains letters). Replaced with a shared `<AlphaKeypad />` used by `/sell`,
+        `/buy`, and `/return` alike, so this class of bug can't recur independently in
+        three places. `/sell/place` was **entirely fabricated** — an auto-incrementing
+        progress bar with a fake "Sensor poll status" label, no camera, no API call.
+        Rebuilt on the real (already-built, never-called) `hooks/use-camera.ts`, with a
+        live preview, framing guide, and a real-time brightness heuristic. Found the
+        capture-upload route couldn't actually be called from an unauthenticated kiosk
+        screen (needs a session; the kiosk code-entry flows never have one) — added
+        `POST /api/lockers/:slotId/kiosk-capture`, code-authorized like the two verify-*
+        routes. **Found a second, independent, pre-existing bug in the process:** both
+        capture routes passed `req.file.path` to the classification service, but uploads
+        are memory-buffered, not disk-backed — `.path` was always `undefined` and every
+        real call 500'd (`skipHappyPath: true` in the audit table is exactly why nobody
+        had caught it). Fixed for both routes. `/sell/slot` also gained a "Try unlocking
+        again" retry action — driving the flow end to end surfaced it had no recovery
+        path when the hardware unlock failed, the exact situation every dev-machine test
+        run is always in. Verified with a real browser and Chromium's fake camera device
+        (`qa/tests/kiosk-sell-flow.spec.ts`): real alphanumeric code, the honest
+        hardware-unreachable state and its retry both exercised, a real capture uploaded
+        and confirmed server-side via `GET /:slotId/captures`, not just a 201.
+
+        **`/return`** — genuinely didn't exist. Reachable from `/buy/success` (already
+        unlocked, skips straight to camera) or directly via its own copy of the pickup-code
+        entry. Reuses the shared camera-capture component with `captureType: RETURN`; the
+        buyer is told "photographed for review," never a confidence score or a
+        verified/rejected verdict — that stays admin-only.
+
+        **Not built, deliberately, per Phase 4 §4.2's own instruction to propose rather
+        than silently build:** admin-configurable kiosk ad-slide content (still
+        hardcoded); Phase 4 §4.4's camera-per-device-config and ESP32 device registry
+        (both still the hardcoded constants that section describes — out of this
+        session's scope, which was Phase 2's page-template pass).
+
+        Full API-audit suite re-run clean after all server-side changes (twice, to rule
+        out parallel-load flakiness against the finite 6-slot demo fleet — see the gotcha
+        below): 249 passed, 5 skipped by design, 0 failed, serially
+        (`--workers=1`). All test items self-clean (`afterEach` deletes/releases what
+        they created) — checked after each run.
+- [x] §2.2 cross-cutting loading / empty / error states per page — DONE, swept
+      page-by-page 2026-09-28 across all 42 `page.tsx` files in all three apps (not
+      spot-checked from memory of building other things — every flagged gap was opened
+      and read). Two real, systemic gaps found and fixed: six table-shaped admin/shop
+      pages (`/listings` ×2, `/refunds`, `/transactions`, `/users`, `/audit`) used a bare
+      spinner instead of the already-built `LoadingRows` skeleton; `kiosk /buy/browse`
+      had the identical `catch { setItems([]) }` bug already fixed once on `shop
+      /browse`, silently relabelling a dead API as "No items available." Both fixed and
+      re-verified live (a Playwright script actually delayed/aborted the real requests
+      and screenshotted the result, not just a read of the new JSX). Full detail:
+      `phases/PHASE-2-page-templates.md` §2.2.
+
+### Tools built during §2.1 (reusable, worth knowing about)
+- `npm run phases` (`qa/scripts/phase-status.ts`) — derived phase standings from the
+  phase files. Standing owner rule (CLAUDE.md §9): report it at the end of every session and
+  every completed piece of work. Practices: `docs/CLAUDE-CODE-PLAYBOOK.md`; per-turn gates:
+  `.claude/hooks/unithrift-gates.sh`, registered in `.claude/settings.json`.
+- `npm run screenshot -- <url> --login=admin|seller|buyer` — signs in through the real
+  form first, so authenticated pages can be captured. Most admin routes need it.
+- `npm run find-overflow -- <url> [--login=…]` — lists every element extending past the
+  viewport, innermost first. Written after three wrong guesses at a table-overflow bug;
+  measuring beat guessing immediately. **Fixed 2026-09-22:** it flagged a table inside
+  `ResponsiveTable`'s own `overflow-x-auto` wrapper as "overflowing" on `/overview`,
+  even though `document.documentElement.scrollWidth` measured exactly 390 at the same
+  time — `getBoundingClientRect()` reports an element's full unclipped layout width
+  regardless of a clipping ancestor. Now skips any element with a containing ancestor
+  whose computed `overflow-x` is `auto`/`hidden`/`scroll`.
+- `npm run screenshot` — **fixed 2026-09-22:** captured `/auth/register` as fully blank.
+  Most pages fade in on mount (`initial={opacity:0}`, `animate={opacity:1}`) precisely so
+  content is never left invisible the way an earlier `whileInView` bug did, but the tool
+  never waited for that fade to finish before screenshotting — a capture landing in the
+  window before it completed got real DOM content at `opacity: 0`. 11 pages across all
+  three apps use this exact pattern. Now waits 1000ms after `document.fonts.ready`,
+  comfortably past the slowest observed stagger.
+
+### Gotchas discovered the hard way (do not rediscover these)
+- **Never write a block comment between JSX attributes.** It silently swallows the next
+  attribute — a `className` vanished this way and the symptom looked identical to the
+  layout bug being fixed. Put comments outside the opening tag, and do not let the comment
+  text contain a literal comment terminator or it ends early and breaks the build.
+- **HeroUI applies `classNames.base` to its OWN wrapper**, which sits between your scroll
+  container and the content. A `min-w-[…]` there wins the layout and nothing can clip it.
+  Same reason `ScrollShadow`'s className never put `overflow-x-auto` where it was needed.
+- **Do not put primary content behind `whileInView`.** A scroll-triggered reveal starts at
+  opacity 0, so it is blank in a full-page screenshot AND blank for any reader whose
+  IntersectionObserver does not fire. The landing page's entire "how it works" section was
+  invisible on mobile this way. Use a mount animation for anything load-bearing.
+- **Status chips were white-on-pale-tint in ALL THREE apps** (`bg-*-100 text-text-inverse`,
+  ~1.2:1). Invisible by construction. The correct pairing is the `*-100` tint with the
+  same hue's `*-800` ink — the one combination the contrast gate signed off. Never use a
+  `-600` for chip text; amber fails AA there, which is why the system splits fill and text
+  steps at all.
+- **`String.replace("_", " ")` swaps only the FIRST match.** `OUT_OF_SERVICE` rendered as
+  "OUT OF_SERVICE". Use `/_/g`.
+- **The beige palette CANNOT carry a 6-series categorical chart.** Validated, not
+  guessed: 4 of 6 hues fall below the chroma floor (unfixable — it is what low-chroma
+  means) and sage-600/teal-600 failed the normal-vision separation floor outright. See
+  `docs/DESIGN-SYSTEM.md` §2.2b before colouring any chart. Most charts should use ONE
+  hue anyway; colouring nominal categories individually is an anti-pattern.
+- **An UNLAYERED `a { color: … }` beats every Tailwind text utility.** Tailwind 4 puts
+  utilities in a cascade layer, and unlayered rules win over layered ones regardless of
+  specificity — so a bare anchor rule in globals.css silently overrode `text-white` on
+  every link in admin AND kiosk. It hid until an active nav item's text colour landed on
+  exactly its own background and rendered as a blank pill. Base styles belong in
+  `@layer base`. Shop already had it right; the other two did not.
+- **Turbopack does not always pick up changes to a config module** imported by a client
+  component. Three nav items were edited into `config/navigation.ts`, typechecked fine, and
+  simply were not in the DOM until the dev server was restarted. If an edit "did not take",
+  restart before debugging the code.
+- **`NEXT_PUBLIC_*` is inlined at build time.** Setting it on a `npm run screenshot`
+  invocation does nothing to an already-running dev server. Restart the server, or do not
+  depend on it for correctness.
+- **HeroUI's `<Tabs>` root is `inline-flex` (shrink-to-fit) and never respects a block
+  ancestor's width.** A tabList with `overflow-x-scroll` only clips content once the tab
+  row itself is width-constrained — adding tabs to `/reports` pushed the row's natural
+  content width past 390px and the whole PAGE scrolled sideways, not just the intended
+  internal scrollbar (measured: `documentElement.scrollWidth` 644 vs `clientWidth` 390).
+  Any page adding a `<Tab>` needs `classNames={{ base: "w-full" }}` from the start, not
+  only once a tab count happens to overflow.
+- **Code-tracing what populates a field is not the same as checking what's actually
+  there.** Read `refundService.ts` and concluded `Refund.classificationResult` would be
+  null on every real refund (only one write path, and nothing calls it with a value) —
+  then queried the live API and found seeded refunds carry a full real payload. The
+  service-code read wasn't wrong about the live *code path*; it was wrong as a claim
+  about the *data*. Query the real state before writing "always null" into a comment.
+- **A rate-limited local dev API isn't a bug to route around by waiting it out** —
+  `RATE_LIMIT_DISABLED=1` (non-production only, `server/src/index.ts`) exists precisely
+  for repeated manual verification like this. Restarting the server also clears the
+  in-memory limiter's counters as a side effect, which is a useful fact but not a
+  substitute for just setting the flag up front in a session doing a lot of live driving.
+- **A documented design-system feature existing in `theme.css` doesn't mean it's active.**
+  `--kiosk-scale-multiplier` and `[data-surface="kiosk"]` were fully built and commented
+  "applied by adding `data-surface="kiosk"` to `<html>` in the kiosk app" — but nothing
+  ever did. Every kiosk screen had been rendering at web-app text scale since Phase 1.
+  Grep for a token's definition proves it exists; it doesn't prove anything applies it.
+- **`multer.memoryStorage()` means `req.file.path` is always `undefined`** — only
+  `req.file.buffer` is populated. Two separate routes (kiosk capture upload, the original
+  authenticated one too) passed `.path` straight to a non-nullable Prisma column and
+  500'd on every real call, unnoticed because the API audit's generic table only checks
+  auth/validation shape (`skipHappyPath: true` for anything that needs a real upload) —
+  the same class of gap that let `/sell`'s item-creation bug ship earlier in this project.
+  If a route accepts `upload.single(...)`, check which storage engine before trusting
+  `.path` vs `.buffer`.
+- **An idle-timeout that only navigates, without ending the session, isn't a reset —
+  it's a handoff.** On a shared public device, the in-memory access token and the
+  refresh-token cookie both survive a client-side route change on their own; a timer that
+  sends the screen back to `/welcome` without calling `logout()` leaves the next person in
+  line able to act as the last one. If a public-kiosk screen can reach an authenticated
+  state, its "return to idle" path — EVERY path back to idle, not just the timer — needs
+  to end that session, not just navigate away from it.
+- **Finite shared test fixtures (the 6-slot demo locker fleet) turn real parallel test
+  workers into real flakiness, not just a theoretical risk.** A full suite run with
+  Playwright's default parallelism produced 4 different failures across two separate runs
+  this session (`503 No locker slots available`, a stray `undefined.id`, ambiguous
+  locators reading stale DOM) — every one of them passed cleanly both in isolation and in
+  a full `--workers=1` serial run. Before concluding a test is broken, rerun it alone; before
+  concluding a suite is broken, rerun the whole thing serially once.
 
 ## Completed phases
 - [x] **Phase 0 — Baseline Audit.** All 41 checklist items done, both reports committed,
@@ -17,6 +436,13 @@ Branch: `redesign/phase-2-page-templates` (to be created off `redesign/integrati
 - [x] **Phase 1 — Design System.** All 22 checklist items done. The beige system is live in
       all three apps, palette generated and WCAG-AA-gated, `/design-system` reference page
       built, merged to `redesign/integration`.
+- [x] **Phase 2 — Per-Page Templates & Implementation.** All 52 checklist items done
+      (`npm run phases`, 2026-09-28). Every named route across all three apps is built,
+      wired to real data, and Playwright-verified. Closed out this session: 404 pages,
+      polished error boundaries, and a real offline/connection-lost state (banner for
+      shop/admin, full-screen guard for kiosk) for all three apps, plus an honest
+      page-by-page §2.2 sweep that found and fixed two systemic bugs. See "Phase 2
+      close-out" below for full detail. Merged to `redesign/integration`.
 
 ## Phase 1 in one paragraph (for a session resuming cold)
 
@@ -85,7 +511,14 @@ token swap does not reach, so that is now generated from the same anchors too. R
 ### §0.5 Target server PC audit (`desktop-gklhcri`) — partially done
 - [x] `tailscale status` — `desktop-gklhcri` ONLINE at `100.122.239.125`
 - [ ] SSH in and record OS/Node/Python/MySQL/disk/RAM/always-on
-### §0.6 ESP32 / camera hardware audit — NOT STARTED
+### §0.6 ESP32 / camera hardware audit — done 2026-09-24 (kiosk PC audited over SSH)
+Firmware-repo state confirmed and cleaned up 2026-09-23 (a stale duplicate draft removed, the
+real firmware compiles clean with PlatformIO). **Physical kiosk PC audited 2026-09-24:** six
+cameras enumerate `OK` (5× "icspring camera", 1× "USB 2.0 HD 720P PC Camera"); the ESP32 is
+attached as a CP2102 USB-UART bridge on **COM3** (it had no driver until fixed — see
+Phase 4). **Not yet done:** the mapping of camera slots to OpenCV device indexes — Windows
+PnP lists names, not the index order `camera_server` uses; that is Phase 4 §4.4's
+per-device-config work.
 
 ## SECURITY FINDINGS — all fixed unless stated (CLAUDE.md §7.3)
 
@@ -94,15 +527,19 @@ token swap does not reach, so that is now generated from the same anchors too. R
    `adminHandler.ts` does no authorisation of its own. Any authenticated BUYER could open
    the admin socket and send `UNLOCK_SLOT` / `LOCK_SLOT` / `REBOOT_ESP` /
    `TEST_SOLENOID_UNLOCK` — i.e. open any physical locker holding someone else's property.
-   **The fix is in the repo but NOT deployed to Render.** Production is still exposed
-   until this branch reaches the live API.
+   **Render is gone; the fix is live on the self-hosted server as of Phase 6** (2026-09-24)
+   — verified directly against the real production API: an unauthenticated `/ws/admin`
+   connection is refused with close code 4001.
 
-2. **OPEN, scheduled to Phase 6 — `/ws/esp` has no authentication at all.**
-   deviceId is attacker-chosen; connecting as `Kiosk-1` also evicts the real board from
-   `espConnections`, a DoS against the locker hardware. Closing it needs a coordinated
-   firmware change (present a shared secret, as `/ws/camera` already does). Phase 6 is
-   already reflashing the ESP32 and moving hardware traffic onto Tailscale only, which is
-   the structural mitigation. Pinned by a test that asserts the current exposure.
+2. **FIXED 2026-09-24 (Phase 6) — `/ws/esp` had no authentication at all.**
+   `deviceId` was attacker-chosen; connecting as `Kiosk-1` also evicted the real board from
+   `espConnections`, a DoS against the locker hardware. Closed as part of the ESP32 serial-
+   bridge rework (`docs/decisions/kiosk-serial-bridge.md`): the kiosk-PC bridge presents
+   `ESP_WS_SECRET` as `Authorization: Bearer <secret>`; anyone else is refused with a plain
+   401 during the HTTP upgrade, before any socket opens. Production refuses to boot without
+   the secret set. The test that used to pin the exposure (`websocket.spec.ts`) is inverted
+   into five authorisation tests, all passing; verified live against the real board and the
+   real self-hosted API, not just the local test suite.
 
 3. **Timing-unsafe secret comparisons. FIXED.** PayMongo webhook HMAC (§0.2) and the
    `/ws/camera` shared secret (§0.3) both used `!==`. Now `crypto.timingSafeEqual`.
@@ -117,14 +554,73 @@ token swap does not reach, so that is now generated from the same anchors too. R
    5 of 6 simultaneous logins for one account returned 409, because refresh-token JWTs
    were byte-identical within a second and collided on a unique index.
 
+6. **HIGH — forgeable PayMongo webhook. FIXED 2026-09-19.** `PAYMONGO_WEBHOOK_SECRET`
+   defaulted to the literal `whsec_placeholder`. Any deployment that never set it would
+   accept a `payment.paid` event HMAC-signed with that public string, and credit a wallet.
+   The defaults are gone, `PAYMENT_MODE=PAYMONGO` refuses to start on missing or sample
+   secrets, and under MANUAL the route returns 503 before any signature code runs.
+   `manual-topup.spec.ts` sends exactly that forgery and expects 503.
+
+7. **HIGH — cashout paid twice under concurrency. FIXED 2026-09-19.** `approveCashout` and
+   `denyCashout` checked `PENDING` and wrote in separate queries. Two concurrent decisions
+   (two admins, or a double-click) both passed: deny+deny refunded the wallet twice, and
+   approve+deny marked it PAID and refunded it. Both now claim the row with a conditional
+   `updateMany` inside the same transaction as any refund (`claimPendingCashout`).
+
+## Kiosk PC — identified 2026-09-13, remote access working 2026-09-24
+
+The **UniThrift kiosk PC** is `desktop-plnv8vd` at **`100.127.67.64`**, Windows 10 Pro (build
+19045), owned by the Tailscale account `albertarche11@gmail.com` (Admin). Local Windows
+account: **`my computer`** (with a space). `ssh unithrift-kiosk` works (key auth, full admin
+token). Distinct from every other box on this tailnet: `desktop-gklhcri` (`100.122.239.125`)
+is the self-hosting server shared with EcoCharge, and `desktop-5nrh6ug` is EcoCharge's *own*
+kiosk.
+
+- Same LAN as this dev machine (direct path via `192.168.254.117`). **Its only network link
+  is a USB WiFi adapter** (`GFiber_2.4_Coverage_e3280`, 2.4 GHz); the Ethernet port is
+  disconnected. Anything that would take that adapter off its network cuts SSH.
+- Audited 2026-09-24: 195 GB free of ~230 GB; had **no** Git/Node/Python/PlatformIO (only the
+  Microsoft Store Python stub). Now has Git 2.55.0, Python 3.14.7, PlatformIO 6.2.0 —
+  installed via direct installers because `winget` cannot run over SSH. **Node is still not
+  installed** — whether the kiosk PC needs it depends on how Phase 4 / Phase 6 decide to
+  serve the kiosk UI, which is not settled yet.
+- Reachability is intermittent: the node showed offline (ping and port 22 timing out) earlier
+  on 2026-09-24 and was back later. Cause unverified. Always re-measure before concluding.
+
+
 ## Known blockers / waiting on human
-_None._ One decision was taken to the human before Phase 0 began (three-app topology,
-`docs/decisions/client-app-topology.md`) and is now resolved. Nothing is currently blocked.
+*(Corrected 2026-09-19: this said "None" while the phase files carried `[!]` items. Derive
+it with `npm run phases`, which lists every `[!]`.)*
+
+- **Phase 6 — the real GCash account — RESOLVED 2026-09-22.** The owner provided it;
+  set in local dev `.env`, verified live via `GET /api/wallet/payment-options`. See
+  `phases/PHASE-6-infrastructure-selfhost.md` §6.4.
+- **Phase 4 — kiosk PC remote access — RESOLVED 2026-09-24.** The owner ran
+  `infra/scripts/kiosk-install-ssh-key.ps1` in an elevated window (`CONFIRMED` twice,
+  `DONE`), and `ssh unithrift-kiosk whoami` then returned `desktop-plnv8vd\my computer`,
+  exit 0. Root causes of the earlier failures, so they are not repeated: the real account is
+  `my computer` (not the Tailscale login), and the first script ran non-elevated and printed
+  a false "added" after a denied write. Details: `phases/PHASE-4-kiosk-experience.md`.
+- **Phase 4 — ESP32 on the kiosk PC — RESOLVED 2026-09-24/25, superseded rather than
+  finished as originally scoped.** The two items this used to list as blocked (WiFi
+  provisioning; the stale Render server target) were made moot, not resolved individually:
+  the owner replaced WiFi + TLS WebSocket with a permanent USB serial link the same session
+  ("the ESP is at all times connected to the kiosk, just use telemetry like in the other
+  Project EcoCharge in ESPs"). Verified live end to end from both the bridge's and the
+  API's own logs, and confirmed still running unattended a full day later through a real
+  server reboot. Full detail: `phases/PHASE-4-kiosk-experience.md`,
+  `docs/decisions/kiosk-serial-bridge.md`.
+
+Neither blocks Phase 2, the current phase.
 
 Two things to be aware of but NOT blocking:
-- **No PayMongo API key.** The owner does not have one. Phase 6 §6.4's webhook-updater is
-  built to read it from env and no-op loudly when absent; the admin System Status card
-  makes the manual dashboard edit a copy-paste. Not a blocker.
+- **PayMongo is OFF — payments ruling, 2026-09-19.** The owner: *"Change paymongo to a
+  manual approve as of now check engirents flow for that."* Wallet top-ups are paid by GCash
+  and approved by an admin in `client/admin` `/top-ups` (`PAYMENT_MODE=MANUAL`, the
+  default). Full record: `docs/decisions/manual-payments.md`. This dissolved both Phase 6
+  items that were blocked on a PayMongo key. **The one new person-only item it created —
+  the real GCash account for the server's `.env` — the owner supplied 2026-09-22; see
+  Known blockers above.** `server/.env` now has the real account, gitignored as always.
 - **`desktop-gklhcri` is a Windows box already running EcoCharge.** Phase 6 assumes Linux
   + Docker Compose + `.sh` scripts. Real access: `ssh transfer@desktop-gklhcri`,
   PowerShell shell, apps under `D:\EcoCharge\`, services registered as Scheduled Tasks
@@ -132,6 +628,11 @@ Two things to be aware of but NOT blocking:
   Phase 6 will be adapted; §0.5 confirms what's actually installed first.
 
 ## Decisions made this session worth remembering
+- **Payments are manual (2026-09-19, owner ruling).** GCash + admin approval in
+  `/top-ups`; PayMongo dormant behind `PAYMENT_MODE`. Followed EngiRent's 2026-09-06 flow
+  but UniThrift's own cashout approve/deny route shape. No schema change: requests reuse
+  `paymongo_payments` (`paymentMethod='manual'`, reference in `checkoutSessionId`).
+  `docs/decisions/manual-payments.md`.
 - **The redesign targets `client/shop` + `client/admin` + `client/kiosk`**, the three apps
   `render.yaml` deploys — NOT `client/web`, which every phase file assumed and which is
   deployed by nothing. Confirmed with the owner. Phase 2's route checklist and
@@ -167,6 +668,11 @@ Two things to be aware of but NOT blocking:
    build time anywhere.
 10. **No `.env.example` for any of the three client apps** (server, python_server and
     camera_server each have one). Phase 0 §0.1 requires one per service.
+11. **`PHASE-2-page-templates.md`'s `/users` checklist item says "role/verify/delete"** —
+    there is no delete-user route anywhere on the server, and none was silently added
+    (see the admin batch entry above for why: cascading deletes across orders/items/
+    wallet history/refunds need a designed decision, not a guess). Checklist copy
+    corrected in place rather than left to mislead the next session.
 
 ## Visual baseline of what exists today (reviewed, not just captured)
 - **shop** — Shopee-orange (`#ee4d2d`) on cream, mobile-first bottom tab bar rendered
@@ -192,20 +698,158 @@ Two things to be aware of but NOT blocking:
 - **Payout formula is `amount/(1+feeRate)`**, a buyer-pays-fee model: a ₱500 order pays
   the seller ₱462.96. Analyzation.md §8 documents `amount * 0.90`. The doc is wrong.
 
-## Next concrete step
-Start Phase 2. Branch `redesign/phase-2-page-templates` off `redesign/integration`, then
-begin with **§2.1b, not the pages** — the new report endpoints have to exist before any
-`/admin/analytics/*` page can render against real data, and the Phase 0 audit changed what
-that list is:
+## The ten endpoints §2.1b built (all live, all tested)
 
-- Build **four MORE** endpoints than `ADMIN-METRICS.md` assumed: `/api/reports/sales`,
-  `/commissions`, `/refunds`, `/payouts` do NOT exist (the doc said not to rebuild them).
-- Do **not** build `/api/reports/activity` — `/reports/audit-logs` already exists and
-  `/admin/audit` already renders it. Redesign that page instead.
-- The hardware-error metric needs `LOCKER_ERROR` **persistence built first**; nothing in
-  the server emits or stores it today.
-- Then the six new ADMIN-METRICS endpoints, each with an audit test added to
-  `qa/tests/api-audit/reports.spec.ts`.
+`/api/reports/` + `sales` · `commissions` · `refunds` · `payouts` · `lockers` ·
+`orders-funnel` · `verification` · `inventory` · `financial-health` · `users`
 
-Route list and per-app breakdown: `phases/PHASE-2-page-templates.md` §2.1, already
-rewritten for the real three-app route structure. Design rules: `docs/DESIGN-SYSTEM.md`.
+All take `?days=N` (clamped 1–365). Shapes are asserted in
+`qa/tests/api-audit/reports.spec.ts` — read that file before building a page against one,
+it documents the response shape more precisely than prose would.
+
+Three things a page author must know:
+- Rates are **null, not 0**, when there is nothing to divide by. Render "no data", not "0%".
+- The classification score field is **`confidence`** (0-100), not `overall_score`.
+- `/lockers` returns `errorTrackingSince` — the page must say errors have only been tracked
+  since then, because `LOCKER_ERROR` was unimplemented before Phase 2 and a zero would
+  otherwise read as healthy hardware.
+
+## Owner-directed detour into Phase 4 + Phase 6, 2026-09-24 — both DONE end to end
+The owner interrupted Phase 2 with two explicit instructions: *"the ESP is at all times
+connected to the kiosk, just use telemetry like in the other Project EcoCharge in ESPs / Do
+it"* and *"Rehost in the server PC now also"*. Both are now verified working for real, not
+just built — see below. Phase 2 resumes next.
+
+### ESP32 serial bridge — DONE, verified on real hardware end to end
+Firmware rewritten to talk to the kiosk PC over USB serial instead of WiFi + TLS WebSocket
+(`docs/decisions/kiosk-serial-bridge.md` — full reasoning and the security consequence:
+`/ws/esp` now requires a device secret, closing Phase 0 finding 2). `infra/kiosk/
+unithrift_bridge.py` is the bridge; verified with 13 unit tests and an end-to-end spec against
+a pretend board over TCP (`qa/tests/api-audit/bridge-e2e.spec.ts`), **then reflashed onto and
+verified against the real ESP32**: `bridge.log` reads "COM3: UniThrift board found", and once
+the API came up, the **API's own log** (not just the bridge's) independently recorded
+`[ESP32] Kiosk-1 connected` and a real heartbeat with `RSSI ?dBm` — the no-radio behavior this
+firmware exists to produce. Registered as `UniThriftBridge` + `UniThriftBridgeWatchdog`
+Scheduled Tasks on the kiosk PC (`infra/kiosk/register-bridge.ps1`), boot-capable Logon Mode
+confirmed. The device secret was generated on the server and moved to the kiosk PC's machine
+environment via a self-deleting script that never printed it (see that script's own commit).
+Flash usage fell from 90% to 23.7% (WiFiManager/ArduinoWebsockets/TLS all removed).
+
+*Correction, recorded rather than silently fixed:* an earlier version of this session's
+documentation claimed the bridge was "running on the real board" at a point when the physical
+board still had the old WiFi firmware on it. That was wrong when written. `docs/decisions/
+kiosk-serial-bridge.md` keeps both the correction and the eventual real verification.
+
+### Server self-hosting on `desktop-gklhcri` — DONE, verified live and publicly reachable
+Repo cloned via a git bundle to an exact commit (`infra/server/deploy.ps1`), not a hand copy.
+`unithrift-mysql` (Docker, named volume, `127.0.0.1:31005`) took ~24 min on first-time init and
+~35 min for the baseline migration's foreign-key constraints — this box's `D:` is a 5400 rpm
+HDD (measured 65 files/s) and that volume stays there deliberately (moving it risks EngiRent's
+and EcoCharge's own containers); confirmed genuinely progressing via `SHOW PROCESSLIST`
+(`ALTER TABLE ... ADD CONSTRAINT`, state advancing) rather than assumed hung. `server/.env`
+generated with every secret freshly random, never printed, no BOM.
+
+All four apps built clean (`design-system: react installed`, `server: dist\index.js present`,
+three real `BUILD_ID`s) after finding and fixing a real, pre-existing bug: `packages/
+design-system`'s own `package.json`/`package-lock.json` could not survive a clean `npm ci` —
+`react-dom` was an unpinned bare peer dependency, so npm resolved the latest registry version
+(19.x) against a `react@^18.3.1` devDependency and failed outright. Pinned `react-dom` to
+`18.3.1` (matching what all three apps already use), regenerated the lockfile, verified in a
+scratch copy untouched by the dev machine's own long-lived `node_modules`. `build.ps1` now
+installs `packages/design-system` before any client build and checks `node_modules/react` was
+actually produced.
+
+**A real operational mistake, made and recovered from:** rebuilt "server" once while
+`UniThriftAPI` was still live mid-migration; `npm ci` tried to delete
+`node_modules\@prisma\engines\schema-engine-windows.exe` while that exact binary was running
+the migration, Windows refused (EPERM), and the partial delete left the API's own
+`node_modules` broken (`Cannot find module 'zod'` on the next restart). No damage to the
+database — the migration itself, running inside MySQL, was unaffected and completed cleanly
+(confirmed: "No pending migrations to apply" on the next boot, not a Prisma dirty-migration
+error). Recovered by disabling the task, force-stopping the orphaned process tree, a clean
+`npm ci`, then re-enabling. **Fixed so it can't recur:** `deploy.ps1` now always stops a
+target's Scheduled Task before rebuilding it, `-NoRestart` or not.
+
+All six app/tunnel Scheduled Tasks registered (`register-tasks.ps1`), boot-capable Logon Mode
+confirmed on every one. Firewall locked down (`firewall.ps1`): blocks the Public-profile hole
+this machine's existing "Node.js JavaScript Runtime" allow rule left open, admits only the
+Tailscale ranges. Daily backup registered and **run once to prove it, not just scheduled**
+(`register-backup-task.ps1`): a real 26,487-byte dump with `CREATE TABLE` verified present,
+mirrored to a second physical disk.
+
+**Verified live, from outside the server, over the real internet** (not just loopback):
+both quick-tunnel URLs return HTTP 200 on `/api/health` and the shop homepage; the seeded admin
+account logs in for real and `/me` returns role `ADMIN`; the 6-slot locker fleet and 5
+subscription plans exist exactly as seeded; a wrong login is cleanly rejected (not a 500); an
+unauthenticated `/ws/admin` connection is refused with close code 4001, matching the behavior
+the 236-test local suite already covers. The full `api-audit` suite was **not** re-run against
+this server — `NODE_ENV=production` there means the `RATE_LIMIT_DISABLED` dev bypass cannot
+apply (by design), so a 150+-request suite would immediately trip the real rate limiter. That
+checklist item (Phase 6's own definition of done) needs a smaller, deliberate pass or a
+maintenance window, not a blanket re-run.
+
+**Left for a person, or for a later session with more headroom:**
+- The classify (Python CV) service is not deployed — `infra/server/classify-container.ps1` is
+  ready, but `C:` had only ~15.6 GB free against a multi-GB torch/opencv image; freeing the 9 GB
+  of "reclaimable" Docker images needs someone to check what they actually are first, since this
+  box is shared with EngiRent and EcoCharge. The API tolerates this fine at boot (`warmPythonServer`
+  just logs a warning and retries later); only CV-dependent endpoints are affected.
+- The admin "System Status" URL card (§6.4) is not built.
+- A restore from a backup has not been tested (only that a backup is produced correctly) —
+  Phase 6's own definition of done asks for an actual tested restore.
+- Real end-to-end test not yet done: a real GCash top-up approved through the live admin app at
+  its real public URL, and a real listing created against the live database (both were tested
+  against local dev earlier in the project, not against this specific deployment).
+
+## Phase 2 close-out (2026-09-28 session)
+
+Phase 2 is **complete** — `npm run phases` reports 52/52 for Phase 2, 0 in progress, 0 to
+do, and has moved "Current phase" to Phase 3. This session closed the three items left in
+the "All three apps" section plus the deferred §2.2 sweep:
+
+1. **404 pages** — `not-found.tsx` added to all three apps (none had one before). Same
+   centered-card structure as `error.tsx`, warm copy, never a dead end.
+2. **Error boundary polish** — re-verified what was actually there first (it was already
+   token-styled, contrary to what this checklist previously said — a real drift-from-docs
+   finding, `CLAUDE.md` §8, corrected in place); added an icon and a second "way out"
+   action alongside Retry.
+3. **Offline/connection-lost state** — `useConnectionStatus()` hook (polls
+   `/api/health`, which is already rate-limit-exempt, plus the browser's own
+   online/offline events) driving a non-blocking banner on shop/admin and a full-screen
+   blocking overlay on kiosk. Verified with a REAL Playwright-driven
+   `context.setOffline(true)`/`setOffline(false)`, not a mock.
+4. **§2.2 honest sweep** — every `page.tsx` in all three apps (42 files) checked for real.
+   Two systemic bugs found and fixed: six table pages using a bare spinner instead of the
+   already-built `LoadingRows` skeleton, and `kiosk /buy/browse` silently mislabelling a
+   dead API as "no items" (the identical bug class already fixed once on `shop /browse`).
+   Both fixed and re-verified live (delayed/aborted real requests via Playwright, not a
+   read of the new JSX).
+
+Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-templates.md`
+(the "All three apps" section and §2.2 — that file is the source of truth). Merged to
+`redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
+that merge — only integration→main needs one).
+
+## Next concrete step — Phase 3, Animation & Motion Layer
+
+Phase 3 has not been started (`phases/PHASE-3-animation-motion.md`, 0/19 per
+`npm run phases`). Read that file in full first. Its first concrete item, §3.1's first
+bullet: a full-screen app-boot loader using the existing `<AnimatedBackground />` (Phase 1
+§1.4, already built — `packages/design-system/react/animated-background.tsx`) plus a
+centered Lottie mark. `lottie-react` is named in `CLAUDE.md` §2's dependency list but not
+yet installed in any of the three apps — confirm with `grep lottie-react client/*/package.json`
+before assuming it's there. Lottie source files need a per-file free-license check
+(`TEMPLATE-LINKS.md`'s loading-screen section has the link and the warning — LottieFiles
+has mixed licensing, don't assume the whole site is free-use).
+
+**The rule for all of the above, unchanged:** every page has exactly one owning template
+(`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
+not "done" until **that page's own** Playwright screenshot check passes against its
+template. For anything that writes data or changes visible state, drive it for real once —
+reading the code and a clean typecheck are not enough, per this project's own repeated
+findings (`/sell`, `/listings`, `/reports`, the kiosk capture-upload bug, and this
+session's `kiosk /buy/browse` error-state bug — all found only by driving the real thing,
+never by reading the code).
+
+Run `npm run phases` first regardless — it is the source of truth for what is actually
+built, not this paragraph or memory of a previous session.

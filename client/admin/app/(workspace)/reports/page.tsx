@@ -25,14 +25,25 @@ import {
 } from "recharts";
 
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
-import { reportsApi, type ApiDailyRow } from "@/lib/api-client";
+import {
+  reportsApi,
+  type ApiDailyRow,
+  type ApiFinancialHealthReport,
+  type ApiUserGrowthReport,
+} from "@/lib/api-client";
 import { peso, shortDate } from "@/lib/unithrift-format";
 import { notifyError } from "@/lib/unithrift-toast";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 type DayRange = (typeof DAY_OPTIONS)[number];
 
-type MetricKey = "sales" | "commission" | "refunds" | "payouts";
+type MetricKey =
+  | "sales"
+  | "commission"
+  | "refunds"
+  | "payouts"
+  | "financial-health"
+  | "users-growth";
 
 const METRICS: {
   key: MetricKey;
@@ -87,18 +98,31 @@ export default function AdminReportsPage() {
   const [metric, setMetric] = useState<MetricKey>("sales");
   const [rows, setRows] = useState<ApiDailyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [financialHealth, setFinancialHealth] = useState<ApiFinancialHealthReport | null>(null);
+  const [userGrowth, setUserGrowth] = useState<ApiUserGrowthReport | null>(null);
+
+  const isDailyMetric =
+    metric === "sales" || metric === "commission" || metric === "refunds" || metric === "payouts";
 
   const fetchData = useCallback(async (d: DayRange) => {
     setLoading(true);
     try {
-      const res = await reportsApi.daily(d);
-      setRows(res.rows);
+      const [dailyRes, healthRes, growthRes] = await Promise.all([
+        reportsApi.daily(d),
+        reportsApi.financialHealth(d),
+        reportsApi.userGrowth(d),
+      ]);
+      setRows(dailyRes.rows);
+      setFinancialHealth(healthRes);
+      setUserGrowth(growthRes);
     } catch (err) {
       notifyError({
         title: "Failed to load reports",
         description: (err as Error).message,
       });
       setRows([]);
+      setFinancialHealth(null);
+      setUserGrowth(null);
     } finally {
       setLoading(false);
     }
@@ -108,7 +132,7 @@ export default function AdminReportsPage() {
     fetchData(days);
   }, [fetchData, days]);
 
-  const currentMetric = METRICS.find((m) => m.key === metric)!;
+  const currentMetric = METRICS.find((m) => m.key === metric) ?? METRICS[0];
 
   const chartData = useMemo(
     () =>
@@ -148,17 +172,14 @@ export default function AdminReportsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-text-1">Reports</h1>
           <p className="text-sm text-text-2">
-            Sales, commission, refunds, and seller payout reporting.
+            Sales, commission, refunds, payouts, platform financial health, and user growth.
           </p>
         </div>
-        <Button
-          className="btn-brand"
-          size="sm"
-          isDisabled={loading}
-          onPress={handleExport}
-        >
-          Export CSV
-        </Button>
+        {isDailyMetric && (
+          <Button className="btn-brand" size="sm" isDisabled={loading} onPress={handleExport}>
+            Export CSV
+          </Button>
+        )}
       </div>
 
       {/* Day range selector */}
@@ -178,7 +199,17 @@ export default function AdminReportsPage() {
       {/* Metric tabs */}
       <Tabs
         classNames={{
-          tabList: "bg-surface-bg-2 border border-border-subtle",
+          /*
+           * HeroUI's Tabs root is `inline-flex` (shrink-to-fit), so it never respects a
+           * block ancestor's width — with 6 tabs (2 added this session) the row's natural
+           * content width (632px) exceeded 390px and the whole PAGE scrolled sideways
+           * (measured: documentElement.scrollWidth 644 vs clientWidth 390), not just the
+           * tabList's own `overflow-x-scroll`, which can only clip content within a box
+           * that is itself width-constrained. `base: w-full` gives it that constraint so
+           * the existing horizontal tab-scroll actually activates instead.
+           */
+          base: "w-full",
+          tabList: "bg-surface-bg-2 border border-border-subtle max-w-full",
           cursor: "bg-brand-primary-600",
         }}
         selectedKey={metric}
@@ -187,8 +218,51 @@ export default function AdminReportsPage() {
         {METRICS.map((m) => (
           <Tab key={m.key} title={m.label} />
         ))}
+        <Tab key="financial-health" title="Financial Health" />
+        <Tab key="users-growth" title="Users & Growth" />
       </Tabs>
 
+      {metric === "financial-health" ? (
+        <FinancialHealthTab loading={loading} data={financialHealth} days={days} />
+      ) : metric === "users-growth" ? (
+        <UserGrowthTab loading={loading} data={userGrowth} />
+      ) : (
+        <DailyMetricTabs
+          loading={loading}
+          days={days}
+          currentMetric={currentMetric}
+          chartData={chartData}
+          totalCount={totalCount}
+          totalAmount={totalAmount}
+          avgPerDay={avgPerDay}
+          rows={rows}
+        />
+      )}
+    </div>
+  );
+}
+
+function DailyMetricTabs({
+  loading,
+  days,
+  currentMetric,
+  chartData,
+  totalCount,
+  totalAmount,
+  avgPerDay,
+  rows,
+}: {
+  loading: boolean;
+  days: DayRange;
+  currentMetric: (typeof METRICS)[number];
+  chartData: { date: string; count: number; amount: number }[];
+  totalCount: number;
+  totalAmount: number;
+  avgPerDay: number;
+  rows: ApiDailyRow[];
+}) {
+  return (
+    <>
       {/* KPI cards */}
       {loading ? (
         <div className="grid gap-4 md:grid-cols-3">
@@ -386,6 +460,265 @@ export default function AdminReportsPage() {
           </TableBody>
         </Table>
       </ResponsiveTable>
+    </>
+  );
+}
+
+function KpiCard({ label, value, tone = "primary" }: { label: string; value: string; tone?: "primary" | "cyan" | "indigo" | "danger" | "success" }) {
+  const toneClass: Record<string, string> = {
+    primary: "text-brand-primary-700",
+    cyan: "text-brand-cyan-700",
+    indigo: "text-brand-indigo-600",
+    danger: "text-status-danger-600",
+    success: "text-status-success-600",
+  };
+  return (
+    <Card className="border border-border-subtle bg-surface-bg-2">
+      <CardBody className="p-4">
+        <p className="text-xs uppercase tracking-wide text-text-3">{label}</p>
+        <p className={`text-2xl font-semibold ${toneClass[tone]}`}>{value}</p>
+      </CardBody>
+    </Card>
+  );
+}
+
+function FinancialHealthTab({
+  loading,
+  data,
+  days,
+}: {
+  loading: boolean;
+  data: ApiFinancialHealthReport | null;
+  days: DayRange;
+}) {
+  if (loading || !data) {
+    return (
+      <div className="grid gap-4 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} className="border border-border-subtle bg-surface-bg-2">
+            <CardBody className="gap-2 p-4">
+              <Skeleton className="h-3 w-24 rounded" />
+              <Skeleton className="h-8 w-20 rounded" />
+            </CardBody>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      {/* Platform float is money the platform owes back to wallet holders — a liability,
+          not revenue. Neither /commissions nor /payouts surfaces it (ADMIN-METRICS.md §2.5),
+          and it's the number that matters most self-hosted with no provider dashboard. */}
+      <div className="grid gap-4 md:grid-cols-4">
+        <KpiCard label="Platform float (owed to users)" value={peso(data.liabilities.platformFloat)} tone="danger" />
+        <KpiCard label="Wallet holders" value={data.liabilities.walletHolders.toLocaleString()} />
+        <KpiCard
+          label="Pending cashouts"
+          value={`${data.liabilities.pendingCashouts.count} / ${peso(data.liabilities.pendingCashouts.total)}`}
+          tone="indigo"
+        />
+        <KpiCard
+          label="Payment success rate"
+          value={data.payments.successRatePercent === null ? "—" : `${data.payments.successRatePercent}%`}
+          tone="success"
+        />
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="border border-border-subtle bg-surface-bg-2">
+          <CardBody className="p-4">
+            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
+              Top-ups by day ({days}d) — {data.topUps.count} total, {peso(data.topUps.total)}
+            </p>
+            <ResponsiveTable>
+              <Table
+                aria-label="Top-ups by day"
+                classNames={{
+                  base: "border border-border-subtle rounded-xl min-w-[360px]",
+                  th: "bg-surface-bg-3 text-text-2",
+                  tr: "border-b border-border-subtle",
+                  td: "text-text-2",
+                }}
+              >
+                <TableHeader>
+                  <TableColumn>DATE</TableColumn>
+                  <TableColumn>COUNT</TableColumn>
+                  <TableColumn>TOTAL</TableColumn>
+                </TableHeader>
+                <TableBody items={[...data.topUps.rows].reverse()} emptyContent="No top-ups in this period.">
+                  {(row) => (
+                    <TableRow key={row.date}>
+                      <TableCell>{shortDate(`${row.date}T00:00:00Z`)}</TableCell>
+                      <TableCell>{row.count}</TableCell>
+                      <TableCell>{peso(row.total)}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </ResponsiveTable>
+          </CardBody>
+        </Card>
+
+        <Card className="border border-border-subtle bg-surface-bg-2">
+          <CardBody className="p-4">
+            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
+              Payments by method — {data.payments.attempted} attempted, {data.payments.succeeded} succeeded
+            </p>
+            <ResponsiveTable>
+              <Table
+                aria-label="Payments by method"
+                classNames={{
+                  base: "border border-border-subtle rounded-xl min-w-[360px]",
+                  th: "bg-surface-bg-3 text-text-2",
+                  tr: "border-b border-border-subtle",
+                  td: "text-text-2",
+                }}
+              >
+                <TableHeader>
+                  <TableColumn>METHOD</TableColumn>
+                  <TableColumn>TOTAL</TableColumn>
+                  <TableColumn>PAID</TableColumn>
+                  <TableColumn>SUCCESS %</TableColumn>
+                </TableHeader>
+                <TableBody items={data.payments.byMethod} emptyContent="No payment attempts in this period.">
+                  {(row) => (
+                    <TableRow key={row.method}>
+                      <TableCell className="capitalize">{row.method}</TableCell>
+                      <TableCell>{row.total}</TableCell>
+                      <TableCell>{row.paid}</TableCell>
+                      <TableCell>
+                        {row.successRatePercent === null ? "—" : `${row.successRatePercent}%`}
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </ResponsiveTable>
+          </CardBody>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+function UserGrowthTab({ loading, data }: { loading: boolean; data: ApiUserGrowthReport | null }) {
+  if (loading || !data) {
+    return (
+      <div className="grid gap-4 md:grid-cols-4">
+        {[0, 1, 2, 3].map((i) => (
+          <Card key={i} className="border border-border-subtle bg-surface-bg-2">
+            <CardBody className="gap-2 p-4">
+              <Skeleton className="h-3 w-24 rounded" />
+              <Skeleton className="h-8 w-20 rounded" />
+            </CardBody>
+          </Card>
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-4">
+        <KpiCard label="Total users" value={data.totals.users.toLocaleString()} />
+        <KpiCard
+          label="Verified"
+          value={data.totals.verifiedPercent === null ? "—" : `${data.totals.verifiedPercent}%`}
+          tone="success"
+        />
+        <KpiCard
+          label="Repeat buyer rate"
+          value={data.engagement.repeatBuyerRatePercent === null ? "—" : `${data.engagement.repeatBuyerRatePercent}%`}
+          tone="cyan"
+        />
+        <KpiCard
+          label="Repeat seller rate"
+          value={data.engagement.repeatSellerRatePercent === null ? "—" : `${data.engagement.repeatSellerRatePercent}%`}
+          tone="indigo"
+        />
+      </div>
+
+      <Card className="border border-border-subtle bg-surface-bg-2">
+        <CardBody className="flex flex-row flex-wrap gap-6 p-4">
+          {data.totals.byRole.map((r) => (
+            <div key={r.role}>
+              <p className="text-xs uppercase tracking-wide text-text-3">{r.role}</p>
+              <p className="text-lg font-semibold text-text-1">{r.count.toLocaleString()}</p>
+            </div>
+          ))}
+          <div className="ml-auto text-xs text-text-3">
+            {data.totals.verified} verified / {data.totals.unverified} unverified
+          </div>
+        </CardBody>
+      </Card>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card className="border border-border-subtle bg-surface-bg-2">
+          <CardBody className="p-4">
+            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">Top sellers</p>
+            <ResponsiveTable>
+              <Table
+                aria-label="Top sellers"
+                classNames={{
+                  base: "border border-border-subtle rounded-xl min-w-[320px]",
+                  th: "bg-surface-bg-3 text-text-2",
+                  tr: "border-b border-border-subtle",
+                  td: "text-text-2",
+                }}
+              >
+                <TableHeader>
+                  <TableColumn>NAME</TableColumn>
+                  <TableColumn>SALES</TableColumn>
+                  <TableColumn>EARNED</TableColumn>
+                </TableHeader>
+                <TableBody items={data.topSellers} emptyContent="No sales in this period.">
+                  {(row) => (
+                    <TableRow key={row.userId}>
+                      <TableCell>{row.name}</TableCell>
+                      <TableCell>{row.sales}</TableCell>
+                      <TableCell>{peso(row.earned)}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </ResponsiveTable>
+          </CardBody>
+        </Card>
+
+        <Card className="border border-border-subtle bg-surface-bg-2">
+          <CardBody className="p-4">
+            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">Top buyers</p>
+            <ResponsiveTable>
+              <Table
+                aria-label="Top buyers"
+                classNames={{
+                  base: "border border-border-subtle rounded-xl min-w-[320px]",
+                  th: "bg-surface-bg-3 text-text-2",
+                  tr: "border-b border-border-subtle",
+                  td: "text-text-2",
+                }}
+              >
+                <TableHeader>
+                  <TableColumn>NAME</TableColumn>
+                  <TableColumn>PURCHASES</TableColumn>
+                  <TableColumn>SPEND</TableColumn>
+                </TableHeader>
+                <TableBody items={data.topBuyers} emptyContent="No purchases in this period.">
+                  {(row) => (
+                    <TableRow key={row.userId}>
+                      <TableCell>{row.name}</TableCell>
+                      <TableCell>{row.purchases}</TableCell>
+                      <TableCell>{peso(row.spend)}</TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </ResponsiveTable>
+          </CardBody>
+        </Card>
+      </div>
     </div>
   );
 }

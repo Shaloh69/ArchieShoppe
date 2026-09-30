@@ -9,8 +9,9 @@
 
 **UniThrift** is a smart-locker second-hand marketplace built for University of Cebu
 Lapu-Lapu and Mandaue (UCLM) students. A seller lists an item on a web app, rents a
-physical locker slot, and drops the item in. A buyer browses, pays via GCash/Maya/card,
-gets a 6-character pickup code, and unlocks the assigned locker at a touchscreen kiosk.
+physical locker slot, and drops the item in. A buyer browses, pays from their wallet
+(topped up by GCash and confirmed by an admin while PayMongo is off — see §2), gets a
+6-character pickup code, and unlocks the assigned locker at a touchscreen kiosk.
 Six ESP32-controlled solenoid locks, six USB cameras, and a Python CV pipeline (ResNet50 +
 SIFT + SSIM + OCR) verify items on placement and on return-for-refund.
 
@@ -51,6 +52,12 @@ DB schema, or WebSocket message shapes** as part of the redesign — this is a f
 infra project, not a backend rewrite. If a redesign need genuinely requires a new endpoint
 (e.g. a kiosk ad-content endpoint), propose it in the relevant phase file, don't add it
 silently.
+
+**Carve-out — payments (owner ruling, 2026-09-19).** Wallet top-ups are paid by GCash and
+approved by an admin in `/top-ups`, not through PayMongo (`PAYMENT_MODE=MANUAL`). The routes,
+response fields and admin queue that ruling needed are a deliberate, owner-directed change,
+not drift. Full record: `docs/decisions/manual-payments.md`. PayMongo is dormant, not
+deleted, and `PAYMENT_MODE=PAYMONGO` brings it back.
 
 **Phases 0–5 run against a local/staging database, never production.** Real customer
 data, real wallet balances, real pending refunds live in the Aiven MySQL instance behind
@@ -205,3 +212,33 @@ this section.
   the repo wins — flag the conflict, update the phase file, then proceed.
 - For anything not covered by §7's stop conditions, use your judgment and keep going —
   that's the entire point of this document existing.
+
+## 9. Claude Code practices and the phase report (standing owner instruction, 2026-09-13)
+
+Working practice lives in `docs/CLAUDE-CODE-PLAYBOOK.md`, adopted from the sibling EcoCharge
+project and grounded in this repo's own incidents. `.claude/hooks/unithrift-gates.sh`
+restates its sharpest points on every turn. This file still wins on any conflict.
+
+- **Report the phase standings every time, as a table, with the percentage.** End every
+  session, and every completed piece of work inside one, by running `npm run phases` and
+  pasting the real table it renders — every phase as its own row, plus the TOTAL row's
+  overall percentage — not a prose paraphrase of it. **Derive it, never recall it** — this
+  project has already reported "8 of ~24 routes done" from memory while the phase file's own
+  checklist supported two. Tick the phase file first, honestly: `[x]` only when that phase's
+  definition of done is met, `[~]` when built but not yet meeting it, `[!]` when blocked on a
+  person. Lead with the BLOCKED items — they are the only rows that need the owner rather
+  than more work. Keep it to the table plus a few sentences. (Standing owner instruction,
+  reaffirmed 2026-09-25: "Add to the RULES that you will ALWAYS FOLLOW to show a Phase
+  Report with percentage In Table Form.")
+- **End every session with a ready-to-paste continuation prompt, always** (standing owner
+  instruction, 2026-09-25: "always end a prompt for the continuation in every session").
+  After the phase-standings table, give one short prompt the owner can paste as the first
+  message of the next session: point it at `CLAUDE.md` → `docs/PROGRESS.md` → the current
+  phase file (§6's own continuity protocol — don't re-derive status, that file already has
+  it), name the actual next concrete step from `docs/PROGRESS.md` rather than a generic
+  "continue," and restate that only §7's five conditions pause for a person. This is what
+  makes §6's design real in practice: the continuity has to be handed over, not assumed.
+- **Verify the output, not the status.** Re-read the file, look at the screenshot, read the
+  JSON. A success message is the script describing itself.
+- **Measure after one failed guess** at a visual or layout bug (`npm run find-overflow`,
+  `npm run screenshot`, a `getComputedStyle` probe) instead of guessing again.

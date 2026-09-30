@@ -14,9 +14,15 @@ ArchieShoppe/
 ├── ADMIN-METRICS.md                 ← schema-derived admin metrics/views, new endpoints
 ├── KICKOFF_PROMPT.md
 ├── FOLDER-STRUCTURE.md              ← this file
+├── .claude/
+│   ├── settings.json                ← shared: registers the per-turn gates hook
+│   ├── settings.local.json          ← personal permissions, not project config
+│   └── hooks/unithrift-gates.sh     ← restates the playbook's sharpest rules every turn
 │
 ├── docs/                            ← ALL project documentation lives here, nowhere else
 │   ├── PROGRESS.md                  ← live state tracker, see §2 below — critical file
+│   ├── CLAUDE-CODE-PLAYBOOK.md      ← working practice under CLAUDE.md, incl. the
+│   │                                   phase-standings-every-time rule (§6)
 │   ├── ARCHITECTURE.md              ← living copy of system architecture, superset of
 │   │                                   Analyzation.md, updated as infra changes (Phase 6/7)
 │   ├── DESIGN-SYSTEM.md             ← rendered reference: final tokens, palette, type
@@ -92,7 +98,9 @@ ArchieShoppe/
 │   ├── fixtures/                    ← NEW, Phase 5 — deterministic seed data for visual
 │   │                                   runs, so diffs aren't fighting live data
 │   └── scripts/
-│       └── screenshot.ts            ← the `npm run screenshot` tool from Phase 0 §0.0
+│       ├── screenshot.ts            ← the `npm run screenshot` tool from Phase 0 §0.0
+│       ├── find-overflow.ts         ← `npm run find-overflow` — elements past the viewport
+│       └── phase-status.ts          ← `npm run phases` — derived phase standings table
 │
 ├── packages/design-system/          ← NEW, Phase 1. Tokens/theme live here ONCE and are
 │                                       imported by all three apps, rather than three

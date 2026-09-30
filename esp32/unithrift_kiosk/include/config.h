@@ -1,34 +1,15 @@
 #pragma once
 
-// ─── WiFi Provisioning ───────────────────────────────────────────────────────
-// Credentials are stored in NVS by WiFiManager — no need to hardcode them.
-// On first boot (or after a credential reset) the ESP32 starts a captive-portal
-// AP.  Connect your phone/laptop to it, the portal opens automatically, enter
-// your WiFi network and password, and the device saves them and reboots.
-//
-// To reset saved credentials: hold the BOOT button (GPIO 0) while powering on
-// for >3 seconds — the stored network is erased and the portal re-opens.
-
-// AP that appears when the device has no saved WiFi credentials
-#define PROV_AP_SSID        "UniThrift-Kiosk-Setup"
-#define PROV_AP_PASSWORD    "kiosk1234"          // min 8 chars for WPA2
-
-// How long (seconds) the config portal stays open before the device reboots.
-// 0 = never timeout (not recommended — causes indefinite block).
-#define PROV_PORTAL_TIMEOUT_S   180              // 3 minutes
-
-// How long (seconds) to wait for the saved network before falling into portal.
-#define PROV_CONNECT_TIMEOUT_S  30
-
-// GPIO held LOW at boot → erase saved credentials and open portal
-#define PROV_RESET_PIN      0                    // GPIO 0 = BOOT button on most ESP32 devkits
-
-// ─── Server ──────────────────────────────────────────────────────────────────
-// Format: ws://host:port/ws/esp?deviceId=Kiosk-1
-#define WS_HOST         "unithrift-api.onrender.com"
-#define WS_PORT         443
-#define WS_PATH         "/ws/esp?deviceId=Kiosk-1"
-#define WS_USE_SSL      true   // set false for local dev (port 3001)
+// ─── Link to the kiosk PC ────────────────────────────────────────────────────
+// The board is permanently USB-connected to the kiosk PC and talks to the API through the
+// bridge process running there (infra/kiosk/unithrift_bridge.py). There is no WiFi, no
+// server hostname and no TLS in this firmware — see include/serial_link.h for why.
+// Server address, credentials and the device secret all live on the PC, so rotating any of
+// them never means reflashing this board.
+#define LINK_BAUD             115200
+#define LINK_MAX_LINE         512      // longest accepted inbound line, bytes
+// The bridge sends LINK_STATE every ~5 s; silence for this long means the bridge is gone.
+#define LINK_STATE_TIMEOUT_MS 15000
 
 // ─── Device ──────────────────────────────────────────────────────────────────
 #define DEVICE_ID       "Kiosk-1"
@@ -63,6 +44,3 @@
 
 // ─── Heartbeat interval ───────────────────────────────────────────────────────
 #define HEARTBEAT_INTERVAL_MS 15000
-
-// ─── Reconnect delay ──────────────────────────────────────────────────────────
-#define WS_RECONNECT_DELAY_MS 10000  // 10 s — SSL handshake needs breathing room

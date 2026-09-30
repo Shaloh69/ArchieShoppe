@@ -1,7 +1,7 @@
 import { Router, Response, Request } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
-import { upload, uploadToSupabase } from '../utils/upload';
+import { upload, saveItemImage } from '../utils/upload';
 import * as itemService from '../services/itemService';
 import { sendCommandToEsp } from '../ws/espHandler';
 import { verifyAccessToken } from '../utils/jwt';
@@ -24,8 +24,8 @@ router.post('/verify-seller-code', async (req, res: Response) => {
   }
   const item = await itemService.verifySellerCode(code.trim().toUpperCase());
   // Unlock the physical slot so the seller can deposit their item
-  sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: item.slotId });
-  res.json({ item });
+  const unlocked = sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: item.slotId });
+  res.json({ item, unlocked });
 });
 
 router.get('/', async (req: Request, res: Response) => {
@@ -96,7 +96,7 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
 
   let imageUrl: string | undefined;
   if (req.file) {
-    imageUrl = await uploadToSupabase(req.file);
+    imageUrl = await saveItemImage(req.file);
   }
 
   const item = await itemService.createItem(req.user!.userId, parsed.data, imageUrl);
@@ -104,7 +104,8 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
 });
 
 router.patch('/:id/activate', authenticate, async (req: AuthRequest, res: Response) => {
-  const item = await itemService.activateItem(req.params.id, req.user!.userId);
+  const isAdmin = req.user!.role === 'ADMIN';
+  const item = await itemService.activateItem(req.params.id, req.user!.userId, isAdmin);
   res.json({ item });
 });
 

@@ -158,13 +158,32 @@ export default function MainLayout({
   });
 
   return (
-    <div className="min-h-screen pb-[58px]">
+    <div className="min-h-screen pb-[58px] md:pb-0">
       {/* Top header */}
       <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface-bg-1/95 px-4 py-3 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-2xl items-center justify-between">
+        <div className="mx-auto flex max-w-2xl items-center justify-between lg:max-w-6xl">
           <span className="bg-gradient-to-r from-brand-primary-600 to-brand-primary-500 bg-clip-text text-xl font-extrabold text-transparent">
             UniThrift
           </span>
+          <nav className="hidden items-center gap-1 md:flex">
+            {visibleNav.map((item) => {
+              const active = pathname.startsWith(item.href);
+              return (
+                <NextLink
+                  key={item.href}
+                  className={`rounded-full px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-brand-primary-100 text-brand-primary-700"
+                      : "text-text-2 hover:bg-surface-bg-3 hover:text-text-1"
+                  }`}
+                  href={item.href}
+                >
+                  {item.label}
+                </NextLink>
+              );
+            })}
+          </nav>
+
           <div className="flex items-center gap-3 text-sm text-text-2">
             {user ? (
               <>
@@ -190,7 +209,7 @@ export default function MainLayout({
 
       {/* Page content */}
       <motion.main
-        className="mx-auto max-w-2xl px-4 py-4"
+        className="mx-auto max-w-2xl px-4 py-4 lg:max-w-6xl lg:px-6 lg:py-8"
         key={pathname}
         initial={{ opacity: 0, y: 10 }}
         animate={{ opacity: 1, y: 0 }}
@@ -203,7 +222,7 @@ export default function MainLayout({
       <BecomeSellerBanner />
 
       {/* Bottom navigation */}
-      <nav className="bottom-nav">
+      <nav className="bottom-nav md:hidden">
         <div className="mx-auto flex max-w-2xl items-center justify-around px-0.5 py-1">
           {visibleNav.map((item) => {
             const active = pathname.startsWith(item.href);

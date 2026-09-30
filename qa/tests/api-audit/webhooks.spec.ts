@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import crypto from 'node:crypto';
-import { API_URL } from './_helpers';
+import { API_URL, authHeaders } from './_helpers';
 
 /**
  * Phase 0 §0.2: the PayMongo webhook must reject unsigned and badly-signed payloads.
@@ -11,6 +11,22 @@ import { API_URL } from './_helpers';
  */
 
 const WEBHOOK_URL = `${API_URL}/api/webhooks/paymongo`;
+
+/**
+ * These signature tests only mean something while PayMongo is live. Under PAYMENT_MODE=MANUAL
+ * (the default since 2026-09-19) the route refuses every call with 503 before looking at the
+ * signature, and manual-topup.spec.ts pins that instead. Kept, not deleted: switching back to
+ * PAYMONGO must re-arm them.
+ */
+let paymongoMode = false;
+test.beforeAll(async ({ request }) => {
+  const headers = await authHeaders(request, 'buyer');
+  const res = await request.get(`${API_URL}/api/wallet/payment-options`, { headers });
+  paymongoMode = res.ok() && (await res.json()).mode === 'PAYMONGO';
+});
+test.beforeEach(() => {
+  test.skip(!paymongoMode, 'PAYMENT_MODE is not PAYMONGO — the webhook is closed (see manual-topup.spec.ts)');
+});
 
 const PAYLOAD = JSON.stringify({
   data: {

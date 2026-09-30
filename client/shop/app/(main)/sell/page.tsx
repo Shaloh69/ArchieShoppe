@@ -39,8 +39,10 @@ export default function SellPage() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("400");
   const [category, setCategory] = useState(categories[0]);
-  const [condition, setCondition] = useState<string>(conditions[0]);
+  const [condition, setCondition] = useState<string>(conditions[0].value);
   const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
   const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
   const [plans, setPlans] = useState<ApiLockerPlan[]>([]);
   const [slots, setSlots] = useState<ApiLockerSlot[]>([]);
@@ -77,6 +79,27 @@ export default function SellPage() {
     fetchPlanData();
   }, [fetchPlanData]);
 
+  // Live thumbnail preview. object URLs must be revoked or they leak for the page's
+  // lifetime — each new file first releases whatever URL it's replacing.
+  useEffect(() => {
+    if (!imageFile) {
+      setImagePreview(null);
+      return;
+    }
+    const url = URL.createObjectURL(imageFile);
+    setImagePreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [imageFile]);
+
+  const pickImage = (file: File | null | undefined) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      notifyError({ title: "Not an image", description: "Choose a photo file (JPG, PNG, etc.)." });
+      return;
+    }
+    setImageFile(file);
+  };
+
   const goToNext = async () => {
     if (step === 0) {
       if (!title.trim() || !description.trim() || Number(price) <= 0) {
@@ -110,13 +133,34 @@ export default function SellPage() {
       }
       setSubmitting(true);
       try {
+        /*
+         * FIXED 2026-09-22 — this endpoint had never actually worked. Found by driving a
+         * real submission end to end, not by reading the code: POST /items 400'd on both
+         * of these at once.
+         *
+         * 1. The route (server/src/routes/items.ts) parses a single `data` field as JSON
+         *    — `typeof req.body.data === 'string' ? JSON.parse(req.body.data) : req.body`
+         *    — with the image as its own file field, so real numbers and enum strings
+         *    survive multipart. This used to append every field flat instead, which
+         *    multipart/form-data always stringifies, so req.body.data was never set and
+         *    every field arrived as a string.
+         * 2. Item.price is `Decimal(10,2)` and the server uses data.price directly with
+         *    no conversion — plain pesos. This used to multiply by 100, the convention
+         *    for the wallet/PayMongo domain (which really is centavos), applied here by
+         *    mistake.
+         */
         const form = new FormData();
-        form.append("title", title.trim());
-        form.append("description", description.trim());
-        form.append("price", String(Math.round(Number(price) * 100)));
-        form.append("category", category);
-        form.append("condition", condition);
-        form.append("subscriptionPlanId", selectedPlan.id);
+        form.append(
+          "data",
+          JSON.stringify({
+            title: title.trim(),
+            description: description.trim(),
+            price: Number(price),
+            category,
+            condition,
+            subscriptionPlanId: selectedPlan.id,
+          }),
+        );
         if (imageFile) form.append("image", imageFile);
 
         const res = await itemsApi.create(form);
@@ -272,12 +316,12 @@ export default function SellPage() {
                   selectedKeys={[condition]}
                   onSelectionChange={(keys) =>
                     setCondition(
-                      Array.from(keys)[0]?.toString() || conditions[0],
+                      Array.from(keys)[0]?.toString() || conditions[0].value,
                     )
                   }
                 >
                   {conditions.map((entry) => (
-                    <SelectItem key={entry}>{entry}</SelectItem>
+                    <SelectItem key={entry.value}>{entry.label}</SelectItem>
                   ))}
                 </Select>
                 <div className="md:col-span-2">
@@ -295,18 +339,62 @@ export default function SellPage() {
                   <p className="mb-1.5 text-sm font-medium text-text-2">
                     Photo <span className="text-text-4">(optional)</span>
                   </p>
-                  <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-border-strong bg-surface-bg-3 px-4 py-3 text-sm text-text-3 transition-colors hover:border-brand-primary-400 hover:bg-brand-primary-50">
-                    <span>📷</span>
-                    <span>{imageFile ? imageFile.name : "Choose photo…"}</span>
-                    <input
-                      accept="image/*"
-                      className="hidden"
-                      type="file"
-                      onChange={(e) =>
-                        setImageFile(e.target.files?.[0] ?? null)
-                      }
-                    />
-                  </label>
+                  {imagePreview ? (
+                    <div className="flex items-center gap-3 rounded-xl border border-border-subtle bg-surface-bg-3 p-3">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- a local
+                          blob: URL, not a remote asset next/image can optimize */}
+                      <img
+                        alt="Selected item"
+                        className="h-16 w-16 shrink-0 rounded-lg object-cover"
+                        src={imagePreview}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-text-1">{imageFile?.name}</p>
+                        <p className="text-xs text-text-3">
+                          {imageFile ? `${(imageFile.size / 1024).toFixed(0)} KB` : ""}
+                        </p>
+                      </div>
+                      <Button
+                        isIconOnly
+                        aria-label="Remove photo"
+                        size="sm"
+                        variant="flat"
+                        onPress={() => setImageFile(null)}
+                      >
+                        ✕
+                      </Button>
+                    </div>
+                  ) : (
+                    <label
+                      className={`flex cursor-pointer items-center gap-2 rounded-xl border border-dashed px-4 py-3 text-sm transition-colors ${
+                        isDraggingImage
+                          ? "border-brand-primary-500 bg-brand-primary-50 text-brand-primary-700"
+                          : "border-border-strong bg-surface-bg-3 text-text-3 hover:border-brand-primary-400 hover:bg-brand-primary-50"
+                      }`}
+                      onDragLeave={(e) => {
+                        e.preventDefault();
+                        setIsDraggingImage(false);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        setIsDraggingImage(true);
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        setIsDraggingImage(false);
+                        pickImage(e.dataTransfer.files?.[0]);
+                      }}
+                    >
+                      <span>📷</span>
+                      <span>{isDraggingImage ? "Drop it here…" : "Choose a photo, or drag one here…"}</span>
+                      <input
+                        accept="image/*"
+                        className="hidden"
+                        type="file"
+                        onChange={(e) => pickImage(e.target.files?.[0])}
+                      />
+                    </label>
+                  )}
                 </div>
               </CardBody>
             </Card>
@@ -391,7 +479,10 @@ export default function SellPage() {
                     ["Title", title],
                     ["Price", peso(Number(price))],
                     ["Category", category],
-                    ["Condition", condition],
+                    [
+                      "Condition",
+                      conditions.find((c) => c.value === condition)?.label ?? condition,
+                    ],
                   ].map(([k, v]) => (
                     <div key={k} className="flex items-baseline gap-2">
                       <span className="min-w-[72px] text-text-3">{k}</span>
@@ -459,8 +550,18 @@ export default function SellPage() {
                   🎉
                 </motion.div>
 
+                {/*
+                  FIXED: this used to headline the slot number and tell the seller to "open
+                  slot X" — but the kiosk's own POST /items/verify-seller-code unlocks by
+                  CODE, not by a seller-picked slot, and the code was generated server-side
+                  (schema.prisma: sellerCode, "used at kiosk to access the assigned slot")
+                  and returned by this exact create call the whole time — it just wasn't in
+                  the client's ApiItem type, so nothing on this confirmation screen ever
+                  showed it. The seller could not have completed drop-off from this screen
+                  alone.
+                */}
                 <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brand-primary-600">
-                  Assigned Slot
+                  Your Seller Code
                 </p>
                 <motion.div
                   initial={{ scale: 0.8, opacity: 0 }}
@@ -474,15 +575,15 @@ export default function SellPage() {
                   className="rounded-2xl border-2 border-brand-primary-600 bg-gradient-to-br from-brand-primary-600 to-brand-primary-700 px-10 py-5 shadow-lg"
                 >
                   <p className="text-5xl font-extrabold tracking-[0.25em] text-white">
-                    {createdItem.slotId ?? "—"}
+                    {createdItem.sellerCode ?? "—"}
                   </p>
                 </motion.div>
 
                 <p className="max-w-xs text-sm text-text-2">
                   Your listing is in{" "}
-                  <span className="font-semibold text-text-1">DRAFT</span>. Go
-                  to the kiosk, open slot {createdItem.slotId ?? "N/A"}, and
-                  place your item.
+                  <span className="font-semibold text-text-1">DRAFT</span>. At
+                  the kiosk, enter this code — it unlocks slot{" "}
+                  {createdItem.slotId ?? "N/A"} for you to place your item.
                 </p>
                 <p className="text-xs text-text-4">
                   After placing your item, activate the listing from My

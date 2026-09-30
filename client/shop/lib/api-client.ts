@@ -1,4 +1,20 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+// Same-origin by default. In production every request goes to a RELATIVE path (/api/...,
+// /media/..., /ws/...) on whatever origin the page was loaded from, and this app's own Next
+// server proxies it to the API (see next.config.js rewrites). That is the whole point: the public
+// hostname is a Cloudflare quick tunnel that changes whenever cloudflared restarts, and a
+// NEXT_PUBLIC_* value is inlined into the JS bundle at build time, so any hostname baked in
+// here goes stale without a redeploy (Phase 6 §6.4).
+//
+// NEXT_PUBLIC_API_URL is now a DEVELOPMENT override only (.env.local points it at the local API
+// so `next dev` works without the proxy). Leave it unset for production builds.
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/** Turn an API-returned asset URL into something an <img src> can use. */
+export function assetUrl(url: string): string {
+  return url.startsWith("http") ? url : `${API_BASE}${url}`;
+}
+
+const BASE = API_BASE;
 
 // In-memory access token — never stored in localStorage
 let _accessToken: string | null = null;
@@ -173,15 +189,25 @@ export const walletApi = {
     );
   },
 
-  topUp: (body: { amount: number; successUrl: string; cancelUrl: string }) =>
-    apiFetch<{
-      checkoutSessionId: string;
-      checkoutUrl: string;
-      amount: number;
-    }>("/api/wallet/top-up", {
+  /** Which top-up flow is live, and where to send money under MANUAL. */
+  paymentOptions: () => apiFetch<ApiPaymentOptions>("/api/wallet/payment-options"),
+
+  /**
+   * MANUAL (default): returns instructions and a reference code, checkoutUrl is null.
+   * PAYMONGO: returns a checkout URL to redirect to. successUrl/cancelUrl are ignored
+   * under MANUAL, so one call shape works for both.
+   */
+  topUp: (body: { amount: number; successUrl?: string; cancelUrl?: string }) =>
+    apiFetch<ApiTopUpResponse>("/api/wallet/top-up", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Top-up requests and PayMongo payments, newest first. Manual rows have paymentMethod "manual". */
+  payments: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; payments: ApiTopUpPayment[] }>(`/api/wallet/payments${qs}`);
+  },
 
   createQrPh: (amount: number) =>
     apiFetch<{ sourceId: string; qrCode: string | null; checkoutUrl: string | null; amount: number; expiresAt: string | null }>("/api/wallet/qrph", {
@@ -242,6 +268,17 @@ export const ordersApi = {
 };
 
 // ─── Lockers ──────────────────────────────────────────────────────────────────
+/**
+ * Platform config. Public (no auth) — confirmed in the Phase 0 API audit.
+ *
+ * The fee percentage is stored in PlatformConfig and is admin-editable, so anywhere it is
+ * shown to a user it must be READ, never hardcoded. The landing page quotes it publicly;
+ * quoting a stale number there is a claim about what the platform charges.
+ */
+export const configApi = {
+  platformFee: () => apiFetch<{ feePct: number }>("/api/config/platform-fee"),
+};
+
 export const lockersApi = {
   all: () => apiFetch<{ slots: ApiLockerSlot[] }>("/api/lockers"),
 
@@ -395,10 +432,28 @@ export interface ApiItem {
   status: string;
   slotId?: string;
   slot?: { slotId: string; status: string };
+  /**
+   * The 6-char code the kiosk's `POST /items/verify-seller-code` actually checks to unlock
+   * the assigned slot — a distinct value from `slotId`, already returned by
+   * `POST /items` but never declared on this type or shown to the seller. Own-listing
+   * responses only (the create response, and presumably `/my/listings`); never present on
+   * items other users can see.
+   */
+  sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
   subscriptionEndsAt?: string;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Detail endpoint only. True when a PLACEMENT camera capture exists for this item AND it
+   * cleared the CV quality gate — i.e. the pipeline successfully recorded the item's
+   * fingerprint when the seller dropped it off.
+   *
+   * Deliberately NOT a similarity score: at placement there is nothing to compare against
+   * yet. Scoring happens later, on a return.
+   */
+  verifiedOnPlacement?: boolean;
+  verifiedAt?: string | null;
 }
 
 export interface ApiReview {
@@ -447,6 +502,55 @@ export interface ApiWalletTxn {
   referenceId?: string;
   description?: string;
   createdAt: string;
+}
+
+export interface ApiPaymentOptions {
+  mode: "MANUAL" | "PAYMONGO";
+  channel: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  confirmWindow: string;
+  minAmount: number;
+  maxAmount: number;
+}
+
+export interface ApiManualTopUpInstructions {
+  amount: number;
+  currency: "PHP";
+  channel: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  confirmWindow: string;
+  /** Goes in the GCash note, e.g. "UT-7KQ4MX". */
+  reference: string;
+}
+
+export type ApiTopUpResponse =
+  | {
+      paymentMode: "MANUAL";
+      status: "AWAITING_CONFIRMATION";
+      id: string;
+      checkoutSessionId: string;
+      checkoutUrl: null;
+      amount: number;
+      instructions: ApiManualTopUpInstructions;
+    }
+  | {
+      paymentMode?: undefined;
+      checkoutSessionId: string;
+      checkoutUrl: string;
+      amount: number;
+    };
+
+export interface ApiTopUpPayment {
+  id: string;
+  /** The reference code for manual rows; a PayMongo session/intent id otherwise. */
+  checkoutSessionId: string;
+  amount: string;
+  status: "pending" | "paid" | "rejected" | "failed" | string;
+  paymentMethod: "manual" | "checkout" | "qrph" | string;
+  createdAt: string;
+  completedAt?: string | null;
 }
 
 export interface ApiCashoutRequest {

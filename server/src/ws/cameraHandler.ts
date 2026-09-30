@@ -1,8 +1,9 @@
 import { IncomingMessage } from 'http';
 import { TaggedWebSocket, setCameraConnection, cameraServerHealth, CameraInfo } from './wsState';
 import { broadcastToAdmins } from './broadcaster';
-import { supabase } from '../config/supabase';
 import { env } from '../config/env';
+import { saveMedia } from '../utils/storage';
+import { secretsMatch } from '../utils/secretCompare';
 import crypto from 'crypto';
 
 interface CameraMessage {
@@ -12,13 +13,6 @@ interface CameraMessage {
   imageData?: string; // base64-encoded JPEG
   error?: string;
   cameras?: CameraInfo[];
-}
-
-/** Constant-time string comparison. Length is compared first, which leaks only length. */
-function secretsMatch(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage): void {
@@ -104,34 +98,33 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
     case 'CAPTURE_RESULT': {
       if (!msg.imageData || !msg.slotId) break;
 
-      // Decode base64 → Buffer → upload to Supabase
+      // Decode base64 → Buffer → store (local disk by default; see utils/storage.ts).
+      // slotId comes from the camera server, so it is NOT trusted as a path component: it is
+      // reduced to filename-safe characters before it goes anywhere near the filesystem.
       const buffer = Buffer.from(msg.imageData, 'base64');
-      const filename = `captures/cam-${msg.slotId}-${crypto.randomBytes(8).toString('hex')}.jpg`;
+      const safeSlot = msg.slotId.replace(/[^A-Za-z0-9_-]/g, '');
+      const filename = `captures/cam-${safeSlot}-${crypto.randomBytes(8).toString('hex')}.jpg`;
 
-      const { error: uploadError } = await supabase.storage
-        .from(env.SUPABASE_BUCKET)
-        .upload(filename, buffer, { contentType: 'image/jpeg', upsert: false });
-
-      if (uploadError) {
-        console.error('[ws/camera] Supabase upload failed:', uploadError.message);
+      let imageUrl: string;
+      try {
+        imageUrl = await saveMedia(filename, buffer, 'image/jpeg');
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        console.error('[ws/camera] capture upload failed:', message);
         broadcastToAdmins({
           type: 'CAPTURE_ERROR',
           requestId: msg.requestId,
           slotId: msg.slotId,
-          error: `Upload failed: ${uploadError.message}`,
+          error: `Upload failed: ${message}`,
         });
         break;
       }
-
-      const { data: publicData } = supabase.storage
-        .from(env.SUPABASE_BUCKET)
-        .getPublicUrl(filename);
 
       broadcastToAdmins({
         type: 'CAPTURE_RESULT',
         requestId: msg.requestId,
         slotId: msg.slotId,
-        imageUrl: publicData.publicUrl,
+        imageUrl,
         ts: Date.now(),
       });
       break;

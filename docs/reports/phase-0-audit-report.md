@@ -72,11 +72,13 @@ drift — a column renamed in `schema.prisma`, a field removed — silently drop
 corresponding production data on the next restart, with no migration history to audit or
 roll back.
 
-Not changed here: altering production startup semantics is outside a redesign's remit, and
-with the production database currently gone (§4) the immediate risk is nil. It should be
-resolved before Phase 6 puts real data behind it. The fix is to generate a baseline
-migration and switch to `migrate deploy`, which is what `Analyzation.md` §13 already
-claims happens.
+**FIXED at the start of Phase 2.** With the owner confirming the database is being created
+from scratch, there is no legacy state to reconcile against a baseline — so the baseline
+simply *is* the schema. `prisma/migrations/00000000000000_init/` now captures all 17 models
+unchanged, and `startup.ts` runs `prisma migrate deploy`, which applies only versioned
+migrations and refuses to run against a drifted database rather than "fixing" it. Verified
+end to end against a genuinely empty database. This is what `Analyzation.md` §13 always
+claimed happened. See `docs/decisions/schema-from-scratch.md`.
 
 ## 3. §0.1 — Repo & dependency audit
 
@@ -155,8 +157,11 @@ behind them fails.
 - The UptimeRobot keep-alive the phase file asks about is pinging a dead URL if it is still
   running. Worth switching off; it costs nothing but noise.
 
-**This is reported, not acted on.** Whether the teardown was deliberate is the owner's to
-say. Nothing in Phases 1–5 depends on it, so it does not block progress.
+**RESOLVED 2026-08-29: the teardown was deliberate.** The owner confirmed it and directed
+that the new self-hosted database be created from scratch — no restore, no migration. That
+also unblocked the fix recommended in §2.1: `prisma/migrations/` now holds a real baseline
+and `startup.ts` runs `migrate deploy` instead of `db push --accept-data-loss`. See
+`docs/decisions/schema-from-scratch.md`.
 
 ## 5. §0.5 — Target server `desktop-gklhcri`
 
@@ -174,7 +179,32 @@ Reachable and usable. `ssh transfer@100.122.239.125` works with key auth, no pas
 | cloudflared | **2026.3.0, already installed** |
 | MySQL | `mysqld` running natively on **3306** (EcoCharge's) |
 | Ports in use | 2179, 3306, 5040, 5357, 6463, 7680, 20241-20245, 30011-30014, 33060 |
-| Ports free | 80, 3000, 3001, 3002, 3003, 8000 — all clear for UniThrift |
+| Ports in use | 2179, 3306, 5040, 5357, 6463, 7680, 20241-20245, 30011-30014, 33060 **at the time of this scan** — see the correction in §5.1a |
+
+### 5.1a CORRECTION (2026-09-13): that port scan was misleading
+
+The original scan concluded "80, 3000, 3001, 3002, 3003, 8000 — all clear for UniThrift".
+**That was wrong.** It was taken on 2026-08-29 while EngiRent's stack happened to be down.
+
+`desktop-gklhcri` hosts **three** thesis projects, not two. Re-measured on the live server
+2026-09-13 with everything up:
+
+| Owner | Ports |
+|---|---|
+| **EngiRent** | 3000 web · 3001 admin · **5000 API** · 8001 ML · 3307 MySQL |
+| **EcoCharge** | 20241-20245 · 30010-30014 |
+| Windows / MySQL | 2179 · 3306 · 5040 · 5357 · 7680 · 13306 · 33060 |
+
+So 3000, 3001 and 8001 — three of the six ports the original scan declared free — are
+owned by EngiRent and were merely idle.
+
+**The general lesson, which matters more than the specific ports:** on a shared box, a port
+scan tells you who is *running*, not who *owns* what. EngiRent's stack goes down often
+enough that its project keeps a "stack down workflow" note. Check the other projects'
+configs before claiming a port.
+
+**UniThrift is allocated 31000-31004**, deliberately outside all three existing ranges
+rather than squeezed into a gap that only looked free.
 
 ### 5.1 The machine already hosts EcoCharge
 
@@ -204,6 +234,29 @@ bare `Start-Process` over SSH dies with the session, and neither NSSM nor PM2 is
 Not decided here — it is a Phase 6 decision, and `CLAUDE.md` §7.5 says to make a reasoned
 choice, document it in `docs/decisions/`, and keep going. Flagged now so Phase 6 starts
 from reality rather than from the phase file's Linux assumptions.
+
+### 5.3 The kiosk PC — identified 2026-09-13 (after this report was first written)
+
+`desktop-plnv8vd` at **`100.127.67.64`**, Windows, Tailscale account
+`albertarche11@gmail.com`. Confirmed by the owner. Reachable at 5ms over a direct path, so
+it shares a LAN with the dev machine rather than relaying.
+
+**Neither SSH (22) nor RDP (3389) is open**, so it cannot be driven remotely yet. Phase 4
+§4.4 and Phase 6 §6.1 both need that. Enabling OpenSSH Server is interactive
+(`CLAUDE.md` §7.1); on Windows, in an elevated PowerShell on that machine:
+
+```powershell
+Add-WindowsCapability -Online -Name OpenSSH.Server~~~~0.0.1.0
+Start-Service sshd
+Set-Service -Name sshd -StartupType Automatic
+```
+
+SSH rather than RDP: Claude Code can drive the former and not the latter.
+
+Everything else about the box is still unknown — local account name, whether Node/Python/
+git are installed, USB camera enumeration order, whether an ESP32 is attached. The sibling
+EcoCharge kiosk had none of node/git/PlatformIO and only a Windows Store python stub, so
+this one gets the same §0.5-style audit rather than any assumption.
 
 ## 6. §0.6 — Hardware and camera layer
 
@@ -303,8 +356,8 @@ spinner, and shop's mobile-only navigation at desktop widths.
    is no reconcile endpoint to recover without a manual database edit.
 3. **Fit the pull-up resistors on GPIO 36/39**, or make S-05/S-06's missing door sensing
    explicit in the UI. Two of six lockers are currently blind.
-4. **Replace `db push --accept-data-loss` on startup with a real migration** before Phase 6
-   puts data behind it (§2.1).
+4. ~~Replace `db push --accept-data-loss` on startup with a real migration.~~ **Done** at
+   the start of Phase 2 (§2.1).
 5. **Delete the duplicate ESP32 headers** at `esp32/unithrift_kiosk/*.h` (§6.1).
 6. **Decide the payout model** — the code and the documentation describe different business
    arrangements (companion §6.4).

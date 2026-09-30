@@ -10,10 +10,11 @@
     "lint:fix": "eslint src --ext .ts --fix",
     "format": "prettier --write \"src/**/*.ts\" \"prisma/**/*.ts\"",
     "format:check": "prettier --check \"src/**/*.ts\"",
-    "db:push": "prisma db push",
     "db:seed": "ts-node prisma/seed.ts",
     "db:seed:fixtures": "ts-node prisma/seed-dev-fixtures.ts",
-    "db:reset:dev": "prisma db push --force-reset && npm run db:seed && npm run db:seed:fixtures"
+    "db:reset:dev": "prisma migrate reset --force && npm run db:seed && npm run db:seed:fixtures",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:new": "prisma migrate dev --create-only"
   },
   "dependencies": {
     "@prisma/client": "^5.22.0",

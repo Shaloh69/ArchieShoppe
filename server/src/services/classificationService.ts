@@ -1,6 +1,9 @@
 import axios from 'axios';
 import FormData from 'form-data';
 import fs from 'fs';
+import fsp from 'fs/promises';
+import path from 'path';
+import crypto from 'crypto';
 import { env } from '../config/env';
 import { prisma } from '../config/db';
 
@@ -39,6 +42,26 @@ export async function verifyItem(
     headers: form.getHeaders(),
   });
   return response.data;
+}
+
+/**
+ * `CameraCapture.imagePath` is read back by `verifyItem()` via `fs.createReadStream`, so it
+ * has to be a real filesystem path, not a served URL — a different contract from
+ * `saveMedia()` (used for item photos), which deliberately returns a relative `/media/...`
+ * URL for the browser. multer keeps uploads in memory (`utils/upload.ts`), so the buffer
+ * has to be written to disk somewhere before either capture route can pass a path to
+ * `recordCapture()` or `verifyItem()` — this was missing entirely; both callers were
+ * passing `req.file.path`, which memoryStorage never sets, and Prisma rejected the
+ * resulting `undefined` (`skipHappyPath: true` in the API audit table is exactly why this
+ * had never been exercised).
+ */
+export async function saveCaptureFile(buffer: Buffer, slotId: string): Promise<string> {
+  const safeSlot = slotId.replace(/[^A-Za-z0-9_-]/g, '');
+  const dir = path.resolve(env.MEDIA_DIR, 'captures');
+  await fsp.mkdir(dir, { recursive: true });
+  const target = path.join(dir, `cam-${safeSlot}-${crypto.randomBytes(8).toString('hex')}.jpg`);
+  await fsp.writeFile(target, buffer);
+  return target;
 }
 
 export async function recordCapture(

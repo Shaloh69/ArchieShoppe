@@ -2,8 +2,22 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as orderService from '../services/orderService';
+import { sendCommandToEsp } from '../ws/espHandler';
 
 const router = Router();
+
+// Kiosk pickup/return: buyer enters their personal code, no auth required — the code IS
+// the credential at the kiosk. Mirrors POST /api/items/verify-seller-code.
+router.post('/verify-personal-code', async (req, res: Response) => {
+  const { code } = req.body as { code?: string };
+  if (!code || typeof code !== 'string' || code.trim().length === 0) {
+    res.status(400).json({ message: 'code is required' });
+    return;
+  }
+  const order = await orderService.verifyPersonalCode(code.trim().toUpperCase());
+  const unlocked = sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: order.slotId });
+  res.json({ order, unlocked });
+});
 
 router.get('/my/purchases', authenticate, async (req: AuthRequest, res: Response) => {
   const page = Number(req.query.page) || 1;

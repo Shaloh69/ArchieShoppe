@@ -34,7 +34,9 @@ export function StatusChip({ kind, value }: StatusChipProps) {
 
   return (
     <Chip className={className} radius="sm" size="sm" variant="flat">
-      {String(value).replace("_", " ")}
+      {/* replace() swaps only the FIRST match, so OUT_OF_SERVICE rendered
+          as "OUT OF_SERVICE". Every multi-word enum in the schema hit this. */}
+      {String(value).replace(/_/g, " ")}
     </Chip>
   );
 }

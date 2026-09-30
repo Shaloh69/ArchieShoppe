@@ -1,11 +1,11 @@
 import multer from 'multer';
 import crypto from 'crypto';
 import path from 'path';
-import { supabase } from '../config/supabase';
 import { env } from '../config/env';
+import { saveMedia } from './storage';
 
-// Keep files in memory — we stream them straight to Supabase Storage.
-// This avoids any disk dependency (Render free tier disk is ephemeral).
+// Keep the upload in memory, then hand the buffer to saveMedia() (utils/storage.ts), which
+// decides where it actually lives. Multer never touches the disk itself.
 const storage = multer.memoryStorage();
 
 function fileFilter(
@@ -29,20 +29,11 @@ export const upload = multer({
 });
 
 /**
- * Upload a file buffer to Supabase Storage and return its public URL.
+ * Store an uploaded item photo and return the URL to keep on the item.
  * Call this after multer has put the file into req.file (memoryStorage).
  */
-export async function uploadToSupabase(file: Express.Multer.File): Promise<string> {
+export async function saveItemImage(file: Express.Multer.File): Promise<string> {
   const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
   const name = `items/${crypto.randomBytes(12).toString('hex')}${ext}`;
-
-  const { error } = await supabase.storage.from(env.SUPABASE_BUCKET).upload(name, file.buffer, {
-    contentType: file.mimetype,
-    upsert: false,
-  });
-
-  if (error) throw new Error(`Supabase upload failed: ${error.message}`);
-
-  const { data } = supabase.storage.from(env.SUPABASE_BUCKET).getPublicUrl(name);
-  return data.publicUrl;
+  return saveMedia(name, file.buffer, file.mimetype);
 }

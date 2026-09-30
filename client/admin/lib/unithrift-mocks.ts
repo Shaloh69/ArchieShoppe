@@ -11,7 +11,12 @@ import {
 export const walletBalance = 940;
 
 export const categories = ["Clothing", "Accessories", "Shoes", "Tech"];
-export const conditions = ["Like New", "Good", "Fair"] as const;
+export const conditions = [
+  { value: "NEW", label: "Brand New" },
+  { value: "LIKE_NEW", label: "Like New" },
+  { value: "GOOD", label: "Good" },
+  { value: "FAIR", label: "Fair" },
+] as const;
 export const lockerSubscriptionPlans: LockerSubscriptionPlan[] = [
   {
     id: "WEEKLY_1",

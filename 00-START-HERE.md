@@ -78,11 +78,13 @@ for a live status check instead of waiting for it to report in.
       no login step. If you decide later you want a stable custom domain instead of a
       random `trycloudflare.com` hostname, that's a separate future upgrade documented at
       the end of `phases/PHASE-6-infrastructure-selfhost.md`, not something to set up now.
-- [ ] Back up the current MySQL (Aiven) database and current `/tmp/uploads` images
-      *before* Phase 6 touches anything — Render's ephemeral storage means some images
-      may already be ghosts; audit that in Phase 0. (Phases 0–5 run against a local/
-      staging database, not production — see `CLAUDE.md` §2 — so this backup matters at
-      the Phase 6 cutover specifically, not before.)
+- [x] ~~Back up the current MySQL (Aiven) database and `/tmp/uploads` images before
+      Phase 6.~~ **No longer applicable.** The Phase 0 audit found the Aiven database and
+      the Supabase storage bucket both deleted, and the owner confirmed the teardown was
+      deliberate: the new host gets a schema created from scratch. There is nothing to back
+      up. See `docs/decisions/schema-from-scratch.md`.
+      Replaced by: make sure the *new* server's backup job works from day one, because it
+      will be the only copy of the data (`PHASE-6` §6.6).
 - [ ] Have your PayMongo dashboard login handy for Phase 6 — the webhook-URL auto-update
       script needs a PayMongo API key with permission to update the registered webhook,
       since the Quick Tunnel's hostname can change and that registration has to follow it.

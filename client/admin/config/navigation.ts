@@ -19,6 +19,14 @@ export const adminNav: NavItem[] = [
     href: "/refunds",
     group: "operations",
   },
+  // Manual top-ups (PAYMENT_MODE=MANUAL): the only way money enters a wallet while PayMongo
+  // is off, so it sits next to Cashouts, the queue for money leaving one.
+  {
+    label: "Top-ups",
+    shortLabel: "Top-ups",
+    href: "/top-ups",
+    group: "operations",
+  },
   {
     label: "Cashouts",
     shortLabel: "Cashouts",
@@ -50,6 +58,28 @@ export const adminNav: NavItem[] = [
     href: "/reports",
     group: "operations",
   },
+  // Analytics — the three new pages from ADMIN-METRICS.md §3. Their own group rather than
+  // more entries under Operations: these are for understanding the system, not running it,
+  // and burying them in a ten-item Operations list would hide them.
+  {
+    label: "Order funnel",
+    shortLabel: "Orders",
+    href: "/analytics/orders",
+    group: "analytics",
+  },
+  {
+    label: "Verification",
+    shortLabel: "Verify",
+    href: "/analytics/verification",
+    group: "analytics",
+  },
+  {
+    label: "Inventory",
+    shortLabel: "Stock",
+    href: "/analytics/inventory",
+    group: "analytics",
+  },
+
   { label: "Audit", shortLabel: "Audit", href: "/audit", group: "governance" },
   {
     label: "Settings",

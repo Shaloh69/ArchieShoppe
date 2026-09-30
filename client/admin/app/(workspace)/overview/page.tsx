@@ -96,18 +96,32 @@ export default function AdminOverviewPage() {
     return () => clearInterval(id);
   }, [fetchAll]);
 
-  const kpis = overview
+  const kpis: { label: string; value: string; sub?: string }[] = overview
     ? [
         { label: "Active items", value: overview.activeItems.toString() },
         { label: "Refunds pending", value: overview.pendingRefunds.toString() },
         {
-          label: "Occupied slots",
+          // ADMIN-METRICS.md §3: capacity at a glance. The sub-line matters because with
+          // only six physical slots, "how many are free right now" is the number that
+          // decides whether a seller can list at all.
+          label: "Locker fleet",
           value: `${overview.occupiedSlots} / ${overview.totalSlots}`,
+          sub:
+            overview.outOfServiceSlots > 0
+              ? `${overview.availableSlots} free · ${overview.outOfServiceSlots} offline`
+              : `${overview.availableSlots} free`,
         },
         { label: "Total orders", value: overview.totalOrders.toString() },
         {
           label: "Platform revenue",
           value: peso(Number(overview.platformRevenue)),
+        },
+        {
+          // Money the platform owes back to users. Neither revenue nor payouts shows it,
+          // and once self-hosted there is no provider dashboard to read it from instead.
+          label: "Platform float",
+          value: peso(Number(overview.platformFloat)),
+          sub: "owed to user wallets",
         },
       ]
     : [];
@@ -186,14 +200,26 @@ export default function AdminOverviewPage() {
                 >
                   {kpi.value}
                 </p>
+                {kpi.sub && <p className="text-xs text-text-3">{kpi.sub}</p>}
               </CardBody>
             </Card>
           </motion.div>
         ))}
       </motion.div>
 
+      {/*
+        `[&>*]:min-w-0` is required, not cosmetic. Grid children default to
+        `min-width: auto`, so a child refuses to shrink below its content width — the
+        tables inside declare `min-w-[620px]`, which pushed their grid tracks wider than
+        the page and ran the pair off the right edge.
+
+        NOTE: this comment lives OUTSIDE the opening tag on purpose. Written as a bare
+        block comment between attributes, it silently swallowed the className — the
+        element rendered with no classes at all and the grid never existed, which looked
+        exactly like the overflow bug it was meant to fix.
+      */}
       <motion.div
-        className="grid gap-4 xl:grid-cols-2"
+        className="grid gap-4 xl:grid-cols-2 [&>*]:min-w-0"
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.28, delay: 0.18 }}
@@ -202,7 +228,7 @@ export default function AdminOverviewPage() {
           <Table
             aria-label="Held orders"
             classNames={{
-              base: "border border-border-subtle rounded-xl bg-surface-bg-2 min-w-[620px]",
+              base: "border border-border-subtle rounded-xl bg-surface-bg-2",
               th: "bg-surface-bg-3 text-text-2",
               tr: "border-b border-border-subtle hover:bg-brand-primary-50",
               td: "text-text-2",
@@ -235,7 +261,7 @@ export default function AdminOverviewPage() {
           <Table
             aria-label="Refund queue"
             classNames={{
-              base: "border border-border-subtle rounded-xl bg-surface-bg-2 min-w-[620px]",
+              base: "border border-border-subtle rounded-xl bg-surface-bg-2",
               th: "bg-surface-bg-3 text-text-2",
               tr: "border-b border-border-subtle hover:bg-brand-primary-50",
               td: "text-text-2",
@@ -268,9 +294,17 @@ export default function AdminOverviewPage() {
               Locker alerts
             </p>
             {errorSlots.map((slot) => (
+              /*
+               * lastEvent stores the status string itself, so printing both rendered
+               * "S-06: OUT_OF_SERVICE — OUT_OF_SERVICE". Show the status once, in plain
+               * words, and only add lastEvent when it actually says something different.
+               */
               <p key={slot.slotId}>
-                {slot.slotId}: {slot.status} —{" "}
-                {slot.lastEvent ?? "no recent event"}
+                <span className="font-medium text-text-1">{slot.slotId}</span>{" "}
+                {slot.status === "OUT_OF_SERVICE" ? "is out of service" : "reported an error"}
+                {slot.lastEvent && slot.lastEvent !== slot.status
+                  ? ` — ${slot.lastEvent}`
+                  : ""}
               </p>
             ))}
           </CardBody>

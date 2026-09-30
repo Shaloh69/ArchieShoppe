@@ -6,10 +6,12 @@ import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 
+import { useAuth } from "@/contexts/auth-context";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
 export default function KioskBuyLoginPage() {
   const router = useRouter();
+  const { login } = useAuth();
   const [identity, setIdentity] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -24,34 +26,46 @@ export default function KioskBuyLoginPage() {
     }
 
     setLoading(true);
-    await new Promise((resolve) => setTimeout(resolve, 650));
-    setLoading(false);
-    notifySuccess({
-      title: "Kiosk login successful",
-      description: "Welcome back. You can now browse available items.",
-    });
-    router.push("/buy/browse");
+    try {
+      await login(identity.trim(), password);
+      notifySuccess({
+        title: "Kiosk login successful",
+        description: "Welcome back. You can now browse available items.",
+      });
+      router.push("/buy/browse");
+    } catch (e) {
+      notifyError({
+        title: "Login failed",
+        description: (e as Error).message ?? "Check your email and password.",
+      });
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-2xl items-center">
       <Card className="w-full border border-border-subtle bg-surface-bg-2">
         <CardBody className="gap-4 p-8">
-          <h1 className="text-3xl font-semibold text-text-1">Buyer Login</h1>
+          <h1 className="text-3xl font-semibold text-text-1">Buy Something Now</h1>
+          <p className="text-base text-text-3">
+            Log in to browse and buy right here at the kiosk.
+          </p>
           <Input
             classNames={{
-              inputWrapper: "h-14 bg-surface-bg-3 border border-border-subtle",
+              inputWrapper: "h-16 bg-surface-bg-3 border border-border-subtle",
             }}
-            label="Username / Email"
+            label="Email"
             labelPlacement="outside"
-            placeholder="Enter credentials"
+            placeholder="you@demo.uclm.edu.ph"
             size="lg"
+            type="email"
             value={identity}
             onValueChange={setIdentity}
           />
           <Input
             classNames={{
-              inputWrapper: "h-14 bg-surface-bg-3 border border-border-subtle",
+              inputWrapper: "h-16 bg-surface-bg-3 border border-border-subtle",
             }}
             label="Password"
             labelPlacement="outside"
@@ -63,13 +77,14 @@ export default function KioskBuyLoginPage() {
           />
           <div className="mt-2 grid gap-3 md:grid-cols-2">
             <Button
-              className="h-14 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
-              onPress={() => router.push("/welcome")}
+              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
+              isDisabled={loading}
+              onPress={() => router.push("/buy")}
             >
               Cancel
             </Button>
             <Button
-              className="h-14 text-lg btn-cta"
+              className="h-16 text-lg btn-cta"
               isLoading={loading}
               onPress={onLogin}
             >

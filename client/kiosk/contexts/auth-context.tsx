@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
-import { authApi, setAccessToken, type ApiUser } from "@/lib/api-client";
+import { API_BASE, authApi, setAccessToken, type ApiUser } from "@/lib/api-client";
 
 interface AuthState {
   user: ApiUser | null;
@@ -29,7 +29,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001"}/api/auth/refresh`, {
+        const res = await fetch(`${API_BASE}/api/auth/refresh`, {
           method: "POST",
           credentials: "include",
         });

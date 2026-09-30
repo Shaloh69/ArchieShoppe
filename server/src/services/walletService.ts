@@ -42,7 +42,16 @@ export async function creditWallet(
   ]);
 }
 
-export async function debitWallet(
+type WalletTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+
+/**
+ * The debit itself, run against a caller-supplied transaction so it can commit or roll back
+ * TOGETHER with whatever else the caller is doing. createItem needs this: the slot-rental
+ * charge and the listing it pays for must succeed or fail as one unit, otherwise a seller can be
+ * charged for a slot they never got.
+ */
+export async function debitWalletInTx(
+  tx: WalletTx,
   userId: string,
   amount: number,
   type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL',
@@ -51,20 +60,30 @@ export async function debitWallet(
 ) {
   // Single atomic UPDATE with a balance guard in the WHERE clause eliminates
   // the race condition that exists when check and debit are separate queries.
-  await prisma.$transaction(async (tx) => {
-    const result = await tx.user.updateMany({
-      where: { id: userId, walletBalance: { gte: amount } },
-      data: { walletBalance: { decrement: amount } },
-    });
-    if (result.count === 0) {
-      const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
-      throw Object.assign(
-        new Error(exists ? 'Insufficient wallet balance' : 'User not found'),
-        { status: exists ? 400 : 404 },
-      );
-    }
-    await tx.walletTransaction.create({
-      data: { userId, type, amount, referenceId, description },
-    });
+  const result = await tx.user.updateMany({
+    where: { id: userId, walletBalance: { gte: amount } },
+    data: { walletBalance: { decrement: amount } },
   });
+  if (result.count === 0) {
+    const exists = await tx.user.findUnique({ where: { id: userId }, select: { id: true } });
+    throw Object.assign(
+      new Error(exists ? 'Insufficient wallet balance' : 'User not found'),
+      { status: exists ? 400 : 404 },
+    );
+  }
+  await tx.walletTransaction.create({
+    data: { userId, type, amount, referenceId, description },
+  });
+}
+
+export async function debitWallet(
+  userId: string,
+  amount: number,
+  type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL',
+  referenceId?: string,
+  description?: string,
+) {
+  await prisma.$transaction((tx) =>
+    debitWalletInTx(tx, userId, amount, type, referenceId, description),
+  );
 }

@@ -11,6 +11,25 @@ const nextConfig = {
   // ready-made dependency.
   transpilePackages: ["@unithrift/design-system"],
 
+  // Same-origin proxy to the API. The browser only ever talks to THIS app's origin, using
+  // relative /api, /media and /ws paths, so nothing in the client bundle depends on the public
+  // hostname — which is a Cloudflare quick tunnel that changes whenever cloudflared restarts
+  // (Phase 6 §6.4). The destination is the API on the same machine, a stable localhost value,
+  // and it is read when `next build` runs (rewrites are compiled into the routes manifest):
+  //   API_INTERNAL_URL=http://127.0.0.1:31001 npm run build
+  // Cookies also become plain same-site, which is what the refresh-token cookie wants.
+  async rewrites() {
+    const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
+    return [
+      { source: "/api/:path*", destination: `${api}/api/:path*` },
+      { source: "/media/:path*", destination: `${api}/media/:path*` },
+      // ONLY /ws/admin. /ws/esp (the kiosk hardware) and /ws/camera are deliberately not proxied:
+      // this app is reachable from the public internet through the quick tunnel, and hardware
+      // traffic reaches the API directly over Tailscale instead (Phase 6 §6.1).
+      { source: "/ws/admin", destination: `${api}/ws/admin` },
+    ];
+  },
+
   turbopack: {
     // Must be the REPO root, not this app directory.
     //

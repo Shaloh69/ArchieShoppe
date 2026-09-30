@@ -9,6 +9,8 @@
  * bugs live and a generated check would not find them.
  */
 
+import { readFileSync } from 'fs';
+import { resolve } from 'path';
 import { APIRequestContext, expect } from '@playwright/test';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -24,6 +26,25 @@ export const ACCOUNTS = {
 } as const;
 
 export type AccountName = keyof typeof ACCOUNTS;
+
+/**
+ * The device secret the API expects on /ws/esp (server/src/config/env.ts, ESP_WS_SECRET).
+ *
+ * Read from the environment, else from the gitignored server/.env — the same file the API
+ * itself loads — so a test never needs the secret written into the repo. Returns undefined if
+ * neither has one, which the /ws/esp authorisation test treats as a failure: an API that boots
+ * without it is an API whose hardware socket is open to anyone.
+ */
+export function espSecret(): string | undefined {
+  if (process.env.ESP_WS_SECRET) return process.env.ESP_WS_SECRET;
+  try {
+    const envFile = readFileSync(resolve(__dirname, '../../../server/.env'), 'utf8');
+    const m = /^ESP_WS_SECRET=(.+)$/m.exec(envFile);
+    return m ? m[1].trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
 
 const tokenCache = new Map<AccountName, string>();
 
@@ -174,4 +195,69 @@ export function auditGroup(
       }
     }
   });
+}
+
+// --- Helpers shared by item-creation.spec.ts and item-creation-race.spec.ts ---
+
+export async function registerThrowawaySeller(request: APIRequestContext) {
+  const email = `sell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
+  const password = 'Demo1234!';
+  const reg = await request.post(`${API_URL}/api/auth/register`, {
+    data: { email, password, fullName: 'Item Creation Audit', role: 'SELLER' },
+    failOnStatusCode: false,
+  });
+  expect(reg.status(), 'registering a throwaway seller should succeed').toBeLessThan(300);
+  const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
+  expect(login.status()).toBe(200);
+  const { accessToken } = await login.json();
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
+export async function registerThrowawayBuyer(request: APIRequestContext) {
+  const email = `buy-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
+  const password = 'Demo1234!';
+  const reg = await request.post(`${API_URL}/api/auth/register`, {
+    data: { email, password, fullName: 'Buyer Flow Audit', role: 'BUYER' },
+    failOnStatusCode: false,
+  });
+  expect(reg.status(), 'registering a throwaway buyer should succeed').toBeLessThan(300);
+  const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
+  expect(login.status()).toBe(200);
+  const { accessToken } = await login.json();
+  return { Authorization: `Bearer ${accessToken}` };
+}
+
+/** The cheapest real plan, and its price — creating an item charges this to the wallet. */
+export async function cheapestPlan(request: APIRequestContext): Promise<{ id: string; price: number }> {
+  const res = await request.get(`${API_URL}/api/lockers/plans`);
+  expect(res.status()).toBe(200);
+  const plans = await res.json();
+  const list = Array.isArray(plans) ? plans : plans.plans;
+  expect(list?.length, 'at least one real locker plan should exist').toBeGreaterThan(0);
+  const cheapest = [...list].sort((a, b) => Number(a.price) - Number(b.price))[0];
+  return { id: cheapest.id, price: Number(cheapest.price) };
+}
+
+/**
+ * A fresh throwaway seller starts at ₱0, and creating an item charges the chosen plan's
+ * fee to the wallet — confirmed by measurement, not assumed: the first version of this
+ * spec failed with "Insufficient wallet balance" before this existed. Funds it through the
+ * same manual top-up + admin-approve path built and proven this session
+ * (manual-topup.spec.ts), not a direct DB write, so this spec exercises only real API calls
+ * like the rest of the suite.
+ */
+export async function fundWallet(request: APIRequestContext, sellerHeaders: Record<string, string>, pesos: number) {
+  const created = await request.post(`${API_URL}/api/wallet/top-up`, {
+    headers: sellerHeaders,
+    data: { amount: Math.ceil(pesos) * 100 },
+  });
+  expect(created.status(), 'funding the throwaway seller via manual top-up').toBe(201);
+  const { id } = await created.json();
+
+  const admin = await authHeaders(request, 'admin');
+  const approved = await request.post(`${API_URL}/api/wallet/admin/top-ups/${id}/approve`, {
+    headers: admin,
+    data: { adminNotes: 'item-creation.spec.ts funding a throwaway seller' },
+  });
+  expect(approved.status(), 'approving the funding top-up').toBe(200);
 }

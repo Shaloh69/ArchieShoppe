@@ -173,38 +173,94 @@ function makeCode(): string {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Classification payloads — shaped to match the real Python service response so
-// ADMIN-METRICS.md §2.3's score histogram reads a field that actually exists.
-// The shape is verified against python_server/app/models/schemas.py in Phase 0 §0.2;
-// if it drifts, fix it HERE rather than teaching the dashboard a second shape.
+// Classification payloads — VERIFIED against python_server/app/models/schemas.py
+// (VerificationResponse), not guessed.
+//
+// This resolves ADMIN-METRICS.md §5's second checklist item. The numeric score used for
+// Analyzation.md §10's 85% / 60% thresholds is `confidence` (0-100) — NOT `overall_score`,
+// which is what an earlier draft of these fixtures invented. Building the verification
+// dashboard against the wrong key would have produced a page that worked perfectly on
+// fixture data and showed nothing at all against the real service.
+//
+// If the Python response shape changes, fix it HERE rather than teaching the dashboard a
+// second shape.
 // ─────────────────────────────────────────────────────────────────────────────
 
 function classification(score: number, decision: 'APPROVED' | 'PENDING' | 'REJECTED') {
+  const pct = (f: number) => Number((score * f).toFixed(2));
   return {
-    overall_score: Number(score.toFixed(2)),
+    verified: decision === 'APPROVED',
     decision,
-    quality_gate: { passed: true, blur_score: Number((110 + rng() * 80).toFixed(1)), brightness: Number((95 + rng() * 60).toFixed(1)) },
-    components: {
-      phash: Number((score * (0.9 + rng() * 0.15)).toFixed(2)),
-      sift: Number((score * (0.85 + rng() * 0.2)).toFixed(2)),
-      ssim: Number((score * (0.88 + rng() * 0.18)).toFixed(2)),
-      deep: Number((score * (0.92 + rng() * 0.12)).toFixed(2)),
-      traditional: Number((score * (0.86 + rng() * 0.2)).toFixed(2)),
+    message:
+      decision === 'APPROVED'
+        ? 'Returned item matches the placement capture.'
+        : decision === 'PENDING'
+          ? 'Similarity is inside the manual-review band.'
+          : 'Returned item does not match the placement capture.',
+    confidence: Number(score.toFixed(2)),
+    attempt_number: 1,
+    method_scores: {
+      traditional_best: pct(0.98),
+      traditional_aggregated: pct(0.86 + rng() * 0.2),
+      sift_best_match: pct(0.9 + rng() * 0.12),
+      sift_best_inlier: pct(0.82 + rng() * 0.2),
+      sift_combined: pct(0.85 + rng() * 0.2),
+      ssim_aggregated: pct(0.88 + rng() * 0.18),
+      deep_learning_aggregated: pct(0.92 + rng() * 0.12),
+      phash_best: pct(0.9 + rng() * 0.15),
     },
-    ocr: { serial_found: rng() > 0.7, serial_match: rng() > 0.85 },
+    ocr: { match: rng() > 0.7, details: null },
+    quality_issues: [
+      {
+        image_index: 0,
+        passed: true,
+        blur_score: Number((110 + rng() * 80).toFixed(1)),
+        brightness: Number((95 + rng() * 60).toFixed(1)),
+        coverage_percent: Number((60 + rng() * 30).toFixed(1)),
+        issues: [] as string[],
+      },
+    ],
+    good_pair_count: intBetween(2, 6),
+    all_traditional_scores: [pct(0.9), pct(0.86), pct(0.94)],
+    sift_all_ratios: [pct(0.88), pct(0.91)],
   };
 }
 
 function failedQualityGate() {
+  const issue = pick(['blur_below_threshold', 'brightness_below_threshold']);
   return {
-    overall_score: null,
+    verified: false,
     decision: 'RETRY',
-    quality_gate: {
-      passed: false,
-      reason: pick(['blur_below_threshold', 'brightness_below_threshold']),
-      blur_score: Number((20 + rng() * 30).toFixed(1)),
-      brightness: Number((30 + rng() * 25).toFixed(1)),
+    message: 'Image quality too low to classify — ask for a retake.',
+    // `confidence` is still the score field, but a quality-gate failure never reaches
+    // scoring, so it is 0 rather than absent. Any metric bucketing by confidence must
+    // therefore filter on decision !== 'RETRY' rather than treating 0 as a real score.
+    confidence: 0,
+    attempt_number: 1,
+    method_scores: {
+      traditional_best: 0,
+      traditional_aggregated: 0,
+      sift_best_match: 0,
+      sift_best_inlier: 0,
+      sift_combined: 0,
+      ssim_aggregated: 0,
+      deep_learning_aggregated: 0,
+      phash_best: 0,
     },
+    ocr: { match: false, details: null },
+    quality_issues: [
+      {
+        image_index: 0,
+        passed: false,
+        blur_score: Number((20 + rng() * 30).toFixed(1)),
+        brightness: Number((30 + rng() * 25).toFixed(1)),
+        coverage_percent: Number((20 + rng() * 25).toFixed(1)),
+        issues: [issue],
+      },
+    ],
+    good_pair_count: 0,
+    all_traditional_scores: [] as number[],
+    sift_all_ratios: [] as number[],
   };
 }
 
@@ -395,10 +451,18 @@ async function main(): Promise<void> {
       data: { orderId: order.id, event: 'ORDER_CREATED', actor: buyer.id, createdAt },
     });
 
+    /*
+     * The real order-creation path (orderService.ts createOrder()) tags this same
+     * "buyer pays at order time" debit as PURCHASE, not HOLD — confirmed by reading it.
+     * This fixture used to write HOLD instead, so /api/reports/daily's sales_count/
+     * sales_total (which only ever counts PURCHASE rows) was always 0 against seeded
+     * data despite real completed orders existing — found 2026-09-25 verifying the
+     * admin Reports page against real data, not by reading the seed script first.
+     */
     await prisma.walletTransaction.create({
       data: {
         userId: buyer.id,
-        type: 'HOLD',
+        type: 'PURCHASE',
         amount: money(-item.price),
         referenceId: order.id,
         description: 'Payment held for order',

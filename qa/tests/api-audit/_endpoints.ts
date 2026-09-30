@@ -60,7 +60,15 @@ export const WALLET_ENDPOINTS: EndpointSpec[] = [
     skipHappyPath: true },
   { method: 'post', path: '/wallet/top-up', auth: 'user', documented: true, skipHappyPath: true,
     invalidBody: { amount: -50 },
-    notes: 'Happy path skipped: creates a live PayMongo checkout session.' },
+    notes: 'Happy path skipped here: under PAYMENT_MODE=MANUAL it queues a request for an admin, '
+      + 'under PAYMONGO it opens a live checkout. Exercised on throwaway accounts in manual-topup.spec.ts.' },
+  // Added 2026-09-19 with the manual-payments ruling (docs/decisions/manual-payments.md).
+  { method: 'get', path: '/wallet/payment-options', auth: 'user', documented: false },
+  { method: 'get', path: '/wallet/admin/top-ups', auth: 'admin', documented: false },
+  { method: 'post', path: '/wallet/admin/top-ups/does-not-exist/approve', auth: 'admin', documented: false,
+    skipHappyPath: true, notes: 'Credits a wallet. Exercised properly in manual-topup.spec.ts.' },
+  { method: 'post', path: '/wallet/admin/top-ups/does-not-exist/reject', auth: 'admin', documented: false,
+    skipHappyPath: true },
   { method: 'post', path: '/wallet/qrph', auth: 'user', documented: false, skipHappyPath: true,
     invalidBody: { amount: 'not-a-number' } },
   { method: 'post', path: '/wallet/cashout', auth: 'user', documented: false, skipHappyPath: true,
@@ -135,6 +143,28 @@ export const REPORT_ENDPOINTS: EndpointSpec[] = [
   { method: 'get', path: '/reports/audit-logs', auth: 'admin', documented: false,
     notes: 'Resolves ADMIN-METRICS.md §5s last item: an audit-log listing endpoint ALREADY EXISTS, so §2.7 does not need a new one.' },
   { method: 'get', path: '/reports/daily', auth: 'admin', documented: false },
+
+  // ── Phase 2 §2.1b ────────────────────────────────────────────────────────────
+  // Four of these were DOCUMENTED in Analyzation.md §5 and ADMIN-METRICS.md §1 told us
+  // not to rebuild them — but they never existed. They are built now, so they move out of
+  // MISSING_FROM_CODE and into the live inventory.
+  { method: 'get', path: '/reports/sales', auth: 'admin', documented: true,
+    notes: 'Counts orders, not wallet rows — deliberately will not agree with /reports/daily.' },
+  { method: 'get', path: '/reports/commissions', auth: 'admin', documented: true },
+  { method: 'get', path: '/reports/refunds', auth: 'admin', documented: true,
+    notes: 'Windowed on requestedAt, not createdAt — refunds have no createdAt column.' },
+  { method: 'get', path: '/reports/payouts', auth: 'admin', documented: true },
+
+  // ── ADMIN-METRICS.md §2.1-2.6, genuinely new ────────────────────────────────
+  { method: 'get', path: '/reports/lockers', auth: 'admin', documented: false,
+    notes: 'Per-slot utilisation, dwell, turnover, downtime and error counts.' },
+  { method: 'get', path: '/reports/orders-funnel', auth: 'admin', documented: false,
+    notes: 'Six OrderStatus values, not the three §2.2 assumed. Hold timing reads the order_events completion row.' },
+  { method: 'get', path: '/reports/verification', auth: 'admin', documented: false,
+    notes: 'Reads `confidence` (0-100), verified against the Python VerificationResponse.' },
+  { method: 'get', path: '/reports/inventory', auth: 'admin', documented: false },
+  { method: 'get', path: '/reports/financial-health', auth: 'admin', documented: false },
+  { method: 'get', path: '/reports/users', auth: 'admin', documented: false },
 ];
 
 export const MISC_ENDPOINTS: EndpointSpec[] = [
@@ -178,6 +208,9 @@ export const ALL_ENDPOINTS: EndpointSpec[] = [
  * documented-vs-actual.spec.ts so the list cannot silently rot as endpoints get added.
  */
 export const MISSING_FROM_CODE = [
+  // NOTE: /api/reports/sales, /commissions, /refunds and /payouts used to be here. Phase 2
+  // §2.1b built them, so they moved into REPORT_ENDPOINTS above. That move is the whole
+  // point of this list being asserted rather than prose.
   { path: 'PATCH /api/items/:id', note: 'No update-listing endpoint exists at all. A seller cannot edit a listing after creating it.' },
   { path: 'POST /api/items/:id/image', note: 'Image upload is folded into POST /api/items (multipart); storage is Supabase, not local disk.' },
   { path: 'GET /api/items/seller/mine', note: 'Real path is GET /api/items/my/listings.' },
@@ -202,8 +235,4 @@ export const MISSING_FROM_CODE = [
   { path: 'PATCH /api/users/:id/role', note: 'Folded into PATCH /users/admin/:id.' },
   { path: 'PATCH /api/users/:id/verify', note: 'Folded into PATCH /users/admin/:id.' },
   { path: 'DELETE /api/users/:id', note: 'No delete-user endpoint exists. Phase 2s /admin/users page cannot ship a delete action against it.' },
-  { path: 'GET /api/reports/sales', note: 'Does not exist. ADMIN-METRICS.md §1 assumed it did and told us not to rebuild it.' },
-  { path: 'GET /api/reports/commissions', note: 'Does not exist.' },
-  { path: 'GET /api/reports/refunds', note: 'Does not exist.' },
-  { path: 'GET /api/reports/payouts', note: 'Does not exist.' },
 ] as const;

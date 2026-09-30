@@ -18,6 +18,7 @@ import {
 
 import { useAuth } from "@/contexts/auth-context";
 import {
+  assetUrl,
   itemsApi,
   ordersApi,
   wishlistApi,
@@ -283,7 +284,7 @@ export default function ItemDetailPage() {
   };
 
   return (
-    <div className="space-y-4 pb-4">
+    <div className="space-y-4 pb-28 lg:pb-4">
       {/* Back */}
       <button
         className="flex items-center gap-1 text-sm text-brand-primary-600"
@@ -302,6 +303,17 @@ export default function ItemDetailPage() {
         Back
       </button>
 
+      {/*
+        Two columns at lg+, one on phones.
+
+        TEMPLATE-LINKS.md asks for a "left image gallery / right sticky buy-box layout".
+        The page was a single mobile column stretched across 1440px, which gave the image
+        a ~1000px-tall box for one emoji and pushed the price, the seller and the buy
+        button entirely below the fold on a desktop screen.
+      */}
+      <div className="lg:grid lg:grid-cols-[1.05fr_1fr] lg:items-start lg:gap-8 [&>*]:min-w-0">
+      <div className="space-y-4">
+
       {/* Product image */}
       <motion.div
         initial={{ opacity: 0, scale: 0.97 }}
@@ -312,19 +324,21 @@ export default function ItemDetailPage() {
         {item.imageUrl ? (
           <img
             alt={item.title}
-            className="aspect-square w-full object-cover"
-            src={
-              item.imageUrl.startsWith("http")
-                ? item.imageUrl
-                : `${process.env.NEXT_PUBLIC_API_URL}${item.imageUrl}`
-            }
+            className="aspect-square max-h-[560px] w-full object-cover"
+            src={assetUrl(item.imageUrl)}
           />
         ) : (
-          <div className="flex aspect-square w-full items-center justify-center bg-gradient-to-br from-brand-primary-200 to-brand-teal-100 text-7xl">
+          <div className="flex aspect-square max-h-[560px] w-full items-center justify-center bg-gradient-to-br from-brand-primary-100 to-brand-gold-100 text-7xl">
             🏷️
           </div>
         )}
       </motion.div>
+
+      </div>{/* /left column */}
+
+      {/* Right column — details, trust, seller, buy. Sticks on desktop so the buy action
+          stays reachable while reading, which is what the template's buy-box does. */}
+      <div className="mt-4 space-y-4 lg:mt-0 lg:sticky lg:top-24">
 
       {/* Details card */}
       <motion.div
@@ -373,6 +387,33 @@ export default function ItemDetailPage() {
             {item.category}
           </span>
         </div>
+
+        {/*
+          The trust badge. TEMPLATE-LINKS.md's entry for this route asks for it by name and
+          says the CV pipeline is "a real differentiator, don't hide the tech".
+
+          The wording is deliberately precise about what the system actually did. It
+          photographed and fingerprinted the item on drop-off; it did NOT appraise it,
+          authenticate a brand, or confirm the description is true. A badge that implied any
+          of those would be the most damaging possible thing to overstate on a marketplace
+          whose entire pitch is that you can trust a stranger's listing.
+        */}
+        {item.verifiedOnPlacement && (
+          <div className="flex items-start gap-2.5 rounded-xl border border-sage-200 bg-sage-100 px-3 py-2.5">
+            <span aria-hidden="true" className="mt-px text-sage-800">
+              <svg fill="none" height="16" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" width="16">
+                <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+            </span>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-sage-800">Photographed on drop-off</p>
+              <p className="mt-0.5 text-xs leading-relaxed text-sage-800/80">
+                Our cameras recorded this exact item when the seller placed it in the locker.
+                If what you collect does not match, the same system checks it on return.
+              </p>
+            </div>
+          </div>
+        )}
 
         {item.description && (
           <p className="text-sm leading-relaxed text-text-2">
@@ -455,6 +496,27 @@ export default function ItemDetailPage() {
         </motion.div>
       )}
 
+      {/*
+        Buy action. On phones it stays pinned above the bottom tab bar; on desktop it sits
+        in the sticky right column, so it is always visible without floating over content.
+      */}
+      <div className="fixed inset-x-4 bottom-[70px] z-30 rounded-2xl border border-border-strong bg-surface-bg-1 p-3 shadow-lg lg:static lg:inset-auto lg:shadow-sm">
+        <Button
+          className="h-14 w-full text-lg btn-cta"
+          isDisabled={!canAfford || !user || item.status !== "ACTIVE"}
+          onPress={() => setConfirmOpen(true)}
+        >
+          {!user
+            ? "Log in to buy"
+            : !canAfford
+              ? "Insufficient balance"
+              : `Buy now · ${peso(displayPx)}`}
+        </Button>
+      </div>
+
+      </div>{/* /right column */}
+      </div>{/* /two-column grid */}
+
       {/* Reviews section */}
       {reviews.length > 0 && (
         <motion.div
@@ -494,21 +556,6 @@ export default function ItemDetailPage() {
           ))}
         </motion.div>
       )}
-
-      {/* Sticky buy bar */}
-      <div className="sticky bottom-16 z-30 rounded-2xl border border-border-strong bg-surface-bg-1 p-3 shadow-lg">
-        <Button
-          className="h-14 w-full text-lg btn-cta"
-          isDisabled={!canAfford || !user || item.status !== "ACTIVE"}
-          onPress={() => setConfirmOpen(true)}
-        >
-          {!user
-            ? "Log in to buy"
-            : !canAfford
-              ? "Insufficient balance"
-              : `Buy now · ${peso(displayPx)}`}
-        </Button>
-      </div>
 
       {/* Confirm purchase modal */}
       <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen}>

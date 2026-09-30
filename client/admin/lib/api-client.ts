@@ -1,4 +1,20 @@
-const BASE = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001";
+// Same-origin by default. In production every request goes to a RELATIVE path (/api/...,
+// /media/..., /ws/...) on whatever origin the page was loaded from, and this app's own Next
+// server proxies it to the API (see next.config.js rewrites). That is the whole point: the public
+// hostname is a Cloudflare quick tunnel that changes whenever cloudflared restarts, and a
+// NEXT_PUBLIC_* value is inlined into the JS bundle at build time, so any hostname baked in
+// here goes stale without a redeploy (Phase 6 §6.4).
+//
+// NEXT_PUBLIC_API_URL is now a DEVELOPMENT override only (.env.local points it at the local API
+// so `next dev` works without the proxy). Leave it unset for production builds.
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? "";
+
+/** Turn an API-returned asset URL into something an <img src> can use. */
+export function assetUrl(url: string): string {
+  return url.startsWith("http") ? url : `${API_BASE}${url}`;
+}
+
+const BASE = API_BASE;
 
 // In-memory access token — never stored in localStorage
 let _accessToken: string | null = null;
@@ -341,9 +357,197 @@ export const cashoutsApi = {
     }),
 };
 
+// ─── Manual top-ups (admin) ───────────────────────────────────────────────────
+// PAYMENT_MODE=MANUAL (docs/decisions/manual-payments.md). Approving is what credits the
+// user's wallet — the server makes it exactly-once, so a double-click gets a 409, not a
+// second credit.
+export const topUpsApi = {
+  adminAll: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{
+      total: number;
+      counts: { pending: number; paid: number; rejected: number };
+      requests: ApiManualTopUp[];
+    }>(`/api/wallet/admin/top-ups${qs}`);
+  },
+
+  approve: (id: string, adminNotes?: string) =>
+    apiFetch<{ request: ApiManualTopUp }>(`/api/wallet/admin/top-ups/${id}/approve`, {
+      method: "POST",
+      body: JSON.stringify({ adminNotes }),
+    }),
+
+  reject: (id: string, adminNotes?: string) =>
+    apiFetch<{ request: ApiManualTopUp }>(`/api/wallet/admin/top-ups/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ adminNotes }),
+    }),
+};
+
 // ─── Reports (admin) ──────────────────────────────────────────────────────────
+/* ── Phase 2 §2.1b analytics report shapes ──────────────────────────────────
+   These mirror server/src/routes/reportsAnalytics.ts. Response shapes are pinned by
+   qa/tests/api-audit/reports.spec.ts — if one changes, that suite fails first.
+
+   Note the null-vs-zero convention: every *Percent field is `number | null`, and null
+   means "nothing to divide by", NOT zero. A page must render "no data" for null rather
+   than a confident 0%.
+   ─────────────────────────────────────────────────────────────────────────── */
+
+export interface ApiLockerSlotReport {
+  slotId: string;
+  status: string;
+  cameraIndex: number | null;
+  utilizationPercent: number;
+  downtimePercent: number;
+  turnovers: number;
+  averageDwellHours: number | null;
+  medianDwellHours: number | null;
+  errorCount: number;
+  lastErrorAt: string | null;
+  eventCount: number;
+}
+
+export interface ApiLockerReport {
+  days: number;
+  fleet: {
+    totalSlots: number;
+    occupiedNow: number;
+    emptyNow: number;
+    outOfServiceNow: number;
+    occupancyPercent: number;
+    totalErrors: number;
+  };
+  /** LOCKER_ERROR was unimplemented before Phase 2 — the UI must say so rather than
+   *  letting a zero read as "healthy hardware". */
+  errorTrackingSince: string;
+  slots: ApiLockerSlotReport[];
+}
+
+
+export interface ApiVerificationReport {
+  days: number;
+  qualityGate: {
+    placementCaptures: number;
+    failed: number;
+    rejectionRatePercent: number | null;
+    reasons: { reason: string; count: number }[];
+  };
+  classification: {
+    scoredRefunds: number;
+    thresholds: { autoApprove: number; manualReview: number };
+    bands: { autoApprove: number; manualReview: number; autoDeny: number };
+    automationRatePercent: number | null;
+    histogram: { from: number; to: number; count: number; band: string }[];
+  };
+  adminOverride: {
+    pendingBandTotal: number;
+    approved: number;
+    denied: number;
+    unresolved: number;
+    approvalRatePercent: number | null;
+  };
+}
+
+export interface ApiFinancialHealthReport {
+  days: number;
+  liabilities: {
+    platformFloat: number;
+    walletHolders: number;
+    pendingCashouts: { count: number; total: number };
+  };
+  topUps: { count: number; total: number; rows: { date: string; count: number; total: number }[] };
+  payments: {
+    attempted: number;
+    succeeded: number;
+    successRatePercent: number | null;
+    byStatus: { status: string; count: number }[];
+    byMethod: { method: string; total: number; paid: number; successRatePercent: number | null }[];
+  };
+}
+
+export interface ApiUserGrowthReport {
+  days: number;
+  totals: {
+    users: number;
+    byRole: { role: string; count: number }[];
+    verified: number;
+    unverified: number;
+    verifiedPercent: number | null;
+  };
+  signups: Record<string, number | string>[];
+  engagement: {
+    activeBuyers: number;
+    repeatBuyers: number;
+    repeatBuyerRatePercent: number | null;
+    activeSellers: number;
+    repeatSellers: number;
+    repeatSellerRatePercent: number | null;
+  };
+  topSellers: { userId: string; name: string; sales: number; earned: number }[];
+  topBuyers: { userId: string; name: string; purchases: number; spend: number }[];
+}
+
+export interface ApiInventoryReport {
+  totals: { items: number; active: number; byStatus: { status: string; count: number }[] };
+  byCategory: { category: string; count: number; totalValue: number; averagePrice: number }[];
+  byCondition: { condition: string; count: number }[];
+  planMix: { planKey: string; name: string; count: number; revenue: number }[];
+  aging: {
+    thresholdDays: number;
+    count: number;
+    items: { id: string; title: string; category: string; price: number; slotId: string | null; seller: string | null; ageDays: number }[];
+  };
+  expiringSoon: {
+    withinDays: number;
+    count: number;
+    items: { id: string; title: string; slotId: string | null; seller: string | null; daysLeft: number }[];
+  };
+}
+
+export interface ApiOrdersFunnelReport {
+  days: number;
+  totals: {
+    orders: number;
+    completed: number;
+    cancelled: number;
+    refunded: number;
+    held: number;
+    cancellationRate: number | null;
+    refundRate: number | null;
+    completionRate: number | null;
+  };
+  byStatus: { status: string; count: number }[];
+  holdTiming: {
+    policyHours: number;
+    measuredFrom: string;
+    sampleSize: number;
+    medianObservedHours: number | null;
+    overPolicyCount: number;
+  };
+  timeToSaleByCategory: { category: string; sales: number; medianHours: number | null }[];
+  /** 7 rows (day of week, UTC) x 24 columns (hour). */
+  heatmap: number[][];
+}
+
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),
+
+  lockers: (days = 30) => apiFetch<ApiLockerReport>(`/api/reports/lockers?days=${days}`),
+
+  ordersFunnel: (days = 30) =>
+    apiFetch<ApiOrdersFunnelReport>(`/api/reports/orders-funnel?days=${days}`),
+
+  verification: (days = 30) =>
+    apiFetch<ApiVerificationReport>(`/api/reports/verification?days=${days}`),
+
+  inventory: () => apiFetch<ApiInventoryReport>("/api/reports/inventory"),
+
+  financialHealth: (days = 30) =>
+    apiFetch<ApiFinancialHealthReport>(`/api/reports/financial-health?days=${days}`),
+
+  userGrowth: (days = 30) =>
+    apiFetch<ApiUserGrowthReport>(`/api/reports/users?days=${days}`),
 
   transactions: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -507,6 +711,20 @@ export interface ApiRefund {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+  /*
+   * Additive, read-only — `classificationResult` already exists on the Prisma `Refund`
+   * model and the admin/all + detail routes already return it (no `select` narrows it
+   * out), it was just never typed or shown. The live create/process code path never
+   * populates it (only `POST /refunds/:id/process` writes it, and nothing calls that
+   * with a value) — but seeded refunds carry a real, rich payload (confidence,
+   * method_scores, quality_issues, ocr), confirmed by querying the live API directly
+   * rather than assumed from reading the service code alone. Render what's there.
+   */
+  classificationResult?: {
+    decision?: string;
+    confidence?: number;
+    quality_issues?: { passed?: boolean; issue?: string }[];
+  } | null;
 }
 
 export interface ApiOverview {
@@ -518,7 +736,13 @@ export interface ApiOverview {
   pendingRefunds: number;
   totalSlots: number;
   occupiedSlots: number;
+  /** Slots taken offline by an admin — capacity that is NOT available and NOT occupied. */
+  outOfServiceSlots: number;
+  /** Slots that can be rented right now. */
+  availableSlots: number;
   platformRevenue: string | number;
+  /** ADMIN-METRICS.md §3 — money owed back to users, sitting in wallets. */
+  platformFloat: string | number;
 }
 
 export interface ApiDailyRow {
@@ -543,6 +767,18 @@ export interface ApiAuditLog {
   action: string;
   metadata?: unknown;
   createdAt: string;
+}
+
+export interface ApiManualTopUp {
+  id: string;
+  userId: string;
+  user?: { id: string; fullName: string; email: string };
+  /** The code the user puts in the GCash note, e.g. "UT-7KQ4MX". */
+  reference: string;
+  amount: string;
+  status: "pending" | "paid" | "rejected";
+  createdAt: string;
+  completedAt?: string | null;
 }
 
 export interface ApiCashoutRequest {

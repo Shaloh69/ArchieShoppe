@@ -11,7 +11,22 @@ import {
 export const walletBalance = 940;
 
 export const categories = ["Clothing", "Accessories", "Shoes", "Tech"];
-export const conditions = ["Like New", "Good", "Fair"] as const;
+
+/**
+ * Real server enum (`server/src/services/itemService.ts` `createItemSchema`:
+ * `z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR'])`), not display strings — was
+ * `["Like New", "Good", "Fair"] as const` (human labels, no NEW option), which
+ * `POST /items` rejects outright: "Invalid enum value. Expected 'NEW' | 'LIKE_NEW' |
+ * 'GOOD' | 'FAIR', received 'Like New'". Confirmed 2026-09-22 by actually submitting a
+ * listing, not by reading the code — the form validated and "succeeded" at every step
+ * up to the real API call.
+ */
+export const conditions = [
+  { value: "NEW", label: "Brand New" },
+  { value: "LIKE_NEW", label: "Like New" },
+  { value: "GOOD", label: "Good" },
+  { value: "FAIR", label: "Fair" },
+] as const;
 export const lockerSubscriptionPlans: LockerSubscriptionPlan[] = [
   {
     id: "WEEKLY_1",
