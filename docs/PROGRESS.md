@@ -49,6 +49,47 @@ unlock/lock and any ESP-dependent step will not work until the board issue above
 by hand. Everything else (kiosk web app, API, classify/AI verification, cameras, MySQL) is
 live and was verified reachable this session.
 
+**Correction, minutes later:** re-checked the bridge log before calling the board dead — it
+had actually reconnected at 23:50:27 and decoded 467 real board lines over the next ~2
+minutes before the same `PermissionError`/USB re-enumeration glitch knocked it out again.
+Not a dead board — an intermittent/marginal connection (loose cable or a flaky USB port are
+the two live hypotheses). Still needs the owner's hands, but "check the cable seating first"
+is now a better starting point than "assume it's fried."
+
+### Full unattended autostart set up (owner: "set up the autostart for the entire Kiosk")
+
+Three things needed to be true for this kiosk to come back on its own after a real power
+loss, not just survive a warm SSH-triggered task restart. Checked each rather than assumed:
+
+1. **`UniThriftBridge`** — already registered correctly (`register-bridge.ps1`, SYSTEM
+   principal, `AtStartup` trigger). Confirmed boot-capable: `Logon Mode: Interactive/Background`
+   (the mode that survives a reboot with nobody logged in; `Interactive only` does not).
+2. **`UniThriftBridgeWatchdog` — found genuinely missing, registered now.** The original
+   `register-bridge.ps1` registers both the bridge and its watchdog in one run, but gates the
+   watchdog step on the bridge's own heartbeat being fresh at registration time — and the
+   board was already having trouble the last time this ran, so the script likely exited
+   before reaching the watchdog. Registered directly (same SYSTEM/`AtStartup` pattern),
+   confirmed `Logon Mode: Interactive/Background`, and confirmed it's reading real state (not
+   just "process exists"): its own log shows genuine `CYCLE OK - heartbeat 21s old` at a
+   moment that lines up with the real reconnect above, not a false "always healthy" reading.
+   It won't restart-loop a genuinely disconnected board either — a 10-minute cooldown, then
+   it logs "this needs a person" instead of retrying forever.
+3. **`UniThriftKioskDisplay`'s `AtLogOn` trigger needs a real logon to fire — Windows
+   auto-login was OFF.** Checked before assuming a password would be needed to fix it:
+   `net user "my computer"` shows `Password required: No` — a genuinely password-less local
+   account, so `AutoAdminLogon` could be enabled with no secret ever entered, stored, or
+   needed from the owner. Done. Also hardened the kiosk browser launch itself
+   (`--disable-session-crashed-bubble` etc.) since force-killing Edge earlier in this session
+   (to apply the camera policy) is exactly the kind of unclean exit that makes Chromium show
+   a "restore pages?" prompt on next launch — which would sit in front of the kiosk UI with
+   no keyboard to dismiss it.
+
+**Not done: an actual power-cycle test.** Every piece is verified individually (trigger type,
+principal, logon mode, real log output), but a full reboot wasn't forced — the owner said
+they were about to be physically at the device, and an unannounced reboot mid-physical-
+inspection seemed more likely to confuse than help. Offered, not assumed: a real reboot to
+prove the whole chain end to end is one command away whenever it's a good time.
+
 ## 2026-09-30 session: ML verification port + full server redeploy
 
 Owner instruction: "Host everything on the Server PC. Copy the ML AI verification from
