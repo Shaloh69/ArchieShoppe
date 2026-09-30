@@ -17,6 +17,11 @@ Two strategies:
 import cv2
 import numpy as np
 
+# D-87: the longest side GrabCut itself works at. The mask is coarse and gets
+# morphologically smoothed straight afterwards, so a bigger canvas costs time
+# without buying accuracy.
+_GRABCUT_MAX_DIM = 480
+
 
 def remove_background_grabcut(image: np.ndarray, iterations: int = 5) -> tuple[np.ndarray, np.ndarray]:
     """
@@ -35,19 +40,40 @@ def remove_background_grabcut(image: np.ndarray, iterations: int = 5) -> tuple[n
     """
     h, w = image.shape[:2]
 
-    # Initial rectangle: center 70% of the image
-    margin_x = int(w * 0.15)
-    margin_y = int(h * 0.15)
-    rect = (margin_x, margin_y, w - 2 * margin_x, h - 2 * margin_y)
+    # D-87 (2026-09-18): GrabCut is what made a deposit check take minutes.
+    # Measured on the live server: the traditional-CV stage alone ran ~100s for
+    # 5 images, and this is ~20s of it per image — 5 iterations of GrabCut over
+    # the full working image. The mask it produces is coarse (it is immediately
+    # smoothed by a 7x7 morphological close/open), so computing it at full size
+    # buys nothing. Compute it small and scale the mask back: the cost falls
+    # with the square of the side length, and the smoothed mask is
+    # indistinguishable in practice.
+    scale = 1.0
+    small = image
+    if max(h, w) > _GRABCUT_MAX_DIM:
+        scale = _GRABCUT_MAX_DIM / max(h, w)
+        small = cv2.resize(image, (max(1, int(w * scale)), max(1, int(h * scale))), interpolation=cv2.INTER_AREA)
 
-    mask = np.zeros((h, w), np.uint8)
+    sh, sw = small.shape[:2]
+
+    # Initial rectangle: center 70% of the image
+    margin_x = int(sw * 0.15)
+    margin_y = int(sh * 0.15)
+    rect = (margin_x, margin_y, sw - 2 * margin_x, sh - 2 * margin_y)
+
+    mask = np.zeros((sh, sw), np.uint8)
     bg_model = np.zeros((1, 65), np.float64)
     fg_model = np.zeros((1, 65), np.float64)
 
-    cv2.grabCut(image, mask, rect, bg_model, fg_model, iterations, cv2.GC_INIT_WITH_RECT)
+    cv2.grabCut(small, mask, rect, bg_model, fg_model, iterations, cv2.GC_INIT_WITH_RECT)
 
     # 0=bg, 1=fg, 2=probable_bg, 3=probable_fg
     fg_mask = np.where((mask == cv2.GC_FGD) | (mask == cv2.GC_PR_FGD), 255, 0).astype(np.uint8)
+
+    # Back to the caller's resolution, since callers mask the ORIGINAL image
+    # with this and every downstream stage expects matching shapes.
+    if fg_mask.shape[:2] != (h, w):
+        fg_mask = cv2.resize(fg_mask, (w, h), interpolation=cv2.INTER_NEAREST)
 
     # Clean up mask with morphological operations
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
@@ -121,6 +147,50 @@ def _threshold_white_background(image: np.ndarray, threshold: int) -> tuple[np.n
 
     foreground = cv2.bitwise_and(image, image, mask=fg_mask)
     return foreground, fg_mask
+
+
+def isolate_item(image: np.ndarray, fill: int = 255) -> np.ndarray:
+    """
+    D-89 — cut the item out of its background BEFORE any comparison runs.
+
+    Why: the second physical test put a correct glue gun in the locker and it
+    scored ~53. Only SIFT and the colour/texture channel removed the background;
+    SSIM, pHash and the deep model compared the raw photos, so they mostly
+    measured how unlike the owner's beige bedsheet the white locker looked
+    (SSIM scored 17). Every stage now compares item against item.
+
+    How:
+      1. GrabCut with its centre prior (the item is roughly centred in both
+         owner photos and locker captures).
+      2. Keep only the LARGEST connected region. The locker has a red strip down
+         one edge and GrabCut can keep it; it is a separate region from the
+         item, and smaller, so it goes. Specks go with it.
+      3. Paint everything else a flat fill (white by default) and crop to the
+         item. Both sides of every comparison then show item-on-white, so no
+         stage can be scoring the background — and white matches the locker's
+         own interior and the "light background" the app now asks owners for.
+
+    Falls back to the original image when the mask is implausible (almost
+    nothing, or almost everything): a bad cut-out is worse than none, because
+    it would compare a fragment of one item against the whole of another.
+    """
+    h, w = image.shape[:2]
+    _, mask = remove_background_grabcut(image)
+
+    # Largest connected foreground region only.
+    n, labels, stats, _ = cv2.connectedComponentsWithStats((mask > 0).astype(np.uint8), connectivity=8)
+    if n <= 1:
+        return image
+    largest = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
+    item_mask = (labels == largest).astype(np.uint8) * 255
+
+    coverage = float(item_mask.mean()) / 255.0
+    if coverage < 0.02 or coverage > 0.95:
+        return image
+
+    out = image.copy()
+    out[item_mask == 0] = fill
+    return get_item_crop(out, item_mask, padding=12)
 
 
 def get_item_crop(image: np.ndarray, mask: np.ndarray, padding: int = 10) -> np.ndarray:

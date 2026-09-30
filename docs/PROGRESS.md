@@ -8,6 +8,62 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-09-30 session: ML verification port + full server redeploy
+
+Owner instruction: "Host everything on the Server PC. Copy the ML AI verification from
+Engirent — we had the same AI, that was a working version." Both directives closed this
+session:
+
+1. **Ported EngiRent's ML verification service into `python_server`** — real measured
+   fixes (image-size hang, unmeasured/backwards score weights, no background isolation,
+   no time budget), EngiRent's newer v2 pipeline (wired but not the default — its
+   thresholds are fitted to EngiRent's own camera), a 706MB Docker image (down from the
+   old single-stage Dockerfile's CUDA-bundled multi-GB build). Full reasoning:
+   `docs/decisions/ml-verification-engirent-port.md`. Verified locally: real container,
+   real `/verify` call against real captured images, all 70 ported tests passing, a real
+   pre-existing 500-instead-of-401 auth bug found and fixed.
+2. **Redeployed the latest code to `desktop-gklhcri`** — the server was 10 commits
+   behind (last deployed 2026-09-24). `git bundle` + `scp` + `infra/server/deploy.ps1`:
+   clean fast-forward, all four apps (`design-system`, `server`, `shop`, `admin`,
+   `kiosk`) rebuilt and restarted, verified live afterward
+   (`GET /api/health` → `{"status":"ok","env":"production"}`, all Scheduled Tasks
+   `Running`).
+3. **Classify service — deployed and live, two real blockers found along the way, not
+   the one originally flagged:**
+   - 9GB of orphaned Supabase/Kong Docker images were flagged as blocking headroom for
+     the classify build (`phases/PHASE-6-infrastructure-selfhost.md`'s own `[!]` item).
+     Verified zero references from any container (running or stopped) across all three
+     projects on the box before removing — owner confirmed, removed. **Turned out not to
+     be the real constraint**: `C:` free space was unchanged after removal (13.7GB
+     before and after), meaning Docker's actual image storage isn't on `C:` at all on
+     this box — the cleanup was safe and worth doing, but wasn't what was blocking the
+     build.
+   - The real blocker: `docker pull`/`docker build` on the server fail with
+     `error getting credentials - err: exit status 1, out: A specified logon session
+     does not exist.` — a known Docker Desktop for Windows issue where the credential
+     helper (tied to the GUI session that started Docker Desktop) can't be reached from
+     a non-interactive SSH session, so even a fully anonymous `python:3.11-slim` pull
+     fails. Removed the stale `credsStore: "desktop"` entry from `~/.docker/config.json`
+     (a real, correct fix for a CLI reading its own config normally) — **did not fix
+     it**, because Docker Desktop's backend resolves credentials independently of the
+     CLI config for actual pulls. **Not fixed at the root**: the real fix (restarting
+     Docker Desktop) would briefly stop every running container on this shared box,
+     including `engirent-mysql` and `ecocharge-mysql` — cross-project impact big enough
+     to need the owner's confirmation, not something to do silently to unblock one
+     service. This is a standing gap for any *future* server-side `docker build`/`pull`,
+     not just this session's — flagged in the phase file so it isn't rediscovered cold.
+   - **Worked around instead**: built the image locally (where Docker Hub pulls work
+     fine), `docker save` to a 706MB tar, `scp` to the server, `docker load` — no
+     registry pull needed. Ran with `docker run -d --restart unless-stopped -p
+     127.0.0.1:31004:8001 -e ML_API_KEY=<the real key already in server/.env>`.
+   - **Verified live, from outside the container**: `docker ps` shows it `Up`;
+     `GET /api/v1/health` with the real key returns `{"status":"healthy", ...}`; a wrong
+     key gets 401. **Not yet verified**: a real request reaching it *through* the live
+     Node API (the API's own log shows it hadn't reached classify since before this
+     session's restart) — would need a real listing/order on the freshly-seeded
+     production database, which this session didn't create. Left for the next real
+     kiosk transaction or a deliberate follow-up.
+
 Branch: `redesign/phase-6-infrastructure-selfhost` *(housekeeping note, 2026-09-25: this
 session resumed on the branch HEAD happened to be on rather than switching back to
 `redesign/phase-2-page-templates`. Verified first: `redesign/phase-2-page-templates` is a

@@ -40,6 +40,24 @@ class VerificationResponse(BaseModel):
     good_pair_count: int = Field(default=0)
     all_traditional_scores: list[float]
     sift_all_ratios: list[float]
+    # Ported from EngiRent (all additive — a client reading only the fields
+    # above sees identical behaviour to before this port).
+    elapsed_seconds: float = Field(default=0.0, description="Wall-clock seconds this verification took")
+    degraded: bool = Field(default=False, description="True when the time budget forced any stage to be skipped")
+    skipped_stages: list[str] = Field(default_factory=list, description="Stages skipped because of the time budget")
+    mode: str = Field(default="fast", description="Which tier produced this verdict: fast or full")
+    pipeline: str = Field(default="v1", description="Which verification pipeline produced this verdict")
+    placement: dict | None = Field(
+        default=None,
+        description="v2 only. Stage P: OK / OFF_CENTER / TRUNCATED / EMPTY / MULTIPLE (+ UNSEEN), the message to show, and per-frame verdicts",
+    )
+    reposition: bool = Field(
+        default=False,
+        description="v2 only. True when the item must be MOVED, not judged — the decision is RETRY and must not count toward review escalation",
+    )
+    quality_blocked: bool = Field(default=False, description="True when every frame was unusable (e.g. the locker light off)")
+    evidence: dict | None = Field(default=None, description="v2 only. Raw per-stage evidence, for the admin reviewer")
+    stage_seconds: dict | None = Field(default=None, description="v2 only. Wall time per stage")
 
 
 class StorableFeatures(BaseModel):

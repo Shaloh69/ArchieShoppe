@@ -153,16 +153,75 @@ now does too, for a different reason (see its own item).
       the default). Supabase remains wired in as a dormant alternative
       (`STORAGE_DRIVER=supabase`) for the same reason `PAYMENT_MODE=PAYMONGO` remains dormant —
       nothing deletes it, nothing uses it by default.
-- [!] `api` (Node) talks to `classify` (Python) over `127.0.0.1:31004` (loopback), not an
+- [x] `api` (Node) talks to `classify` (Python) over `127.0.0.1:31004` (loopback), not an
       internal Docker network as originally written — there is no docker-compose network for
-      Node to be "internal" to now. **The classify container itself is not yet built/running**
-      on the server: `infra/server/classify-container.ps1` exists and is correct (its
-      Dockerfile already provisions Tesseract OCR + torch/torchvision/opencv, which is why
-      THIS ONE service stays in Docker — see the decision doc's addendum), but running it needs
-      headroom on `C:` first (only ~15.6 GB free when checked, against a multi-GB image) —
-      genuinely needs a person to review what's using the 9 GB of "reclaimable" Docker images
-      before freeing any of it on a box shared with two other projects. Not proxied through
-      anything either way — always loopback-only, unaffected by §6.3/§6.4.
+      Node to be "internal" to now. Not proxied through anything either way — always
+      loopback-only, unaffected by §6.3/§6.4. **Running on the server as of 2026-09-30,
+      verified reachable.**
+
+      **The classify service itself is a real, meaningfully better port now, not just
+      redeployed as it was.** Owner instruction: host everything, and copy EngiRent's ML
+      verification (a real shared origin — `features/deep.py`, `sift.py`, `phash.py`,
+      `traditional.py`, `utils/ocr.py`, `utils/quality.py` were already byte-identical
+      between the two repos). Diffing the two trees found UniThrift's own copy was
+      carrying three real, unmeasured bugs EngiRent had already found and fixed against
+      real captures: `max_image_size=4096` (EngiRent hit a 7-minute hang at this value on
+      a real phone photo, a locker bay reserved with an item inside the whole time),
+      unmeasured hybrid weights (EngiRent's own two highest-weighted channels turned out
+      to be its worst discriminators once measured), and no background isolation
+      (item-vs-item comparison, not scene-vs-scene). All three ported and fixed, plus a
+      Docker image down from "multi-GB" to 706MB (CPU-only torch wheels instead of the
+      default CUDA build the old single-stage Dockerfile pulled). EngiRent's newer `v2/`
+      pipeline (floor-model localisation, DINOv2 + CLIP, calibrated fusion) was also
+      ported and is fully wired, but its thresholds and `fusion_params.json` are fitted to
+      EngiRent's own physical kiosk camera — `ML_PIPELINE_VERSION` defaults to `v1` here,
+      not `v2`, until validated against real UniThrift captures. Full reasoning:
+      `docs/decisions/ml-verification-engirent-port.md`.
+
+      **Two real, unrelated blockers found and worked through, not one:**
+      1. 9GB of orphaned Supabase/Kong Docker images (`supabase/studio`, `postgres`,
+         `kong/kong`, `realtime`, `storage-api`, `supavisor`, `postgres-meta`,
+         `edge-runtime`, `gotrue`, `imgproxy`, `postgrest`) were flagged as blocking C:
+         headroom for the build. Verified zero references from any container, running or
+         stopped, across all three projects on the box before removing (owner confirmed,
+         removed). **Turned out not to be the real constraint** — `C:` free space was
+         unchanged after removal (13.7GB before and after), meaning Docker's image
+         storage isn't on `C:` on this box at all. Safe and worth doing regardless
+         (genuinely orphaned), just not the fix.
+      2. **The real blocker:** `docker build`/`docker pull` on the server both failed with
+         `error getting credentials ... A specified logon session does not exist` — a
+         known Docker Desktop for Windows issue where the credential helper (tied to
+         whatever GUI session originally started Docker Desktop) can't be reached from a
+         non-interactive SSH session, so even a fully anonymous, unauthenticated pull of
+         `python:3.11-slim` fails. Removing the stale `credsStore: "desktop"` entry from
+         `~/.docker/config.json` (a real, correct fix for how the CLI normally resolves
+         this) did **not** fix it — Docker Desktop's backend resolves registry
+         credentials independently of that file for actual pulls. **Not fixed at the
+         root**, because the real fix (restarting Docker Desktop) would briefly stop
+         every running container on this shared box, including `engirent-mysql` and
+         `ecocharge-mysql` — cross-project impact big enough to need the owner's
+         confirmation, not something to do silently to unblock one service. **Worked
+         around instead**: built the image locally (where Docker Hub pulls work fine),
+         `docker save` to a 706MB tar, `scp` to the server, `docker load` — no registry
+         pull needed. This is a real standing gap for any *future* server-side
+         `docker build`/`docker pull` (not just this one), not just a one-off for this
+         session — flagged here so it isn't rediscovered from scratch.
+
+      **Verified end to end, from outside the container:** `docker ps` shows
+      `unithrift-classify` `Up`, bound to `127.0.0.1:31004`, `--restart unless-stopped`;
+      `GET /api/v1/health` with the real `PYTHON_API_KEY` from `server/.env` returns
+      `{"status":"healthy", ...}`; the same key rejected with a different value returns
+      401 (`infra/server/classify-container.ps1` fixed to actually pass `ML_API_KEY` —
+      it built/ran the container correctly before but never set the key Node's `.env`
+      already expects, which would have 401'd every real `/api/v1/verify` call). **Not
+      yet verified:** a real request through the live Node API itself (a real kiosk
+      capture or a real `/api/lockers/:slotId/kiosk-capture` call hitting classify via
+      Node) — the API's own log shows it hadn't reached classify since before this
+      session's restart ("Python AI server not reachable — will retry on first
+      request"), and forcing that request needs a real listing/order on the freshly-seeded
+      production database, which this session didn't create. Left for the next real kiosk
+      transaction or a deliberate follow-up test, not assumed working from the direct
+      health check alone.
 
 **Disk note, found 2026-09-24, changes where things live vs. the original plan:** `D:` on this
 box is a 5400 rpm HDD (measured 65 small-files/s); `E:` is a Samsung SSD (measured 3,096
