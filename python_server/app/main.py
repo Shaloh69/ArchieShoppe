@@ -1,7 +1,9 @@
 import logging
+import secrets
 
-from fastapi import FastAPI, Request, HTTPException
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 from .config import settings
 from .routers import verification
@@ -34,12 +36,41 @@ app.add_middleware(
 
 @app.middleware("http")
 async def api_key_auth(request: Request, call_next):
-    """Require X-API-Key header for all /api/v1/* endpoints."""
+    """Require X-API-Key header for all /api/v1/* endpoints.
+
+    Found while testing this port for real (a plain curl with no key, not a
+    code read): raising HTTPException from inside @app.middleware("http")
+    does NOT produce a 401 — Starlette's BaseHTTPMiddleware can't convert an
+    exception raised in dispatch into a response the way it can from a route
+    handler, so it fell through as an unhandled exception and Starlette's own
+    error middleware turned it into a 500. Pre-existing bug (this middleware
+    predates this port); still correctly BLOCKED the request either way,
+    since `call_next` was never reached, but with the wrong status and no
+    useful body. Returning the response directly, not raising, is what
+    actually works from this specific hook point.
+    """
     if request.url.path.startswith("/api/v1/"):
         key = request.headers.get("X-API-Key")
-        if not key or key != settings.api_key:
-            raise HTTPException(status_code=401, detail="Invalid or missing X-API-Key")
+        # secrets.compare_digest, not `!=`: a length/short-circuit timing
+        # difference on a plain string comparison is a real side channel for a
+        # secret like this — same class of fix already applied to the PayMongo
+        # webhook HMAC and the /ws/camera shared secret on the Node side.
+        if not key or not secrets.compare_digest(key, settings.api_key):
+            return JSONResponse(status_code=401, content={"detail": "Invalid or missing X-API-Key"})
     return await call_next(request)
+
+
+@app.on_event("startup")
+async def _warm_v2():
+    # v2's models (DINOv2, CLIP, ISNet) take minutes to load on a CPU-only
+    # host; load them in the background at startup so the first real
+    # placement/return check after a restart isn't the one that pays for it.
+    if settings.pipeline_version == "v2":
+        import threading
+
+        from .v2.verifier import warm
+
+        threading.Thread(target=warm, name="v2-warm", daemon=True).start()
 
 
 app.include_router(verification.router, prefix="/api/v1", tags=["verification"])

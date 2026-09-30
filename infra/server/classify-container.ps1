@@ -21,8 +21,21 @@
 # cached) and only recreates the container if it does not already exist.
 $ErrorActionPreference = "Stop"
 $Repo = "E:\UniThrift\repo\python_server"
+$EnvFile = "E:\UniThrift\repo\server\.env"
 
 if (-not (Test-Path $Repo)) { throw ("no python_server checkout at " + $Repo) }
+if (-not (Test-Path $EnvFile)) { throw ("no server/.env at " + $EnvFile + " - cannot read PYTHON_API_KEY") }
+
+# The classify service's own X-API-Key check (ML_API_KEY, python_server/app/main.py's
+# api_key_auth middleware) has to match what the Node API already sends on every call
+# (PYTHON_API_KEY in server/.env) - read it from there rather than hardcode it here, so
+# this script has nothing to keep in sync by hand and no secret ever lands in a tracked
+# file. Without this the container falls back to config.py's "dev-api-key" default, which
+# does not match server/.env's real generated key, and every /api/v1/verify call 401s.
+$line = Get-Content $EnvFile | Where-Object { $_ -match '^PYTHON_API_KEY=' } | Select-Object -First 1
+if (-not $line) { throw "PYTHON_API_KEY not set in server/.env" }
+$apiKey = $line -replace '^PYTHON_API_KEY=', ''
+if ([string]::IsNullOrWhiteSpace($apiKey)) { throw "PYTHON_API_KEY is empty in server/.env" }
 
 Write-Output "building unithrift-classify:latest (this downloads torch/torchvision/opencv - can take a while)"
 docker build -t unithrift-classify:latest $Repo
@@ -37,6 +50,7 @@ if ($exists -eq "unithrift-classify") {
 
 docker run -d --name unithrift-classify --restart unless-stopped `
     -p 127.0.0.1:31004:8001 `
+    -e ML_API_KEY=$apiKey `
     unithrift-classify:latest | Out-Null
 if ($LASTEXITCODE -ne 0) { throw "docker run failed" }
 Write-Output "container started"
@@ -46,7 +60,11 @@ $ok = $false
 for ($i = 0; $i -lt 40; $i++) {
     Start-Sleep -Seconds 3
     try {
-        $r = Invoke-WebRequest -Uri "http://127.0.0.1:31004/api/v1/health" -UseBasicParsing -TimeoutSec 5
+        # /api/v1/health is behind the same X-API-Key gate as every other /api/v1/*
+        # route (main.py's api_key_auth middleware applies uniformly, matching how
+        # Node's own checkPythonHealth() already always sends the key) - an
+        # unauthenticated probe here would read as "not ready" even once healthy.
+        $r = Invoke-WebRequest -Uri "http://127.0.0.1:31004/api/v1/health" -Headers @{ "X-API-Key" = $apiKey } -UseBasicParsing -TimeoutSec 5
         if ($r.StatusCode -eq 200) { $ok = $true; break }
     } catch { }
 }

@@ -13,6 +13,18 @@ scipy==1.14.1
 torch==2.5.1
 torchvision==0.20.1
 
+# Item verification v2 (ported from EngiRent, 2026-09-30): DINOv2 + CLIP
+# (transformers), ISNet listing cut-out (rembg/onnxruntime). Only imported
+# when ML_PIPELINE_VERSION=v2 (see app/routers/verification.py's
+# `_item_verifier()`) — a v1-only deployment does not need these installed,
+# but they're pinned here so `pip install -r requirements.txt` always
+# supports flipping the env var without a rebuild. kornia (DISK/LightGlue,
+# EngiRent's stage 4) deliberately NOT pinned: off by default there
+# (`pipeline.GEOMETRIC = False`) and unused by anything this port wires up.
+transformers==4.46.3
+rembg==2.0.59
+onnxruntime==1.19.2
+
 # OCR
 pytesseract==0.3.13
 
@@ -25,3 +37,8 @@ pydantic-settings==2.7.0
 
 # Logging
 structlog==24.4.0
+
+# Testing
+pytest==8.3.4
+pytest-asyncio==0.24.0
+httpx==0.28.1

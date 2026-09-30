@@ -155,14 +155,50 @@ now does too, for a different reason (see its own item).
       nothing deletes it, nothing uses it by default.
 - [!] `api` (Node) talks to `classify` (Python) over `127.0.0.1:31004` (loopback), not an
       internal Docker network as originally written — there is no docker-compose network for
-      Node to be "internal" to now. **The classify container itself is not yet built/running**
-      on the server: `infra/server/classify-container.ps1` exists and is correct (its
-      Dockerfile already provisions Tesseract OCR + torch/torchvision/opencv, which is why
-      THIS ONE service stays in Docker — see the decision doc's addendum), but running it needs
-      headroom on `C:` first (only ~15.6 GB free when checked, against a multi-GB image) —
-      genuinely needs a person to review what's using the 9 GB of "reclaimable" Docker images
-      before freeing any of it on a box shared with two other projects. Not proxied through
-      anything either way — always loopback-only, unaffected by §6.3/§6.4.
+      Node to be "internal" to now. Not proxied through anything either way — always
+      loopback-only, unaffected by §6.3/§6.4.
+
+      **2026-09-30 — the classify service itself is a real, meaningfully better port now,
+      built and container-tested locally; still not running on the server.** Owner
+      instruction: host everything, and copy EngiRent's ML verification (a real shared
+      origin — `features/deep.py`, `sift.py`, `phash.py`, `traditional.py`,
+      `utils/ocr.py`, `utils/quality.py` were already byte-identical between the two
+      repos). Diffing the two trees found UniThrift's own copy was carrying three real,
+      unmeasured bugs EngiRent had already found and fixed against real captures:
+      `max_image_size=4096` (EngiRent hit a 7-minute hang at this value on a real phone
+      photo, a locker bay reserved with an item inside the whole time), unmeasured hybrid
+      weights (EngiRent's own two highest-weighted channels turned out to be its worst
+      discriminators once measured), and no background isolation (item-vs-item
+      comparison, not scene-vs-scene). All three ported and fixed, plus a Docker image
+      down from "multi-GB" to 706MB (CPU-only torch wheels instead of the default CUDA
+      build the old single-stage Dockerfile pulled). EngiRent's newer `v2/` pipeline
+      (floor-model localisation, DINOv2 + CLIP, calibrated fusion) was also ported and is
+      fully wired, but its thresholds and `fusion_params.json` are fitted to EngiRent's
+      own physical kiosk camera — `ML_PIPELINE_VERSION` defaults to `v1` here, not `v2`,
+      until validated against real UniThrift captures. Full reasoning:
+      `docs/decisions/ml-verification-engirent-port.md`.
+
+      **Built and run in a real local Docker container** (not just `python -m py_compile`)
+      against the exact `python_server/Dockerfile` this ships — 706MB image, confirmed
+      via `docker images`, not just a successful build log.
+
+      **Still blocked on the exact thing flagged before, now confirmed rather than
+      estimated:** the server's `C:` drive has 13.7 GB free (measured 2026-09-30, down
+      from ~15.6 GB) and `docker system df` on the server shows 11 of 13 images (~9 GB) —
+      a full Supabase self-host stack (`supabase/studio`, `postgres`, `kong/kong`,
+      `realtime`, `storage-api`, `supavisor`, `postgres-meta`, `edge-runtime`, `gotrue`,
+      `imgproxy`, `postgrest`) — with **zero references from any container, running or
+      stopped, on any of the three projects on this box** (`docker ps -a` lists exactly 3
+      containers: `unithrift-mysql`, `ecocharge-mysql`, `engirent-mysql`, none using any
+      of those 11 images), and no Supabase-named network or volume either. This is the
+      same finding as before, now verified rather than assumed — removing them is a
+      Docker-image cleanup, not a data-loss risk (nothing running depends on them, and
+      images can be re-pulled if ever needed) — but it is still shared-host disk space,
+      so it waits for the owner's go-ahead rather than being run unasked.
+      `infra/server/classify-container.ps1` also fixed to actually pass `ML_API_KEY`
+      (it built the container correctly but never set the key Node's `.env` already
+      expects — every real `/api/v1/verify` call would have 401'd) and to send that key
+      on its own health-check probe (the same middleware gates `/api/v1/health` too).
 
 **Disk note, found 2026-09-24, changes where things live vs. the original plan:** `D:` on this
 box is a 5400 rpm HDD (measured 65 small-files/s); `E:` is a Samsung SSD (measured 3,096
