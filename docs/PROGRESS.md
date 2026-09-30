@@ -8,6 +8,47 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-09-30, later same session: kiosk PC readied for a physical test — ESP32 hardware down
+
+Owner: "handle the Kiosk, host everything there, ready the ESP — I will do a physical test."
+Two real things done, one real thing found that needs physical hands, not more remote work:
+
+1. **Kiosk PC (`desktop-plnv8vd`) never had a display set up** — only the ESP32 bridge was
+   running there; nothing showed the actual kiosk app on the physical touchscreen. Registered
+   `UniThriftKioskDisplay` (Task Scheduler, `-LogonType Interactive`, triggers at logon and
+   was also fired immediately this session) launching Edge in `--kiosk` fullscreen mode at
+   `http://100.122.239.125:31003/welcome` (the Tailscale address — stable, not the rotating
+   tunnel hostname). Verified via the real signal (`Get-Process msedge` → `SessionId 1`,
+   matching the physically-active console session, not an isolated SSH session), not just
+   "the task says Running."
+2. **Camera permission would have interrupted the test.** No Edge policy existed at all, so
+   the kiosk's first `getUserMedia` call (on `/sell/place` or `/return`) would have thrown up
+   an interactive permission prompt with no keyboard attached to dismiss it. Set
+   `VideoCaptureAllowedUrls`/`AudioCaptureAllowedUrls` under
+   `HKLM:\SOFTWARE\Policies\Microsoft\Edge` for the kiosk origin — **first attempt used the
+   wrong registry shape** (a single JSON-array string value, which Chromium list-policies
+   silently ignore) — corrected to the real format (a subkey with numbered string values) and
+   restarted Edge so the policy actually loads. All 6 cameras enumerate `Status: OK`.
+3. **The ESP32 board itself is not responding — found, not fixed, needs the owner's hands.**
+   `C:\UniThrift\logs\bridge.log` shows continuous `board not found on any port` since
+   `2026-09-30 22:36`, over an hour before this session even started investigating. Ruled out
+   the easy explanations before concluding it's hardware: the CP210x USB-UART adapter still
+   enumerates fine in Windows (`Status: OK`, so the cable/port itself isn't unplugged at the
+   USB level); no other process holds COM3; a full bridge process restart (fresh serial
+   handle) still can't find the board; and a raw, direct serial listen on COM3 for 6s received
+   **zero bytes** — the board isn't merely failing the handshake, it isn't producing any
+   output at all. That combination (USB enumerates, zero serial data) usually means: check the
+   USB cable is actually seated at the ESP32 end (not just the PC end), or the board needs a
+   physical power-cycle / reset-button press — something only physically checkable. The bridge
+   (`UniThriftBridge` task) is running and actively re-polling every ~13s, so it will pick the
+   board up automatically the moment the physical connection is fixed — no further action
+   needed here once that happens.
+
+**For the physical test:** the touchscreen should already be showing `/welcome`. Locker
+unlock/lock and any ESP-dependent step will not work until the board issue above is resolved
+by hand. Everything else (kiosk web app, API, classify/AI verification, cameras, MySQL) is
+live and was verified reachable this session.
+
 ## 2026-09-30 session: ML verification port + full server redeploy
 
 Owner instruction: "Host everything on the Server PC. Copy the ML AI verification from
