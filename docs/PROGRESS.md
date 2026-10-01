@@ -8,6 +8,43 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
+
+Owner about to run a full physical test; asked for current URLs and a full connectivity
+check. Verified every layer for real rather than trusting status:
+
+- **Public URLs, re-derived via the server's own script** (these rotate on every tunnel
+  restart, never reused from memory): shop
+  `https://bikini-jackets-declined-print.trycloudflare.com`, admin
+  `https://thing-thick-cuts-vitamin.trycloudflare.com`. Both confirmed live by the
+  script's own health probe, not just "task running."
+- **API, MySQL, classify, shop/admin/kiosk web apps, all kiosk routes
+  (welcome/buy/sell/return)** — each hit with a real request, not inferred from task
+  state.
+- **ESP32 — verified with an actual command round-trip, not just a connected flag.**
+  Logged into the real admin account, opened a real `/ws/admin` WebSocket, sent
+  `TEST_SOLENOID_UNLOCK` for S-01, got a genuine `{"type":"ACK","success":true}` back from
+  the board. Also pulled real door-sensor state off the same connection: S-01/S-02 read
+  `doorOpen:true` right now, S-03–S-06 read `false`.
+- **Found: the `/api/lockers` database record for S-03 (`LOCKED`) and S-04 (`UNLOCKED`)
+  is stale** — timestamped from WS command testing done earlier today while the ESP32 was
+  still disconnected, so those writes never reached real hardware. The live door-sensor
+  reading above is the trustworthy one. Worth a physical glance at all 6 lockers before
+  starting, since the admin panel's displayed lock status may not match reality until a
+  fresh unlock/lock command resyncs it.
+- **Found: `camera_server` (the separate Python service for admin's manual
+  multi-camera-capture feature in `/monitor`) has never been deployed to the kiosk PC** —
+  confirmed via `CAMERA_SERVER_STATUS: online:false` on the real WS connection, then
+  confirmed no task/process for it exists there at all. **Chased down whether this
+  actually matters before flagging it as urgent — it doesn't, for a normal buyer/seller
+  test**: grepped the actual kiosk client code and found `camera_server`/
+  `CAMERA_SERVER_STATUS` appear only in `client/admin/app/(workspace)/monitor/page.tsx` —
+  nowhere in the kiosk's own sell/return flow, which captures via the browser's own
+  `getUserMedia` (`hooks/use-camera.ts`) entirely independently, already verified working
+  in earlier sessions (`qa/tests/kiosk-sell-flow.spec.ts`). This is a real, standing gap
+  (admin's own manual capture button and the camera-online indicator on `/monitor` won't
+  work) but it does not block a sell/buy/return physical test.
+
 ## 2026-10-01: ESP32 back in the kiosk, full chain verified end to end from two independent sources
 
 Board moved back from the dev laptop into the physical kiosk. One real gotcha found and
