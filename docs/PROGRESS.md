@@ -8,6 +8,45 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01: ESP32 root cause found and fixed — corrupted firmware, not a hardware/cable fault
+
+Owner plugged the ESP32 directly into the dev laptop so it could be diagnosed in isolation,
+away from the kiosk PC's USB/driver variables entirely. This settled the question the last
+two sessions couldn't: it was never a cable, port, or USB enumeration problem.
+
+**Diagnosis, step by step, each step actually verified rather than assumed:**
+- Device enumerates fine here too (`Silicon Labs CP210x USB to UART Bridge`, `Status: OK`)
+  — confirms the chip and USB side were always fine.
+- A raw serial listen (bypassing the project's own bridge script entirely, talking to the
+  chip directly) found the real problem: the chip was booting into the ESP-IDF's own
+  bootloader output correctly, then going completely silent — every single reset,
+  byte-for-byte identical (2423 bytes) three times in a row. That ruled out a timing
+  fluke. The hang was between the IDF's own startup banner and the application's first
+  line of `setup()` (`"[boot] UniThrift Kiosk starting..."` in `main.cpp`) — i.e. the
+  firmware image itself was bad, not any peripheral init code.
+- One wrong turn worth recording: the first reset attempt used esptool's own "classic
+  reset" DTR+RTS sequence, which is specifically designed to pull GPIO0 low and enter
+  **download/flashing mode** — not a normal app reset. That produced a real but
+  misleading `waiting for download` message. Switched to an RTS-only pulse (which doesn't
+  touch GPIO0) for a true app reset once this was recognized.
+- **Fix:** rebuilt from the current `esp32/unithrift_kiosk` source (`pio run -e kiosk`,
+  clean build, flash usage 23.7% — matches the number already on record from the original
+  serial-bridge migration, confirming this is the right source) and reflashed
+  (`pio run -t upload --upload-port COM3`). Verified immediately after, not assumed fixed
+  from a clean exit code: real `HEARTBEAT` messages with the correct `deviceId` and all 6
+  slot states, a correct `STATUS_REPORT` reply to a real `LINK_STATUS_REQUEST`, and the
+  door-sensor poll loop actively running (rapid OPEN/CLOSED flapping on one slot in this
+  capture is expected floating-pin noise — no real door sensor is wired up on a bare
+  board sitting on a laptop desk, not a new bug).
+
+**Conclusion:** the flash image on this specific chip had become corrupted or was a bad
+build from some earlier point — nothing about the kiosk PC's USB port, drivers, or cable
+was ever the real fault, despite two prior sessions' worth of investigation pointing there
+(reasonably, given the symptoms looked identical from that side: "USB enumerates, zero
+response"). The board now needs to go back into the physical kiosk and be reconnected
+there — the kiosk PC's bridge (`unithrift_bridge.py`) should pick it up automatically on
+its next detection cycle once it is plugged in; no bridge-side changes were needed or made.
+
 ## 2026-10-01, kiosk PC back online: display confirmed working, ESP32 USB now fully absent
 
 Kiosk PC came back online after the 20h outage (owner powered it on). Re-verified
