@@ -73,7 +73,7 @@ app.use((req: Request, res: Response, next: NextFunction) => {
   const start = Date.now();
   // Skip noisy heartbeat polling and health checks from the log
   const skip = req.path === '/api/health' || req.path === '/api/lockers';
-  if (!skip) log.api.req(req.method, req.path, req.ip ?? '');
+  if (!skip) log.api.req(req.method, req.path, realClientIp(req));
   res.on('finish', () => {
     if (!skip) log.api.res(req.method, req.path, res.statusCode, Date.now() - start);
   });
@@ -103,6 +103,23 @@ if (rateLimitBypassed) {
 
 // Rate limiting — 100 req / 15 min per IP
 //
+// keyGenerator: real production incident, found live 2026-10-01 — every request in
+// E:\UniThrift\logs\api.log, spanning 40+ minutes and covering both this session's own
+// test traffic AND the owner's separate real browser session, logged the SAME req.ip
+// (confirmed by grepping the log directly, not assumed). The public topology is
+// browser -> Cloudflare edge -> cloudflared quick tunnel -> this app's own Next.js
+// rewrite proxy -> here — TWO proxy hops, not the one the `trust proxy: 1` comment above
+// accounts for (it only ever considered the Next.js rewrite). Getting the X-Forwarded-For
+// hop count exactly right across a chain that includes a Cloudflare tunnel is fragile and
+// was wrong in production. `CF-Connecting-IP` sidesteps the whole problem: Cloudflare's
+// edge sets it to the real client IP on every request that passes through Cloudflare,
+// tunnel or not, and it's a single clean value, not a hop-counted list. Falls back to
+// req.ip for local dev, where there's no Cloudflare layer and trust-proxy's own hop count
+// (verified correct for that one-hop case) still applies.
+function realClientIp(req: Request): string {
+  return (req.headers['cf-connecting-ip'] as string | undefined) ?? req.ip ?? 'unknown';
+}
+//
 // /api/health is exempt (client/*/hooks/use-connection-status.ts polls it every 15s on
 // EVERY open tab of every app — admin, kiosk, shop — to drive the offline-state banner;
 // that alone is ~60 req/15min per tab before counting a single real action). The comment
@@ -126,6 +143,7 @@ const limiter = rateLimit({
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: realClientIp,
   skip: (req) => rateLimitBypassed || req.originalUrl.split('?')[0] === '/api/health',
 });
 app.use('/api/', limiter);
@@ -138,6 +156,7 @@ const authLimiter = rateLimit({
   max: 20,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: realClientIp,
   skip: () => rateLimitBypassed,
 });
 app.use('/api/auth/', authLimiter);
