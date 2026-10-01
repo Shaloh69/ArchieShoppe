@@ -8,6 +8,32 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01: ESP32 back in the kiosk, full chain verified end to end from two independent sources
+
+Board moved back from the dev laptop into the physical kiosk. One real gotcha found and
+fixed along the way: the bridge process had been running since *before* the board was
+reconnected, so it kept probing only `COM1` — it never re-enumerated to notice `COM3`
+existed again once the board came back, even though Windows itself saw the device fine
+(`Silicon Labs CP210x`, `Status: OK`) the whole time. A plain `Stop-ScheduledTask` /
+`Start-ScheduledTask` looked like it did nothing at first (log stayed stale for several
+seconds) — waited and re-checked rather than concluding the restart failed, and the fresh
+process (confirmed via its own new PID/StartTime) then correctly found `COM3, COM1`,
+connected, and started decoding real board lines within seconds.
+
+**Verified from two independent sources, not just one:**
+- Bridge's own log: `COM3: UniThrift board found` → `connected to the API`, and the
+  heartbeat file genuinely updating (8 seconds old when checked, not stale).
+- The API server's **own** log, checked separately over SSH to `desktop-gklhcri`:
+  `[ESP32] Kiosk-1 connected`, followed by real heartbeat lines — `heap 336756B`, the
+  exact same free-heap value measured during the laptop-side firmware verification
+  earlier the same session, confirming this is the same healthy firmware actually running
+  continuously, not a coincidence.
+
+The full physical chain (ESP32 ↔ kiosk PC bridge ↔ API) is now live and confirmed working.
+A real physical test (unlock/lock a locker through the kiosk UI or admin) is the next
+thing worth doing on it, but nothing further needed from this end unless that surfaces a
+new issue.
+
 ## 2026-10-01: ESP32 root cause found and fixed — corrupted firmware, not a hardware/cable fault
 
 Owner plugged the ESP32 directly into the dev laptop so it could be diagnosed in isolation,
