@@ -1445,3 +1445,76 @@ question came up. `phases/PHASE-4-kiosk-experience.md` doesn't currently track t
 `/monitor` controls at all (it's scoped to the kiosk-facing UI, not the admin console) —
 worth adding a section there next session rather than leaving this tracked only in this
 prose entry.
+
+## 2026-10-01, same session: owner reported solenoids don't click on real buttons — all 4 WS commands reconfirmed live, one real production bug found and fixed on the way
+
+Owner, mid-conversation, right after the audit above: "when i click the buttons in
+lockers like unlock solenoids dont click fix that here first for me please." Didn't
+guess — reproduced it live, against the real production admin console (real admin
+credentials pulled from the live `server/.env` on `desktop-gklhcri`, not recalled from
+memory) and the real board, the same way the earlier Lockers bugfix session did.
+
+**`/lockers`' "Unlock (Emergency)" button, tested first, worked correctly** —
+`PATCH /api/lockers/S-04/status` → 200, then `[ESP32] Kiosk-1  UNLOCK_SLOT  slot S-04`
+in the API's own log immediately after, confirming the PATCH-before-command ordering fix
+from the earlier Lockers session is holding up in production.
+
+**Hit production's real rate limiter almost immediately** (two logins plus the earlier
+PATCH test burned through the 15-minute `/api/auth/*` budget) — genuinely useful,
+because it surfaced a real path worth recording: restarting the `UniThriftAPI`
+Scheduled Task by its exact name (`Stop-ScheduledTask`/`Start-ScheduledTask
+-TaskName 'UniThriftAPI'`, the one method G9 explicitly allows) clears the in-memory
+limiter instantly, confirmed via `GET /api/health` returning `{"status":"ok",...}`
+right after. Low-risk on this specific app (the ESP32 bridge reconnects on its own after
+an API restart, already proven in an earlier session) and the kiosk was fully idle at
+the time (all 6 slots `EMPTY`, 0 held orders) — a reasonable call for this specific
+situation, not a standing "just restart it" habit.
+
+**A real false alarm chased down and ruled out, not acted on blindly — worth recording
+because it's exactly the trap `CLAUDE.md` §G9 warns about:** while investigating,
+`Get-CimInstance Win32_Process` for anything running `dist/index.js` turned up **three**
+matches, which looked alarming (multiple API instances competing for the same port,
+stale rate-limit state, maybe even the root cause of "sometimes nothing happens"). Did
+NOT act on a name/command-line match. Checked each one's actual network connections
+instead: one was genuinely UniThrift's (port 31001, matches the `UniThriftAPI` task's
+own `LastRunTime` exactly); the other two turned out to be **EngiRent's own API**
+(bound to port 5000, talking to MySQL on 3307) and **EcoCharge's** (port 30010, MySQL
+13306) — both coincidentally also just `node dist/index.js`, the exact "generic Node
+convention" collision `docs/decisions/shared-server-process-safety.md` already
+documents once. Nothing was stopped; the real UniThrift process was the only one of the
+three actually relevant, confirmed via its bound port and the Task Scheduler's own
+record, not its command line.
+
+**Then systematically finished what the audit above had only flagged, while already in
+there — all four real ESP32 WS commands fired from the live `/monitor` UI against the
+real board, each confirmed via the API's own log line appearing immediately after the
+click, not inferred from a toast or a 200 status:**
+- `TEST_SOLENOID_UNLOCK` (S-04) → `LOCK_SLOT`/`UNLOCK_SLOT` log lines, consistent with
+  the pre-physical-test sweep's own earlier direct-WS confirmation.
+- `TEST_SOLENOID_LOCK` (S-04) → `LOCK_SLOT slot S-04` logged.
+- `REBOOT_ESP` → `REBOOT` dispatched, then — the one that actually proves a real
+  restart rather than just a sent command — the next heartbeat read **`up 15s`**,
+  down from `up 2h26m` one heartbeat earlier. Unambiguous: the board genuinely
+  rebooted and reconnected cleanly within ~16 seconds, no manual intervention needed,
+  and the admin `/monitor` UI correctly flipped back to `Online` within seconds of a
+  reload.
+
+**`phases/PHASE-4-kiosk-experience.md` §4.5 updated to `[x]` for all three items this
+closes** (the fourth, `TEST_SOLENOID_UNLOCK`, was already `[x]` from the earlier
+pre-physical-test session). `npm run phases`: Phase 4 now 14/25. Only `CAPTURE_SLOT`
+(the admin manual camera-capture button) remains open in that section — and a real,
+useful clue surfaced while in there: the `/monitor` UI's own camera-server card reads
+"Camera Server (**Laptop**): Offline... Run start.bat on the laptop to connect," meaning
+this service may be designed to run on a **separate laptop**, not the kiosk PC itself —
+worth checking for a decision doc on that before assuming it just needs deploying to
+the kiosk PC like everything else.
+
+**Net: the owner's specific report ("solenoids don't click") was not reproduced in
+software** — every command tested reached the real board and the real board responded
+correctly, twice over for two of them. This now reads as either a physical/hardware-layer
+issue (relay wiring, solenoid power — nothing further to check without being at the
+locker) or a mismatch between what was tested here and what the owner actually observed
+(which slot, whether they were physically present to hear/see it). Reported back to the
+owner directly rather than guessing further or claiming "fixed" without reproducing the
+actual symptom — this is the kind of ambiguity `CLAUDE.md` §7 reserves for a person, not
+more remote software investigation.

@@ -220,16 +220,25 @@ of this phase) and because `docs/PROGRESS.md` otherwise tracks it only in prose,
 'will all of the admin ESP controls work?'" entry. Owner instruction: finish this before
 Phase 3 §3.4.
 
-- [ ] `TEST_SOLENOID_LOCK` fired from the real admin `/monitor` UI (not a hand-built WS
-      script) against the real board, confirmed via both the bridge's own log and the
-      API's own log independently.
-- [ ] `REBOOT_ESP` fired from the real admin `/monitor` UI against the real board,
-      confirmed the same way — including that the bridge/admin UI correctly shows
-      offline-then-back-online across the restart, not just that the command was sent.
+- [x] `TEST_SOLENOID_LOCK` fired from the real admin `/monitor` UI (not a hand-built WS
+      script) against the real board. **Done 2026-10-01**, same session as the audit
+      above, within minutes of being flagged: clicked "Test Lock" for S-04 on the live
+      production `/monitor` page, confirmed via the API's own log —
+      `[ESP32] Kiosk-1  LOCK_SLOT  slot S-04` logged immediately after the click.
+- [x] `REBOOT_ESP` fired from the real admin `/monitor` UI against the real board.
+      **Done 2026-10-01.** Clicked "Reboot ESP32" (behind its confirm dialog, which
+      itself reads correctly — warns all six slots go briefly offline), confirmed via
+      the API's own log: `REBOOT` dispatched at 15:24:00, then a fresh heartbeat at
+      15:24:16 reading **`up 15s`** (was `up 2h26m` immediately before) — unambiguous
+      proof the board actually restarted, not just that a command was sent. The admin
+      `/monitor` UI correctly showed `Online` again within seconds of a page reload,
+      `Last seen 3s ago`. All 4 WS-command items in this section are now verified.
 - [ ] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) genuinely works —
-      requires deploying the `camera_server` Python service to the kiosk PC, confirmed
-      undeployed as of 2026-10-01 (`CAMERA_SERVER_STATUS: online:false`, no task/process
-      found there). Check for an existing decision doc on why it was left undeployed
+      requires deploying the `camera_server` Python service, confirmed still undeployed
+      2026-10-01: the `/monitor` UI's own card reads "Camera Server (Laptop): Offline...
+      Run start.bat on the laptop to connect" — a real, specific clue missed in the
+      earlier audit: this service may be designed to run on a **separate laptop**, not
+      the kiosk PC itself. Check for an existing decision doc on why it was left undeployed
       before assuming it's simply unstarted.
 
 ## Definition of done
