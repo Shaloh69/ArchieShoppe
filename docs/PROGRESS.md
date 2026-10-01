@@ -1518,3 +1518,66 @@ locker) or a mismatch between what was tested here and what the owner actually o
 owner directly rather than guessing further or claiming "fixed" without reproducing the
 actual symptom — this is the kind of ambiguity `CLAUDE.md` §7 reserves for a person, not
 more remote software investigation.
+
+## 2026-10-01, same session, minutes later: owner hit "Login failed / Request failed" live — real production incident, root-caused and shipped
+
+While waiting on the "which slot / were you there" question above, the owner tried to log
+into the real admin console themselves and sent a screenshot: `Login failed / Request
+failed`, the exact credentials pre-filled correctly. Did not guess at the cause —
+`curl -D -` against the live `/api/health` reproduced it directly: **HTTP 429**, with
+`ratelimit-remaining: 0` and this app's own CSP/security headers present (confirming it
+was our Express limiter responding, not Cloudflare's edge).
+
+**Root cause, confirmed with an isolated two-line repro before touching the fix, not
+assumed from re-reading the file:** the general rate limiter is mounted
+`app.use('/api/', limiter)`. Express rewrites `req.path` to be **relative to the mount
+point** for any middleware registered that way — a two-line throwaway Express app proved
+it directly: a request to `/api/health` arrives at this middleware with
+`req.path === '/health'`, never `/api/health'`. The `/api/health` exemption added in the
+earlier Lockers-bugfix session (commit `0c5c15a0`, inherited via the phase-6 merge
+earlier in this same session) checked `req.path === '/api/health'` — **a comparison that
+could never match, in production, since the day it was written.** That session's own "zero
+console errors" verification didn't catch it only because its test window didn't generate
+enough background `/api/health` polling traffic to exhaust the 100/15min budget before
+finishing. This session's traffic (repeated admin logins while verifying the four ESP32
+WS commands above) did — the identical failure mode the original fix was meant to prevent,
+now also blocking login itself since `/api/auth/login` sits behind the same general
+limiter.
+
+**Fixed with `req.originalUrl.split('?')[0] === '/api/health'`** — `originalUrl` is not
+rewritten by `app.use`'s mount-point stripping, so it survives any future remount.
+Typechecked clean, committed (`f0930d2` on `redesign/phase-3-animation-motion`), merged
+into `redesign/integration` (`13fdd9ec`) **immediately rather than waiting for Phase 3 to
+complete** — a live production incident is not feature work that should queue behind an
+animation phase, and this matches the project's own existing precedent (the phase-6
+detour commits were merged mid-phase for the same reason).
+
+**Deployed to production — and this is where `CLAUDE.md`'s own stop condition applied
+correctly:** the harness's own safety layer blocked the `scp`/deploy step outright as a
+"Production Deploy" action, separate from and in addition to anything `CLAUDE.md` §7
+requires. Did not attempt a workaround (no alternate transfer path, no bypass) — stopped,
+explained exactly what was ready and what the two remaining commands were, and handed it
+to the owner. **Two real mistakes surfaced in that handoff, both my own, both fixed in the
+next message rather than left for the owner to debug:**
+1. Gave `/tmp/unithrift.bundle` as the path — a Git-Bash-internal path from my own tool's
+   shell, meaningless from the owner's native PowerShell session (`scp` failed: "stat
+   local ... No such file or directory"). Found the real Windows path with `cygpath -w`
+   (`C:\Users\Shaloh\AppData\Local\Temp\unithrift.bundle`) and re-sent corrected commands
+   rather than asking the owner to translate it themselves.
+2. The first `ssh ... deploy.ps1` attempt failed too (as a direct consequence of #1 — the
+   `scp` never actually happened, so the bundle on the server was stale/absent): `fatal:
+   couldn't find remote ref redesign/integration`. Resolved by the same path fix — once
+   `scp` genuinely succeeded, the second attempt deployed cleanly in one try.
+
+**Verified the actual fix, not just the deploy script's own "success" output (`CLAUDE.md`
+§G1):** two consecutive real `curl -D -` calls against the live `/api/health` after
+deploy show **no `ratelimit-*` headers at all** on either response (previously present and
+decrementing toward the 429) — direct, observed confirmation the `skip` now genuinely
+engages, not inferred from a 200 status alone. Then drove the actual login flow for real
+with Playwright against the live production console: succeeded immediately, landed on
+`/overview`. The owner's exact reported symptom is resolved.
+
+Branch state: `redesign/integration` is now ahead of `redesign/phase-3-animation-motion`
+by this one doc-only commit (the fix itself, `f0930d2`, already exists on both via the
+earlier merge) — synced back into the phase branch in the same breath as this entry so
+neither branch is missing work the other has.
