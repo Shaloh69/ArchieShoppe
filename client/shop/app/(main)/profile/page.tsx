@@ -17,6 +17,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
+import { overlayMotionProps } from "@unithrift/design-system/react";
 import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, usersApi } from "@/lib/api-client";
 import { peso } from "@/lib/unithrift-format";
@@ -505,7 +506,7 @@ export default function ProfilePage() {
       </p>
 
       {/* Edit profile modal */}
-      <Modal isOpen={editOpen} onOpenChange={setEditOpen}>
+      <Modal isOpen={editOpen} onOpenChange={setEditOpen} motionProps={overlayMotionProps}>
         <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
           <ModalHeader>Edit profile</ModalHeader>
           <ModalBody className="space-y-4">
@@ -548,7 +549,7 @@ export default function ProfilePage() {
       </Modal>
 
       {/* Become a Seller modal */}
-      <Modal isOpen={upgradeOpen} onOpenChange={setUpgradeOpen}>
+      <Modal isOpen={upgradeOpen} onOpenChange={setUpgradeOpen} motionProps={overlayMotionProps}>
         <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
           <ModalHeader>Become a Seller 🚀</ModalHeader>
           <ModalBody className="space-y-3 text-sm text-text-2">

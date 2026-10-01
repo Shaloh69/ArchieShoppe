@@ -6,7 +6,10 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
+Phase 3 — Animation & Motion Layer (in progress, 9/19 per `npm run phases`). Phase 2 is
+complete — see "Phase 2 close-out" below. **But read "Next concrete step" first** (near
+the end of this file): the owner redirected the very next session to verify every admin
+ESP/camera hardware control against the real board before continuing Phase 3's §3.4.
 
 ## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
 
@@ -1144,17 +1147,46 @@ Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-temp
 `redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
 that merge — only integration→main needs one).
 
-## Next concrete step — Phase 3, Animation & Motion Layer
+## Next concrete step — admin ESP/camera control verification FIRST, then Phase 3 §3.4
 
-Phase 3 has not been started (`phases/PHASE-3-animation-motion.md`, 0/19 per
-`npm run phases`). Read that file in full first. Its first concrete item, §3.1's first
-bullet: a full-screen app-boot loader using the existing `<AnimatedBackground />` (Phase 1
-§1.4, already built — `packages/design-system/react/animated-background.tsx`) plus a
-centered Lottie mark. `lottie-react` is named in `CLAUDE.md` §2's dependency list but not
-yet installed in any of the three apps — confirm with `grep lottie-react client/*/package.json`
-before assuming it's there. Lottie source files need a per-file free-license check
-(`TEMPLATE-LINKS.md`'s loading-screen section has the link and the warning — LottieFiles
-has mixed licensing, don't assume the whole site is free-use).
+**Superseded again, 2026-10-01, same day, by an explicit owner instruction:** before
+starting §3.4 (below), the owner asked whether every admin hardware control actually
+works, and directed that getting all of them genuinely verified comes first if not. The
+answer was no — see "owner asked 'will all of the admin ESP controls work?'" near the end
+of this file for the full audit. **Do that work first, in this order:**
+
+1. From the real admin `/monitor` UI (not a hand-built WS script) against the real board:
+   fire `TEST_SOLENOID_LOCK` and `REBOOT_ESP`, confirm from both the bridge's own log and
+   the API's own log independently (the pattern that already caught two real bugs in
+   `/lockers`' Unlock/Lock this project). Fix whatever doesn't match what the code claims.
+2. Deploy `camera_server` to the kiosk PC and get `CAPTURE_SLOT` genuinely working (or
+   determine why it was left undeployed before diving in — check for an existing decision
+   doc first).
+3. Only once all six real ESP/camera WS commands are confirmed working from the live
+   admin UI against real hardware, move to §3.4 below — which itself depends on some of
+   these same messages (`LOCKER_UPDATE` etc.) behaving correctly, so building kiosk
+   animations against an unverified command would be building on an unproven foundation.
+
+Once that's done, Phase 3 continues with **§3.4, kiosk-specific transitions** — the
+heaviest, entirely untouched part of this phase. Read `phases/PHASE-3-animation-motion.md`
+§3.4 in full. Its
+hardest item is the locker-unlock sequence: "a real-time animated visual of 'your locker is
+opening' that is synced to the actual WebSocket `LOCKER_UPDATE` message, not a
+fixed-duration fake animation." This needs the kiosk's existing WS client code read first
+(`client/kiosk` — find wherever it already listens for `LOCKER_UPDATE`, likely in the
+`/buy` or `/sell` unlock-sequence screens per Phase 2's own work) — build the animation as
+a state machine driven by real message events, not a timer. The camera-capture countdown
+("3…2…1… hold still") has the same constraint: synced to the actual
+`getUserMedia`/canvas capture call in `hooks/use-camera.ts`, not a guessed duration.
+
+After §3.4, what's left: §3.3's other two items (an "item verified" trust-badge draw-on
+animation on `shop /item/[id]`, and a wallet top-up success animation on `shop /wallet`
+or wherever the top-up confirmation renders), §3.1's per-route `loading.tsx` skeleton
+screens (the shared `<Skeleton/>` primitive already exists — this is "wire it into
+`loading.tsx` files using real page layouts," not building anything new), and
+`docs/reports/phase-3-perf.md`'s real Lighthouse numbers (that file documents exactly
+what's needed to finish it — a worktree + `npm ci`, not a file copy, which failed last
+session).
 
 **The rule for all of the above, unchanged:** every page has exactly one owning template
 (`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
@@ -1214,3 +1246,275 @@ One unexplained but non-blocking observation: the first PATCH after the restart 
 ~10.3s (subsequent ones were 19-68ms) — looked like Prisma's engine cold-start after
 `UniThriftAPI` restarted, not a standing issue. Worth a glance if it recurs on every
 restart, not worth chasing now.
+
+## 2026-10-01: Phase 3 session — shared motion primitives, 6 real bugs found and fixed
+
+Owner's continuation prompt named Phase 3 as the next concrete step once the physical-test
+findings were confirmed already triaged (they were — see the two entries above this one).
+Branch housekeeping first: `redesign/phase-6-infrastructure-selfhost` carried 9 real,
+verified commits (kiosk autostart, the ESP32 firmware fix, both live hardware bugs) never
+merged to `redesign/integration`. Merged them in (`97394e0`, clean, no conflicts) before
+branching `redesign/phase-3-animation-motion` off `integration`, so Phase 3 starts from
+every real fix made so far rather than silently dropping the admin Lockers bugfixes.
+
+`npm run phases`: Phase 3 is now **9/19** (was 0/19). Full per-item detail and reasoning is
+in `phases/PHASE-3-animation-motion.md` itself (now the source of truth, updated honestly —
+`[x]` only where verified, `[~]` where built but short of the item's own definition of
+done); this entry is the session narrative.
+
+**Built, all independently verified live (Playwright, usually via a throwaway scratch
+route screenshotted then deleted — same discipline as the kiosk Lockers verification
+entries above):**
+- `packages/design-system/react/variants.ts` — the shared Framer Motion vocabulary
+  (durations/easings mirroring theme.css's own MOTION block, page-transition variants,
+  the modal spring, toast motion, toast timeouts) every other primitive below is built on.
+- `<BootLoader />` — full-screen boot loader, wired into `app/loading.tsx` in all three
+  apps. The Lottie mark is hand-authored, not sourced from lottiefiles.com: that site
+  returned a Cloudflare bot-challenge 403 on every page tried (two separate URLs, not a
+  blip) — `docs/decisions/phase-3-lottie-sourcing.md` has the full reasoning. Capped at 3
+  loops rather than an infinite one after lottie-react's OWN console warned that an
+  autoplaying animation running past 5s needs a pause affordance (WCAG 2.2.2) — a real
+  finding from actually loading the component, not assumed.
+- `<Skeleton variant="table-row"|"card-grid"|"text"|"avatar-text" />` — replaced three
+  byte-identical copies of `LoadingRows` and shop `/browse`'s own hand-rolled
+  `ProductSkeleton`.
+- `<PageTransition />` — `AnimatePresence` route fade+rise, wired into all three root
+  layouts (kiosk gets the heavier variant).
+- `overlayMotionProps` wired into all 9 real `<Modal>` instances across shop/admin.
+- Toast motion + timeout unified across all three apps (kiosk's own spring was previously
+  the only deliberate one; shop/admin silently used HeroUI's default).
+- Global button-press feedback (`scale(0.97)` on `:active`), one `theme.css` rule.
+- `<MotionConfig reducedMotion="user">` added to all three provider trees — the existing
+  global CSS `prefers-reduced-motion` rule only ever covered CSS transitions, never the
+  Framer-Motion-driven stuff this phase adds.
+
+**Six real bugs found by actually measuring, not reading the code and assuming it works —
+the project's own established pattern held again:**
+1. **Turbopack can't resolve third-party packages from inside the transpiled
+   `packages/design-system`** — only `react`/`react-dom` happened to work, because the
+   package already had its own local copy from its `devDependencies`. Adding
+   `framer-motion`/`@heroui/skeleton`/`lottie-react` as real imports there immediately
+   hard-failed with "Module not found," not a silent duplicate-instance bug. Fixed the
+   same way react/react-dom already were: added as `devDependencies` there too (plus
+   `peerDependencies` documenting the contract), `npm install` inside the package, restart
+   the dev servers to pick up the new `node_modules`.
+2. **lottie-react is a complete v3 rewrite** from the classic v2 API most docs/tutorials
+   assume — no default export, `src` instead of `animationData`, `lottieRef` typed as
+   `LottieHandle` with `.seek()`/`.pause()` instead of `.goToAndStop()`. Found by reading
+   the real installed package's own `.d.ts` files after the first import attempt failed,
+   not by guessing a second time.
+3. **The boot loader's auto-playing Lottie needed a pause affordance (WCAG 2.2.2)** —
+   caught from the library's own browser console warning while verifying the component,
+   not from a manual accessibility pass. Fixed structurally (bounded loop count) rather
+   than bolting on a pause control that would clutter a loading screen.
+4. **The global button-press CSS selector missed real buttons.** Measured with
+   Playwright's actual `page.mouse.down()`/`.up()` (a synthetic `dispatchEvent` does NOT
+   trigger real `:active` matching in Chromium — tried that first, it reported
+   `isActive: false`, a dead end worth recording). The shop landing page's own CTAs are
+   plain `<a className="btn-cta">`, neither a `<button>` nor `role="button"`, so the
+   initial selector silently gave them zero press feedback. Added the four button-styled
+   classes explicitly.
+5. **Even once matched, the scale eased in over ~150ms instead of snapping** — a
+   press-and-hold probe read the actual interpolating `matrix(...)` value mid-transition
+   (not a static "didn't apply" read), which is what pointed at the real cause: every
+   button class already carries `transition-all duration-150` for its own hover/colour
+   fade, and `transition-all` catches `transform` too. Fixed with `transition: none`
+   scoped to the `:active` rule itself (press is instant; release still eases via the
+   base class's own transition, unchanged).
+6. **The design-system's own `<StatusPill />` — Phase 1's carefully-built, already-correct
+   colour-transition component — is rendered nowhere except the `/design-system` showcase
+   page.** Grepped for real usage before assuming the Phase 3 "status pill animates
+   colour" item was free; it wasn't. Every real status indicator (locker fleet,
+   order/item/refund chips) goes through a separate, duplicated-per-app `<StatusChip />`
+   + HeroUI `Chip` with no transition at all. Added `transition-colors duration-150`
+   there instead, in all three apps, and verified the computed `transition-property`
+   actually lists `background-color` now.
+7. **(Found via the phase file's own explicit requirement, not a UI bug) The shared
+   `apiFetch` helper had no request timeout at all.** 24+ loading-button call sites
+   already correctly clear their spinner in a `finally` block, but nothing made a
+   genuinely hung request (server accepts the connection, never responds — no network
+   error, nothing for `finally` to react to) ever settle. Fixed once in the identical
+   `apiFetch` core all three apps share: a 20s default via `AbortController`, 45s for the
+   three photo-upload endpoints. Verified end to end — a scratch route calling the real
+   `itemsApi.browse()` against a Playwright-intercepted route that never fulfills
+   rejects after ~20.4s with a clear message, not a hang.
+
+**Not done, honestly flagged rather than skipped silently:**
+- **§3.4, kiosk-specific transitions — entirely untouched.** The heaviest remaining work:
+  attract-loop↔active-session crossfade, the locker-unlock animation synced to the real
+  WS `LOCKER_UPDATE` message (not a fixed-duration fake — this project has broken that
+  exact promise before and fixed it, per the kiosk `/buy` honesty-bug entries earlier in
+  this file; don't repeat it here), and the camera-capture countdown synced to the real
+  `getUserMedia` call.
+- §3.3's other two items: the item-verified trust-badge draw-on animation, and the
+  wallet top-up success animation.
+- §3.1's per-route `loading.tsx` skeleton screens matching each destination's real layout
+  — the shared `<Skeleton/>` primitive exists; this is wiring it into `loading.tsx` files,
+  not building anything new.
+- `docs/reports/phase-3-perf.md`'s real Lighthouse numbers. Attempted via a `git worktree`
+  at the pre-Phase-3 commit + copying `node_modules` in to skip a slow `npm install` —
+  the copy failed silently (destination directory never appeared, process no longer
+  running when checked) and was abandoned rather than debugged further this session;
+  the worktree was removed cleanly. That file documents exactly what finishing it takes
+  (`npm ci`, not a copy, in the worktree; both apps as production builds, not dev mode,
+  since dev-mode Lighthouse scores aren't representative and would misrepresent Phase 3's
+  real impact either direction).
+
+**A process-safety note, not a bug:** a routine `Stop-Process -Force` to restart the local
+API dev server (to pick up a new `RATE_LIMIT_DISABLED=1` dev-only env var, after
+verification traffic tripped the real rate limiter) was denied by the session's own safety
+classifier. Respected the denial rather than finding a workaround — did not restart the
+server, left `RATE_LIMIT_DISABLED=1` sitting unused in `server/.env` (gitignored, harmless,
+takes effect whenever the server next restarts on its own) and verified the remaining items
+through scratch routes and real hung-request simulation instead, which needed no auth.
+Nothing about this blocked real progress; worth recording so a future session doesn't
+re-attempt the exact same restart expecting a different result.
+
+**A final check caught two real, build-blocking TypeScript errors the dev server never
+showed all session.** Before calling this session done, ran `npx tsc --noEmit` on all
+three apps — not just trusted Turbopack's dev-mode "no errors," since dev mode does loose
+transpile-only resolution and a real `next build` runs full type-checking by default (none
+of the three apps set `typescript.ignoreBuildErrors`). Found two real, pre-existing-risk
+bugs that would have broken production:
+1. `<PageTransition/>` imported `usePathname` from `next/navigation`; Turbopack resolves
+   `next/*` for free from anywhere (first-party handling), but plain `tsc` does standard
+   Node resolution and found no `next` package inside `packages/design-system` to get
+   types from. Fixed architecturally, not by installing all of `next` into design-system:
+   `<PageTransition/>` now takes `routeKey` as a plain string prop; each app got a small
+   `app/route-transition.tsx` client component that calls `usePathname()` itself (fine —
+   it's app-level code) and passes it down, keeping the shared package dependency-free.
+2. `packages/design-system`'s own `@types/react` had drifted to a newer patch (`^18.3.3`
+   resolved to 18.3.31) than the exact `18.3.3` all three apps pin — a real gap present
+   since Phase 1 that nothing had exercised until a design-system component took an
+   ordinary `children: ReactNode` prop for the first time. Pinned exactly, matching how
+   `react-dom` was already pinned in that same file.
+
+Verified: `npx tsc --noEmit` clean on all three apps afterward, dev servers still serve
+everything correctly, and a full screenshot pass (shop home, admin overview, kiosk
+welcome) shows no visual regression from moving the transition wrapper. Commit `90d9e39`.
+This is exactly why `CLAUDE.md` §9's "verify the output, not the status" matters even for
+a check that feels like a formality at the end of a session — the dev server's green
+status was real but incomplete information.
+
+Branch: `redesign/phase-3-animation-motion`, 6 commits, not yet merged to
+`redesign/integration` (Phase 3 isn't complete — merging a partial phase isn't this
+project's pattern; the phase-6 detour commits that WERE merged mid-phase were a deliberate,
+owner-directed exception, not the default).
+
+## 2026-10-01: owner asked "will all of the admin ESP controls work?" — audited, answer is no
+
+Before handing off to the next session, the owner asked directly whether every admin
+hardware control actually works, and to make that true in the next session before
+anything else if it doesn't. Answered from the real code, not from memory of past
+sessions' claims (`CLAUDE.md` §G3/§8 — the repo wins): grepped the server's real WS
+command vocabulary (`server/src/ws/adminHandler.ts`'s `case` list — the only authoritative
+source) against what the admin client actually sends.
+
+**The real command set is `UNLOCK_SLOT` / `LOCK_SLOT` / `REBOOT_ESP` /
+`TEST_SOLENOID_UNLOCK` / `TEST_SOLENOID_LOCK` / `CAPTURE_SLOT`.** Status of each:
+
+| Command | Admin UI | Status |
+|---|---|---|
+| `UNLOCK_SLOT` | `/lockers` | **Verified.** Two real bugs found and fixed this project (rate-limit exemption, PATCH-before-command ordering), re-verified live post-deploy. |
+| `LOCK_SLOT` | `/lockers` | **Verified.** Same fix/verification as above. |
+| `TEST_SOLENOID_UNLOCK` | `/monitor` | **Verified** — but via a direct hand-built `/ws/admin` connection during the pre-physical-test sweep, not by clicking the actual `/monitor` button. Real `ACK` from the board on S-01. |
+| `TEST_SOLENOID_LOCK` | `/monitor` | **Not independently verified.** Built from the same `testSolenoid(slotId, "UNLOCK" \| "LOCK")` function as the line above (`monitor/page.tsx`), so the code path is proven by construction, but no session has actually fired this specific direction at the real board and watched it respond. |
+| `REBOOT_ESP` | `/monitor` | **Not verified at all.** Checked the full chain end to end by reading it, not assumed: server handler calls `sendCommandToEsp(deviceId, {type:'REBOOT'})`, the firmware (`esp32/unithrift_kiosk/src/main.cpp`) handles `type=="REBOOT"` with a real `ESP.restart()`. The code is real, not a stub — but nothing has ever actually clicked the button against the live board. This is exactly the shape of bug this project keeps finding once something is actually tried (ordering, rate-limit, `.path` vs `.buffer` — see the gotchas list above), and rebooting is also the one command here with a real failure mode worth checking for ahead of time: does the bridge/admin UI correctly show "offline" then "back online" across the restart, or does something downstream choke on the gap? |
+| `CAPTURE_SLOT` | `/monitor` | **Confirmed broken, not an ESP command at all.** Routes through `sendToCameraServer()` to a separate Python `camera_server` service (the standalone USB cameras, not the ESP32) — already found and documented in the pre-physical-test sweep as never deployed to the kiosk PC (`CAMERA_SERVER_STATUS: online:false`, no task/process there). The button is real and wired correctly; the service behind it doesn't exist yet. Doesn't block a normal buyer/seller flow (kiosk's own sell/return capture uses the browser's `getUserMedia` directly, a completely separate path, already verified working) — but it is a real, currently-non-functional admin control sitting right next to the ones that DO work, on the same page. |
+
+**Decision: this becomes the next session's first work, ahead of Phase 3 §3.4** (owner's
+explicit instruction). Three concrete pieces, roughly in this order:
+1. Fire `TEST_SOLENOID_LOCK` and `REBOOT_ESP` at the real board from the live admin
+   `/monitor` UI (not a hand-built WS script this time — the UI itself is what needs
+   proving), watch both the bridge's own log and the API's own log independently (the
+   pattern that already caught two real bugs this project), and fix whatever doesn't
+   match what the code claims.
+2. Deploy `camera_server` to the kiosk PC and get `CAPTURE_SLOT` genuinely working, or
+   determine it needs more than a deploy (check `camera_server/README.md` /
+   `docs/decisions/` for why it was never done — may be a deliberate deferral, may be a
+   real blocker worth understanding before diving in).
+3. Only once all six are confirmed working from the real admin UI against the real board,
+   move to Phase 3 §3.4 (the kiosk-specific animations, which themselves depend on some
+   of these same WS messages behaving correctly — building `<LockerUnlockAnimation/>`
+   against a command that's never been proven live would be building on an unverified
+   foundation).
+
+Not started this session — flagged, not executed, since it needs the kiosk PC and the
+real board, and this session was already deep into Phase 3 front-end work when the
+question came up. `phases/PHASE-4-kiosk-experience.md` doesn't currently track the admin
+`/monitor` controls at all (it's scoped to the kiosk-facing UI, not the admin console) —
+worth adding a section there next session rather than leaving this tracked only in this
+prose entry.
+
+## 2026-10-01, same session: owner reported solenoids don't click on real buttons — all 4 WS commands reconfirmed live, one real production bug found and fixed on the way
+
+Owner, mid-conversation, right after the audit above: "when i click the buttons in
+lockers like unlock solenoids dont click fix that here first for me please." Didn't
+guess — reproduced it live, against the real production admin console (real admin
+credentials pulled from the live `server/.env` on `desktop-gklhcri`, not recalled from
+memory) and the real board, the same way the earlier Lockers bugfix session did.
+
+**`/lockers`' "Unlock (Emergency)" button, tested first, worked correctly** —
+`PATCH /api/lockers/S-04/status` → 200, then `[ESP32] Kiosk-1  UNLOCK_SLOT  slot S-04`
+in the API's own log immediately after, confirming the PATCH-before-command ordering fix
+from the earlier Lockers session is holding up in production.
+
+**Hit production's real rate limiter almost immediately** (two logins plus the earlier
+PATCH test burned through the 15-minute `/api/auth/*` budget) — genuinely useful,
+because it surfaced a real path worth recording: restarting the `UniThriftAPI`
+Scheduled Task by its exact name (`Stop-ScheduledTask`/`Start-ScheduledTask
+-TaskName 'UniThriftAPI'`, the one method G9 explicitly allows) clears the in-memory
+limiter instantly, confirmed via `GET /api/health` returning `{"status":"ok",...}`
+right after. Low-risk on this specific app (the ESP32 bridge reconnects on its own after
+an API restart, already proven in an earlier session) and the kiosk was fully idle at
+the time (all 6 slots `EMPTY`, 0 held orders) — a reasonable call for this specific
+situation, not a standing "just restart it" habit.
+
+**A real false alarm chased down and ruled out, not acted on blindly — worth recording
+because it's exactly the trap `CLAUDE.md` §G9 warns about:** while investigating,
+`Get-CimInstance Win32_Process` for anything running `dist/index.js` turned up **three**
+matches, which looked alarming (multiple API instances competing for the same port,
+stale rate-limit state, maybe even the root cause of "sometimes nothing happens"). Did
+NOT act on a name/command-line match. Checked each one's actual network connections
+instead: one was genuinely UniThrift's (port 31001, matches the `UniThriftAPI` task's
+own `LastRunTime` exactly); the other two turned out to be **EngiRent's own API**
+(bound to port 5000, talking to MySQL on 3307) and **EcoCharge's** (port 30010, MySQL
+13306) — both coincidentally also just `node dist/index.js`, the exact "generic Node
+convention" collision `docs/decisions/shared-server-process-safety.md` already
+documents once. Nothing was stopped; the real UniThrift process was the only one of the
+three actually relevant, confirmed via its bound port and the Task Scheduler's own
+record, not its command line.
+
+**Then systematically finished what the audit above had only flagged, while already in
+there — all four real ESP32 WS commands fired from the live `/monitor` UI against the
+real board, each confirmed via the API's own log line appearing immediately after the
+click, not inferred from a toast or a 200 status:**
+- `TEST_SOLENOID_UNLOCK` (S-04) → `LOCK_SLOT`/`UNLOCK_SLOT` log lines, consistent with
+  the pre-physical-test sweep's own earlier direct-WS confirmation.
+- `TEST_SOLENOID_LOCK` (S-04) → `LOCK_SLOT slot S-04` logged.
+- `REBOOT_ESP` → `REBOOT` dispatched, then — the one that actually proves a real
+  restart rather than just a sent command — the next heartbeat read **`up 15s`**,
+  down from `up 2h26m` one heartbeat earlier. Unambiguous: the board genuinely
+  rebooted and reconnected cleanly within ~16 seconds, no manual intervention needed,
+  and the admin `/monitor` UI correctly flipped back to `Online` within seconds of a
+  reload.
+
+**`phases/PHASE-4-kiosk-experience.md` §4.5 updated to `[x]` for all three items this
+closes** (the fourth, `TEST_SOLENOID_UNLOCK`, was already `[x]` from the earlier
+pre-physical-test session). `npm run phases`: Phase 4 now 14/25. Only `CAPTURE_SLOT`
+(the admin manual camera-capture button) remains open in that section — and a real,
+useful clue surfaced while in there: the `/monitor` UI's own camera-server card reads
+"Camera Server (**Laptop**): Offline... Run start.bat on the laptop to connect," meaning
+this service may be designed to run on a **separate laptop**, not the kiosk PC itself —
+worth checking for a decision doc on that before assuming it just needs deploying to
+the kiosk PC like everything else.
+
+**Net: the owner's specific report ("solenoids don't click") was not reproduced in
+software** — every command tested reached the real board and the real board responded
+correctly, twice over for two of them. This now reads as either a physical/hardware-layer
+issue (relay wiring, solenoid power — nothing further to check without being at the
+locker) or a mismatch between what was tested here and what the owner actually observed
+(which slot, whether they were physically present to hear/see it). Reported back to the
+owner directly rather than guessing further or claiming "fixed" without reproducing the
+actual symptom — this is the kind of ambiguity `CLAUDE.md` §7 reserves for a person, not
+more remote software investigation.

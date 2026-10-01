@@ -16,6 +16,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
+import { overlayMotionProps } from "@unithrift/design-system/react";
 import { useAuth } from "@/contexts/auth-context";
 import {
   assetUrl,
@@ -558,7 +559,7 @@ export default function ItemDetailPage() {
       )}
 
       {/* Confirm purchase modal */}
-      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen}>
+      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen} motionProps={overlayMotionProps}>
         <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
           <ModalHeader className="text-text-1">Confirm purchase</ModalHeader>
           <ModalBody>
@@ -599,7 +600,7 @@ export default function ItemDetailPage() {
       </Modal>
 
       {/* Review modal */}
-      <Modal isOpen={reviewOpen} onOpenChange={setReviewOpen}>
+      <Modal isOpen={reviewOpen} onOpenChange={setReviewOpen} motionProps={overlayMotionProps}>
         <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
           <ModalHeader>Rate this seller</ModalHeader>
           <ModalBody className="space-y-4">

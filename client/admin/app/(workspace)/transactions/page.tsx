@@ -20,6 +20,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
+import { overlayMotionProps } from "@unithrift/design-system/react";
 import { LoadingRows } from "@/components/unithrift/state-block";
 import {
   Table,
@@ -443,7 +444,7 @@ export default function AdminTransactionsPage() {
       </Drawer>
 
       {/* Force-complete confirmation modal */}
-      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen}>
+      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen} motionProps={overlayMotionProps}>
         <ModalContent className="bg-surface-bg-2">
           <ModalHeader className="text-text-1">
             Confirm Force-Complete

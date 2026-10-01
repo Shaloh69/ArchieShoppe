@@ -26,13 +26,40 @@ export function getAccessToken() {
   return _accessToken;
 }
 
-type FetchOptions = RequestInit & { skipAuth?: boolean };
+type FetchOptions = RequestInit & {
+  skipAuth?: boolean;
+  /**
+   * Phase 3 §3.1: "always pair [a loading button] with a timeout/error fallback so a
+   * hung request doesn't spin forever with no escape." Every call site already clears
+   * its own `isLoading` state in a `finally` block — the missing piece was that nothing
+   * made a genuinely hung request (server accepts the connection, then never responds;
+   * no network error, nothing for `finally` to react to) ever settle at all. 20s by
+   * default; raised per-call for endpoints that legitimately take longer (photo
+   * uploads on slow campus wifi).
+   */
+  timeoutMs?: number;
+};
+
+const DEFAULT_TIMEOUT_MS = 20_000;
+
+/** Fetch that rejects with a clear, catchable error after `timeoutMs` instead of hanging. */
+function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs: number,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  return fetch(url, { ...init, signal: controller.signal }).finally(() =>
+    clearTimeout(timer),
+  );
+}
 
 async function apiFetch<T>(
   path: string,
   options: FetchOptions = {},
 ): Promise<T> {
-  const { skipAuth, ...fetchOptions } = options;
+  const { skipAuth, timeoutMs = DEFAULT_TIMEOUT_MS, ...fetchOptions } = options;
 
   const headers: Record<string, string> = {
     ...(fetchOptions.headers as Record<string, string>),
@@ -46,11 +73,22 @@ async function apiFetch<T>(
     headers["Content-Type"] = "application/json";
   }
 
-  const res = await fetch(`${BASE}${path}`, {
-    ...fetchOptions,
-    headers,
-    credentials: "include", // send refresh-token cookie
-  });
+  let res: Response;
+  try {
+    res = await fetchWithTimeout(
+      `${BASE}${path}`,
+      { ...fetchOptions, headers, credentials: "include" }, // send refresh-token cookie
+      timeoutMs,
+    );
+  } catch (e) {
+    if (e instanceof Error && e.name === "AbortError") {
+      throw Object.assign(new Error("The request timed out. Check your connection and try again."), {
+        status: 0,
+        timedOut: true,
+      });
+    }
+    throw e;
+  }
 
   if (res.status === 401 && !skipAuth && path !== "/api/auth/refresh") {
     // Try silent token refresh
@@ -58,11 +96,11 @@ async function apiFetch<T>(
 
     if (refreshed) {
       headers["Authorization"] = `Bearer ${_accessToken}`;
-      const retry = await fetch(`${BASE}${path}`, {
-        ...fetchOptions,
-        headers,
-        credentials: "include",
-      });
+      const retry = await fetchWithTimeout(
+        `${BASE}${path}`,
+        { ...fetchOptions, headers, credentials: "include" },
+        timeoutMs,
+      );
 
       if (!retry.ok) {
         const err = await retry
@@ -97,10 +135,11 @@ export async function silentRefresh(): Promise<boolean> {
   if (_refreshPromise) return _refreshPromise;
   _refreshPromise = (async () => {
     try {
-      const res = await fetch(`${BASE}/api/auth/refresh`, {
-        method: "POST",
-        credentials: "include",
-      });
+      const res = await fetchWithTimeout(
+        `${BASE}/api/auth/refresh`,
+        { method: "POST", credentials: "include" },
+        DEFAULT_TIMEOUT_MS,
+      );
       if (!res.ok) return false;
       const data = await res.json();
       _accessToken = data.accessToken;
@@ -157,9 +196,12 @@ export const itemsApi = {
   },
 
   create: (form: FormData) =>
+    // Photo upload over whatever connection the seller has — the default 20s is tuned
+    // for ordinary JSON calls, not a multi-MB image on slow campus wifi.
     apiFetch<{ item: ApiItem }>("/api/items", {
       method: "POST",
       body: form,
+      timeoutMs: 45_000,
     }),
 
   activate: (id: string) =>
@@ -351,6 +393,7 @@ export const usersApi = {
     apiFetch<{ user: ApiUser }>("/api/users/me/avatar", {
       method: "POST",
       body: form,
+      timeoutMs: 45_000,
     }),
 
   upgradeToSeller: () =>

@@ -111,12 +111,22 @@ if (rateLimitBypassed) {
 // budget and make real actions (e.g. the Lockers page's Unlock/Lock) intermittently 429.
 // Found by actually exercising the Unlock button against the live server and reading the
 // 429 in the browser console, not by code review.
+//
+// A real, DEPLOYED bug in that fix: this limiter is mounted with
+// `app.use('/api/', limiter)`, and Express rewrites `req.path` to be relative to the
+// mount point inside middleware mounted that way — so for a request to `/api/health`,
+// `req.path` here was actually `/health`, and `req.path === '/api/health'` could never
+// match. The exemption was a complete no-op in production the whole time; found live,
+// not by re-reading this file, when the owner reported "Login failed / Request failed"
+// and `curl -D -` on the real deployment showed `ratelimit-remaining: 0` on `/api/health`
+// itself. `req.originalUrl` is mount-point-independent (always the full request path, not
+// rewritten by `app.use`), which is what actually makes this resilient to a future remount.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: (req) => rateLimitBypassed || req.path === '/api/health',
+  skip: (req) => rateLimitBypassed || req.originalUrl.split('?')[0] === '/api/health',
 });
 app.use('/api/', limiter);
 

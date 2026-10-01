@@ -16,6 +16,7 @@ import {
 } from "@heroui/modal";
 
 import NextLink from "next/link";
+import { overlayMotionProps } from "@unithrift/design-system/react";
 
 import { ordersApi, reviewsApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
@@ -479,6 +480,7 @@ export default function HistoryPage() {
         onOpenChange={(open) => {
           if (!open) setReviewOrder(null);
         }}
+        motionProps={overlayMotionProps}
       >
         <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
           <ModalHeader>Rate your seller</ModalHeader>

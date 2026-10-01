@@ -9,6 +9,7 @@ import { Input } from "@heroui/input";
 import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Skeleton } from "@heroui/skeleton";
+import { overlayMotionProps } from "@unithrift/design-system/react";
 import {
   Table,
   TableBody,
@@ -241,7 +242,7 @@ export default function CashoutsPage() {
       )}
 
       {/* Confirm modal */}
-      <Modal isOpen={!!selected} onClose={closeModal} size="sm">
+      <Modal isOpen={!!selected} onClose={closeModal} size="sm" motionProps={overlayMotionProps}>
         <ModalContent>
           <ModalHeader className="text-text-1">
             {action === "approve" ? "Approve Cashout" : "Deny Cashout"}

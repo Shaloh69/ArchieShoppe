@@ -20,6 +20,7 @@ import { Chip } from "@heroui/chip";
 import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Skeleton } from "@heroui/skeleton";
+import { overlayMotionProps } from "@unithrift/design-system/react";
 import { Textarea } from "@heroui/input";
 import {
   Table,
@@ -264,7 +265,7 @@ export default function TopUpsPage() {
         </ResponsiveTable>
       )}
 
-      <Modal isOpen={!!selected} size="sm" onClose={closeModal}>
+      <Modal isOpen={!!selected} size="sm" onClose={closeModal} motionProps={overlayMotionProps}>
         <ModalContent>
           <ModalHeader className="text-text-1">
             {action === "approve" ? "Approve this top-up?" : "Reject this top-up?"}
