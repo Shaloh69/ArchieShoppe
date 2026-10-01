@@ -8,6 +8,264 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
+
+Owner about to run a full physical test; asked for current URLs and a full connectivity
+check. Verified every layer for real rather than trusting status:
+
+- **Public URLs, re-derived via the server's own script** (these rotate on every tunnel
+  restart, never reused from memory): shop
+  `https://bikini-jackets-declined-print.trycloudflare.com`, admin
+  `https://thing-thick-cuts-vitamin.trycloudflare.com`. Both confirmed live by the
+  script's own health probe, not just "task running."
+- **API, MySQL, classify, shop/admin/kiosk web apps, all kiosk routes
+  (welcome/buy/sell/return)** — each hit with a real request, not inferred from task
+  state.
+- **ESP32 — verified with an actual command round-trip, not just a connected flag.**
+  Logged into the real admin account, opened a real `/ws/admin` WebSocket, sent
+  `TEST_SOLENOID_UNLOCK` for S-01, got a genuine `{"type":"ACK","success":true}` back from
+  the board. Also pulled real door-sensor state off the same connection: S-01/S-02 read
+  `doorOpen:true` right now, S-03–S-06 read `false`.
+- **Found: the `/api/lockers` database record for S-03 (`LOCKED`) and S-04 (`UNLOCKED`)
+  is stale** — timestamped from WS command testing done earlier today while the ESP32 was
+  still disconnected, so those writes never reached real hardware. The live door-sensor
+  reading above is the trustworthy one. Worth a physical glance at all 6 lockers before
+  starting, since the admin panel's displayed lock status may not match reality until a
+  fresh unlock/lock command resyncs it.
+- **Found: `camera_server` (the separate Python service for admin's manual
+  multi-camera-capture feature in `/monitor`) has never been deployed to the kiosk PC** —
+  confirmed via `CAMERA_SERVER_STATUS: online:false` on the real WS connection, then
+  confirmed no task/process for it exists there at all. **Chased down whether this
+  actually matters before flagging it as urgent — it doesn't, for a normal buyer/seller
+  test**: grepped the actual kiosk client code and found `camera_server`/
+  `CAMERA_SERVER_STATUS` appear only in `client/admin/app/(workspace)/monitor/page.tsx` —
+  nowhere in the kiosk's own sell/return flow, which captures via the browser's own
+  `getUserMedia` (`hooks/use-camera.ts`) entirely independently, already verified working
+  in earlier sessions (`qa/tests/kiosk-sell-flow.spec.ts`). This is a real, standing gap
+  (admin's own manual capture button and the camera-online indicator on `/monitor` won't
+  work) but it does not block a sell/buy/return physical test.
+
+## 2026-10-01: ESP32 back in the kiosk, full chain verified end to end from two independent sources
+
+Board moved back from the dev laptop into the physical kiosk. One real gotcha found and
+fixed along the way: the bridge process had been running since *before* the board was
+reconnected, so it kept probing only `COM1` — it never re-enumerated to notice `COM3`
+existed again once the board came back, even though Windows itself saw the device fine
+(`Silicon Labs CP210x`, `Status: OK`) the whole time. A plain `Stop-ScheduledTask` /
+`Start-ScheduledTask` looked like it did nothing at first (log stayed stale for several
+seconds) — waited and re-checked rather than concluding the restart failed, and the fresh
+process (confirmed via its own new PID/StartTime) then correctly found `COM3, COM1`,
+connected, and started decoding real board lines within seconds.
+
+**Verified from two independent sources, not just one:**
+- Bridge's own log: `COM3: UniThrift board found` → `connected to the API`, and the
+  heartbeat file genuinely updating (8 seconds old when checked, not stale).
+- The API server's **own** log, checked separately over SSH to `desktop-gklhcri`:
+  `[ESP32] Kiosk-1 connected`, followed by real heartbeat lines — `heap 336756B`, the
+  exact same free-heap value measured during the laptop-side firmware verification
+  earlier the same session, confirming this is the same healthy firmware actually running
+  continuously, not a coincidence.
+
+The full physical chain (ESP32 ↔ kiosk PC bridge ↔ API) is now live and confirmed working.
+A real physical test (unlock/lock a locker through the kiosk UI or admin) is the next
+thing worth doing on it, but nothing further needed from this end unless that surfaces a
+new issue.
+
+## 2026-10-01: ESP32 root cause found and fixed — corrupted firmware, not a hardware/cable fault
+
+Owner plugged the ESP32 directly into the dev laptop so it could be diagnosed in isolation,
+away from the kiosk PC's USB/driver variables entirely. This settled the question the last
+two sessions couldn't: it was never a cable, port, or USB enumeration problem.
+
+**Diagnosis, step by step, each step actually verified rather than assumed:**
+- Device enumerates fine here too (`Silicon Labs CP210x USB to UART Bridge`, `Status: OK`)
+  — confirms the chip and USB side were always fine.
+- A raw serial listen (bypassing the project's own bridge script entirely, talking to the
+  chip directly) found the real problem: the chip was booting into the ESP-IDF's own
+  bootloader output correctly, then going completely silent — every single reset,
+  byte-for-byte identical (2423 bytes) three times in a row. That ruled out a timing
+  fluke. The hang was between the IDF's own startup banner and the application's first
+  line of `setup()` (`"[boot] UniThrift Kiosk starting..."` in `main.cpp`) — i.e. the
+  firmware image itself was bad, not any peripheral init code.
+- One wrong turn worth recording: the first reset attempt used esptool's own "classic
+  reset" DTR+RTS sequence, which is specifically designed to pull GPIO0 low and enter
+  **download/flashing mode** — not a normal app reset. That produced a real but
+  misleading `waiting for download` message. Switched to an RTS-only pulse (which doesn't
+  touch GPIO0) for a true app reset once this was recognized.
+- **Fix:** rebuilt from the current `esp32/unithrift_kiosk` source (`pio run -e kiosk`,
+  clean build, flash usage 23.7% — matches the number already on record from the original
+  serial-bridge migration, confirming this is the right source) and reflashed
+  (`pio run -t upload --upload-port COM3`). Verified immediately after, not assumed fixed
+  from a clean exit code: real `HEARTBEAT` messages with the correct `deviceId` and all 6
+  slot states, a correct `STATUS_REPORT` reply to a real `LINK_STATUS_REQUEST`, and the
+  door-sensor poll loop actively running (rapid OPEN/CLOSED flapping on one slot in this
+  capture is expected floating-pin noise — no real door sensor is wired up on a bare
+  board sitting on a laptop desk, not a new bug).
+
+**Conclusion:** the flash image on this specific chip had become corrupted or was a bad
+build from some earlier point — nothing about the kiosk PC's USB port, drivers, or cable
+was ever the real fault, despite two prior sessions' worth of investigation pointing there
+(reasonably, given the symptoms looked identical from that side: "USB enumerates, zero
+response"). The board now needs to go back into the physical kiosk and be reconnected
+there — the kiosk PC's bridge (`unithrift_bridge.py`) should pick it up automatically on
+its next detection cycle once it is plugged in; no bridge-side changes were needed or made.
+
+## 2026-10-01, kiosk PC back online: display confirmed working, ESP32 USB now fully absent
+
+Kiosk PC came back online after the 20h outage (owner powered it on). Re-verified
+everything rather than trusted task state, since this environment has already shown
+"Running" can mean "hung":
+
+- **Auto-login genuinely worked across a real power cycle** — `query session` shows the
+  console session active with nobody typing a password, exactly as designed last session.
+- **`UniThriftKioskDisplay`'s `AtLogOn` trigger did NOT actually fire on this boot** — its
+  `Last Run Time` was still stamped from 2026-09-28, and the 7 `msedge.exe` processes
+  found running were stale leftovers, not a fresh launch. Likely cause: `AutoAdminLogon`'s
+  legacy Winlogon mechanism may not generate the same logon event Task Scheduler's
+  `AtLogOn` trigger listens for in every case — a real, standing gap in the autostart
+  chain set up last session, not yet fixed (worked around manually this session by
+  killing and relaunching; **needs a proper fix next time**, e.g. moving this task to an
+  `AtStartup` trigger with a short delay instead of `AtLogOn`).
+- **Once manually relaunched, the kiosk UI renders correctly** — confirmed with a real
+  screenshot (BUY/SELL buttons, correct beige styling), not just "process exists."
+- **The ESP32's USB connection is now completely absent, not just intermittent.**
+  Previous session found it reconnecting on and off (467 real board lines decoded in one
+  stretch); this session, Windows shows *no* CP210x/Silicon Labs USB-UART device at all —
+  only the built-in `COM1`. This is a harder, more clear-cut finding than before: the
+  cable is physically disconnected, loose at one end, or the board has no power. Needs
+  the owner's hands — not a connection issue remote troubleshooting can narrow further
+  without seeing the actual physical setup.
+- **Screenshot tooling note for future sessions:** `take-screenshot.ps1`, run via an
+  interactive one-shot task without `-WindowStyle Hidden`, captures its own visible
+  console window in the resulting image — produced a few confusing "something's covering
+  the kiosk UI" false reads this session before that was recognized as self-inflicted.
+  Always pass `-WindowStyle Hidden` when re-using this diagnostic.
+
+## 2026-10-01: server reset, re-verified — real findings, nothing assumed
+
+Owner: "a full server Reset needed you can reset it manually also note there are 2 other
+projects trying to host this too." A reboot of `desktop-gklhcri` had already happened by
+the time this session re-derived state (all four MySQL/classify containers showed
+`Up About a minute`) — re-verified rather than assumed:
+
+- **UniThrift's own stack came back clean**: `GET /api/health` → real production response,
+  kiosk app → 200, classify → healthy (checked correctly this time — it's loopback-only by
+  design, `127.0.0.1:31004`, so it must be checked *from* the server, not via the Tailscale
+  IP from outside; an earlier check against the Tailscale IP timed out and was a testing
+  mistake, not a real outage).
+- **EngiRent's and EcoCharge's own tasks also came back**, confirming both have their own
+  auto-start infrastructure independent of UniThrift's (the shared-hosting design holds up
+  under a real reboot, not just in theory). Noted, not touched: `EngiRentAdmin` and
+  `EngiRentWeb` show `Ready` rather than `Running` post-reboot — may be normal for their
+  design (on-demand rather than always-on) or may not be; not this project's tasks to
+  diagnose or restart.
+- **The Docker Desktop credential-helper issue (`docs/decisions/ml-verification-engirent-port.md`
+  and the earlier classify-deployment entry above) survives a full reboot.** Re-tested
+  after confirming the reboot happened: `docker run hello-world` still fails with the exact
+  same `error getting credentials ... A specified logon session does not exist`, and
+  Docker Desktop's own process tree is fully running (not crashed, not failed to restart).
+  This rules out "stale GUI session" as the root cause — it's a deeper, persistent
+  Docker Desktop configuration issue on this specific machine, not something a reboot
+  fixes. Not chased further: nothing currently running needs a fresh registry pull
+  (classify's image is already built and cached locally), so this stays a documented,
+  known gap rather than an active blocker. A real fix likely needs Docker Desktop
+  reinstalled or its own deeper troubleshooting — flagged for whenever that becomes
+  worth the time, not assumed fixed by this reboot.
+
+**The kiosk PC (`desktop-plnv8vd`) is a separate, more urgent problem: offline 20 hours
+per `tailscale status`, not just rebooted.** Its only network link is a USB WiFi adapter
+(previously documented), so this reads as either powered off or disconnected from WiFi,
+not a software issue — genuinely needs a person at the physical machine, matching
+`CLAUDE.md` §7.1. Last known state before it went offline: the kiosk display
+(`UniThriftKioskDisplay`) was confirmed actually rendering the real `/welcome` UI after
+fixing two real bugs (a stale process from `MultipleInstances IgnoreNew` silently
+skipping a relaunch, and Chromium merging `--kiosk` into an already-running regular
+browser window instead of opening a real kiosk window — fixed with an isolated
+`--user-data-dir`); the ESP32 bridge was intermittently reconnecting, not permanently
+dead. None of that can be re-confirmed until the kiosk PC is physically powered back on.
+
+## 2026-09-30, later same session: kiosk PC readied for a physical test — ESP32 hardware down
+
+Owner: "handle the Kiosk, host everything there, ready the ESP — I will do a physical test."
+Two real things done, one real thing found that needs physical hands, not more remote work:
+
+1. **Kiosk PC (`desktop-plnv8vd`) never had a display set up** — only the ESP32 bridge was
+   running there; nothing showed the actual kiosk app on the physical touchscreen. Registered
+   `UniThriftKioskDisplay` (Task Scheduler, `-LogonType Interactive`, triggers at logon and
+   was also fired immediately this session) launching Edge in `--kiosk` fullscreen mode at
+   `http://100.122.239.125:31003/welcome` (the Tailscale address — stable, not the rotating
+   tunnel hostname). Verified via the real signal (`Get-Process msedge` → `SessionId 1`,
+   matching the physically-active console session, not an isolated SSH session), not just
+   "the task says Running."
+2. **Camera permission would have interrupted the test.** No Edge policy existed at all, so
+   the kiosk's first `getUserMedia` call (on `/sell/place` or `/return`) would have thrown up
+   an interactive permission prompt with no keyboard attached to dismiss it. Set
+   `VideoCaptureAllowedUrls`/`AudioCaptureAllowedUrls` under
+   `HKLM:\SOFTWARE\Policies\Microsoft\Edge` for the kiosk origin — **first attempt used the
+   wrong registry shape** (a single JSON-array string value, which Chromium list-policies
+   silently ignore) — corrected to the real format (a subkey with numbered string values) and
+   restarted Edge so the policy actually loads. All 6 cameras enumerate `Status: OK`.
+3. **The ESP32 board itself is not responding — found, not fixed, needs the owner's hands.**
+   `C:\UniThrift\logs\bridge.log` shows continuous `board not found on any port` since
+   `2026-09-30 22:36`, over an hour before this session even started investigating. Ruled out
+   the easy explanations before concluding it's hardware: the CP210x USB-UART adapter still
+   enumerates fine in Windows (`Status: OK`, so the cable/port itself isn't unplugged at the
+   USB level); no other process holds COM3; a full bridge process restart (fresh serial
+   handle) still can't find the board; and a raw, direct serial listen on COM3 for 6s received
+   **zero bytes** — the board isn't merely failing the handshake, it isn't producing any
+   output at all. That combination (USB enumerates, zero serial data) usually means: check the
+   USB cable is actually seated at the ESP32 end (not just the PC end), or the board needs a
+   physical power-cycle / reset-button press — something only physically checkable. The bridge
+   (`UniThriftBridge` task) is running and actively re-polling every ~13s, so it will pick the
+   board up automatically the moment the physical connection is fixed — no further action
+   needed here once that happens.
+
+**For the physical test:** the touchscreen should already be showing `/welcome`. Locker
+unlock/lock and any ESP-dependent step will not work until the board issue above is resolved
+by hand. Everything else (kiosk web app, API, classify/AI verification, cameras, MySQL) is
+live and was verified reachable this session.
+
+**Correction, minutes later:** re-checked the bridge log before calling the board dead — it
+had actually reconnected at 23:50:27 and decoded 467 real board lines over the next ~2
+minutes before the same `PermissionError`/USB re-enumeration glitch knocked it out again.
+Not a dead board — an intermittent/marginal connection (loose cable or a flaky USB port are
+the two live hypotheses). Still needs the owner's hands, but "check the cable seating first"
+is now a better starting point than "assume it's fried."
+
+### Full unattended autostart set up (owner: "set up the autostart for the entire Kiosk")
+
+Three things needed to be true for this kiosk to come back on its own after a real power
+loss, not just survive a warm SSH-triggered task restart. Checked each rather than assumed:
+
+1. **`UniThriftBridge`** — already registered correctly (`register-bridge.ps1`, SYSTEM
+   principal, `AtStartup` trigger). Confirmed boot-capable: `Logon Mode: Interactive/Background`
+   (the mode that survives a reboot with nobody logged in; `Interactive only` does not).
+2. **`UniThriftBridgeWatchdog` — found genuinely missing, registered now.** The original
+   `register-bridge.ps1` registers both the bridge and its watchdog in one run, but gates the
+   watchdog step on the bridge's own heartbeat being fresh at registration time — and the
+   board was already having trouble the last time this ran, so the script likely exited
+   before reaching the watchdog. Registered directly (same SYSTEM/`AtStartup` pattern),
+   confirmed `Logon Mode: Interactive/Background`, and confirmed it's reading real state (not
+   just "process exists"): its own log shows genuine `CYCLE OK - heartbeat 21s old` at a
+   moment that lines up with the real reconnect above, not a false "always healthy" reading.
+   It won't restart-loop a genuinely disconnected board either — a 10-minute cooldown, then
+   it logs "this needs a person" instead of retrying forever.
+3. **`UniThriftKioskDisplay`'s `AtLogOn` trigger needs a real logon to fire — Windows
+   auto-login was OFF.** Checked before assuming a password would be needed to fix it:
+   `net user "my computer"` shows `Password required: No` — a genuinely password-less local
+   account, so `AutoAdminLogon` could be enabled with no secret ever entered, stored, or
+   needed from the owner. Done. Also hardened the kiosk browser launch itself
+   (`--disable-session-crashed-bubble` etc.) since force-killing Edge earlier in this session
+   (to apply the camera policy) is exactly the kind of unclean exit that makes Chromium show
+   a "restore pages?" prompt on next launch — which would sit in front of the kiosk UI with
+   no keyboard to dismiss it.
+
+**Not done: an actual power-cycle test.** Every piece is verified individually (trigger type,
+principal, logon mode, real log output), but a full reboot wasn't forced — the owner said
+they were about to be physically at the device, and an unannounced reboot mid-physical-
+inspection seemed more likely to confuse than help. Offered, not assumed: a real reboot to
+prove the whole chain end to end is one command away whenever it's a good time.
+
 ## 2026-09-30 session: ML verification port + full server redeploy
 
 Owner instruction: "Host everything on the Server PC. Copy the ML AI verification from
@@ -909,3 +1167,50 @@ never by reading the code).
 
 Run `npm run phases` first regardless — it is the source of truth for what is actually
 built, not this paragraph or memory of a previous session.
+
+## 2026-10-01 — Live verification of admin Lockers Unlock/Lock, two real bugs found and fixed
+
+User asked to confirm the admin Lockers page's "Locker slot details" drawer (Unlock
+(Emergency) / Lock / Out-of-service / In-service) actually works, mid physical hardware
+test. Did not just read the code — logged into the live admin console
+(`thing-thick-cuts-vitamin.trycloudflare.com`) with Playwright and clicked S-04's real
+Lock then Unlock buttons against the live ESP32.
+
+**Confirmed working, end to end, via two independent log sources:** clicking Lock produced
+`[ESP32] Kiosk-1 LOCK_SLOT slot S-04` in the API log (the bridge's own log line) followed
+immediately by `PATCH /api/lockers/S-04/status 200` — the physical command and the DB
+write both genuinely happened, not just a green toast.
+
+**Two real bugs found live, not by code review:**
+1. `/api/health` was NOT actually exempt from the global 100-req/15-min rate limiter,
+   despite `client/*/hooks/use-connection-status.ts`'s own comment (and the prior
+   "Offline/connection-lost state" entry above) claiming it was. That hook polls
+   `/api/health` every 15s on every open tab across all three apps — alone enough to burn
+   most of the budget — and it's what made the second click (Unlock) 429 immediately
+   after the first (Lock) succeeded. Fixed: `server/src/index.ts`'s limiter now has
+   `skip: (req) => rateLimitBypassed || req.path === '/api/health'`.
+2. The Lockers page sent the `UNLOCK_SLOT`/`LOCK_SLOT` WS command to the ESP32 *before*
+   awaiting the status PATCH. A failed PATCH (the 429 above, or anything else) left the
+   solenoid physically commanded while the DB record and the admin's "Action failed" toast
+   both said nothing happened — record and physical lock could silently disagree. Fixed:
+   `client/admin/app/(workspace)/lockers/page.tsx`'s `updateStatus` now awaits the PATCH
+   first; a failed write never reaches the hardware.
+
+Also cross-checked a GPIO relay/door-sensor pin chart the user sourced externally against
+`esp32/unithrift_kiosk/include/config.h` — exact match (relays on GPIO 23/22/21/19/18/5,
+door sensors on 32/33/34/35/36/39, nothing on the input-only 34-39 or boot-sensitive
+0/2/15 ranges for anything that needs to be an output). No firmware change needed.
+
+Committed `0c5c15a0` on `redesign/phase-6-infrastructure-selfhost`, deployed to
+`desktop-gklhcri` via `infra/server/deploy.ps1 -Only server` then `-Only admin` (run
+separately — passing `-Only server,admin` as one `-File` argument over SSH does not
+array-split the way it does interactively; this bit the deploy this session and is worth
+remembering next time). Re-verified live post-deploy: same Lock→Unlock cycle on S-04, this
+time with zero console errors and a clean `PATCH 200` immediately followed by
+`UNLOCK_SLOT slot S-04` in the log — the record-first ordering is confirmed live, not just
+compiled. S-04 left in `EMPTY`, its state before this check started.
+
+One unexplained but non-blocking observation: the first PATCH after the restart took
+~10.3s (subsequent ones were 19-68ms) — looked like Prisma's engine cold-start after
+`UniThriftAPI` restarted, not a standing issue. Worth a glance if it recurs on every
+restart, not worth chasing now.
