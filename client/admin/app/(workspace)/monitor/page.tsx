@@ -8,6 +8,7 @@ import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@herou
 import { Select, SelectItem } from "@heroui/select";
 import { Spinner } from "@heroui/spinner";
 import { Tooltip } from "@heroui/tooltip";
+import { overlayMotionProps } from "@unithrift/design-system/react";
 
 import {
   lockersApi,
@@ -592,7 +593,7 @@ export default function MonitorPage() {
       </div>
 
       {/* ── Reboot confirm ──────────────────────────────────────────────── */}
-      <Modal isOpen={rebootConfirmOpen} onClose={() => setRebootConfirmOpen(false)} size="sm">
+      <Modal isOpen={rebootConfirmOpen} onClose={() => setRebootConfirmOpen(false)} size="sm" motionProps={overlayMotionProps}>
         <ModalContent>
           <ModalHeader className="text-text-1">Reboot ESP32?</ModalHeader>
           <ModalBody>

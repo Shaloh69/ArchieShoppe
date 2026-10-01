@@ -384,3 +384,38 @@ html[data-qa-mode="1"] *::after {
     scroll-behavior: auto !important;
   }
 }
+
+/* ===========================================================================
+   Button press feedback — Phase 3 §3.3. Scale 0.97 on :active, instant (no
+   delay): this is tactile feedback that a press registered, not a motion
+   effect, so it should snap rather than ease.
+   One global rule rather than four copies across the three apps' own
+   globals.css. Covers native <button> (incl. HeroUI's own, which renders one
+   by default) and [role="button"]; ALSO the four button-styled classes
+   (measured, not assumed: the shop landing page's own CTAs are plain
+   `<a className="btn-cta">` links, not <button> or role="button" at all —
+   those would have silently gotten no press feedback otherwise).
+   `transform` here composes with (never fights) an element's own hover
+   transform, like `.card-elevate:hover`'s lift: :active simply applies on
+   top for the instant the pointer is actually down.
+
+   `transition: none` is load-bearing, not decoration: every one of these
+   classes already carries `transition-all duration-150` for its own
+   hover/press colour fade, and `transition-all` catches `transform` too.
+   Measured, not assumed: without this line the scale genuinely applies (the
+   rule isn't being out-specificity'd), it just eases over ~150ms instead of
+   snapping — a real press-and-hold probe caught the interpolating matrix
+   value, not just a static read. `transition: none` on the :active rule
+   governs entering the pressed state, making THAT instant; the release back
+   to the base class's own transition is untouched, so the button still eases
+   back out exactly as its hover/colour states already did.
+   =========================================================================== */
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+.btn-cta:active,
+.btn-brand:active,
+.btn-soft:active,
+.btn-ghost:active {
+  transform: scale(0.97);
+  transition: none;
+}

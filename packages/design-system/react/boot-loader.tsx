@@ -148,7 +148,13 @@ export function BootLoader({ label = 'UniThrift', className = '' }: BootLoaderPr
         <Lottie
           lottieRef={lottieRef}
           src={lockerLoaderAnimation}
-          loop={!reducedMotion}
+          // A bounded repeat count, not `loop={true}`: lottie-react itself warns that an
+          // indefinitely-looping auto-playing animation needs a pause affordance (WCAG
+          // 2.2.2). A loading screen is transient by nature, so the honest fix is to make
+          // the animation itself transient too — 3 loops is ~6s, comfortably past a normal
+          // route load, and if a load is still pending after that the mark freezes on its
+          // last frame rather than animating forever with nothing to pause it.
+          loop={reducedMotion ? false : 3}
           autoplay={!reducedMotion}
           aria-hidden="true"
           subscriptions={{
