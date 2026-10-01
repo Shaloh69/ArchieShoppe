@@ -6,6 +6,7 @@ import { Providers } from "./providers";
 import { qaModeAttributes } from "@/lib/qa-mode";
 import { fontSans, fontDisplay, fontMono } from "@/config/fonts";
 import { ConnectionStatusBanner } from "@/components/unithrift/connection-status-banner";
+import { PageTransition } from "@unithrift/design-system/react";
 
 export const metadata: Metadata = {
   title: "UniThrift Shop",
@@ -38,7 +39,7 @@ export default function RootLayout({
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>
           <ConnectionStatusBanner />
-          {children}
+          <PageTransition>{children}</PageTransition>
         </Providers>
       </body>
     </html>

@@ -1,4 +1,5 @@
 import { addToast } from "@heroui/toast";
+import { TOAST_TIMEOUT } from "@unithrift/design-system/react";
 
 interface ToastInput {
   title: string;
@@ -11,7 +12,7 @@ export const notifySuccess = ({ title, description }: ToastInput) =>
     description,
     color: "success",
     variant: "flat",
-    timeout: 3200,
+    timeout: TOAST_TIMEOUT.default,
     shouldShowTimeoutProgress: true,
   });
 
@@ -21,7 +22,7 @@ export const notifyError = ({ title, description }: ToastInput) =>
     description,
     color: "danger",
     variant: "flat",
-    timeout: 4500,
+    timeout: TOAST_TIMEOUT.error,
     shouldShowTimeoutProgress: true,
   });
 
@@ -31,6 +32,6 @@ export const notifyInfo = ({ title, description }: ToastInput) =>
     description,
     color: "primary",
     variant: "flat",
-    timeout: 3500,
+    timeout: TOAST_TIMEOUT.default,
     shouldShowTimeoutProgress: true,
   });

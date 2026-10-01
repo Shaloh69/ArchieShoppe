@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@heroui/input";
-import { Skeleton } from "@heroui/skeleton";
+import { Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -72,19 +72,6 @@ const cardVariants = {
     transition: { duration: 0.22, ease: [0.25, 0.1, 0.25, 1] },
   },
 };
-
-function ProductSkeleton() {
-  return (
-    <div className="overflow-hidden rounded-2xl border border-border-subtle bg-surface-bg-1 shadow-sm">
-      <Skeleton className="aspect-square w-full" />
-      <div className="space-y-2 p-3">
-        <Skeleton className="h-3.5 w-4/5 rounded" />
-        <Skeleton className="h-3 w-2/3 rounded" />
-        <Skeleton className="h-5 w-1/2 rounded" />
-      </div>
-    </div>
-  );
-}
 
 function HeartButton({
   itemId,
@@ -360,11 +347,12 @@ export default function BrowsePage() {
 
       {/* Product grid */}
       {loading ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:gap-4">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <ProductSkeleton key={i} />
-          ))}
-        </div>
+        <DesignSystemSkeleton
+          variant="card-grid"
+          count={6}
+          gridColsClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+          className="gap-3 xl:gap-4"
+        />
       ) : error ? (
         /*
          * Error state — Phase 2 §2.2. Distinct from the empty state below, because

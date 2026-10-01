@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
-import { Skeleton } from "@heroui/skeleton";
+import { Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
 
 interface StateBlockProps {
   title: string;
@@ -64,16 +64,7 @@ export function ErrorBlock({
 }
 
 export function LoadingRows({ rows = 5 }: { rows?: number }) {
-  return (
-    <div className="space-y-3">
-      {Array.from({ length: rows }).map((_, i) => (
-        <Skeleton
-          key={`skeleton-row-${i}`}
-          className="h-12 w-full rounded-lg bg-surface-bg-3"
-        />
-      ))}
-    </div>
-  );
+  return <DesignSystemSkeleton variant="table-row" count={rows} />;
 }
 
 export function CardFrame({
