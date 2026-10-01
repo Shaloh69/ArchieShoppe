@@ -1167,3 +1167,50 @@ never by reading the code).
 
 Run `npm run phases` first regardless — it is the source of truth for what is actually
 built, not this paragraph or memory of a previous session.
+
+## 2026-10-01 — Live verification of admin Lockers Unlock/Lock, two real bugs found and fixed
+
+User asked to confirm the admin Lockers page's "Locker slot details" drawer (Unlock
+(Emergency) / Lock / Out-of-service / In-service) actually works, mid physical hardware
+test. Did not just read the code — logged into the live admin console
+(`thing-thick-cuts-vitamin.trycloudflare.com`) with Playwright and clicked S-04's real
+Lock then Unlock buttons against the live ESP32.
+
+**Confirmed working, end to end, via two independent log sources:** clicking Lock produced
+`[ESP32] Kiosk-1 LOCK_SLOT slot S-04` in the API log (the bridge's own log line) followed
+immediately by `PATCH /api/lockers/S-04/status 200` — the physical command and the DB
+write both genuinely happened, not just a green toast.
+
+**Two real bugs found live, not by code review:**
+1. `/api/health` was NOT actually exempt from the global 100-req/15-min rate limiter,
+   despite `client/*/hooks/use-connection-status.ts`'s own comment (and the prior
+   "Offline/connection-lost state" entry above) claiming it was. That hook polls
+   `/api/health` every 15s on every open tab across all three apps — alone enough to burn
+   most of the budget — and it's what made the second click (Unlock) 429 immediately
+   after the first (Lock) succeeded. Fixed: `server/src/index.ts`'s limiter now has
+   `skip: (req) => rateLimitBypassed || req.path === '/api/health'`.
+2. The Lockers page sent the `UNLOCK_SLOT`/`LOCK_SLOT` WS command to the ESP32 *before*
+   awaiting the status PATCH. A failed PATCH (the 429 above, or anything else) left the
+   solenoid physically commanded while the DB record and the admin's "Action failed" toast
+   both said nothing happened — record and physical lock could silently disagree. Fixed:
+   `client/admin/app/(workspace)/lockers/page.tsx`'s `updateStatus` now awaits the PATCH
+   first; a failed write never reaches the hardware.
+
+Also cross-checked a GPIO relay/door-sensor pin chart the user sourced externally against
+`esp32/unithrift_kiosk/include/config.h` — exact match (relays on GPIO 23/22/21/19/18/5,
+door sensors on 32/33/34/35/36/39, nothing on the input-only 34-39 or boot-sensitive
+0/2/15 ranges for anything that needs to be an output). No firmware change needed.
+
+Committed `0c5c15a0` on `redesign/phase-6-infrastructure-selfhost`, deployed to
+`desktop-gklhcri` via `infra/server/deploy.ps1 -Only server` then `-Only admin` (run
+separately — passing `-Only server,admin` as one `-File` argument over SSH does not
+array-split the way it does interactively; this bit the deploy this session and is worth
+remembering next time). Re-verified live post-deploy: same Lock→Unlock cycle on S-04, this
+time with zero console errors and a clean `PATCH 200` immediately followed by
+`UNLOCK_SLOT slot S-04` in the log — the record-first ordering is confirmed live, not just
+compiled. S-04 left in `EMPTY`, its state before this check started.
+
+One unexplained but non-blocking observation: the first PATCH after the restart took
+~10.3s (subsequent ones were 19-68ms) — looked like Prisma's engine cold-start after
+`UniThriftAPI` restarted, not a standing issue. Worth a glance if it recurs on every
+restart, not worth chasing now.
