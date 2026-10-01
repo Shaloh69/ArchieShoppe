@@ -1147,30 +1147,38 @@ Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-temp
 `redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
 that merge — only integration→main needs one).
 
-## Next concrete step — admin ESP/camera control verification FIRST, then Phase 3 §3.4
+## Next concrete step — reinstall the ESP32 + camera_server, THEN Phase 3 §3.4
 
-**Superseded again, 2026-10-01, same day, by an explicit owner instruction:** before
-starting §3.4 (below), the owner asked whether every admin hardware control actually
-works, and directed that getting all of them genuinely verified comes first if not. The
-answer was no — see "owner asked 'will all of the admin ESP controls work?'" near the end
-of this file for the full audit. **Do that work first, in this order:**
+**Updated 2026-10-02, end of session — most of the admin-hardware-verification work this
+section used to list is now DONE:**
+- `UNLOCK_SLOT`/`LOCK_SLOT`/`TEST_SOLENOID_UNLOCK`/`TEST_SOLENOID_LOCK`/`REBOOT_ESP` — all
+  five confirmed live against the real board from the real admin UI, see
+  `phases/PHASE-4-kiosk-experience.md` §4.5.
+- The "solenoids don't click" report that followed is ALSO resolved — see this file's own
+  "owner confirmed... 'all of the solenoids work now'" entry near the end. It was a
+  hardware issue, not software; the owner fixed it bench-testing with the board moved to
+  their own laptop and `esp32/unithrift_kiosk/tools/serial_test.py`.
+- Two unplanned production incidents were found and fixed the same session: the
+  `/api/health` rate-limit exemption was a complete no-op (mount-path bug), and — more
+  serious — every visitor behind the Cloudflare tunnel was sharing ONE rate-limit bucket
+  (missing `CF-Connecting-IP` keying). Both deployed and independently verified fixed.
 
-1. From the real admin `/monitor` UI (not a hand-built WS script) against the real board:
-   fire `TEST_SOLENOID_LOCK` and `REBOOT_ESP`, confirm from both the bridge's own log and
-   the API's own log independently (the pattern that already caught two real bugs in
-   `/lockers`' Unlock/Lock this project). Fix whatever doesn't match what the code claims.
-2. Deploy `camera_server` to the kiosk PC and get `CAPTURE_SLOT` genuinely working (or
-   determine why it was left undeployed before diving in — check for an existing decision
-   doc first).
-3. Only once all six real ESP/camera WS commands are confirmed working from the live
-   admin UI against real hardware, move to §3.4 below — which itself depends on some of
-   these same messages (`LOCKER_UPDATE` etc.) behaving correctly, so building kiosk
-   animations against an unverified command would be building on an unproven foundation.
-
-Once that's done, Phase 3 continues with **§3.4, kiosk-specific transitions** — the
-heaviest, entirely untouched part of this phase. Read `phases/PHASE-3-animation-motion.md`
-§3.4 in full. Its
-hardest item is the locker-unlock sequence: "a real-time animated visual of 'your locker is
+**What's actually left before §3.4, in order:**
+1. **The ESP32 needs to go back into the physical kiosk** and reconnect to
+   `desktop-plnv8vd`'s bridge — it's currently on the owner's own laptop from the bench
+   test. Once reinstalled, re-confirm the full chain once (a real click from the live
+   admin `/monitor` UI through the real bridge, not just the direct-serial tool) — the
+   bench test proved the board and relays are good in isolation, not that the kiosk's own
+   bridge/serial-link path still works end to end after being physically moved.
+2. `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) still doesn't work —
+   `camera_server` was never deployed. New clue from this session: the `/monitor` UI's own
+   card reads "Camera Server (**Laptop**)," suggesting it may be meant to run on a separate
+   laptop, not the kiosk PC — check for a decision doc before assuming it just needs
+   deploying to the kiosk PC like everything else.
+3. Once both of those are closed, Phase 3 continues with **§3.4, kiosk-specific
+   transitions** — the heaviest, entirely untouched part of this phase. Read
+   `phases/PHASE-3-animation-motion.md` §3.4 in full. Its hardest item is the
+   locker-unlock sequence: "a real-time animated visual of 'your locker is
 opening' that is synced to the actual WebSocket `LOCKER_UPDATE` message, not a
 fixed-duration fake animation." This needs the kiosk's existing WS client code read first
 (`client/kiosk` — find wherever it already listens for `LOCKER_UPDATE`, likely in the
@@ -1581,3 +1589,57 @@ Branch state: `redesign/integration` is now ahead of `redesign/phase-3-animation
 by this one doc-only commit (the fix itself, `f0930d2`, already exists on both via the
 earlier merge) — synced back into the phase branch in the same breath as this entry so
 neither branch is missing work the other has.
+
+## 2026-10-02: shared rate-limit bucket fixed (second production incident, same session), and the solenoid "doesn't click" report resolved as a hardware fix, not a software one
+
+Owner reported admin was "still" rate limited right after the `/api/health` fix landed,
+with a second live screenshot of the same `Login failed / Request failed` toast — confirmed
+genuinely still broken, not a stale cache, by `curl -D -` against the real deployment and
+then by grepping `E:\UniThrift\logs\api.log` directly rather than guessing: **every single
+request logged over 40+ minutes — this session's own test traffic AND the owner's separate
+real browser session — showed the exact same IP.** Root cause: the public topology is
+browser → Cloudflare edge → cloudflared quick tunnel → this app's own Next.js rewrite proxy
+→ Express, two real proxy hops, but `trust proxy: 1` (and its own comment) only ever
+accounted for the Next.js rewrite. Every real visitor — buyers, sellers, admins,
+concurrently — was sharing ONE combined 100-req/15-min bucket the whole time, a far more
+severe version of the same symptom class as the `/api/health` bug a few hours earlier.
+
+Fixed with a `keyGenerator` reading `CF-Connecting-IP` directly instead of relying on
+`X-Forwarded-For` hop-counting — Cloudflare's edge sets this header to the real client IP
+on every request it proxies (tunnel or not) and strips any client-supplied value, so it
+can't be spoofed by hitting the tunnel hostname directly. Applied to both limiters and to
+the request logger (previously logged raw `req.ip`, which would have kept silently
+misreporting even after the limiter itself was fixed). Committed (`317feea`), merged into
+`redesign/integration` immediately (same reasoning as the first incident — a live incident
+doesn't queue behind Phase 3), bundled, and the owner deployed it themselves with the
+corrected commands. Confirmed the owner's login worked again immediately after.
+
+**Separately, while investigating, the owner moved the physical ESP32 to their own laptop
+with a fresh 2-channel relay to bench-test the "solenoids don't click" report from
+earlier — outside the kiosk bridge/API chain entirely**, to isolate whether the earlier
+finding (every WS command reaching the board correctly, confirmed via live log evidence)
+meant the problem was downstream of the board itself. Two real things came out of this:
+- A hardware question (5V vs 12V on an unfamiliar relay module) answered from the
+  project's own already-documented spec (`Analyzation.md`: relays are 5V-logic / active-LOW,
+  solenoids are the 12V DC load on the switched side only) rather than guessed, with an
+  explicit flag that the specific part number wasn't independently verifiable and should be
+  checked on the board itself before powering it.
+- Built `esp32/unithrift_kiosk/tools/serial_test.py` (committed, both branches) — a
+  standalone tool talking `serial_link.h`'s own `UT<`/`UT>` framing directly over USB,
+  bypassing the bridge and API entirely, for exactly this kind of bench test. Auto-detects
+  the CP210x port the same way the real bridge does; one-shot CLI or an interactive prompt;
+  streams back everything the board says so a command's real effect is visible.
+
+**Owner confirmed, using that tool, directly against the board: "all of the solenoids work
+now."** This resolves the open question from the earlier audit — the full software/firmware
+chain was never actually broken (every command reached the board correctly both times it
+was tested live), and the original symptom was a hardware-layer issue (the owner's own
+troubleshooting — rewiring, reseating, or similar — is what actually fixed it, not a code
+change here). **Not yet re-confirmed:** the board was tested on the owner's own laptop,
+separate from the kiosk's real bridge/serial-link setup — worth a real round-trip test
+through the actual admin `/monitor` UI once the board is back in the physical kiosk and
+reconnected to `desktop-plnv8vd`'s bridge, to confirm the fix holds through the full chain,
+not just bench-tested in isolation. Not blocking; flagged for whenever that reinstall happens.
+
+Both production incidents this session are now independently verified fixed, not just
+deployed. Nothing is currently blocked on a person.
