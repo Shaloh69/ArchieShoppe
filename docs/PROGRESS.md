@@ -6,7 +6,10 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
+Phase 3 — Animation & Motion Layer (in progress, 9/19 per `npm run phases`). Phase 2 is
+complete — see "Phase 2 close-out" below. See "2026-10-01: Phase 3 session — shared motion
+primitives, 6 real bugs found and fixed" near the end of this file for the current session's
+detail and the real next step.
 
 ## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
 
@@ -1144,17 +1147,32 @@ Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-temp
 `redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
 that merge — only integration→main needs one).
 
-## Next concrete step — Phase 3, Animation & Motion Layer
+## Next concrete step — Phase 3 continues: §3.4 (kiosk-specific, heaviest) + the rest
 
-Phase 3 has not been started (`phases/PHASE-3-animation-motion.md`, 0/19 per
-`npm run phases`). Read that file in full first. Its first concrete item, §3.1's first
-bullet: a full-screen app-boot loader using the existing `<AnimatedBackground />` (Phase 1
-§1.4, already built — `packages/design-system/react/animated-background.tsx`) plus a
-centered Lottie mark. `lottie-react` is named in `CLAUDE.md` §2's dependency list but not
-yet installed in any of the three apps — confirm with `grep lottie-react client/*/package.json`
-before assuming it's there. Lottie source files need a per-file free-license check
-(`TEMPLATE-LINKS.md`'s loading-screen section has the link and the warning — LottieFiles
-has mixed licensing, don't assume the whole site is free-use).
+**Superseded 2026-10-01** — Phase 3 is now in progress, not unstarted (9/19 per
+`npm run phases`; full detail in the dated entry near the end of this file). The
+paragraph below is kept for its still-true general guidance but its "0/19"/"not yet
+installed" claims are stale — don't act on those two specifics without re-checking.
+
+The real next concrete step: **§3.4, kiosk-specific transitions** — the heaviest, entirely
+untouched part of this phase. Read `phases/PHASE-3-animation-motion.md` §3.4 in full. Its
+hardest item is the locker-unlock sequence: "a real-time animated visual of 'your locker is
+opening' that is synced to the actual WebSocket `LOCKER_UPDATE` message, not a
+fixed-duration fake animation." This needs the kiosk's existing WS client code read first
+(`client/kiosk` — find wherever it already listens for `LOCKER_UPDATE`, likely in the
+`/buy` or `/sell` unlock-sequence screens per Phase 2's own work) — build the animation as
+a state machine driven by real message events, not a timer. The camera-capture countdown
+("3…2…1… hold still") has the same constraint: synced to the actual
+`getUserMedia`/canvas capture call in `hooks/use-camera.ts`, not a guessed duration.
+
+After §3.4, what's left: §3.3's other two items (an "item verified" trust-badge draw-on
+animation on `shop /item/[id]`, and a wallet top-up success animation on `shop /wallet`
+or wherever the top-up confirmation renders), §3.1's per-route `loading.tsx` skeleton
+screens (the shared `<Skeleton/>` primitive already exists — this is "wire it into
+`loading.tsx` files using real page layouts," not building anything new), and
+`docs/reports/phase-3-perf.md`'s real Lighthouse numbers (that file documents exactly
+what's needed to finish it — a worktree + `npm ci`, not a file copy, which failed last
+session).
 
 **The rule for all of the above, unchanged:** every page has exactly one owning template
 (`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
@@ -1214,3 +1232,131 @@ One unexplained but non-blocking observation: the first PATCH after the restart 
 ~10.3s (subsequent ones were 19-68ms) — looked like Prisma's engine cold-start after
 `UniThriftAPI` restarted, not a standing issue. Worth a glance if it recurs on every
 restart, not worth chasing now.
+
+## 2026-10-01: Phase 3 session — shared motion primitives, 6 real bugs found and fixed
+
+Owner's continuation prompt named Phase 3 as the next concrete step once the physical-test
+findings were confirmed already triaged (they were — see the two entries above this one).
+Branch housekeeping first: `redesign/phase-6-infrastructure-selfhost` carried 9 real,
+verified commits (kiosk autostart, the ESP32 firmware fix, both live hardware bugs) never
+merged to `redesign/integration`. Merged them in (`97394e0`, clean, no conflicts) before
+branching `redesign/phase-3-animation-motion` off `integration`, so Phase 3 starts from
+every real fix made so far rather than silently dropping the admin Lockers bugfixes.
+
+`npm run phases`: Phase 3 is now **9/19** (was 0/19). Full per-item detail and reasoning is
+in `phases/PHASE-3-animation-motion.md` itself (now the source of truth, updated honestly —
+`[x]` only where verified, `[~]` where built but short of the item's own definition of
+done); this entry is the session narrative.
+
+**Built, all independently verified live (Playwright, usually via a throwaway scratch
+route screenshotted then deleted — same discipline as the kiosk Lockers verification
+entries above):**
+- `packages/design-system/react/variants.ts` — the shared Framer Motion vocabulary
+  (durations/easings mirroring theme.css's own MOTION block, page-transition variants,
+  the modal spring, toast motion, toast timeouts) every other primitive below is built on.
+- `<BootLoader />` — full-screen boot loader, wired into `app/loading.tsx` in all three
+  apps. The Lottie mark is hand-authored, not sourced from lottiefiles.com: that site
+  returned a Cloudflare bot-challenge 403 on every page tried (two separate URLs, not a
+  blip) — `docs/decisions/phase-3-lottie-sourcing.md` has the full reasoning. Capped at 3
+  loops rather than an infinite one after lottie-react's OWN console warned that an
+  autoplaying animation running past 5s needs a pause affordance (WCAG 2.2.2) — a real
+  finding from actually loading the component, not assumed.
+- `<Skeleton variant="table-row"|"card-grid"|"text"|"avatar-text" />` — replaced three
+  byte-identical copies of `LoadingRows` and shop `/browse`'s own hand-rolled
+  `ProductSkeleton`.
+- `<PageTransition />` — `AnimatePresence` route fade+rise, wired into all three root
+  layouts (kiosk gets the heavier variant).
+- `overlayMotionProps` wired into all 9 real `<Modal>` instances across shop/admin.
+- Toast motion + timeout unified across all three apps (kiosk's own spring was previously
+  the only deliberate one; shop/admin silently used HeroUI's default).
+- Global button-press feedback (`scale(0.97)` on `:active`), one `theme.css` rule.
+- `<MotionConfig reducedMotion="user">` added to all three provider trees — the existing
+  global CSS `prefers-reduced-motion` rule only ever covered CSS transitions, never the
+  Framer-Motion-driven stuff this phase adds.
+
+**Six real bugs found by actually measuring, not reading the code and assuming it works —
+the project's own established pattern held again:**
+1. **Turbopack can't resolve third-party packages from inside the transpiled
+   `packages/design-system`** — only `react`/`react-dom` happened to work, because the
+   package already had its own local copy from its `devDependencies`. Adding
+   `framer-motion`/`@heroui/skeleton`/`lottie-react` as real imports there immediately
+   hard-failed with "Module not found," not a silent duplicate-instance bug. Fixed the
+   same way react/react-dom already were: added as `devDependencies` there too (plus
+   `peerDependencies` documenting the contract), `npm install` inside the package, restart
+   the dev servers to pick up the new `node_modules`.
+2. **lottie-react is a complete v3 rewrite** from the classic v2 API most docs/tutorials
+   assume — no default export, `src` instead of `animationData`, `lottieRef` typed as
+   `LottieHandle` with `.seek()`/`.pause()` instead of `.goToAndStop()`. Found by reading
+   the real installed package's own `.d.ts` files after the first import attempt failed,
+   not by guessing a second time.
+3. **The boot loader's auto-playing Lottie needed a pause affordance (WCAG 2.2.2)** —
+   caught from the library's own browser console warning while verifying the component,
+   not from a manual accessibility pass. Fixed structurally (bounded loop count) rather
+   than bolting on a pause control that would clutter a loading screen.
+4. **The global button-press CSS selector missed real buttons.** Measured with
+   Playwright's actual `page.mouse.down()`/`.up()` (a synthetic `dispatchEvent` does NOT
+   trigger real `:active` matching in Chromium — tried that first, it reported
+   `isActive: false`, a dead end worth recording). The shop landing page's own CTAs are
+   plain `<a className="btn-cta">`, neither a `<button>` nor `role="button"`, so the
+   initial selector silently gave them zero press feedback. Added the four button-styled
+   classes explicitly.
+5. **Even once matched, the scale eased in over ~150ms instead of snapping** — a
+   press-and-hold probe read the actual interpolating `matrix(...)` value mid-transition
+   (not a static "didn't apply" read), which is what pointed at the real cause: every
+   button class already carries `transition-all duration-150` for its own hover/colour
+   fade, and `transition-all` catches `transform` too. Fixed with `transition: none`
+   scoped to the `:active` rule itself (press is instant; release still eases via the
+   base class's own transition, unchanged).
+6. **The design-system's own `<StatusPill />` — Phase 1's carefully-built, already-correct
+   colour-transition component — is rendered nowhere except the `/design-system` showcase
+   page.** Grepped for real usage before assuming the Phase 3 "status pill animates
+   colour" item was free; it wasn't. Every real status indicator (locker fleet,
+   order/item/refund chips) goes through a separate, duplicated-per-app `<StatusChip />`
+   + HeroUI `Chip` with no transition at all. Added `transition-colors duration-150`
+   there instead, in all three apps, and verified the computed `transition-property`
+   actually lists `background-color` now.
+7. **(Found via the phase file's own explicit requirement, not a UI bug) The shared
+   `apiFetch` helper had no request timeout at all.** 24+ loading-button call sites
+   already correctly clear their spinner in a `finally` block, but nothing made a
+   genuinely hung request (server accepts the connection, never responds — no network
+   error, nothing for `finally` to react to) ever settle. Fixed once in the identical
+   `apiFetch` core all three apps share: a 20s default via `AbortController`, 45s for the
+   three photo-upload endpoints. Verified end to end — a scratch route calling the real
+   `itemsApi.browse()` against a Playwright-intercepted route that never fulfills
+   rejects after ~20.4s with a clear message, not a hang.
+
+**Not done, honestly flagged rather than skipped silently:**
+- **§3.4, kiosk-specific transitions — entirely untouched.** The heaviest remaining work:
+  attract-loop↔active-session crossfade, the locker-unlock animation synced to the real
+  WS `LOCKER_UPDATE` message (not a fixed-duration fake — this project has broken that
+  exact promise before and fixed it, per the kiosk `/buy` honesty-bug entries earlier in
+  this file; don't repeat it here), and the camera-capture countdown synced to the real
+  `getUserMedia` call.
+- §3.3's other two items: the item-verified trust-badge draw-on animation, and the
+  wallet top-up success animation.
+- §3.1's per-route `loading.tsx` skeleton screens matching each destination's real layout
+  — the shared `<Skeleton/>` primitive exists; this is wiring it into `loading.tsx` files,
+  not building anything new.
+- `docs/reports/phase-3-perf.md`'s real Lighthouse numbers. Attempted via a `git worktree`
+  at the pre-Phase-3 commit + copying `node_modules` in to skip a slow `npm install` —
+  the copy failed silently (destination directory never appeared, process no longer
+  running when checked) and was abandoned rather than debugged further this session;
+  the worktree was removed cleanly. That file documents exactly what finishing it takes
+  (`npm ci`, not a copy, in the worktree; both apps as production builds, not dev mode,
+  since dev-mode Lighthouse scores aren't representative and would misrepresent Phase 3's
+  real impact either direction).
+
+**A process-safety note, not a bug:** a routine `Stop-Process -Force` to restart the local
+API dev server (to pick up a new `RATE_LIMIT_DISABLED=1` dev-only env var, after
+verification traffic tripped the real rate limiter) was denied by the session's own safety
+classifier. Respected the denial rather than finding a workaround — did not restart the
+server, left `RATE_LIMIT_DISABLED=1` sitting unused in `server/.env` (gitignored, harmless,
+takes effect whenever the server next restarts on its own) and verified the remaining items
+through scratch routes and real hung-request simulation instead, which needed no auth.
+Nothing about this blocked real progress; worth recording so a future session doesn't
+re-attempt the exact same restart expecting a different result.
+
+Branch: `redesign/phase-3-animation-motion`, 5 commits, not yet merged to
+`redesign/integration` (Phase 3 isn't complete — merging a partial phase isn't this
+project's pattern; the phase-6 detour commits that WERE merged mid-phase were a deliberate,
+owner-directed exception, not the default).
