@@ -7,9 +7,9 @@
 
 ## Current phase
 Phase 3 — Animation & Motion Layer (in progress, 9/19 per `npm run phases`). Phase 2 is
-complete — see "Phase 2 close-out" below. See "2026-10-01: Phase 3 session — shared motion
-primitives, 6 real bugs found and fixed" near the end of this file for the current session's
-detail and the real next step.
+complete — see "Phase 2 close-out" below. **But read "Next concrete step" first** (near
+the end of this file): the owner redirected the very next session to verify every admin
+ESP/camera hardware control against the real board before continuing Phase 3's §3.4.
 
 ## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
 
@@ -1147,15 +1147,29 @@ Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-temp
 `redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
 that merge — only integration→main needs one).
 
-## Next concrete step — Phase 3 continues: §3.4 (kiosk-specific, heaviest) + the rest
+## Next concrete step — admin ESP/camera control verification FIRST, then Phase 3 §3.4
 
-**Superseded 2026-10-01** — Phase 3 is now in progress, not unstarted (9/19 per
-`npm run phases`; full detail in the dated entry near the end of this file). The
-paragraph below is kept for its still-true general guidance but its "0/19"/"not yet
-installed" claims are stale — don't act on those two specifics without re-checking.
+**Superseded again, 2026-10-01, same day, by an explicit owner instruction:** before
+starting §3.4 (below), the owner asked whether every admin hardware control actually
+works, and directed that getting all of them genuinely verified comes first if not. The
+answer was no — see "owner asked 'will all of the admin ESP controls work?'" near the end
+of this file for the full audit. **Do that work first, in this order:**
 
-The real next concrete step: **§3.4, kiosk-specific transitions** — the heaviest, entirely
-untouched part of this phase. Read `phases/PHASE-3-animation-motion.md` §3.4 in full. Its
+1. From the real admin `/monitor` UI (not a hand-built WS script) against the real board:
+   fire `TEST_SOLENOID_LOCK` and `REBOOT_ESP`, confirm from both the bridge's own log and
+   the API's own log independently (the pattern that already caught two real bugs in
+   `/lockers`' Unlock/Lock this project). Fix whatever doesn't match what the code claims.
+2. Deploy `camera_server` to the kiosk PC and get `CAPTURE_SLOT` genuinely working (or
+   determine why it was left undeployed before diving in — check for an existing decision
+   doc first).
+3. Only once all six real ESP/camera WS commands are confirmed working from the live
+   admin UI against real hardware, move to §3.4 below — which itself depends on some of
+   these same messages (`LOCKER_UPDATE` etc.) behaving correctly, so building kiosk
+   animations against an unverified command would be building on an unproven foundation.
+
+Once that's done, Phase 3 continues with **§3.4, kiosk-specific transitions** — the
+heaviest, entirely untouched part of this phase. Read `phases/PHASE-3-animation-motion.md`
+§3.4 in full. Its
 hardest item is the locker-unlock sequence: "a real-time animated visual of 'your locker is
 opening' that is synced to the actual WebSocket `LOCKER_UPDATE` message, not a
 fixed-duration fake animation." This needs the kiosk's existing WS client code read first
@@ -1386,3 +1400,48 @@ Branch: `redesign/phase-3-animation-motion`, 6 commits, not yet merged to
 `redesign/integration` (Phase 3 isn't complete — merging a partial phase isn't this
 project's pattern; the phase-6 detour commits that WERE merged mid-phase were a deliberate,
 owner-directed exception, not the default).
+
+## 2026-10-01: owner asked "will all of the admin ESP controls work?" — audited, answer is no
+
+Before handing off to the next session, the owner asked directly whether every admin
+hardware control actually works, and to make that true in the next session before
+anything else if it doesn't. Answered from the real code, not from memory of past
+sessions' claims (`CLAUDE.md` §G3/§8 — the repo wins): grepped the server's real WS
+command vocabulary (`server/src/ws/adminHandler.ts`'s `case` list — the only authoritative
+source) against what the admin client actually sends.
+
+**The real command set is `UNLOCK_SLOT` / `LOCK_SLOT` / `REBOOT_ESP` /
+`TEST_SOLENOID_UNLOCK` / `TEST_SOLENOID_LOCK` / `CAPTURE_SLOT`.** Status of each:
+
+| Command | Admin UI | Status |
+|---|---|---|
+| `UNLOCK_SLOT` | `/lockers` | **Verified.** Two real bugs found and fixed this project (rate-limit exemption, PATCH-before-command ordering), re-verified live post-deploy. |
+| `LOCK_SLOT` | `/lockers` | **Verified.** Same fix/verification as above. |
+| `TEST_SOLENOID_UNLOCK` | `/monitor` | **Verified** — but via a direct hand-built `/ws/admin` connection during the pre-physical-test sweep, not by clicking the actual `/monitor` button. Real `ACK` from the board on S-01. |
+| `TEST_SOLENOID_LOCK` | `/monitor` | **Not independently verified.** Built from the same `testSolenoid(slotId, "UNLOCK" \| "LOCK")` function as the line above (`monitor/page.tsx`), so the code path is proven by construction, but no session has actually fired this specific direction at the real board and watched it respond. |
+| `REBOOT_ESP` | `/monitor` | **Not verified at all.** Checked the full chain end to end by reading it, not assumed: server handler calls `sendCommandToEsp(deviceId, {type:'REBOOT'})`, the firmware (`esp32/unithrift_kiosk/src/main.cpp`) handles `type=="REBOOT"` with a real `ESP.restart()`. The code is real, not a stub — but nothing has ever actually clicked the button against the live board. This is exactly the shape of bug this project keeps finding once something is actually tried (ordering, rate-limit, `.path` vs `.buffer` — see the gotchas list above), and rebooting is also the one command here with a real failure mode worth checking for ahead of time: does the bridge/admin UI correctly show "offline" then "back online" across the restart, or does something downstream choke on the gap? |
+| `CAPTURE_SLOT` | `/monitor` | **Confirmed broken, not an ESP command at all.** Routes through `sendToCameraServer()` to a separate Python `camera_server` service (the standalone USB cameras, not the ESP32) — already found and documented in the pre-physical-test sweep as never deployed to the kiosk PC (`CAMERA_SERVER_STATUS: online:false`, no task/process there). The button is real and wired correctly; the service behind it doesn't exist yet. Doesn't block a normal buyer/seller flow (kiosk's own sell/return capture uses the browser's `getUserMedia` directly, a completely separate path, already verified working) — but it is a real, currently-non-functional admin control sitting right next to the ones that DO work, on the same page. |
+
+**Decision: this becomes the next session's first work, ahead of Phase 3 §3.4** (owner's
+explicit instruction). Three concrete pieces, roughly in this order:
+1. Fire `TEST_SOLENOID_LOCK` and `REBOOT_ESP` at the real board from the live admin
+   `/monitor` UI (not a hand-built WS script this time — the UI itself is what needs
+   proving), watch both the bridge's own log and the API's own log independently (the
+   pattern that already caught two real bugs this project), and fix whatever doesn't
+   match what the code claims.
+2. Deploy `camera_server` to the kiosk PC and get `CAPTURE_SLOT` genuinely working, or
+   determine it needs more than a deploy (check `camera_server/README.md` /
+   `docs/decisions/` for why it was never done — may be a deliberate deferral, may be a
+   real blocker worth understanding before diving in).
+3. Only once all six are confirmed working from the real admin UI against the real board,
+   move to Phase 3 §3.4 (the kiosk-specific animations, which themselves depend on some
+   of these same WS messages behaving correctly — building `<LockerUnlockAnimation/>`
+   against a command that's never been proven live would be building on an unverified
+   foundation).
+
+Not started this session — flagged, not executed, since it needs the kiosk PC and the
+real board, and this session was already deep into Phase 3 front-end work when the
+question came up. `phases/PHASE-4-kiosk-experience.md` doesn't currently track the admin
+`/monitor` controls at all (it's scoped to the kiosk-facing UI, not the admin console) —
+worth adding a section there next session rather than leaving this tracked only in this
+prose entry.

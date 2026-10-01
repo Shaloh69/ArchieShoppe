@@ -211,6 +211,27 @@ This is the one screen with no direct template — build to this spec:
       device registry) must be ready before that join happens — sequence it that way,
       don't join hardware to the network before the software it'll run is ready.
 
+## 4.5 Admin ESP/camera hardware control verification (owner-directed, 2026-10-01)
+
+Not originally in this phase — added because it genuinely belongs here (the admin
+console's locker/camera hardware controls, same physical board and kiosk PC as the rest
+of this phase) and because `docs/PROGRESS.md` otherwise tracks it only in prose, which
+`npm run phases` can't count. Full audit and reasoning: `docs/PROGRESS.md`'s "owner asked
+'will all of the admin ESP controls work?'" entry. Owner instruction: finish this before
+Phase 3 §3.4.
+
+- [ ] `TEST_SOLENOID_LOCK` fired from the real admin `/monitor` UI (not a hand-built WS
+      script) against the real board, confirmed via both the bridge's own log and the
+      API's own log independently.
+- [ ] `REBOOT_ESP` fired from the real admin `/monitor` UI against the real board,
+      confirmed the same way — including that the bridge/admin UI correctly shows
+      offline-then-back-online across the restart, not just that the command was sent.
+- [ ] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) genuinely works —
+      requires deploying the `camera_server` Python service to the kiosk PC, confirmed
+      undeployed as of 2026-10-01 (`CAMERA_SERVER_STATUS: online:false`, no task/process
+      found there). Check for an existing decision doc on why it was left undeployed
+      before assuming it's simply unstarted.
+
 ## Definition of done
 **Phase 4 as a whole is still open** — 4.4's camera-mapping/device-registry items and
 4.2's admin-configurable ad content are real backend+admin work not touched this session
