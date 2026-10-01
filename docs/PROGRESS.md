@@ -8,6 +8,37 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01, kiosk PC back online: display confirmed working, ESP32 USB now fully absent
+
+Kiosk PC came back online after the 20h outage (owner powered it on). Re-verified
+everything rather than trusted task state, since this environment has already shown
+"Running" can mean "hung":
+
+- **Auto-login genuinely worked across a real power cycle** — `query session` shows the
+  console session active with nobody typing a password, exactly as designed last session.
+- **`UniThriftKioskDisplay`'s `AtLogOn` trigger did NOT actually fire on this boot** — its
+  `Last Run Time` was still stamped from 2026-09-28, and the 7 `msedge.exe` processes
+  found running were stale leftovers, not a fresh launch. Likely cause: `AutoAdminLogon`'s
+  legacy Winlogon mechanism may not generate the same logon event Task Scheduler's
+  `AtLogOn` trigger listens for in every case — a real, standing gap in the autostart
+  chain set up last session, not yet fixed (worked around manually this session by
+  killing and relaunching; **needs a proper fix next time**, e.g. moving this task to an
+  `AtStartup` trigger with a short delay instead of `AtLogOn`).
+- **Once manually relaunched, the kiosk UI renders correctly** — confirmed with a real
+  screenshot (BUY/SELL buttons, correct beige styling), not just "process exists."
+- **The ESP32's USB connection is now completely absent, not just intermittent.**
+  Previous session found it reconnecting on and off (467 real board lines decoded in one
+  stretch); this session, Windows shows *no* CP210x/Silicon Labs USB-UART device at all —
+  only the built-in `COM1`. This is a harder, more clear-cut finding than before: the
+  cable is physically disconnected, loose at one end, or the board has no power. Needs
+  the owner's hands — not a connection issue remote troubleshooting can narrow further
+  without seeing the actual physical setup.
+- **Screenshot tooling note for future sessions:** `take-screenshot.ps1`, run via an
+  interactive one-shot task without `-WindowStyle Hidden`, captures its own visible
+  console window in the resulting image — produced a few confusing "something's covering
+  the kiosk UI" false reads this session before that was recognized as self-inflicted.
+  Always pass `-WindowStyle Hidden` when re-using this diagnostic.
+
 ## 2026-10-01: server reset, re-verified — real findings, nothing assumed
 
 Owner: "a full server Reset needed you can reset it manually also note there are 2 other
