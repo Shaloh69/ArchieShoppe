@@ -87,6 +87,12 @@ export default function AdminLockersPage() {
    * proves reaches the real board. Out-of-service/In-service are availability flags only —
    * they deliberately do NOT move the solenoid, so keying this off intent (not the shared
    * "EMPTY" status both Unlock and In-service write) matters.
+   *
+   * The DB write is awaited BEFORE the WS command, not after: found live (2026-10-01) that
+   * with the opposite order, a 429 or any other PATCH failure left the solenoid physically
+   * commanded while the record still showed the old status and the admin saw "Action
+   * failed" — a locker-contents system should never let the record and the physical lock
+   * disagree. Writing the record first means a failed PATCH simply never reaches the ESP32.
    */
   const updateStatus = async (
     slotId: string,
@@ -96,8 +102,8 @@ export default function AdminLockersPage() {
   ) => {
     setActioning(true);
     try {
-      if (wsCommand) sendWs({ type: wsCommand, deviceId: "Kiosk-1", slotId });
       await lockersApi.updateStatus(slotId, status);
+      if (wsCommand) sendWs({ type: wsCommand, deviceId: "Kiosk-1", slotId });
       notifySuccess({
         title: `${label} applied`,
         description: wsCommand && !espConnected

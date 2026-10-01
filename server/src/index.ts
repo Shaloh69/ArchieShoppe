@@ -102,12 +102,21 @@ if (rateLimitBypassed) {
 }
 
 // Rate limiting — 100 req / 15 min per IP
+//
+// /api/health is exempt (client/*/hooks/use-connection-status.ts polls it every 15s on
+// EVERY open tab of every app — admin, kiosk, shop — to drive the offline-state banner;
+// that alone is ~60 req/15min per tab before counting a single real action). The comment
+// in that hook already asserted this exemption; this `skip` is what actually makes it
+// true — it previously didn't, so background health polling alone could burn most of the
+// budget and make real actions (e.g. the Lockers page's Unlock/Lock) intermittently 429.
+// Found by actually exercising the Unlock button against the live server and reading the
+// 429 in the browser console, not by code review.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 100,
   standardHeaders: true,
   legacyHeaders: false,
-  skip: () => rateLimitBypassed,
+  skip: (req) => rateLimitBypassed || req.path === '/api/health',
 });
 app.use('/api/', limiter);
 
