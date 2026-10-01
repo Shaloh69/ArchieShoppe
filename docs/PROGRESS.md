@@ -8,6 +8,49 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (not started). Phase 2 is complete — see "Phase 2 close-out" below.
 
+## 2026-10-01: server reset, re-verified — real findings, nothing assumed
+
+Owner: "a full server Reset needed you can reset it manually also note there are 2 other
+projects trying to host this too." A reboot of `desktop-gklhcri` had already happened by
+the time this session re-derived state (all four MySQL/classify containers showed
+`Up About a minute`) — re-verified rather than assumed:
+
+- **UniThrift's own stack came back clean**: `GET /api/health` → real production response,
+  kiosk app → 200, classify → healthy (checked correctly this time — it's loopback-only by
+  design, `127.0.0.1:31004`, so it must be checked *from* the server, not via the Tailscale
+  IP from outside; an earlier check against the Tailscale IP timed out and was a testing
+  mistake, not a real outage).
+- **EngiRent's and EcoCharge's own tasks also came back**, confirming both have their own
+  auto-start infrastructure independent of UniThrift's (the shared-hosting design holds up
+  under a real reboot, not just in theory). Noted, not touched: `EngiRentAdmin` and
+  `EngiRentWeb` show `Ready` rather than `Running` post-reboot — may be normal for their
+  design (on-demand rather than always-on) or may not be; not this project's tasks to
+  diagnose or restart.
+- **The Docker Desktop credential-helper issue (`docs/decisions/ml-verification-engirent-port.md`
+  and the earlier classify-deployment entry above) survives a full reboot.** Re-tested
+  after confirming the reboot happened: `docker run hello-world` still fails with the exact
+  same `error getting credentials ... A specified logon session does not exist`, and
+  Docker Desktop's own process tree is fully running (not crashed, not failed to restart).
+  This rules out "stale GUI session" as the root cause — it's a deeper, persistent
+  Docker Desktop configuration issue on this specific machine, not something a reboot
+  fixes. Not chased further: nothing currently running needs a fresh registry pull
+  (classify's image is already built and cached locally), so this stays a documented,
+  known gap rather than an active blocker. A real fix likely needs Docker Desktop
+  reinstalled or its own deeper troubleshooting — flagged for whenever that becomes
+  worth the time, not assumed fixed by this reboot.
+
+**The kiosk PC (`desktop-plnv8vd`) is a separate, more urgent problem: offline 20 hours
+per `tailscale status`, not just rebooted.** Its only network link is a USB WiFi adapter
+(previously documented), so this reads as either powered off or disconnected from WiFi,
+not a software issue — genuinely needs a person at the physical machine, matching
+`CLAUDE.md` §7.1. Last known state before it went offline: the kiosk display
+(`UniThriftKioskDisplay`) was confirmed actually rendering the real `/welcome` UI after
+fixing two real bugs (a stale process from `MultipleInstances IgnoreNew` silently
+skipping a relaunch, and Chromium merging `--kiosk` into an already-running regular
+browser window instead of opening a real kiosk window — fixed with an isolated
+`--user-data-dir`); the ESP32 bridge was intermittently reconnecting, not permanently
+dead. None of that can be re-confirmed until the kiosk PC is physically powered back on.
+
 ## 2026-09-30, later same session: kiosk PC readied for a physical test — ESP32 hardware down
 
 Owner: "handle the Kiosk, host everything there, ready the ESP — I will do a physical test."
