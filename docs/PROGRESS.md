@@ -1356,7 +1356,33 @@ through scratch routes and real hung-request simulation instead, which needed no
 Nothing about this blocked real progress; worth recording so a future session doesn't
 re-attempt the exact same restart expecting a different result.
 
-Branch: `redesign/phase-3-animation-motion`, 5 commits, not yet merged to
+**A final check caught two real, build-blocking TypeScript errors the dev server never
+showed all session.** Before calling this session done, ran `npx tsc --noEmit` on all
+three apps — not just trusted Turbopack's dev-mode "no errors," since dev mode does loose
+transpile-only resolution and a real `next build` runs full type-checking by default (none
+of the three apps set `typescript.ignoreBuildErrors`). Found two real, pre-existing-risk
+bugs that would have broken production:
+1. `<PageTransition/>` imported `usePathname` from `next/navigation`; Turbopack resolves
+   `next/*` for free from anywhere (first-party handling), but plain `tsc` does standard
+   Node resolution and found no `next` package inside `packages/design-system` to get
+   types from. Fixed architecturally, not by installing all of `next` into design-system:
+   `<PageTransition/>` now takes `routeKey` as a plain string prop; each app got a small
+   `app/route-transition.tsx` client component that calls `usePathname()` itself (fine —
+   it's app-level code) and passes it down, keeping the shared package dependency-free.
+2. `packages/design-system`'s own `@types/react` had drifted to a newer patch (`^18.3.3`
+   resolved to 18.3.31) than the exact `18.3.3` all three apps pin — a real gap present
+   since Phase 1 that nothing had exercised until a design-system component took an
+   ordinary `children: ReactNode` prop for the first time. Pinned exactly, matching how
+   `react-dom` was already pinned in that same file.
+
+Verified: `npx tsc --noEmit` clean on all three apps afterward, dev servers still serve
+everything correctly, and a full screenshot pass (shop home, admin overview, kiosk
+welcome) shows no visual regression from moving the transition wrapper. Commit `90d9e39`.
+This is exactly why `CLAUDE.md` §9's "verify the output, not the status" matters even for
+a check that feels like a formality at the end of a session — the dev server's green
+status was real but incomplete information.
+
+Branch: `redesign/phase-3-animation-motion`, 6 commits, not yet merged to
 `redesign/integration` (Phase 3 isn't complete — merging a partial phase isn't this
 project's pattern; the phase-6 detour commits that WERE merged mid-phase were a deliberate,
 owner-directed exception, not the default).
