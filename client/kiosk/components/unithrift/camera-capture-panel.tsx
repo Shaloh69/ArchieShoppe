@@ -2,12 +2,14 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/button";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { useCameraCapture } from "@/hooks/use-camera";
 import { lockersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
 
 const DARK_THRESHOLD = 60; // 0-255 average luma
+const COUNTDOWN_START = 3;
 
 /**
  * Live camera preview + framing guide + capture, shared by /sell/place (PLACEMENT) and
@@ -34,6 +36,12 @@ export function CameraCapturePanel({
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [tooDark, setTooDark] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // Phase 3 §3.4: "3…2…1…hold still" synced to the actual capture() call — one timer
+  // drives both the on-screen number AND the real frame grab, so the moment the countdown
+  // visually reaches zero IS the moment getUserMedia's current frame is drawn to canvas,
+  // not a separately-scheduled capture that could drift a frame or two off from what the
+  // user saw on screen.
+  const [countdown, setCountdown] = useState<number | null>(null);
 
   useEffect(() => {
     if (videoRef.current) startPreview(videoRef.current);
@@ -64,6 +72,27 @@ export function CameraCapturePanel({
 
     return () => window.clearInterval(interval);
   }, [ready]);
+
+  // The single timer mentioned above: counts down once per second, and the tick that
+  // would take it to 0 fires the real capture instead of ever rendering "0".
+  useEffect(() => {
+    if (countdown === null) return;
+    if (countdown === 0) {
+      setCountdown(null);
+      onCapture();
+      return;
+    }
+    const t = window.setTimeout(() => {
+      setCountdown((c) => (c === null ? null : c - 1));
+    }, 1000);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- onCapture is stable enough for this tick loop; re-running it on every render would restart the countdown
+  }, [countdown]);
+
+  const startCountdown = () => {
+    if (countdown !== null || submitting) return;
+    setCountdown(COUNTDOWN_START);
+  };
 
   const onCapture = async () => {
     const blob = await capture();
@@ -98,6 +127,28 @@ export function CameraCapturePanel({
         />
         {/* Framing guide */}
         <div className="pointer-events-none absolute inset-6 rounded-xl border-4 border-dashed border-white/70" />
+        <AnimatePresence>
+          {countdown !== null && (
+            <motion.div
+              key={countdown}
+              animate={{ scale: 1, opacity: 1 }}
+              aria-live="assertive"
+              className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/30"
+              exit={{ scale: 1.3, opacity: 0 }}
+              initial={{ scale: 0.6, opacity: 0 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+            >
+              <span className="text-8xl font-bold text-white drop-shadow-lg">
+                {countdown}
+              </span>
+              {countdown === 1 && (
+                <span className="text-xl font-semibold text-white drop-shadow">
+                  Hold still…
+                </span>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
         {ready && tooDark && (
           <div className="absolute inset-x-0 bottom-0 bg-status-warning-600/90 py-2 text-center text-sm font-semibold text-white">
             Too dark — move to better lighting
@@ -118,18 +169,18 @@ export function CameraCapturePanel({
       <div className="grid gap-3 md:grid-cols-2">
         <Button
           className="h-16 bg-surface-bg-3 text-lg text-text-1 hover:bg-surface-bg-4"
-          isDisabled={submitting}
+          isDisabled={submitting || countdown !== null}
           onPress={() => onDone({ skipped: true })}
         >
           Skip photo
         </Button>
         <Button
           className="h-16 btn-cta text-lg"
-          isDisabled={!ready || submitting}
+          isDisabled={!ready || submitting || countdown !== null}
           isLoading={submitting}
-          onPress={onCapture}
+          onPress={startCountdown}
         >
-          Capture
+          {countdown !== null ? `Capturing in ${countdown}…` : "Capture"}
         </Button>
       </div>
     </div>

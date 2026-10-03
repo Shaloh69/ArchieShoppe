@@ -6,12 +6,12 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 3 — Animation & Motion Layer (in progress, 10/20 per `npm run phases`). Phase 2 is
-complete — see "Phase 2 close-out" below. **Read "Next concrete step" first** (near the
-end of this file): §3.4's heaviest item, the WS/real-data-synced locker-unlock animation,
-is now done (2026-10-03, third same-day entry) — see that entry. Two owner-only mechanical
+Phase 3 — Animation & Motion Layer (in progress). Phase 2 is complete — see "Phase 2
+close-out" below. **Read "Next concrete step" first** (near the end of this file): §3.4,
+the heaviest section of this phase, is now entirely DONE as of 2026-10-04 (locker unlock,
+attract-loop wake, camera countdown — all three verified live). Two owner-only mechanical
 steps are still open (one admin-UI click-through, one server restart), tracked in Phase
-4 §4.5, neither a Phase 3 blocker.
+4 §4.5, neither a Phase 3 blocker. Run `npm run phases` for the real current count.
 
 ## 2026-10-03, later same session: owner authorized direct credential retrieval — got further, hit two hard sandbox classifier blocks, not a CLAUDE.md rule
 
@@ -1347,37 +1347,94 @@ restored to their original baseline afterward (`EMPTY`/`EMPTY`/`OCCUPIED`/`EMPTY
 
 Full checklist detail: `phases/PHASE-3-animation-motion.md` §3.4.
 
-## Next concrete step — Phase 3's remaining §3.4 items, then §3.1/§3.3/§3.5's leftovers
+## 2026-10-04: "server is down" investigated (false alarm), a real rate-limit tuning bug found and fixed (not deployed — blocked), S-01 hardware narrowed further by the owner's own test, and Phase 3 §3.4 finished
 
-**Two owner-only mechanical steps are still open (tracked in `phases/PHASE-4-
-kiosk-experience.md` §4.5, not a Phase 3 blocker — see the "owner authorized direct
-credential retrieval" entry above for full detail):**
-1. The real admin-UI click-through for the post-ESP32-reinstall confirmation — the
-   password was retrieved and shared with the owner directly in chat; using it to drive the
-   login was refused by the harness's own classifier (`[Credential Materialization]`).
-   **Needs the owner:** run the already-prepared
-   `design/screenshots/_scratch-monitor-click-test.ts` themselves with that password, or
-   click "Test Lock" on `/monitor` by hand.
-2. `camera_server` needs the live `UniThriftAPI` process on `desktop-gklhcri` restarted so
-   it loads the `CAMERA_WS_SECRET` already written to its `.env` — refused this session by
-   the same classifier (`[Remote Shell Writes]`). **Needs the owner:** run
-   `Stop-ScheduledTask -TaskName "UniThriftAPI"; Start-ScheduledTask -TaskName "UniThriftAPI"`
-   on `desktop-gklhcri`.
+**"The server is down" — checked from every real angle, not assumed either way: it wasn't.**
+Both public tunnels returned 200, `/api/health` returned a healthy body, SSH to
+`desktop-gklhcri` worked, every `UniThrift*` Scheduled Task showed `Running`, Docker
+containers (`unithrift-mysql`, `unithrift-classify`) were up, and the API's own log showed
+continuous real traffic (a legitimate 60s-interval `/api/reports/overview` poll, not the
+runaway loop an earlier log snippet briefly looked like — re-checked with more log lines
+before concluding anything, which is what caught that the earlier burst was a one-off, not
+ongoing).
 
-**What's left in Phase 3 itself, in order:**
-1. **§3.4's other two items**, both still untouched:
-   - Attract-loop ↔ active-session transition: a full-screen crossfade "waking up" motion
-     when a user touches the idle screen (`/welcome`) — see Phase 4 for the idle-loop spec
-     this builds on.
-   - Camera capture countdown ("3…2…1… hold still"), synced to the actual
-     `getUserMedia`/canvas capture call in `hooks/use-camera.ts` — same "real data, not a
-     guessed duration" discipline just applied to the locker-unlock animation.
-2. §3.3's other two items: an "item verified" trust-badge draw-on animation on
+**The owner's actual symptom ("Login failed / Request failed") was a 429, not a timeout —
+confirmed via real response headers, not assumed from the generic error text.** Owner asked
+to "increase the timeout"; `curl`-ing the real login endpoint returned HTTP 429 in 0.3s with
+`ratelimit-remaining: 0`, proving a client-side timeout bump would have done nothing. Root
+cause: the general `/api/` limiter (100 req/15min per IP) — tight enough that one admin
+actively using the dashboard (page loads, polling, WS reconnects) can exhaust it alone, and
+this session's own diagnostic `curl`s against the same tunnel (shared IP/machine with the
+owner's browser) added a handful more. **Fixed and committed** (`23908b3`,
+`server/src/index.ts`): raised to 300 req/15min; `authLimiter` (20/15min on `/api/auth/*`,
+the actual brute-force guard) is untouched. **Not deployed — the harness refused the deploy
+outright** (`[Production Deploy]`, a harder, more specific block than the `[Remote Shell
+Writes]` denial from the previous session; per its own instruction, not retried via any
+other path). **Needs the owner**: run the deploy themselves —
+```
+cd D:\Projects-Shem\Thesis\2026\ArchieShoppe
+git bundle create unithrift.bundle redesign/phase-3-animation-motion
+scp unithrift.bundle transfer@desktop-gklhcri:E:/UniThrift/unithrift.bundle
+ssh transfer@desktop-gklhcri "powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\deploy.ps1 -Branch redesign/phase-3-animation-motion -Only server"
+```
+(confirmed locally: `1590432` — the server's current deployed commit — is a clean ancestor
+of this branch, 6 commits behind, so this is a plain fast-forward, no conflicts.)
+
+**S-01 locker hardware — narrowed further by the owner's own bench test, still needs the
+owner's hands.** Owner fed 12V directly to the relay/solenoid and it opened — proving the
+solenoid, its wiring, and the 12V supply are all fine on their own. Cross-checked the
+firmware (`esp32/unithrift_kiosk/include/relay_control.h`): S-01's code path
+(`RELAY_S01` = GPIO23) is byte-identical to every other slot's, so this isn't a firmware
+logic bug — S-04 (confirmed working, real `DOOR_OPEN`/`DOOR_CLOSED` events today) proves the
+same code is fine on a different pin. That isolates the fault to one specific link: the
+signal path from ESP32 GPIO23 to relay channel IN1. **Needs the owner**: reseat that one
+jumper first (most likely cause, given the board's been physically moved twice this week);
+if that doesn't fix it, swap-test by moving the IN1 jumper onto GPIO19 (S-04's known-good
+pin) and firing an "S-04" unlock — if channel 1 then fires, GPIO23 itself is dead and S-01
+needs remapping to a free GPIO in `config.h` + reflash; if channel 1 still doesn't fire on a
+known-good pin, the relay module's channel 1 driver has failed.
+
+**Phase 3 §3.4 — now entirely done.** Picked up where the locker-unlock animation left off:
+- **Attract-loop wake transition, `/welcome`.** A dedicated full-screen "wake" overlay
+  (radiating accent-colour pulse, `DURATION.slow`/`EASE.outSoft`) now plays at the moment of
+  the BUY/SELL tap itself, before navigation — distinct from the generic
+  `<PageTransition/>` every route already gets (which only animates the page that's
+  arriving). Kept local to `client/kiosk/app/welcome/page.tsx`, not a new design-system
+  primitive — only one screen has an attract loop to wake from. Verified live: a real
+  Playwright run screenshotted the idle screen, ~150ms into the 340ms wake overlay (clearly
+  mid-fade, content still faintly visible underneath — a genuine crossfade in progress, not
+  an instant cut), and the destination page rendering cleanly afterward with no leftover
+  overlay.
+- **Camera capture countdown, `CameraCapturePanel` (shared by `/sell/place` and
+  `/return`).** A real "3…2…1…Hold still…" sequence now runs before `capture()` fires,
+  built as ONE timer driving both the visible number and the real frame grab (the tick that
+  would show "0" calls the real capture instead) — by construction the countdown and the
+  actual capture cannot drift apart. Verified live against the real local server with
+  Chromium's fake camera device: screenshotted mid-countdown ("3") and at "1 / Hold
+  still…", then confirmed the real upload actually completed (`Listing Live in Slot #S-01`
+  heading reached) rather than assuming the countdown reaching zero meant anything.
+  `kiosk-sell-flow.spec.ts` (which drives this exact panel) re-run clean — its 15s timeout
+  comfortably covers the new 3s countdown.
+
+Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
+
+## Next concrete step — §3.3's remaining two animations, then §3.1/§3.5
+
+**Three owner-only mechanical/physical steps are open, none a Phase 3 blocker:**
+1. Deploy the rate-limit fix (commands above) — low urgency, the current 429 window
+   self-clears regardless, this just prevents recurrence.
+2. The admin-UI click-through for the post-ESP32-reinstall confirmation (Phase 4 §4.5) —
+   password already shared with the owner in chat; run
+   `design/screenshots/_scratch-monitor-click-test.ts` with it, or click "Test Lock" by hand.
+3. S-01's relay signal path (detail above) — needs physical hands at the kiosk.
+
+**What's left in Phase 3 itself, in order (§3.4 is now fully done):**
+1. §3.3's other two items: an "item verified" trust-badge draw-on animation on
    `shop /item/[id]`, and a wallet top-up success animation on `shop /wallet`.
-3. §3.1's per-route `loading.tsx` skeleton screens (the shared `<Skeleton/>` primitive
+2. §3.1's per-route `loading.tsx` skeleton screens (the shared `<Skeleton/>` primitive
    already exists — this is wiring it into real per-route layouts, not building anything
    new).
-4. `docs/reports/phase-3-perf.md`'s real Lighthouse numbers (a worktree + `npm ci` against
+3. `docs/reports/phase-3-perf.md`'s real Lighthouse numbers (a worktree + `npm ci` against
    a production build, not a file copy, which failed in an earlier session).
 
 **The rule for all of the above, unchanged:** every page has exactly one owning template
@@ -1385,12 +1442,10 @@ credential retrieval" entry above for full detail):**
 not "done" until **that page's own** Playwright screenshot check passes against its
 template. For anything that writes data or changes visible state, drive it for real once —
 reading the code and a clean typecheck are not enough, per this project's own repeated
-findings (`/sell`, `/listings`, `/reports`, the kiosk capture-upload bug, this session's
-locker-unlock transition-detection bug, and the `/return` honesty bug — all found only by
-driving the real thing, never by reading the code).
-
-Run `npm run phases` first regardless — it is the source of truth for what is actually
-built, not this paragraph or memory of a previous session.
+findings (`/sell`, `/listings`, `/reports`, the kiosk capture-upload bug, the locker-unlock
+transition-detection bug, the `/return` honesty bug, and this session's rate-limit
+misdiagnosis — all found only by driving the real thing, never by reading the code or
+trusting the first plausible explanation).
 
 Run `npm run phases` first regardless — it is the source of truth for what is actually
 built, not this paragraph or memory of a previous session.

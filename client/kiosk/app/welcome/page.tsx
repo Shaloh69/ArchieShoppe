@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextLink from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { AnimatedBackground } from "@unithrift/design-system/react";
+import { AnimatedBackground, DURATION, EASE } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
@@ -139,6 +139,23 @@ export default function KioskWelcomePage() {
   const { user, logout } = useAuth();
   const [slide, setSlide] = useState(0);
   const [recentItems, setRecentItems] = useState<ApiItem[]>([]);
+  // Phase 3 §3.4: "full-screen crossfade with a waking up motion when a user touches the
+  // idle screen" — distinct from the generic <PageTransition/> every route already gets,
+  // which only animates the INCOMING page. This fires at the moment of the tap itself, on
+  // the attract loop's own screen, before navigation — the thing that actually reads as
+  // "waking up" rather than just "the next page arrived."
+  const [waking, setWaking] = useState<"buy" | "sell" | null>(null);
+
+  const wake = (which: "buy" | "sell", href: string) => {
+    if (waking) return; // one tap, not two overlapping wakes from a double-tap
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      router.push(href);
+      return;
+    }
+    setWaking(which);
+    window.setTimeout(() => router.push(href), 340);
+  };
 
   // Belt-and-suspenders with KioskIdleGuard's own logout-on-timeout: any path back to
   // /welcome (idle timeout, an explicit Cancel, the buy-success auto-return timer, even
@@ -210,17 +227,38 @@ export default function KioskWelcomePage() {
           <Button
             href="/buy"
             label="BUY"
-            onNavigate={() => router.push("/buy")}
+            onNavigate={() => wake("buy", "/buy")}
             sub="Pick up an order or shop right here"
           />
           <Button
             href="/sell/code"
             label="SELL"
-            onNavigate={() => router.push("/sell/code")}
+            onNavigate={() => wake("sell", "/sell/code")}
             sub="Enter your seller code to drop off"
           />
         </div>
       </div>
+
+      <AnimatePresence>
+        {waking && (
+          <motion.div
+            animate={{ opacity: 1 }}
+            aria-hidden="true"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-surface-bg-0"
+            initial={{ opacity: 0 }}
+            transition={{ duration: DURATION.slow, ease: EASE.outSoft }}
+          >
+            <motion.div
+              animate={{ scale: 1.6, opacity: 0 }}
+              className={`h-24 w-24 rounded-full ${
+                waking === "buy" ? "bg-brand-action-700" : "bg-brand-primary-700"
+              }`}
+              initial={{ scale: 0.4, opacity: 0.7 }}
+              transition={{ duration: DURATION.slow, ease: EASE.outSoft }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

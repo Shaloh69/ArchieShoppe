@@ -87,8 +87,35 @@ not just look busy.
       keep it short (<1.5s), never block the next action
 
 ## 3.4 Kiosk-specific transitions (heavier, since kiosk is a single controlled device)
-- [ ] Attract-loop ↔ active-session transition: full-screen crossfade with a "waking up"
-      motion when a user touches the idle screen — see Phase 4 for the full idle-loop spec
+- [x] **Attract-loop ↔ active-session transition — done 2026-10-04.** `/welcome`'s BUY/SELL
+      taps now trigger a dedicated full-screen "wake" overlay (a radiating accent-colour
+      pulse against the canvas background, `DURATION.slow`/`EASE.outSoft`) BEFORE
+      navigating, distinct from the generic `<PageTransition/>` every route already gets
+      (which only animates the page that's arriving, not the moment of the tap itself on
+      the idle screen). `prefers-reduced-motion` skips straight to navigation. Verified
+      live with a real Playwright run against the local dev server: screenshotted the idle
+      screen, mid-overlay (~150ms into the 340ms wake), and the arrived destination page —
+      the overlay genuinely renders over the attract-loop content and the destination
+      route loads cleanly afterward with no leftover artifact. Kept local to
+      `client/kiosk/app/welcome/page.tsx` rather than a new design-system primitive — only
+      one screen in the whole product has an attract loop to wake from.
+- [x] **Camera capture countdown — done 2026-10-04.** `CameraCapturePanel` (shared by
+      `/sell/place` and `/return`) now runs a real "3…2…1…Hold still…" sequence before
+      calling `capture()`, built as a SINGLE timer that both ticks the on-screen number and
+      fires the real `getUserMedia`/canvas capture on the same tick that would show "0" —
+      by construction the visual countdown and the actual frame grab cannot drift apart,
+      which is what "synced to the actual capture call, not a guessed duration" means here
+      (there's no external variable-duration event to poll for, unlike the locker-unlock
+      case — the countdown itself defines when the real capture fires). Capture/Skip
+      buttons disable during the count; the button label reflects the real countdown state
+      (`Capturing in 2…`) rather than a generic spinner. Verified live end to end against
+      the real local server with Chromium's fake camera device: real seller created via
+      the API, real seller code typed into `/sell/place`, screenshots taken mid-countdown
+      ("3") and at "1 / Hold still…", then confirmed the real upload completed
+      (`Listing Live in Slot #S-01` heading after the countdown finished) — not assumed
+      from the countdown reaching zero. Existing `kiosk-sell-flow.spec.ts` (which drives
+      this exact panel) re-run clean; its 15s timeout for the post-capture heading
+      comfortably covers the new 3s countdown.
 - [x] **Locker unlock sequence — done 2026-10-03.** `<LockerUnlockAnimation />`
       (`packages/design-system/react/locker-unlock-animation.tsx`) + `useLockerUnlock`
       (`client/kiosk/hooks/use-locker-unlock.ts`), wired into `/sell/slot`, `/buy/success`,
@@ -121,8 +148,6 @@ not just look busy.
       `qa/tests/kiosk-return-flow.spec.ts` pins the `/return` fix; `kiosk-sell-flow.spec.ts`
       and `kiosk-buy-flow.spec.ts` re-run clean (no regressions from the copy/behaviour
       changes on `/sell/slot` and `/buy/success`).
-- [ ] Camera capture countdown ("3…2…1… hold still") synced to the actual
-      `getUserMedia`/canvas capture call
 
 ## 3.5 Performance discipline
 - [x] Every animation respects `prefers-reduced-motion`. CSS transitions/animations were
@@ -145,15 +170,16 @@ not just look busy.
 
 ## Definition of done
 - [~] `docs/PROGRESS.md` updated — current session's work logged; this phase is NOT
-      complete (9 of 19 checklist items done, §3.4 entirely untouched), so "next phase"
-      is not yet the right thing to name. See PROGRESS.md's own "Next concrete step."
-- [~] Shared `<Skeleton />`, `<PageTransition />`, `variants.ts` all exist and are wired
-      into real usage (not just built) — `<BootLoader />` and `overlayMotionProps` too,
-      which this list didn't originally name but turned out to be the natural home for
-      the same "one shared primitive, not four copies" principle. **`<LockerUnlockAnimation
-      />` now exists and is wired in** (2026-10-03) — §3.4's heaviest item, done; see that
-      section for the real-data verification. §3.4's other two items (attract-loop wake
-      transition, camera countdown sync) are still not started.
+      complete, so "next phase" is not yet the right thing to name. See PROGRESS.md's own
+      "Next concrete step." **§3.4 is now entirely done (2026-10-04)** — all three items
+      (locker unlock, attract-loop wake, camera countdown), each verified live against a
+      real server, not assumed from a clean typecheck. What's left in the phase: §3.3's
+      other two items (trust-badge draw-on, wallet top-up success animation), §3.1's
+      per-route `loading.tsx` skeletons, and §3.5's Lighthouse report.
+- [x] Shared `<Skeleton />`, `<PageTransition />`, `variants.ts`, `<LockerUnlockAnimation
+      />` all exist and are wired into real usage (not just built) — `<BootLoader />` and
+      `overlayMotionProps` too, which this list didn't originally name but turned out to
+      be the natural home for the same "one shared primitive, not four copies" principle.
       Ad-hoc duplicate animation code was found and removed where this session touched
       it (LoadingRows x3, ProductSkeleton, the toast motion/timeout drift, the
       unused-StatusPill-vs-real-StatusChip gap) — not re-swept exhaustively beyond that.
