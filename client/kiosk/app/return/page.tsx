@@ -4,13 +4,15 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
+import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { ordersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
 import { AlphaKeypad } from "@/components/unithrift/alpha-keypad";
 import { CameraCapturePanel } from "@/components/unithrift/camera-capture-panel";
+import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
-type Stage = "code" | "capture" | "done";
+type Stage = "code" | "unlock" | "capture" | "done";
 
 /**
  * Refund return flow (Phase 2 §2.1, previously unbuilt) + camera capture (Phase 4 §4.3).
@@ -35,6 +37,11 @@ function KioskReturnContent() {
   const [slotId, setSlotId] = useState(preSlot ?? "");
   const [activeCode, setActiveCode] = useState(preCode ?? "");
   const [captureSkipped, setCaptureSkipped] = useState(false);
+  // Only meaningful once stage is "unlock" — preUnlocked entries skip straight to
+  // "capture" (see the comment above) and never read this.
+  const [unlocked, setUnlocked] = useState(false);
+  const [retrying, setRetrying] = useState(false);
+  const pollState = useLockerUnlock(slotId, unlocked);
 
   const verifyCode = async () => {
     if (code.length !== 6) {
@@ -47,15 +54,14 @@ function KioskReturnContent() {
     setLoading(true);
     try {
       const res = await ordersApi.verifyPersonalCode(code);
-      if (!res.unlocked) {
-        notifyError({
-          title: "Locker hardware unreachable",
-          description: "Your code is valid — please see an attendant.",
-        });
-      }
       setSlotId(res.order.slotId);
       setActiveCode(res.order.personalCode);
-      setStage("capture");
+      setUnlocked(res.unlocked);
+      // Real bug fixed here (found while wiring up the real unlock animation): this used
+      // to go straight to "capture" even when !res.unlocked, sending the buyer to "place
+      // the item back" with a locker that was never actually opened. Route through the
+      // same unlock-confirmation step /sell/slot and /buy/success already use instead.
+      setStage("unlock");
     } catch (e) {
       notifyError({
         title: "Code not accepted",
@@ -100,6 +106,75 @@ function KioskReturnContent() {
                 onPress={verifyCode}
               >
                 Unlock
+              </Button>
+            </div>
+          </CardBody>
+        </Card>
+      </div>
+    );
+  }
+
+  if (stage === "unlock") {
+    const retryUnlock = async () => {
+      if (!activeCode) return;
+      setRetrying(true);
+      try {
+        const res = await ordersApi.verifyPersonalCode(activeCode);
+        setUnlocked(res.unlocked);
+        if (!res.unlocked) {
+          notifyError({
+            title: "Still unreachable",
+            description: "Please see an attendant to open the slot manually.",
+          });
+        }
+      } catch (e) {
+        notifyError({ title: "Retry failed", description: (e as Error).message });
+      } finally {
+        setRetrying(false);
+      }
+    };
+
+    return (
+      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
+        <Card className="w-full border border-border-subtle bg-surface-bg-2">
+          <CardBody className="space-y-5 p-8 text-center">
+            <h1 className="text-3xl font-semibold text-text-1">
+              Slot {slotId}
+            </h1>
+            <p className="text-lg text-text-2">
+              {!unlocked
+                ? "We couldn't reach the locker hardware. Try again, or see an attendant to open it."
+                : pollState === "opening"
+                  ? "Unlocking your slot…"
+                  : pollState === "confirmed"
+                    ? "The locker is unlocked — bring your item back to this slot."
+                    : "Sent the unlock signal — go ahead and open your slot."}
+            </p>
+            <LockerUnlockAnimation state={!unlocked ? "failed" : pollState} />
+
+            {!unlocked && (
+              <Button
+                className="h-16 w-full text-lg btn-cta"
+                isLoading={retrying}
+                onPress={retryUnlock}
+              >
+                Try unlocking again
+              </Button>
+            )}
+
+            <div className="grid gap-3 md:grid-cols-2">
+              <Button
+                className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-4"
+                onPress={() => router.push("/welcome")}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="h-16 text-lg btn-cta"
+                isDisabled={!unlocked}
+                onPress={() => setStage("capture")}
+              >
+                Continue
               </Button>
             </div>
           </CardBody>

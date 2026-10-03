@@ -4,9 +4,11 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
+import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { ordersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
+import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
 const RETURN_DELAY_S = 15;
 
@@ -30,11 +32,16 @@ function KioskBuySuccessContent() {
   );
   const [retrying, setRetrying] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(RETURN_DELAY_S);
+  const pollState = useLockerUnlock(slotId, unlocked);
 
   const pausedForReturn = unlocked && status === "REFUND_REQUESTED";
+  // Don't auto-return to /welcome while still waiting on the real unlock confirmation —
+  // the 15s countdown previously ran regardless, which could yank the buyer away before
+  // they ever saw whether the locker actually opened.
+  const paused = pausedForReturn || pollState === "opening";
 
   useEffect(() => {
-    if (pausedForReturn) return;
+    if (paused) return;
     const interval = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -47,7 +54,7 @@ function KioskBuySuccessContent() {
     }, 1000);
 
     return () => window.clearInterval(interval);
-  }, [router, pausedForReturn]);
+  }, [router, paused]);
 
   const retryUnlock = async () => {
     if (!code) return;
@@ -72,23 +79,19 @@ function KioskBuySuccessContent() {
     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
       <Card
         className={`w-full border bg-surface-bg-2 ${
-          unlocked
+          unlocked && pollState === "confirmed"
             ? "border-status-success-600/40"
             : "border-status-warning-600/40"
         }`}
       >
         <CardBody className="items-center gap-4 p-10 text-center">
-          <div
-            className={`kiosk-glow rounded-full border p-5 text-4xl ${
-              unlocked
-                ? "border-status-success-600/40 bg-status-success-100 text-status-success-600"
-                : "border-status-warning-600/40 bg-status-warning-100 text-status-warning-600"
-            }`}
-          >
-            {unlocked ? "✓" : "!"}
-          </div>
+          <LockerUnlockAnimation state={!unlocked ? "failed" : pollState} />
           <h1 className="text-4xl font-semibold text-text-1">
-            {unlocked ? "Locker Unlocked" : "Order Confirmed"}
+            {!unlocked
+              ? "Order Confirmed"
+              : pollState === "opening"
+                ? "Unlocking Your Locker…"
+                : "Locker Unlocked"}
           </h1>
 
           {orderId ? (
@@ -119,9 +122,11 @@ function KioskBuySuccessContent() {
           <p className="text-lg text-text-2">
             {!unlocked
               ? "We couldn't reach the locker hardware to unlock it automatically. Please see an attendant, or try again below."
-              : status === "REFUND_REQUESTED"
-                ? "Place the item back inside, then continue to photograph it for your refund review."
-                : "Please take your item and close the locker door."}
+              : pollState === "opening"
+                ? "Sending the unlock signal to your locker…"
+                : status === "REFUND_REQUESTED"
+                  ? "Place the item back inside, then continue to photograph it for your refund review."
+                  : "Please take your item and close the locker door."}
           </p>
 
           {!unlocked && code && (
@@ -147,7 +152,7 @@ function KioskBuySuccessContent() {
             </Button>
           )}
 
-          {!pausedForReturn && (
+          {!paused && (
             <>
               <p className="text-sm text-text-3">
                 Returning to welcome screen in {secondsLeft}s...

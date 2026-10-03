@@ -89,10 +89,38 @@ not just look busy.
 ## 3.4 Kiosk-specific transitions (heavier, since kiosk is a single controlled device)
 - [ ] Attract-loop ↔ active-session transition: full-screen crossfade with a "waking up"
       motion when a user touches the idle screen — see Phase 4 for the full idle-loop spec
-- [ ] Locker unlock sequence: a real-time animated visual of "your locker is opening" that
-      is synced to the actual WebSocket `LOCKER_UPDATE` message, not a fixed-duration fake
-      animation — if the real unlock takes 5s (per `Analyzation.md` §11 relay timing), the
-      animation must reflect actual state, not guess at timing and desync from hardware
+- [x] **Locker unlock sequence — done 2026-10-03.** `<LockerUnlockAnimation />`
+      (`packages/design-system/react/locker-unlock-animation.tsx`) + `useLockerUnlock`
+      (`client/kiosk/hooks/use-locker-unlock.ts`), wired into `/sell/slot`, `/buy/success`,
+      and `/return`'s code-entry path. Real-time, not a fixed-duration fake: `sendCommandToEsp`
+      has no per-command ack (confirmed by reading `espHandler.ts` and the firmware's
+      `relayUnlock()`), so the only true confirmation is the door sensor's own event. That
+      only reaches authenticated admin WS connections, and widening it to the unauthenticated
+      kiosk would be a real WS contract change — so this polls the already-public
+      `GET /api/lockers/:slotId` instead (zero contract change). Full reasoning:
+      `docs/decisions/locker-unlock-animation-sync.md`.
+
+      Two real bugs found and fixed while building this, each caught by actually running it
+      against a real server rather than trusting a clean typecheck:
+      1. The first version of the transition-detection logic waited a full poll interval
+         (1.5s) before its first read, so a transition that happened before that first read
+         was never seen as a transition at all — the baseline itself was already
+         post-transition. Fixed by polling immediately on dispatch instead of after a delay.
+      2. `/return`'s direct code-entry path went straight to the camera-capture stage even
+         when `verifyPersonalCode` returned `unlocked: false` — a buyer could be sent to
+         "place the item back" for a locker that was never actually opened. Now routes
+         through the same unlock-confirmation stage as the other two flows.
+
+      Verified live, all three real states, against the real local server (not assumed from
+      reading the code): `opening` (indeterminate pulse, immediately after dispatch),
+      `confirmed` (lock swings open, green) — triggered by a real admin `PATCH
+      /api/lockers/:slotId/status` simulating the door sensor, picked up by the page's own
+      poll — and `unconfirmed` (lock shown open, neutral colour, no false "confirmed" claim)
+      after a real 20s timeout with no sensor confirmation. `failed` (dispatch never reached
+      the board) verified on all three pages too. New regression spec
+      `qa/tests/kiosk-return-flow.spec.ts` pins the `/return` fix; `kiosk-sell-flow.spec.ts`
+      and `kiosk-buy-flow.spec.ts` re-run clean (no regressions from the copy/behaviour
+      changes on `/sell/slot` and `/buy/success`).
 - [ ] Camera capture countdown ("3…2…1… hold still") synced to the actual
       `getUserMedia`/canvas capture call
 
@@ -122,9 +150,10 @@ not just look busy.
 - [~] Shared `<Skeleton />`, `<PageTransition />`, `variants.ts` all exist and are wired
       into real usage (not just built) — `<BootLoader />` and `overlayMotionProps` too,
       which this list didn't originally name but turned out to be the natural home for
-      the same "one shared primitive, not four copies" principle. `<LockerUnlockAnimation
-      />` does NOT exist yet — it's §3.4's heaviest item (real-time, synced to the actual
-      WebSocket `LOCKER_UPDATE` message, not a fixed-duration fake), not started.
+      the same "one shared primitive, not four copies" principle. **`<LockerUnlockAnimation
+      />` now exists and is wired in** (2026-10-03) — §3.4's heaviest item, done; see that
+      section for the real-data verification. §3.4's other two items (attract-loop wake
+      transition, camera countdown sync) are still not started.
       Ad-hoc duplicate animation code was found and removed where this session touched
       it (LoadingRows x3, ProductSkeleton, the toast motion/timeout drift, the
       unused-StatusPill-vs-real-StatusChip gap) — not re-swept exhaustively beyond that.

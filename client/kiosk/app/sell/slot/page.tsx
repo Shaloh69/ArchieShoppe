@@ -4,9 +4,11 @@ import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
+import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { itemsApi } from "@/lib/api-client";
 import { notifyError, notifyInfo } from "@/lib/unithrift-toast";
+import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
 function KioskSellSlotContent() {
   const router = useRouter();
@@ -16,6 +18,7 @@ function KioskSellSlotContent() {
   const item = searchParams.get("item") ?? "Item";
   const [unlocked, setUnlocked] = useState(searchParams.get("unlocked") === "true");
   const [retrying, setRetrying] = useState(false);
+  const pollState = useLockerUnlock(slot, unlocked);
 
   const onContinue = () => {
     router.push(
@@ -54,11 +57,17 @@ function KioskSellSlotContent() {
             Your slot is #{slot}
           </h1>
           <p className="text-lg text-text-2">
-            {unlocked
-              ? "The locker is unlocked — open it and place your item inside."
-              : "We couldn't reach the locker hardware. Try again, or see an attendant to open it."}
+            {!unlocked
+              ? "We couldn't reach the locker hardware. Try again, or see an attendant to open it."
+              : pollState === "opening"
+                ? "Unlocking your slot…"
+                : pollState === "confirmed"
+                  ? "The locker is unlocked — open it and place your item inside."
+                  : "Sent the unlock signal — go ahead and open your slot."}
           </p>
-          <div className="mx-auto h-44 w-44 rounded-xl border border-border-subtle bg-surface-bg-3" />
+          <LockerUnlockAnimation
+            state={!unlocked ? "failed" : pollState}
+          />
 
           {!unlocked && (
             <Button
