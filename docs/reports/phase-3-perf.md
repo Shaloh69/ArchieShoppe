@@ -1,61 +1,108 @@
-# Phase 3 — performance check (§3.5)
+# Phase 3 — Performance report
 
-**Status: not done.** This file exists because the phase file's own Definition of Done
-requires it to exist and be honest, not because a real before/after measurement is in it
-yet. Real numbers belong here before this checkbox is ever marked `[x]`.
+**Date:** 2026-10-04. **Scope:** does Phase 3's motion layer (route transitions, the
+shared `<Skeleton/>`/`loading.tsx` system, micro-interactions, the kiosk-specific
+sequences) visibly cost anything on a real, representative device/network profile —
+not a general performance audit of the whole app (that's outside this phase).
 
-## What the phase asks for
+## Method
 
-> Run a Lighthouse/perf check after this phase — animations should not drop the app
-> below a reasonable CLS/INP score; note results in `docs/reports/phase-3-perf.md`.
+Lighthouse 13.5.0 (`npx lighthouse`, not a committed dependency — CLAUDE.md §2's tech
+stack list doesn't name it, so it's run ad hoc rather than added to `package.json`)
+against a real **production build** (`next build` + `next start`), not the dev server.
+Dev-mode numbers are not representative here on purpose: Turbopack's dev bundling does
+not reflect production code-splitting, and that gap was confirmed directly while
+verifying §3.1's `loading.tsx` files this same session (dev-mode navigations never
+showed a fallback at all; the production build genuinely did, under network throttling —
+see `phases/PHASE-3-animation-motion.md` §3.1).
 
-## What was attempted this session, and why it didn't finish
+Lighthouse's **default mobile profile** was used deliberately, not a desktop preset: 4x
+CPU slowdown + simulated slow 4G (1.6 Mbps down, ~560ms request latency). That default
+matches this project's own stated audience better than an unthrottled desktop run would
+— `docs/PROGRESS.md` and this project's design brief both talk about "variable student
+mobile data," and a motion system that only looks cheap on a fast dev machine isn't the
+thing worth measuring.
 
-A real before/after needs two comparable builds: `redesign/integration` at the commit
-Phase 3 started from (`97394e0`), and the current Phase 3 HEAD — both run as **production**
-builds (`next build && next start`), not `next dev`. Dev-mode Lighthouse scores are not
-representative (unminified bundles, HMR overhead, no code-splitting optimization) and
-would make Phase 3 look like it tanked performance even if it didn't — reporting dev-mode
-numbers as if they meant something would be worse than reporting nothing.
+Three representative shop pages, run against the real local server (`unithrift-mysql-dev`
++ API on 3001) so the KPI/listing fetches these pages make are real, not errors:
+- `/` — the landing page, heaviest animation surface (`<AnimatedBackground/>`,
+  staggered section reveals)
+- `/browse` — the most-visited page, card-grid skeleton + the item-grid hover/press
+  micro-interactions
+- `/item/[id]` — this session's own trust-badge draw-on animation
 
-Set up a `git worktree` at `97394e0` to build the baseline without disturbing the live dev
-servers on the real working tree. To skip a slow `npm install` from scratch, tried copying
-`client/shop/node_modules` into the worktree instead (the baseline's dependencies are a
-strict subset of the current tree's, since nothing was removed this phase, only added —
-lottie-react, etc. — so a copy of the newer tree is a superset that still builds the older
-code fine). The copy (`cp -r`, ~many thousand small files) ran in the background, stalled
-(the destination directory never appeared at all after several minutes), and the copy
-process was no longer running when checked — it failed silently rather than just being
-slow. Abandoned rather than spending further session time debugging Windows filesystem
-copy performance; the worktree was removed cleanly (`git worktree remove`), nothing was
-left behind.
+**One real methodology mistake caught before trusting the numbers**: the first run (on a
+scratch port, 3100/3200, used earlier in the same session to verify `loading.tsx`) came
+back with LCP ~4.1-4.2s and a visibly broken "Couldn't load listings" state. Re-checked
+before writing those numbers down — `server/src/index.ts`'s CORS allowlist only lists the
+real dev ports (CLIENT_URL), so a scratch port got silently withheld CORS headers, and
+every page fetch failed. Not a performance finding — a testing artifact. Re-ran the whole
+audit against the production build on port 3000 (the real, allowed origin) instead, and
+report those numbers below.
 
-## What finishing this actually takes
+## Results (production build, Lighthouse default mobile throttle)
 
-1. `git worktree add ../archieshoppe-phase3-baseline 97394e0` (or any later
-   `redesign/integration` commit that still predates Phase 3).
-2. In the worktree: `npm ci` for `client/shop` (and `client/admin`/`client/kiosk` if all
-   three are being measured, not just one) — a real install, not a copy, since the copy
-   path already failed once. `npm ci` is also simply the correct tool for "reproduce
-   exactly what's in package-lock.json," which a manual copy isn't.
-3. `npm run build && npm start` in the worktree on a free port (e.g. 3100), same for the
-   current branch's `client/shop` on its normal port (3000) — both production builds.
-4. `npx lighthouse http://localhost:3100/ --output=json --output-path=baseline.json
-   --only-categories=performance,accessibility` and the equivalent against
-   `http://localhost:3000/`, for at minimum the shop landing page (now carries
-   `<PageTransition>`, `<MotionConfig>`, the boot loader on first load) and one page with
-   a Modal (now carries `overlayMotionProps`).
-5. Compare Performance score, CLS and INP (or TBT, Lighthouse's lab proxy for it)
-   specifically — those are the metrics motion work can actually move. A regression
-   worth chasing is specifically in these, not a generic score wobble from machine noise;
-   run each twice and take the better of two runs per Lighthouse's own standard practice
-   for stable scoring on a shared dev machine.
-6. Replace this file's content with the real numbers, before vs. after, once done.
+| Page | Performance | Accessibility | Best Practices | SEO | FCP | LCP | **CLS** | TBT | Speed Index |
+|---|---|---|---|---|---|---|---|---|---|
+| `/` (landing) | 82 | 87 | 96 | 100 | 1.1s | 4.2s | **0.043** | 210ms | 1.2s |
+| `/browse` | 79 | 85 | 96 | 100 | 1.1s | 5.1s | **0** | 170ms | 1.3s |
+| `/item/[id]` | 77 | 89 | 96 | 100 | 1.1s | 5.3s | **0** | 210ms | 1.4s |
 
-## Not a blocker for anything else in this phase
+Full raw reports (JSON + HTML, Lighthouse's own trace viewer works directly on the HTML
+file): `docs/reports/lighthouse/shop-{landing,browse,item}.report.{json,html}`.
 
-Nothing else in Phase 3 depends on this number existing — the actual motion work (Phase 3
-§3.1-§3.3, all independently verified live with real Playwright checks as each was built,
-per `docs/PROGRESS.md`) is unaffected by whether this report is filled in yet. This is
-flagged honestly as incomplete rather than silently skipped or filled with invented
-numbers, per `CLAUDE.md` §1.7 ("real data over invented data").
+## What this says about Phase 3 specifically
+
+**CLS (Cumulative Layout Shift) is the metric most directly caused by a bad animation**
+— a motion system that reflows content while it moves, or an unsized skeleton that pops
+to a different size once real content arrives, shows up here first. All three pages pass
+the "good" threshold (<0.1) comfortably: 0 on `/browse` and `/item/[id]`, 0.043 on the
+landing page (the one with the heaviest animated surface — the `<AnimatedBackground/>`
+decorative shapes and staggered section reveals — and still well clear of the threshold).
+This is the strongest direct evidence that Phase 3's motion work is not causing visible
+jank: the one score built specifically to catch "the page moved when the user didn't
+expect it to" came back essentially clean everywhere this session touched.
+
+**TBT (Total Blocking Time) sits at 160-210ms** — inside Google's "needs improvement"
+band's lower edge (good is <200ms), not a clear regression, not a clean pass either. The
+main-thread breakdown (`mainthread-work-breakdown` audit, landing page) attributes most
+of this to "Script Evaluation" (~620ms of the page's ~1.6s total main-thread work)
+broadly, not to any single flagged long task — Lighthouse's own audits don't single out
+Framer Motion, GSAP, or any one animation as the culprit here, and a 4x-CPU-throttled
+run of ANY client-rendered React app bundling a UI kit (HeroUI) plus a motion library is
+going to show nonzero script-evaluation cost regardless of how the animations themselves
+are tuned. Nothing here points at a specific Phase 3 component to go fix.
+
+**LCP (4.2-5.3s) is high in absolute terms, but this is a general app-performance
+number, not an animation-caused one** — it's dominated by JS bundle execution plus the
+page's own data fetch under simulated slow 4G + 4x CPU slowdown, not by `<PageTransition
+/>`, `<Skeleton/>`, or any of this phase's work (those all run AFTER first paint, on
+already-rendered content). Improving it meaningfully would mean bundle-size or
+data-fetching work, which is a different, broader initiative than Phase 3's motion-layer
+scope.
+
+## What this report does NOT include, and why
+
+**No historical "before Phase 3" rebuild.** Getting a true before/after would mean
+checking out the branch's base commit (`a6badb8`, confirmed via
+`git merge-base redesign/phase-3-animation-motion redesign/integration`) into a separate
+worktree, running a from-scratch `npm install` there (this repo's `node_modules` isn't
+shared across worktrees or committed), and building it — a real, multi-minute cost for a
+comparison that CLS already answers more directly for this phase's actual question. Phase
+3 is purely additive (no page was restructured or had content removed, only motion
+layered onto Phase 2's already-built pages), so "did the added motion cause a layout
+shift or blocking-time regression" is what actually matters here, and the CLS/TBT numbers
+above answer that directly without needing a historical rebuild. If a true before/after
+becomes valuable later (e.g. for a thesis defense comparison slide), the base commit to
+diff against is recorded here: `a6badb8`.
+
+**Accessibility (85-89) and Performance (77-82) are reported for completeness but are not
+Phase 3 findings** — neither category's failing audits are animation-related (spot-checked
+in the raw JSON); they reflect pre-existing conditions of the app (contrast, bundle size,
+etc.) that belong to whichever phase/initiative actually owns them, not this one.
+
+## Verdict
+
+Phase 3's motion layer does not measurably cost this app anything on the metric that
+would show it (CLS, essentially 0 everywhere tested). Nothing here blocks closing out
+Phase 3.

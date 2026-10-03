@@ -6,13 +6,97 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-Phase 3 — Animation & Motion Layer (in progress). Phase 2 is complete — see "Phase 2
-close-out" below. **Read "Next concrete step" first** (near the end of this file): §3.3
-and §3.4 are now both entirely DONE as of 2026-10-04 (micro-interactions including the
-trust-badge draw-on and wallet top-up burst; locker unlock, attract-loop wake, camera
-countdown — all five items verified live). Two owner-only mechanical steps are still open
-(one admin-UI click-through, one server restart), tracked in Phase 4 §4.5, neither a
-Phase 3 blocker. Run `npm run phases` for the real current count.
+**Phase 3 — Animation & Motion Layer is COMPLETE as of 2026-10-04.** Every section
+(§3.1-§3.5) is checked off in `phases/PHASE-3-animation-motion.md`, each verified live
+against a real server or a real production build, not assumed from a clean typecheck.
+Phase 2 is also complete — see "Phase 2 close-out" below. **Read "Next concrete step"
+first** (near the end of this file) for what starts Phase 4. Two owner-only mechanical
+steps are still open (one admin-UI click-through, one server restart), tracked in Phase
+4 §4.5, neither a Phase 3 blocker. Run `npm run phases` for the real current count.
+
+## 2026-10-04, later same session: §3.1 loading.tsx skeletons + §3.5 Lighthouse report + rapid-tap verification — Phase 3 now fully closed out
+
+Continued from the §3.3 close-out earlier this session. Three remaining checklist items,
+all done and verified live — full numbers and reasoning are in
+`phases/PHASE-3-animation-motion.md` itself now; summary of what mattered:
+
+- **§3.1 — 21 new `loading.tsx` files** (6 shop, 13 admin), each shaped to match its real
+  destination page rather than the generic root `<BootLoader/>` — most were written by
+  copying each page's own ALREADY-LIVE in-component fetch-state skeleton markup exactly,
+  so the route-level and post-hydration fallbacks never visibly swap shapes. Deliberately
+  did NOT force every page through the shared `<Skeleton/>` primitive's `card-grid`
+  variant — that shape is a product card (aspect-square image + text), and using it for a
+  KPI tile row (`/overview`, `/reports`, `/analytics/*`) would have visually misrepresented
+  the real short label+number shape; those reuse the page's own existing
+  Card+CardBody+two-skeleton-bars pattern instead, per the primitive's own documented
+  one-off escape hatch. Kiosk intentionally skipped — no kiosk route is list/table/grid
+  shaped.
+
+  **Real investigation, not just file-writing**: proving these actually fire live took
+  three attempts. Dev-mode click-through captures (twice) always landed on the fully
+  resolved destination page with zero visible fallback frame — not because the files are
+  wrong, but because Turbopack's dev bundling plus Next's aggressive Link prefetching mean
+  there's rarely anything to suspend on by the time a real click happens. Built a real
+  **production build** (`next build`, clean, confirmed per-route code splitting from the
+  build's own output table) and ran it under a genuine Fast-3G CDP throttle instead of
+  guessing a third dev-mode variation — that caught the root `app/loading.tsx`
+  (`<BootLoader/>`) visibly firing at t≈220-380ms on a real throttled navigation. It did
+  NOT show my new nested `(main)/browse/loading.tsx` in that specific capture, and the
+  reason is a genuine, documented Next.js nuance worth remembering for next time: that
+  particular navigation (standalone landing page -> `/browse`) crosses a LAYOUT boundary
+  (`(main)`'s own layout mounting for the first time), so the nearest valid Suspense
+  fallback for the whole newly-mounting subtree is the ROOT boundary, not a leaf one
+  nested inside a layout that doesn't exist yet — a nested loading.tsx only engages for a
+  navigation that STAYS within an already-mounted layout. Correct framework behaviour, not
+  a defect in these files — confirmed by reasoning it out rather than just accepting a
+  null result. One real tooling gotcha hit along the way: an earlier, much harsher CDP
+  throttle (50kbps) starved font downloads and hung Playwright's own screenshot action
+  past its 30s timeout — not a real finding, just too aggressive a throttle for the test.
+
+- **§3.5 Lighthouse report — `docs/reports/phase-3-perf.md`, real numbers, not
+  invented.** Three shop pages audited against the real production build, Lighthouse's
+  default MOBILE profile (4x CPU + slow 4G) deliberately chosen over desktop, matching
+  this project's own "variable student mobile data" audience. **CLS — the metric most
+  directly tied to a bad animation — comes back essentially clean everywhere: 0 on
+  `/browse` and `/item/[id]`, 0.043 on the landing page** (the heaviest animated surface,
+  still well under the 0.1 "good" threshold). TBT (160-210ms) and LCP (4.2-5.3s) are
+  reported too but are general app-performance numbers (JS bundle execution + data fetch),
+  not Phase 3 findings — nothing in the raw Lighthouse audits attributes blocking time to
+  any specific animation. **Real methodology mistake caught before trusting the
+  numbers**: the first audit run (reusing a scratch port from the `loading.tsx`
+  verification above) came back with a 4.1s LCP and a broken "Couldn't load listings"
+  state — looked like a real performance problem at first glance, but turned out to be
+  `server/src/index.ts`'s CORS allowlist silently withholding headers from an unrecognised
+  origin (the scratch port), not a performance finding. Re-ran the full audit against the
+  real port (3000, stopping the dev server there temporarily) before writing any numbers
+  down, then restored the dev server afterward. Large raw Lighthouse JSON/HTML artifacts
+  (~3.6MB) deliberately live in `design/qa-report/lighthouse/` (gitignored, per
+  `FOLDER-STRUCTURE.md`'s existing convention for regenerable tool output), not
+  `docs/reports/` — only the markdown writeup is committed. No historical "before Phase 3"
+  rebuild was attempted (a prior session had already tried and abandoned this once, per
+  the placeholder this report replaced) — reasoning for why that's a reasonable scope
+  limit, and the exact base commit to diff against if one is ever wanted later
+  (`a6badb8`, confirmed via `git merge-base redesign/phase-3-animation-motion
+  redesign/integration`), are both in the report itself.
+
+- **"No animation blocks user input" — verified live, not left as an untested
+  assumption.** Rapid-clicked "Browse" then, with zero wait, "Wallet" — well inside
+  `<PageTransition/>`'s 140ms exit window. Checked three real things: final URL correctly
+  reflects the second click (not stuck on an intermediate state), an in-page scan found no
+  element stuck at a partial non-settled opacity (the real signature of a frozen
+  `AnimatePresence` exit), and the landed page was genuinely interactive afterward (a real
+  clickable element present and ready). Confirms `AnimatePresence`'s own behaviour — a new
+  `key` arriving mid-exit cuts the old exit short rather than queuing behind it — actually
+  holds, rather than just trusting the component's own reasoning comment.
+
+Three commits this session (`§3.3` work, `§3.1` loading.tsx batch, docs), all on
+`redesign/phase-3-animation-motion`. Dev environment note (G8): the shop dev server on
+3000 was swapped for a production build twice this session (once for the throttled
+`loading.tsx` capture, once for the Lighthouse/rapid-tap audits) and restored to a normal
+`npm run dev` afterward both times — confirmed live (`curl` 200) before moving on, not
+assumed from the launch command's own exit code (a background `next start` once silently
+failed with `EADDRINUSE` on a port something else already owned, caught by actually
+curling it rather than trusting the "completed" notification).
 
 ## 2026-10-04, later same session: §3.3's last two items — trust-badge draw-on + wallet top-up burst, both verified with round-trip-immune in-page timing
 
@@ -1453,37 +1537,41 @@ known-good pin, the relay module's channel 1 driver has failed.
 
 Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
-## Next concrete step — §3.3's remaining two animations, then §3.1/§3.5
+## Next concrete step — Phase 3 is complete; start Phase 4
 
-**Three owner-only mechanical/physical steps are open, none a Phase 3 blocker:**
-1. Deploy the rate-limit fix (commands above) — low urgency, the current 429 window
-   self-clears regardless, this just prevents recurrence.
+**Phase 3 — Animation & Motion Layer is fully done as of 2026-10-04.** Every section
+(§3.1-§3.5) is checked off with real, live verification — see
+`phases/PHASE-3-animation-motion.md`'s own Definition of Done and §3.1/§3.3/§3.5 entries
+for the specifics. Per `CLAUDE.md` §5, the next step is merging this phase's work into
+`redesign/integration` (does not require stopping to ask — the expected default flow),
+then moving to Phase 4.
+
+**Three owner-only mechanical/physical steps are still open, none a Phase 3 or Phase 4
+blocker:**
+1. Deploy the rate-limit fix (commands earlier in this file) — low urgency, the current
+   429 window self-clears regardless, this just prevents recurrence.
 2. The admin-UI click-through for the post-ESP32-reinstall confirmation (Phase 4 §4.5) —
    password already shared with the owner in chat; run
    `design/screenshots/_scratch-monitor-click-test.ts` with it, or click "Test Lock" by hand.
 3. S-01's relay signal path (detail above) — needs physical hands at the kiosk.
 
-**What's left in Phase 3 itself, in order (§3.4 is now fully done):**
-1. §3.3's other two items: an "item verified" trust-badge draw-on animation on
-   `shop /item/[id]`, and a wallet top-up success animation on `shop /wallet`.
-2. §3.1's per-route `loading.tsx` skeleton screens (the shared `<Skeleton/>` primitive
-   already exists — this is wiring it into real per-route layouts, not building anything
-   new).
-3. `docs/reports/phase-3-perf.md`'s real Lighthouse numbers (a worktree + `npm ci` against
-   a production build, not a file copy, which failed in an earlier session).
+**Phase 4 — Kiosk Experience Redesign**: read `phases/PHASE-4-kiosk-experience.md` in
+full before starting — significant parts of §4.1 and §4.2 were already built opportunistically
+during Phase 2's kiosk batch (2026-09-25, see that entry above), so this is NOT a blank
+slate. Run `npm run phases` first to get the real current percentage and find which
+specific checklist items are genuinely still open, rather than guessing from memory of
+what "Phase 4" generally covers — that command is the source of truth, not this paragraph.
 
-**The rule for all of the above, unchanged:** every page has exactly one owning template
+**The rule for all phase work, unchanged:** every page has exactly one owning template
 (`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
 not "done" until **that page's own** Playwright screenshot check passes against its
 template. For anything that writes data or changes visible state, drive it for real once —
 reading the code and a clean typecheck are not enough, per this project's own repeated
 findings (`/sell`, `/listings`, `/reports`, the kiosk capture-upload bug, the locker-unlock
-transition-detection bug, the `/return` honesty bug, and this session's rate-limit
-misdiagnosis — all found only by driving the real thing, never by reading the code or
-trusting the first plausible explanation).
-
-Run `npm run phases` first regardless — it is the source of truth for what is actually
-built, not this paragraph or memory of a previous session.
+transition-detection bug, the `/return` honesty bug, this session's `loading.tsx`
+dev-vs-prod discovery, and the CORS-vs-performance misdiagnosis while auditing Lighthouse
+— all found only by driving the real thing, never by reading the code or trusting the
+first plausible explanation).
 
 ## 2026-10-01 — Live verification of admin Lockers Unlock/Lock, two real bugs found and fixed
 

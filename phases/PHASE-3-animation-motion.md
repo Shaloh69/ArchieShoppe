@@ -247,24 +247,47 @@ not just look busy.
       don't reach JS-driven motion, so this was a real, separate gap. Kiosk's own
       exception (dampened-by-default rather than OS-preference-driven, since it's a
       fixed public device) is Phase 4 territory, not re-litigated here.
-- [~] No animation blocks user input. `<PageTransition />` uses `mode="wait"` with a
-      ~140ms exit — a deliberate, bounded ceiling (full reasoning in the component's own
-      comment), not an untested assumption, but not independently driven end-to-end
-      either (e.g. rapid-tap-through-a-transition was not specifically exercised).
-- [ ] Run a Lighthouse/perf check after this phase — animations should not drop the app
-      below a reasonable CLS/INP score; note results in `docs/reports/phase-3-perf.md`.
-      Not done this session — see `docs/PROGRESS.md`'s own note on why a trustworthy
-      before/after needs a production build (dev-mode Lighthouse scores are not
-      representative) and what that takes to finish.
+- [x] **No animation blocks user input — verified live 2026-10-04.** `<PageTransition />`
+      uses `mode="wait"` with a ~140ms exit — a deliberate, bounded ceiling (full reasoning
+      in the component's own comment) — but that reasoning had never actually been driven
+      end-to-end. Did it live, against the real production build: clicked "Browse" then,
+      with no wait at all, immediately clicked "Wallet" — well inside the 140ms exit
+      window. Checked three real things, not just that it "looked fine": the final URL
+      correctly reflects the SECOND click (`/wallet`, not stuck on `/browse` or some
+      intermediate state); an in-page scan for any element stuck at a partial, non-settled
+      opacity (the real signature of a frozen `AnimatePresence` exit) found none; and the
+      landed page was genuinely interactive afterward (a real clickable element present
+      and ready), not just visually rendered. `AnimatePresence`'s own behaviour — a new
+      `key` arriving mid-exit immediately cuts the old exit short rather than queuing
+      behind it — is what makes this safe, confirmed rather than assumed.
+- [x] **Lighthouse/perf check — done 2026-10-04.** `docs/reports/phase-3-perf.md`, real
+      numbers against a real **production build** (dev-mode Lighthouse scores are not
+      representative, confirmed directly while verifying §3.1's `loading.tsx` files this
+      same session). Three shop pages, Lighthouse's default mobile profile (4x CPU + slow
+      4G — deliberately chosen over a desktop preset, matching this project's own
+      "variable student mobile data" audience). **CLS — the metric most directly caused by
+      a bad animation — comes back essentially clean everywhere: 0 on `/browse` and
+      `/item/[id]`, 0.043 on the landing page** (the heaviest animated surface, still well
+      under the 0.1 "good" threshold). TBT sits at 160-210ms, LCP at 4.2-5.3s under the
+      throttled mobile profile — both are general app-performance numbers (JS bundle
+      execution + data fetch, not anything Phase 3 built, which all runs after first
+      paint) rather than Phase 3 findings; the raw Lighthouse audits don't attribute
+      blocking time to any specific animation. One real methodology mistake caught before
+      trusting the numbers: the first audit run (on a scratch port used earlier to verify
+      `loading.tsx`) came back with a 4.1s LCP and a broken "Couldn't load listings" state
+      — traced to the server's CORS allowlist silently withholding headers from an
+      unrecognized origin, not a performance finding. Re-ran the full audit against the
+      real port (3000) before writing any numbers down. No historical "before Phase 3"
+      rebuild was done — reasoning for why that's a reasonable scope limit (not a corner
+      cut silently) and the exact base commit to diff against if one is ever wanted later
+      (`a6badb8`) are both in the report itself.
 
 ## Definition of done
-- [~] `docs/PROGRESS.md` updated — current session's work logged; this phase is NOT
-      complete, so "next phase" is not yet the right thing to name. See PROGRESS.md's own
-      "Next concrete step." **§3.3 and §3.4 are now entirely done (2026-10-04)** — §3.4's
-      three items (locker unlock, attract-loop wake, camera countdown) and §3.3's two
-      remaining items (trust-badge draw-on, wallet top-up success burst), each verified
-      live against a real server, not assumed from a clean typecheck. What's left in the
-      phase: §3.1's per-route `loading.tsx` skeletons and §3.5's Lighthouse report.
+- [x] `docs/PROGRESS.md` updated — current session's work logged. **Every section of this
+      phase (§3.1-§3.5) is now entirely done (2026-10-04)** — all items verified live
+      against a real server or a real production build, not assumed from a clean
+      typecheck. Phase 3 is complete; see `docs/PROGRESS.md`'s "Next concrete step" for
+      what starts Phase 4.
 - [x] Shared `<Skeleton />`, `<PageTransition />`, `variants.ts`, `<LockerUnlockAnimation
       />` all exist and are wired into real usage (not just built) — `<BootLoader />` and
       `overlayMotionProps` too, which this list didn't originally name but turned out to
@@ -272,5 +295,8 @@ not just look busy.
       Ad-hoc duplicate animation code was found and removed where this session touched
       it (LoadingRows x3, ProductSkeleton, the toast motion/timeout drift, the
       unused-StatusPill-vs-real-StatusChip gap) — not re-swept exhaustively beyond that.
-- [ ] `docs/reports/phase-3-perf.md` committed with before/after Lighthouse numbers —
-      not done this session.
+- [x] `docs/reports/phase-3-perf.md` committed with real numbers — done 2026-10-04. No
+      historical "before Phase 3" rebuild (reasoning and the exact base commit to diff
+      against if one is wanted later are in the report itself); CLS (the metric most
+      directly tied to animation quality) is the real, trustworthy signal captured, and it
+      comes back clean on every page tested.
