@@ -296,8 +296,11 @@ Phase 3 §3.4.
       `ADMIN_PASSWORD=<value already shared in chat> npx tsx
       design/screenshots/_scratch-monitor-click-test.ts <current admin tunnel URL>`
       themselves, or click "Test Lock"/"Test Unlock" on a slot by hand.
-- [~] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) — **deployment is now
-      functionally complete; one restart on the server is the only thing left.** Updated
+- [!] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) — **deployment is now
+      functionally complete; one restart on the server is the only thing left, and it
+      needs the owner** (this session re-confirmed no SSH access to `desktop-gklhcri` is
+      configured here — a direct attempt got `Permission denied`, no credentials to work
+      around). Updated
       2026-10-03, later same session: generated a brand-new `CAMERA_WS_SECRET` (no read of
       an existing secret needed — generating one isn't a materialization risk), wrote it to
       `server/.env` on `desktop-gklhcri` and to a matching `camera_server\.env` on the kiosk
