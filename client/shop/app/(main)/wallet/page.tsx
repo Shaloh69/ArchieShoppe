@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import dynamic from "next/dynamic";
+import { AnimatePresence } from "framer-motion";
 import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
 import { Chip } from "@heroui/chip";
@@ -20,6 +21,7 @@ import {
 } from "@heroui/table";
 
 import { ManualTopUpSection } from "@/components/unithrift/manual-top-up";
+import { TopUpSuccessBurst } from "@/components/unithrift/topup-success-burst";
 import { EmptyBlock } from "@/components/unithrift/state-block";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { useAuth } from "@/contexts/auth-context";
@@ -366,6 +368,11 @@ export default function WalletPage() {
   // (docs/decisions/manual-payments.md); PayMongo tabs only render when the server says so.
   const [payOptions, setPayOptions]       = useState<ApiPaymentOptions | null>(null);
   const [payOptionsError, setPayOptionsError] = useState(false);
+  // Phase 3 §3.3 "wallet top-up success" burst. Deliberately separate from `onCredited`
+  // below: that callback also fires after a cashout REQUEST (a debit), which should
+  // refresh data but never celebrate.
+  const [celebrate, setCelebrate]         = useState(false);
+  const celebrateTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     walletApi
@@ -391,19 +398,37 @@ export default function WalletPage() {
     fetchTxns();
   }, [refreshUser, fetchTxns]);
 
+  // Fires on an actual wallet credit only (manual-approval detection, QR Ph confirmation,
+  // the PayMongo success redirect) — never on a cashout request.
+  const celebrateTopup = useCallback(() => {
+    refreshUser();
+    fetchTxns();
+    setCelebrate(true);
+    if (celebrateTimeoutRef.current) clearTimeout(celebrateTimeoutRef.current);
+    celebrateTimeoutRef.current = setTimeout(() => setCelebrate(false), 1100);
+  }, [refreshUser, fetchTxns]);
+
+  useEffect(() => {
+    return () => {
+      if (celebrateTimeoutRef.current) clearTimeout(celebrateTimeoutRef.current);
+    };
+  }, []);
+
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const topup = params.get("topup");
     if (topup === "success") {
       notifySuccess({ title: "Top-up successful", description: "Balance has been credited." });
-      refreshUser();
-      fetchTxns();
+      celebrateTopup();
       window.history.replaceState({}, "", window.location.pathname);
     } else if (topup === "failed" || topup === "cancelled") {
       notifyError({ title: "Top-up failed", description: "Payment was not completed." });
       window.history.replaceState({}, "", window.location.pathname);
     }
-  }, [fetchTxns, refreshUser]);
+    // celebrateTopup is stable (useCallback) but intentionally left out here — this effect
+    // must run only once, on the redirect-back navigation, not every time it's redefined.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const onTopup = async () => {
     const value = Number(topupAmount);
@@ -445,12 +470,17 @@ export default function WalletPage() {
       </div>
 
       {/* Balance card */}
-      <Card className="border border-border-subtle bg-surface-bg-2">
-        <CardBody className="gap-1 p-6">
-          <p className="text-sm uppercase tracking-wide text-text-2">Available balance</p>
-          <p className="text-4xl font-semibold text-text-1">{peso(balance)}</p>
-        </CardBody>
-      </Card>
+      <div className="relative">
+        <Card className="border border-border-subtle bg-surface-bg-2">
+          <CardBody className="gap-1 p-6">
+            <p className="text-sm uppercase tracking-wide text-text-2">Available balance</p>
+            <p className="text-4xl font-semibold text-text-1">{peso(balance)}</p>
+          </CardBody>
+        </Card>
+        <AnimatePresence>
+          {celebrate && <TopUpSuccessBurst key="topup-success-burst" />}
+        </AnimatePresence>
+      </div>
 
       {/* Top-up / QR Ph / Cashout tabs */}
       <Card className="border border-border-subtle bg-surface-bg-2">
@@ -461,7 +491,7 @@ export default function WalletPage() {
             <Tabs aria-label="Wallet actions" color="primary" variant="underlined">
               <Tab key="manual" title={`Top up by ${payOptions.channel}`}>
                 <div className="mt-4">
-                  <ManualTopUpSection options={payOptions} onCredited={onCredited} />
+                  <ManualTopUpSection options={payOptions} onCredited={celebrateTopup} />
                 </div>
               </Tab>
               <Tab key="cashout" title="Cash Out">
@@ -484,7 +514,7 @@ export default function WalletPage() {
           <Tabs aria-label="Wallet actions" color="primary" variant="underlined">
             <Tab key="qrph" title="QR Ph (InstaPay)">
               <div className="mt-4">
-                <QrPhSection onPaid={() => { refreshUser(); fetchTxns(); }} />
+                <QrPhSection onPaid={celebrateTopup} />
               </div>
             </Tab>
 

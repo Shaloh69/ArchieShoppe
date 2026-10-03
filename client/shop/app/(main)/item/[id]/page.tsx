@@ -16,7 +16,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
-import { overlayMotionProps } from "@unithrift/design-system/react";
+import { EASE, overlayMotionProps } from "@unithrift/design-system/react";
 import { useAuth } from "@/contexts/auth-context";
 import {
   assetUrl,
@@ -400,10 +400,28 @@ export default function ItemDetailPage() {
           whose entire pitch is that you can trust a stranger's listing.
         */}
         {item.verifiedOnPlacement && (
-          <div className="flex items-start gap-2.5 rounded-xl border border-sage-200 bg-sage-100 px-3 py-2.5">
+          // key={item.id}: a mount-once draw-on, not a re-render-triggered one — framer
+          // motion only replays initial->animate on (re)mount, so this plays again for a
+          // genuinely different item (a fresh "first view") but not for toggleSave/modal
+          // state changes on the same item, which re-render this component without
+          // remounting it.
+          <motion.div
+            key={`trust-badge-${item.id}`}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, delay: 0.3, ease: EASE.outSoft }}
+            className="flex items-start gap-2.5 rounded-xl border border-sage-200 bg-sage-100 px-3 py-2.5"
+          >
             <span aria-hidden="true" className="mt-px text-sage-800">
               <svg fill="none" height="16" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24" width="16">
-                <path d="M20 6 9 17l-5-5" strokeLinecap="round" strokeLinejoin="round" />
+                <motion.path
+                  d="M20 6 9 17l-5-5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: 0.45, delay: 0.45, ease: EASE.outSoft }}
+                />
               </svg>
             </span>
             <div className="min-w-0">
@@ -413,7 +431,7 @@ export default function ItemDetailPage() {
                 If what you collect does not match, the same system checks it on return.
               </p>
             </div>
-          </div>
+          </motion.div>
         )}
 
         {item.description && (
