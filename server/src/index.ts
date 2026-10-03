@@ -138,9 +138,15 @@ function realClientIp(req: Request): string {
 // and `curl -D -` on the real deployment showed `ratelimit-remaining: 0` on `/api/health`
 // itself. `req.originalUrl` is mount-point-independent (always the full request path, not
 // rewritten by `app.use`), which is what actually makes this resilient to a future remount.
+// max was 100 until 2026-10-03: the owner hit "Login failed / Request failed" on a real
+// admin session and it turned out to be this limiter, not a timeout or a bug — confirmed
+// via the real response (429 in 0.3s, `ratelimit-remaining: 0`), not assumed. One admin
+// actively navigating the dashboard (page loads, polling, WS reconnects) can burn through
+// 100 req/15min on its own; raised to give genuine single-session headroom while still
+// capping abuse.
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 100,
+  max: 300,
   standardHeaders: true,
   legacyHeaders: false,
   keyGenerator: realClientIp,
