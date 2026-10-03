@@ -252,10 +252,13 @@ This is the one screen with no direct template — build to this spec:
       based on a stale `netsh wlan show networks` cache; a forced `WlanScan` showed it was
       really WPA2. Moot now that the WiFi firmware itself is gone, kept here as the reason
       to force a scan rather than trust `netsh`'s cache in general.
-- [ ] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
+- [x] The new Kiosk PC's Tailscale join is executed in Phase 6 (infra), but the
       **software** it needs (this redesigned kiosk build, device-aware camera config,
       device registry) must be ready before that join happens — sequence it that way,
-      don't join hardware to the network before the software it'll run is ready.
+      don't join hardware to the network before the software it'll run is ready. The
+      precondition this bullet tracks is now met (camera mapping + device registry both
+      built and verified above, 2026-10-04); the join itself stays Phase 6's job, not
+      performed here.
 
 ## 4.5 Admin ESP/camera hardware control verification (owner-directed, 2026-10-01)
 
