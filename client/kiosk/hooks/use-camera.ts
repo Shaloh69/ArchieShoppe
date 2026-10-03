@@ -2,8 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-// Kiosk uses 6 USB cameras — cam[0-5] maps to S-01..S-06
-const SLOT_CAM_MAP: Record<string, number> = {
+import { lockersApi } from "@/lib/api-client";
+
+// Last-resort default, used only if a slot's cameraIndex has never been set in the
+// admin panel (PATCH /api/lockers/camera-assignments/:slotId) — e.g. a brand-new local
+// DB. The real per-slot index now lives in LockerSlot.cameraIndex (Phase 4 §4.4: this
+// used to be the only source, hardcoded here, which collides the moment a second kiosk
+// PC enumerates its own USB cameras in a different order; the DB column is already
+// admin-editable per slot and keyed by slotId, which is globally unique, so it already
+// disambiguates by physical kiosk once a second one's slots exist).
+const DEFAULT_SLOT_CAM_INDEX: Record<string, number> = {
   "S-01": 0,
   "S-02": 1,
   "S-03": 2,
@@ -24,7 +32,9 @@ export function useCameraCapture(slotId: string) {
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter((d) => d.kind === "videoinput");
-        const camIndex = SLOT_CAM_MAP[slotId] ?? 0;
+        const slot = await lockersApi.getSlot(slotId).catch(() => null);
+        const camIndex =
+          slot?.slot.cameraIndex ?? DEFAULT_SLOT_CAM_INDEX[slotId] ?? 0;
         const device = videoDevices[camIndex];
 
         const constraints: MediaStreamConstraints = {

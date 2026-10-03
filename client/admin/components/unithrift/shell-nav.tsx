@@ -23,7 +23,7 @@ import clsx from "clsx";
 import {
   IconLayoutGrid, IconCreditCard, IconUndo, IconLockClosed,
   IconTag, IconUsers, IconBarChart, IconShieldCheck, IconSettings,
-  IconMenu, IconBell, IconLogOut,
+  IconMenu, IconBell, IconLogOut, IconPlayCircle,
 } from "@/components/icons";
 import { useAuth } from "@/contexts/auth-context";
 import { reportsApi } from "@/lib/api-client";
@@ -44,6 +44,7 @@ const NAV_ICON: Record<string, ReactNode> = {
   "/top-ups":      <IconCreditCard size={15} />,
   "/cashouts":     <IconCreditCard size={15} />,
   "/lockers":      <IconLockClosed size={15} />,
+  "/kiosk-ads":    <IconPlayCircle size={15} />,
   "/listings":     <IconTag size={15} />,
   "/users":        <IconUsers size={15} />,
   "/reports":      <IconBarChart size={15} />,

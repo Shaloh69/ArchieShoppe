@@ -374,6 +374,45 @@ export const configApi = {
     }),
 };
 
+// ─── Kiosk attract-loop ad slides (Phase 4 §4.2) ───────────────────────────────
+export interface ApiKioskAdSlide {
+  id: string;
+  kind: "HOW_IT_WORKS" | "RECENT_ITEMS" | "SAFETY" | "QR";
+  order: number;
+  active: boolean;
+  durationMs: number;
+  heading: string;
+  content: Record<string, unknown> | null;
+}
+
+export interface KioskAdSlideInput {
+  kind?: ApiKioskAdSlide["kind"];
+  order?: number;
+  active?: boolean;
+  durationMs?: number;
+  heading?: string;
+  content?: Record<string, unknown> | null;
+}
+
+export const kioskAdSlidesApi = {
+  all: () => apiFetch<{ slides: ApiKioskAdSlide[] }>("/api/kiosk-ad-slides/all"),
+
+  create: (data: KioskAdSlideInput) =>
+    apiFetch<{ slide: ApiKioskAdSlide }>("/api/kiosk-ad-slides", {
+      method: "POST",
+      body: JSON.stringify(data),
+    }),
+
+  update: (id: string, data: KioskAdSlideInput) =>
+    apiFetch<{ slide: ApiKioskAdSlide }>(`/api/kiosk-ad-slides/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    }),
+
+  remove: (id: string) =>
+    apiFetch<void>(`/api/kiosk-ad-slides/${id}`, { method: "DELETE" }),
+};
+
 // ─── Cashouts (admin) ─────────────────────────────────────────────────────────
 export const cashoutsApi = {
   adminAll: (params?: Record<string, string>) => {

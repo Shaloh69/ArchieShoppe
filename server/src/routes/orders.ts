@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as orderService from '../services/orderService';
+import * as lockerService from '../services/lockerService';
 import { sendCommandToEsp } from '../ws/espHandler';
 
 const router = Router();
@@ -15,7 +16,8 @@ router.post('/verify-personal-code', async (req, res: Response) => {
     return;
   }
   const order = await orderService.verifyPersonalCode(code.trim().toUpperCase());
-  const unlocked = sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: order.slotId });
+  const espDeviceId = await lockerService.resolveEspDeviceId(order.slotId);
+  const unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: order.slotId });
   res.json({ order, unlocked });
 });
 

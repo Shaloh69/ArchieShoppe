@@ -11,6 +11,11 @@ export const IconLayoutGrid = ({ size = 16, className }: IProps) => (
     <rect x="3" y="14" width="7" height="7" rx="1.5" /><rect x="14" y="14" width="7" height="7" rx="1.5" />
   </svg>
 );
+export const IconPlayCircle = ({ size = 16, className }: IProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <circle cx="12" cy="12" r="10" /><path d="M10 8.5l6 3.5-6 3.5z" />
+  </svg>
+);
 export const IconCreditCard = ({ size = 16, className }: IProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
     <rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" />

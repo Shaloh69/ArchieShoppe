@@ -299,6 +299,21 @@ export const ordersApi = {
     }),
 };
 
+// ─── Kiosk attract-loop ad slides (Phase 4 §4.2) ───────────────────────────────
+export interface ApiKioskAdSlide {
+  id: string;
+  kind: "HOW_IT_WORKS" | "RECENT_ITEMS" | "SAFETY" | "QR";
+  order: number;
+  active: boolean;
+  durationMs: number;
+  heading: string;
+  content: Record<string, unknown> | null;
+}
+
+export const kioskAdSlidesApi = {
+  active: () => apiFetch<{ slides: ApiKioskAdSlide[] }>("/api/kiosk-ad-slides"),
+};
+
 // ─── Lockers ──────────────────────────────────────────────────────────────────
 export const lockersApi = {
   all: () => apiFetch<{ slots: ApiLockerSlot[] }>("/api/lockers"),
@@ -483,6 +498,7 @@ export interface ApiLockerSlot {
   slotId: string;
   status: string;
   lastEvent?: string;
+  cameraIndex?: number | null;
   currentItem?: ApiItem;
   events?: ApiLockerEvent[];
 }

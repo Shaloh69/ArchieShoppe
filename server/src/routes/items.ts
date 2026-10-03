@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { upload, saveItemImage } from '../utils/upload';
 import * as itemService from '../services/itemService';
+import * as lockerService from '../services/lockerService';
 import { sendCommandToEsp } from '../ws/espHandler';
 import { verifyAccessToken } from '../utils/jwt';
 
@@ -24,7 +25,8 @@ router.post('/verify-seller-code', async (req, res: Response) => {
   }
   const item = await itemService.verifySellerCode(code.trim().toUpperCase());
   // Unlock the physical slot so the seller can deposit their item
-  const unlocked = sendCommandToEsp('Kiosk-1', { type: 'UNLOCK_SLOT', slotId: item.slotId });
+  const espDeviceId = await lockerService.resolveEspDeviceId(item.slotId!);
+  const unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: item.slotId });
   res.json({ item, unlocked });
 });
 

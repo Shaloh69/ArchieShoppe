@@ -66,6 +66,13 @@ enum CashoutStatus {
   DENIED
 }
 
+enum KioskSlideKind {
+  HOW_IT_WORKS
+  RECENT_ITEMS
+  SAFETY
+  QR
+}
+
 enum RefundStatus {
   REQUESTED
   PROCESSING
@@ -154,18 +161,56 @@ model LockerSubscriptionPlan {
 }
 
 model LockerSlot {
-  id          String       @id @default(cuid())
-  slotId      String       @unique
-  status      LockerStatus @default(EMPTY)
-  lastEvent   String?
-  cameraIndex Int?         // USB camera device index assigned to this slot
-  updatedAt   DateTime     @updatedAt
+  id            String       @id @default(cuid())
+  slotId        String       @unique
+  status        LockerStatus @default(EMPTY)
+  lastEvent     String?
+  cameraIndex   Int?         // USB camera device index assigned to this slot
+  kioskDeviceId String?      // which physical ESP32/kiosk PC governs this slot (Phase 4 §4.4)
+  updatedAt     DateTime     @updatedAt
 
   currentItem Item?
   events      LockerEvent[]
   captures    CameraCapture[]
+  kioskDevice KioskDevice?    @relation(fields: [kioskDeviceId], references: [id])
 
   @@map("locker_slots")
+}
+
+// Kiosk idle/attract-loop ad content (Phase 4 §4.2), admin-editable instead of the
+// previously fully-hardcoded slide array in client/kiosk/app/welcome/page.tsx.
+// `content` is kind-specific JSON (steps for HOW_IT_WORKS, {title,body} for SAFETY,
+// an optional item limit for RECENT_ITEMS, an optional caption for QR) — the kinds
+// that pull live data (RECENT_ITEMS from the real items API, QR from the real shop
+// URL) keep doing so; only their copy/ordering/timing is admin-configurable here.
+model KioskAdSlide {
+  id         String         @id @default(cuid())
+  kind       KioskSlideKind
+  order      Int            @default(0)
+  active     Boolean        @default(true)
+  durationMs Int            @default(16000)
+  heading    String
+  content    Json?
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+
+  @@map("kiosk_ad_slides")
+}
+
+// Registry of physical ESP32 boards / kiosk PCs, so a second kiosk's board doesn't
+// collide on the previously-hardcoded 'Kiosk-1' identity (Phase 4 §4.4). `deviceId` is
+// the ESP32's own self-reported identity string — the same value used as the key into
+// `espConnections` (server/src/ws/espHandler.ts) and broadcast in its HEARTBEAT.
+model KioskDevice {
+  id        String   @id @default(cuid())
+  deviceId  String   @unique
+  label     String?
+  hostname  String?
+  createdAt DateTime @default(now())
+
+  slots LockerSlot[]
+
+  @@map("kiosk_devices")
 }
 
 model Item {
