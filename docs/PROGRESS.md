@@ -6,13 +6,98 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 3 — Animation & Motion Layer is COMPLETE as of 2026-10-04.** Every section
-(§3.1-§3.5) is checked off in `phases/PHASE-3-animation-motion.md`, each verified live
-against a real server or a real production build, not assumed from a clean typecheck.
-Phase 2 is also complete — see "Phase 2 close-out" below. **Read "Next concrete step"
-first** (near the end of this file) for what starts Phase 4. Two owner-only mechanical
-steps are still open (one admin-UI click-through, one server restart), tracked in Phase
-4 §4.5, neither a Phase 3 blocker. Run `npm run phases` for the real current count.
+**Phase 4 — Kiosk Experience Redesign is functionally complete as of 2026-10-04, two
+owner-only mechanical steps away from a clean checklist.** Every buildable item across
+§4.1-§4.4 is now done and verified live (device registry, per-device camera mapping,
+admin-configurable attract-loop ad content, the hover/touch-affordance audit) — see the
+session entry directly below for what was built this round. The only two open items in
+`phases/PHASE-4-kiosk-experience.md` are both §4.5, both `[!]` blocked on the owner
+(an admin-UI click-through with an already-shared password, and a server restart on
+`desktop-gklhcri` this session re-confirmed it has no SSH access to). Phases 1-3 are
+also complete. **Read "Next concrete step"** (near the end of this file) before doing
+anything else. Run `npm run phases` for the real current count — it was 68% (163/239)
+total, Phase 4 at 22/26, when this was written.
+
+## 2026-10-04, later same session: Phase 4's remaining real checklist items — device registry, per-device camera mapping, admin-configurable ad content, hover-affordance audit
+
+Continued straight from Phase 3's close-out per the kickoff prompt's own instruction:
+"significant parts of Phase 4 §4.1/§4.2 were already built opportunistically during
+Phase 2's kiosk batch, so find the real remaining checklist items from the phase file
+rather than assuming a blank slate." `npm run phases` showed 14/26 done, 4 in progress,
+7 to do, 1 blocked. Read every remaining `[ ]`/`[~]` line in
+`phases/PHASE-4-kiosk-experience.md` rather than guessing from the section headers —
+found three genuinely buildable backend+admin gaps, all three pre-approved as future
+migrations in `docs/decisions/schema-from-scratch.md` already, so none of this was
+scope invented on the spot. Four commits this session
+(`03b8213`, `c97bcc3`, `24e745f`, `8ef20bb`), all on `redesign/phase-4-kiosk-experience`.
+Full narrative detail and exact verification steps are in the phase file's own §4.1/
+§4.2/§4.4/§4.5 entries now; summary of what mattered:
+
+- **Kiosk device registry** (§4.4): the ESP32 identity `'Kiosk-1'` was hardcoded in three
+  places (`routes/items.ts`, `orders.ts`, `ws/adminHandler.ts`) — a second kiosk's own
+  board would collide on it. New `KioskDevice` table + `LockerSlot.kioskDeviceId`, a
+  `lockerService.resolveEspDeviceId(slotId)` lookup wired into all three call sites,
+  migration backfill + `seed.ts` fix so behavior is unchanged for the one kiosk that
+  exists today. **Verified the lookup is real, not just hitting its fallback**:
+  reassigned one slot to a second, temporary test device row, confirmed the resolver
+  picked up the new device while an untouched slot still resolved to `Kiosk-1`, then
+  reverted and deleted the test row.
+- **Per-device camera mapping** (§4.4): turned out narrower than the phase file assumed.
+  The Phase 0 audit had already found the admin manual-capture path (`/monitor`,
+  `camera_server`) uses a real, admin-editable, per-slot DB column
+  (`LockerSlot.cameraIndex`) — not a second hardcoded constant as §4.4 implied. The real
+  gap was that the KIOSK's own browser capture (`client/kiosk/hooks/use-camera.ts`, the
+  actual buyer/seller sell+return flow) had a SEPARATE hardcoded `SLOT_CAM_MAP`,
+  duplicating that already-admin-editable value instead of reading it. Fixed: it now
+  calls `GET /api/lockers/:slotId` for the real `cameraIndex`, falling back to the old
+  hardcoded default only for a never-configured slot. No further per-device key needed —
+  `slotId` is already globally `@unique`, so each slot's camera index is only ever read
+  by the one physical machine that can actually open it.
+- **Admin-configurable attract-loop ad content** (§4.2): new `KioskAdSlide` table, public
+  `GET /api/kiosk-ad-slides` (what `/welcome` now fetches instead of a hardcoded array),
+  full admin CRUD at `/api/kiosk-ad-slides{,/all,/:id}` and a new admin page
+  `/kiosk-ads` — heading/copy/order/duration/active toggle/add/delete. Slides needing
+  live data (recently-listed items, the real shop-URL QR code) still pull it live; only
+  copy and presentation are stored. **Verified through a real authenticated browser
+  session, not just the API**: edited a slide's copy and saved, confirmed the new value
+  via a fresh public `GET`; toggled a slide inactive, confirmed it dropped from the
+  public feed, toggled back; added a 5th slide, confirmed server-side, deleted it,
+  confirmed gone. Everything reverted to the clean seeded state afterward. New
+  `qa/tests/api-audit/kiosk-ad-slides.spec.ts` (12 checks, all passing) follows the
+  project's existing `auditGroup()` convention — found that `ALL_ENDPOINTS` in
+  `_endpoints.ts` is actually dead (nothing consumes the combined export; each spec file
+  imports its own group constant), so a new group needs its own thin spec file, not just
+  an entry in the shared array, to actually run.
+- **§4.1 hover-affordance audit, closed out, one real bug found and fixed.** Grepped
+  every `hover:` class under `/kiosk/*` (14 matches). Two files (`shell-nav.tsx`,
+  `theme-switch.tsx`) turned out to be unused scaffold copies never imported by any real
+  kiosk page — out of scope, nobody ever sees them. Measured the rest with real
+  Playwright touch-device emulation (`hasTouch`/`isMobile`, confirmed `(hover: none)`/
+  `(pointer: coarse)` actually match, same as the kiosk hardware) instead of assuming:
+  12 of the remaining matches are on a HeroUI `<Button>` and were a false alarm — its
+  `data-[pressed]` press state is attribute-based, not gated by Tailwind v4's
+  hover-only-under-`(hover:hover)` default, so those already have real touch feedback
+  independent of their (correctly inert on this hardware) `hover:` classes. **The one
+  real gap**: a plain `NextLink` on `/buy` ("New here?...") had zero press feedback under
+  genuine touch conditions — `hover:underline` never applies and nothing replaced it.
+  Added `active:opacity-60`, reverified under the same emulated conditions. One real
+  methodology miss along the way, caught before trusting a false negative: a manually
+  `dispatchEvent('touchstart')` approach never shows `:active` styling at all, because
+  browsers don't apply `:active` for synthetic/untrusted events — switched to a real
+  `page.mouse.down()` inside the same touch-emulated context (valid: `:active` isn't
+  hover-gated, only `:hover` is) to get a trustworthy read.
+- **Local dev environment note**: `prisma migrate dev`'s shadow-database step needs
+  `CREATE DATABASE` on the dev MySQL user, which `unithrift-mysql-dev`'s seeded user
+  didn't have — granted `ALL PRIVILEGES` to `unithrift@%` directly on the container
+  (local dev DB only, per `CLAUDE.md` §2, not touched again after). Also hit a recurring
+  Windows-only gotcha twice: `prisma generate`'s file-rename step `EPERM`s if the dev API
+  server (which holds the old query-engine DLL open) is still running — stop it by the
+  exact PID from `netstat`/`Get-Process` first, regenerate, then restart.
+
+Full API audit suite: 256 passed, 0 failed, 5 skipped on a serial re-run (the first
+parallel run showed 5 failures, all `"No locker slots available"` — re-ran those five
+specs alone and they all passed, confirming pre-existing contention over the single free
+demo slot under parallel workers, not a regression from this session's changes).
 
 ## 2026-10-04, later same session: §3.1 loading.tsx skeletons + §3.5 Lighthouse report + rapid-tap verification — Phase 3 now fully closed out
 
@@ -1537,30 +1622,44 @@ known-good pin, the relay module's channel 1 driver has failed.
 
 Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
-## Next concrete step — Phase 3 is complete; start Phase 4
+## Next concrete step — Phase 4 is functionally complete; start Phase 5 (or close Phase 4 first if the owner has acted)
 
-**Phase 3 — Animation & Motion Layer is fully done as of 2026-10-04.** Every section
-(§3.1-§3.5) is checked off with real, live verification — see
-`phases/PHASE-3-animation-motion.md`'s own Definition of Done and §3.1/§3.3/§3.5 entries
-for the specifics. Per `CLAUDE.md` §5, the next step is merging this phase's work into
-`redesign/integration` (does not require stopping to ask — the expected default flow),
-then moving to Phase 4.
+**Phase 4 — Kiosk Experience Redesign has no buildable work left.** Every §4.1-§4.4 item
+is done and verified live (see the 2026-10-04 "Phase 4's remaining real checklist items"
+entry above for exactly what and how). The only two open items are both `[!]` in
+`phases/PHASE-4-kiosk-experience.md` §4.5, both needing the owner's hands, neither
+something a future session can route around:
+1. **Admin-UI click-through** for the post-ESP32-reinstall confirmation — the real
+   `ADMIN_PASSWORD` was already shared with the owner in chat (never written to a file).
+   Run `ADMIN_PASSWORD=<that value> npx tsx
+   design/screenshots/_scratch-monitor-click-test.ts <current admin tunnel URL>`, or just
+   click "Test Lock"/"Test Unlock" on a slot by hand on the live `/monitor` page.
+2. **Restart `UniThriftAPI` on `desktop-gklhcri`** so it picks up the `CAMERA_WS_SECRET`
+   already written to its `.env` — `Stop-ScheduledTask -TaskName "UniThriftAPI";
+   Start-ScheduledTask -TaskName "UniThriftAPI"`. This session re-confirmed there is no
+   SSH access to `desktop-gklhcri` configured in this environment (a direct attempt got
+   `Permission denied`) — a future session should check again before assuming the same
+   limit still holds, since that may just be this environment, not a durable rule.
 
-**Three owner-only mechanical/physical steps are still open, none a Phase 3 or Phase 4
-blocker:**
-1. Deploy the rate-limit fix (commands earlier in this file) — low urgency, the current
-   429 window self-clears regardless, this just prevents recurrence.
-2. The admin-UI click-through for the post-ESP32-reinstall confirmation (Phase 4 §4.5) —
-   password already shared with the owner in chat; run
-   `design/screenshots/_scratch-monitor-click-test.ts` with it, or click "Test Lock" by hand.
-3. S-01's relay signal path (detail above) — needs physical hands at the kiosk.
+**First action of the next session**: run `npm run phases`. If the owner has run the two
+commands above, go tick `phases/PHASE-4-kiosk-experience.md` §4.5's two `[!]` lines to
+`[x]` with how it was verified, update this file's "Current phase" banner to mark Phase
+4 fully complete, and merge `redesign/phase-4-kiosk-experience` into
+`redesign/integration` per `CLAUDE.md` §5 (routine, does not require asking). Either way
+— whether or not Phase 4 is literally 26/26 yet — move on to **Phase 5, Playwright
+"Implementation vs. Template" Visual QA**: read `phases/PHASE-5-playwright-visual-qa.md`
+in full before writing anything, the same discipline every phase here gets. It has not
+been started (0/16 in the last `npm run phases` run) and deserves a real read of its own
+scope and Definition of Done before diving in, not a rushed tail-end start squeezed into
+whatever session happens to finish Phase 4.
 
-**Phase 4 — Kiosk Experience Redesign**: read `phases/PHASE-4-kiosk-experience.md` in
-full before starting — significant parts of §4.1 and §4.2 were already built opportunistically
-during Phase 2's kiosk batch (2026-09-25, see that entry above), so this is NOT a blank
-slate. Run `npm run phases` first to get the real current percentage and find which
-specific checklist items are genuinely still open, rather than guessing from memory of
-what "Phase 4" generally covers — that command is the source of truth, not this paragraph.
+**One deliberately-deferred item, not a regression, not silently dropped**: Phase 4
+§4.3's real-time blur-detection client-side heuristic (only brightness is checked
+client-side today) was evaluated and explicitly scoped out in an earlier session — "half
+of the quality gate, done honestly, is more useful than a rushed full version," and the
+server-side Python pipeline still runs its own real blur check regardless. Still `[~]` in
+the phase file. Revisit only if the owner specifically asks for it; it is not blocking
+anything.
 
 **The rule for all phase work, unchanged:** every page has exactly one owning template
 (`TEMPLATE-LINKS.md` / the relevant phase file), named before writing its UI, and a page is
