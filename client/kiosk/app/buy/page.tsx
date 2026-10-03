@@ -95,7 +95,7 @@ export default function KioskBuyPage() {
       </Card>
 
       <NextLink
-        className="text-base font-medium text-brand-primary-400 underline-offset-4 hover:underline"
+        className="text-base font-medium text-brand-primary-400 underline-offset-4 hover:underline active:opacity-60"
         href="/buy/login"
       >
         New here? Buy something right now instead →

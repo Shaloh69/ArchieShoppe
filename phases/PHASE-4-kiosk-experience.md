@@ -20,12 +20,23 @@ Public touchscreens fail differently than web apps. Apply these rules everywhere
       browse page *(kept to one code-entry OR one purchase-step OR one capture action per
       screen throughout; `/welcome`'s BUY/SELL pair is the one deliberate exception,
       documented inline — the product genuinely has exactly two entry points)*
-- [~] No hover-dependent affordances (there is no hover on a touchscreen) — every
-      interactive state must be visible at rest *(not newly regressed, but not actively
-      audited this session either — HeroUI's default `Button` active/press states were
-      relied on as-is; a dedicated pass would need to check every custom
-      `hover:bg-*` class under `/kiosk/*` resolves to something equally visible on
-      `:active`, not just assume it)*
+- [x] No hover-dependent affordances (there is no hover on a touchscreen) — every
+      interactive state must be visible at rest *(audited 2026-10-04: grepped every
+      `hover:` class under `/kiosk/*` — 14 matches. Two files (`shell-nav.tsx`,
+      `theme-switch.tsx`) are unused scaffold copies never imported by any real kiosk
+      page, out of scope. All 12 remaining matches are on a HeroUI `<Button>` except one
+      plain `NextLink`. Measured with real Playwright touch-device emulation
+      (`hasTouch`/`isMobile`, confirmed `(hover: none)`/`(pointer: coarse)` actually
+      match, same as the real kiosk hardware) rather than assumed: every `Button`
+      genuinely gets a visible press state (`scale(0.97)`, `opacity 0.9`) from HeroUI's
+      own `data-[pressed]` styling, which is attribute-based and NOT gated by the
+      `hover:` media query the way the `hover:bg-*` classes themselves are (Tailwind v4
+      default: `hover:` only applies under `(hover: hover)`, i.e. never on this
+      hardware) — so those 12 were a false alarm, not a gap. **Real gap found and fixed:**
+      the one plain `NextLink` (`/buy`'s "New here?" secondary link) had zero press
+      feedback under real touch media — `hover:underline` never applies and nothing else
+      was there to replace it. Added `active:opacity-60`; re-verified under the same
+      touch-emulated conditions, confirmed visible.)*
 - [x] Idle timeout: define and implement a real idle timer (recommend 45–60s of no touch
       during an active session) that gracefully returns to the attract loop with a clear
       "session ended, starting over" message — never leave a half-completed transaction
@@ -74,13 +85,21 @@ This is the one screen with no direct template — build to this spec:
       formal accessibility mandate here) *(BUY/SELL, `animate-pulse` with
       `motion-reduce:animate-none` — see 4.1's note on why two rather than a literal
       single button)*
-- [ ] Content for the ad rotation should eventually be admin-configurable (a simple
-      `kiosk_ad_slides` table/admin page) rather than hardcoded — **deliberately NOT
-      built 2026-09-25**, flagged rather than silently skipped: this session's scope was
-      Phase 2's page-template pass (`docs/PROGRESS.md`'s "next concrete step"), and this
-      item is its own explicitly-scoped backend+admin-UI addition, not a page rebuild.
-      Proposing it again here rather than building it silently, per this same bullet's
-      own instruction.
+- [x] Content for the ad rotation is admin-configurable (`kiosk_ad_slides` table/admin
+      page), rather than hardcoded — **built 2026-10-04**, the backend+admin-UI addition
+      proposed above. New `KioskAdSlide` model (pre-approved in
+      `docs/decisions/schema-from-scratch.md`), `GET /api/kiosk-ad-slides` (public, what
+      `/welcome` now fetches instead of a hardcoded array), admin CRUD at
+      `/api/kiosk-ad-slides{,/all,/:id}`, and a new admin page `/kiosk-ads` (heading,
+      copy, order, duration, active toggle, add/delete — full CRUD, not just edit).
+      Slides that need live data (recently-listed items, the real shop-URL QR code) still
+      pull it live; only their copy/presentation is stored. A hardcoded `FALLBACK_SLIDES`
+      array in the kiosk client covers the API being unreachable, so the attract loop
+      never goes blank. Verified end to end through a real authenticated browser session,
+      not just the API: edited a slide's copy, saved, confirmed the new value via a fresh
+      `GET /api/kiosk-ad-slides` call; toggled a slide inactive, confirmed it dropped out
+      of the public feed, toggled back; added a 5th slide, confirmed server-side, deleted
+      it, confirmed removed. All reverted to the clean seeded state afterward.
 
 ## 4.3 Camera capture UI polish
 - [x] Live camera preview with a clear framing guide overlay (helps CV pipeline quality —
@@ -119,14 +138,41 @@ This is the one screen with no direct template — build to this spec:
       server-side, not just a 201 status (`qa/tests/kiosk-sell-flow.spec.ts`).
 
 ## 4.4 Second Kiosk PC — planning now, execution paired with Phase 6
-- [ ] Document camera enumeration as **per-device config**, not the current hardcoded
-      `SLOT_CAMERA_MAP` constant (`Analyzation.md` §12) — two physical machines will not
-      enumerate USB cameras in the same order. Store the mapping keyed by a device
-      identifier (hostname or a generated kiosk-device-id), settable from an admin page.
-- [ ] Confirm the current `Kiosk-1` hardcoded ESP32 `deviceId` (`Analyzation.md` §15
-      known limitation) gets a real fix here: a device registry so a second kiosk with
-      its own ESP32 board doesn't collide on device identity — small, explicitly-scoped
-      backend addition, same rule as 4.2.
+- [x] Camera enumeration is **per-device config**, not the hardcoded `SLOT_CAMERA_MAP`
+      client constant (`Analyzation.md` §12) — **built 2026-10-04.** The Phase 0 audit
+      (`docs/reports/phase-0-audit-report.md` §6.2) had already found the admin manual-
+      capture path (`camera_server`) uses a real, admin-editable, per-slot DB column
+      (`LockerSlot.cameraIndex`, `GET`/`PATCH /api/lockers/camera-assignments`) — the real
+      gap was narrower than this bullet assumed: the KIOSK's own browser capture
+      (`client/kiosk/hooks/use-camera.ts`, the real buyer/seller sell+return flow) had a
+      SEPARATE hardcoded `SLOT_CAM_MAP` constant, duplicating that already-admin-editable
+      value instead of reading it. Fixed: `use-camera.ts` now calls
+      `GET /api/lockers/:slotId` and uses its real `cameraIndex`, falling back to the old
+      hardcoded default only for a slot that's never been configured. Since `slotId` is
+      globally unique (`@unique` in the schema), this is already collision-safe for a
+      second kiosk's own distinctly-named slots without needing a further per-device key —
+      each slot's camera index is only ever read by the one physical machine that can
+      actually open that slot. Verified live: `GET /api/lockers/S-03` returns
+      `cameraIndex: 2` (the real seeded value) and the kiosk `/welcome` page's data-driven
+      slides render correctly against the live API (screenshot taken, see 4.2 above for
+      the adjacent verification).
+- [x] The `Kiosk-1` hardcoded ESP32 `deviceId` (`Analyzation.md` §15 known limitation)
+      gets a real fix: a device registry so a second kiosk with its own ESP32 board
+      doesn't collide on device identity — **built 2026-10-04.** New `KioskDevice` table
+      (pre-approved in `docs/decisions/schema-from-scratch.md`) +
+      `LockerSlot.kioskDeviceId` FK. `server/src/routes/items.ts`,
+      `orders.ts` (`verify-seller-code`/`verify-personal-code`, the kiosk's own unlock
+      calls) and `server/src/ws/adminHandler.ts` (admin's `UNLOCK_SLOT`/`LOCK_SLOT`/
+      `TEST_SOLENOID_*`) now resolve the real ESP32 device via
+      `lockerService.resolveEspDeviceId(slotId)` instead of the literal `'Kiosk-1'`.
+      `REBOOT_ESP` (device-level, no slot to resolve from) still defaults to the literal
+      until `/monitor` gains a device picker — noted inline, not silently left ambiguous.
+      Migration backfills a `Kiosk-1` registry row and links every existing slot to it, so
+      behavior is unchanged for the one kiosk that exists today; `seed.ts` does the same
+      for a freshly-seeded database. **Verified the lookup is real, not just hitting its
+      own fallback**: reassigned S-06 to a second, temporary test device row and confirmed
+      `resolveEspDeviceId('S-06')` returned the new device's id while `S-03` (untouched)
+      still correctly resolved to `Kiosk-1` — then reverted and deleted the test device.
 - [x] **Remote access to the kiosk PC** — `desktop-plnv8vd` / `100.127.67.64`, Windows 10
       Pro (build 19045), local account **`my computer`** (with a space — `albertarche11` is
       only the Tailscale login). **Done 2026-09-24, verified:** `ssh unithrift-kiosk whoami`
@@ -272,26 +318,31 @@ Phase 3 §3.4.
       attempt should then show `Connected to server` with no `Unauthorized`.
 
 ## Definition of done
-**Phase 4 as a whole is still open** — 4.4's camera-mapping/device-registry items and
-4.2's admin-configurable ad content are real backend+admin work not touched this session
-(2026-09-25 scope was Phase 2's page-template pass, which needed 4.1/4.2/4.3's *rules*
-applied to build real kiosk pages, not 4.4's infra). Don't mark this phase complete.
+**Phase 4 as a whole is still open — one item left, and it's blocked on the owner, not
+more work.** Every item below that doesn't require a second physical kiosk PC (which
+doesn't exist yet — its Tailscale join is explicitly Phase 6's job, see 4.4's last
+bullet) is now done and verified live. The only thing keeping this phase from a clean
+checklist is §4.5's two owner-blocked items (`ADMIN_PASSWORD` click-test,
+`UniThriftAPI` restart on `desktop-gklhcri`) — see that section for the exact commands
+the owner needs to run.
 - [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
-      next concrete step (per `CLAUDE.md` §6) — do this before moving on or clearing context
-- [~] `/kiosk/idle` attract loop built, ad content real, admin-configurable — **loop and
-      real content done** (built at `/welcome`, see 4.2); **admin-configurable is not** —
-      still hardcoded, correctly proposed-not-built per 4.2's own instruction
+      next concrete step (per `CLAUDE.md` §6) — do this once §4.5's two owner-blocked
+      items are actually resolved, not before; until then the phase genuinely isn't done
+- [x] `/kiosk/idle` attract loop built, ad content real, admin-configurable — **all three
+      now done** (loop + real content built at `/welcome` 2026-09-25; admin-configurable
+      added 2026-10-04, see 4.2)
 - [x] Idle timeout implemented and tested (walk away mid-transaction, confirm graceful
       reset, no leaked prior-user state) — timer pre-existed; **the "no leaked prior-user
       state" half was failing** until this session's fix (see 4.1) — now verified: the
       guard calls `logout()` on timeout, and `/welcome` itself logs out on mount as a
       backstop for every other path back to it
-- [ ] Camera mapping is per-device config, not a hardcoded constant — not touched this
-      session, `SLOT_CAMERA_MAP` is still the hardcoded constant 4.4 describes
-- [ ] Device registry exists for ESP32 `deviceId` (no more hardcoded `Kiosk-1`) — not
-      touched this session, `Kiosk-1` is still hardcoded (including in this session's own
-      two new endpoints, which call `sendCommandToEsp('Kiosk-1', ...)` to match the
-      existing `verify-seller-code` pattern exactly, not a new instance of the problem)
-- [x] All kiosk screens pass the tap-target/one-decision-per-screen checklist in 4.1 — for
-      every screen touched this session (`/welcome`, `/buy/*`, `/sell/*`, `/return`); see
-      4.1's own notes for what was found and fixed to get there
+- [x] Camera mapping is per-device config, not a hardcoded constant — **done 2026-10-04**,
+      see 4.4
+- [x] Device registry exists for ESP32 `deviceId` (no more hardcoded `Kiosk-1`) — **done
+      2026-10-04**, see 4.4. `REBOOT_ESP` (no slot to resolve a device from) is the one
+      remaining literal default, documented inline rather than silently left as-is —
+      needs a `/monitor` device picker once a second kiosk genuinely exists to pick from.
+- [x] All kiosk screens pass the tap-target/one-decision-per-screen/no-hover-dependency
+      checklist in 4.1 — for every screen touched across all sessions; see 4.1's own notes
+      for what was found and fixed to get there, most recently the one plain-link
+      touch-feedback gap found and fixed 2026-10-04
