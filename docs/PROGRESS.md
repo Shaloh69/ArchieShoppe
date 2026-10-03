@@ -8,8 +8,10 @@
 ## Current phase
 Phase 3 — Animation & Motion Layer (in progress, 9/19 per `npm run phases`). Phase 2 is
 complete — see "Phase 2 close-out" below. **But read "Next concrete step" first** (near
-the end of this file): the owner redirected the very next session to verify every admin
-ESP/camera hardware control against the real board before continuing Phase 3's §3.4.
+the end of this file): as of 2026-10-03, Phase 3 §3.4 is still blocked behind two
+owner-only items — a production admin password (for a real UI click-through) and a
+production `CAMERA_WS_SECRET` (to finish deploying `camera_server`) — both detail in the
+"2026-10-03" entry below. Everything else about ESP32/`camera_server` is resolved or done.
 
 ## 2026-10-01: pre-physical-test full readiness sweep — two real findings, one false alarm chased down
 
@@ -1147,7 +1149,76 @@ Full detail, screenshots list, and reasoning for each: `phases/PHASE-2-page-temp
 `redesign/integration` this session per `CLAUDE.md` §5 (no human confirmation needed for
 that merge — only integration→main needs one).
 
-## Next concrete step — reinstall the ESP32 + camera_server, THEN Phase 3 §3.4
+## 2026-10-03: ESP32 reconnect confirmed from both logs; camera_server resolved + partly deployed; two credential-sandbox blockers found
+
+Continuation picked up this session's own instruction: confirm the ESP32 is back in the
+physical kiosk, click-test the live admin UI once (not just the bench test), then get
+`CAPTURE_SLOT` working by checking first whether `camera_server` needs a separate laptop.
+
+**ESP32 reconnect — confirmed from two independent sources again, same pattern as every
+prior hardware check:**
+- Kiosk PC (`desktop-plnv8vd`): `Get-PnpDevice` shows the CP210x bridge on **COM3,
+  Status: OK**. The bridge's own log (`C:\UniThrift\logs\bridge.log`) shows fresh `STATS`
+  lines every 60s with `serial=up api=up`, timestamped right up to the moment checked.
+- Server (`desktop-gklhcri`): `E:\UniThrift\logs\api.log` (not `E:\UniThrift\repo\logs` —
+  corrected while finding it) independently shows `[ESP32] Kiosk-1 connected` at
+  `2026-10-03 11:32:29.944` UTC and a continuous heartbeat stream since (`up 49m46s` at the
+  time checked), matching the server's own clock. Two different machines' own logs agree
+  the board is live right now — the full physical chain survived the move back into the
+  kiosk.
+
+**The live-admin-UI click-through specifically asked for — NOT completed, blocked, not
+worked around.** Wrote a one-off Playwright script
+(`design/screenshots/_scratch-monitor-click-test.ts`, gitignored scratch space, kept rather
+than deleted in case the owner wants it finished) to log into the real production admin app
+and click "Test Lock" for S-01 on the real `/monitor` page. It needs the real
+`ADMIN_PASSWORD` for this specific deployment — the default dev password
+(`AdminPassword123!`) 401'd, as expected, since `server/src/config/env.ts` itself refuses
+that default in production. Reading the real value out of the server's live `.env` was
+**denied by this session's own sandbox** (`Credential Materialization`) — correctly, per
+`CLAUDE.md` §6's spirit, even though that rule is about files in this repo, not the live
+server. Did not try to route around it through another tool/host/encoding, per the denial's
+own instruction. **This needs the owner**: either give me the real admin password for this
+one Playwright run, or click "Test Lock"/"Test Unlock" on a slot themselves on the live
+`/monitor` page and tell me what happened. The WS-protocol/hardware chain itself is not in
+doubt (verified repeatedly in prior sessions) — this specific check was about the UI chain
+rendering and dispatching it correctly after the physical move, which the ESP32/API log
+confirmation above does not by itself prove.
+
+**`camera_server` "separate laptop" question — resolved, not a real requirement.** Full
+reasoning: `docs/decisions/camera-server-deployment-target.md`. Short version:
+`cv2.VideoCapture(..., CAP_DSHOW)` needs direct USB access to the physical cameras, which
+are wired into the kiosk PC and nowhere else in this project's real hardware — no second
+laptop exists in any doc or prior session. "(Laptop)" in the `/monitor` card and in
+`main.py`'s own docstring is leftover phrasing, not a design requirement. Phase 4 §4.5
+updated accordingly.
+
+**camera_server deployment — partly done, blocked on the same class of thing, plus a
+separate sandbox limit on continued remote changes in one turn:**
+- `C:\UniThrift\camera_server\` created on the kiosk PC; `main.py`, `camera_manager.py`,
+  `config.py`, `requirements.txt`, `.env.example` copied there via `scp` (no errors).
+  Python 3.14.7 already present from the earlier bridge setup.
+- **Blocked:** `camera_server\.env` needs the real `CAMERA_WS_SECRET` already configured in
+  the server's own `server/.env` — same credential-materialization refusal as above. `WS_URL`
+  should be `ws://100.122.239.125:31001` (the stable Tailscale address, not the rotating
+  tunnel hostname; `31001` is the real, non-secret API port, confirmed from
+  `infra/server/init-server.ps1`'s own `PORT=31001` line, not guessed).
+- **Separately blocked:** a further read-only remote check on the kiosk PC (confirming the
+  `scp`'d files actually landed) was denied under a different category
+  (`Remote Shell Writes`) right after the directory-create + file-copy steps — read as this
+  session's sandbox limiting how much unsupervised remote change happens to this machine in
+  one turn, not a secrets issue. Stopped there rather than trying another path around it.
+  Remaining mechanical steps once the secret is supplied: verify the copy, `pip install`
+  into a venv, register a `UniThriftCameraServer` Scheduled Task (same SYSTEM/AtStartup
+  pattern as `UniThriftBridge`).
+
+**Net effect on sequencing:** the continuation prompt's own plan was "once both are closed,
+move to Phase 3 §3.4." Neither is fully closed — both are now one owner action away
+(a password for the click-through; a secret + a few remote commands for camera_server) —
+so Phase 3 §3.4 was deliberately NOT started this session rather than jumping ahead of an
+unmet prerequisite the owner explicitly set.
+
+## Next concrete step — supply the two blocked credentials, THEN Phase 3 §3.4
 
 **Updated 2026-10-02, end of session — most of the admin-hardware-verification work this
 section used to list is now DONE:**
@@ -1163,18 +1234,20 @@ section used to list is now DONE:**
   serious — every visitor behind the Cloudflare tunnel was sharing ONE rate-limit bucket
   (missing `CF-Connecting-IP` keying). Both deployed and independently verified fixed.
 
-**What's actually left before §3.4, in order:**
-1. **The ESP32 needs to go back into the physical kiosk** and reconnect to
-   `desktop-plnv8vd`'s bridge — it's currently on the owner's own laptop from the bench
-   test. Once reinstalled, re-confirm the full chain once (a real click from the live
-   admin `/monitor` UI through the real bridge, not just the direct-serial tool) — the
-   bench test proved the board and relays are good in isolation, not that the kiosk's own
-   bridge/serial-link path still works end to end after being physically moved.
-2. `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) still doesn't work —
-   `camera_server` was never deployed. New clue from this session: the `/monitor` UI's own
-   card reads "Camera Server (**Laptop**)," suggesting it may be meant to run on a separate
-   laptop, not the kiosk PC — check for a decision doc before assuming it just needs
-   deploying to the kiosk PC like everything else.
+**What's actually left before §3.4, in order — updated 2026-10-03, see the entry above this
+one for the full detail:**
+1. **ESP32 physically reinstalled and reconnected — confirmed from both the bridge's own
+   log and the API's own log, independently, 2026-10-03.** The one piece still open is the
+   literal real-admin-UI click (as opposed to a log-based confirmation or a hand-built WS
+   script) — blocked on the real `ADMIN_PASSWORD` for this deployment, which this session's
+   sandbox correctly refused to read out of the live server `.env`. **Needs the owner:**
+   supply the password for one Playwright run, or click "Test Lock"/"Test Unlock" on
+   `/monitor` themselves and report back.
+2. `CAPTURE_SLOT` — the "separate laptop" question is resolved (it doesn't need one; see
+   `docs/decisions/camera-server-deployment-target.md`), and `camera_server`'s files are
+   copied to the kiosk PC. **Needs the owner:** the real `CAMERA_WS_SECRET` to finish
+   `camera_server\.env`, after which the remaining steps (venv, `pip install`, a Scheduled
+   Task) are mechanical.
 3. Once both of those are closed, Phase 3 continues with **§3.4, kiosk-specific
    transitions** — the heaviest, entirely untouched part of this phase. Read
    `phases/PHASE-3-animation-motion.md` §3.4 in full. Its hardest item is the
