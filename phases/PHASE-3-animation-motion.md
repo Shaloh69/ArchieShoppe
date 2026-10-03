@@ -18,12 +18,49 @@ not just look busy.
       looping autoplay animation as a WCAG 2.2.2 gap (needs a pause affordance); a
       bounded loop count resolves it structurally since a loading screen is transient
       by nature.
-- [~] **Route-level loading (Next.js `loading.tsx` per route group):** built at the ROOT
-      of each app (generic `<BootLoader />`), not yet as per-route-group skeletons
-      matching each destination's real layout (card grid for `/browse`, table-row for
-      admin tables, as this item names). The higher-value half of this bullet — real,
-      shared skeleton PRIMITIVES — is done (next bullet); building actual `loading.tsx`
-      files per route group on top of them is what's left.
+- [x] **Route-level loading (Next.js `loading.tsx` per route group) — done 2026-10-04.**
+      19 new `loading.tsx` files (6 shop, 13 admin — kiosk intentionally skipped: every
+      kiosk route is a camera/keypad/unlock flow, not a list/table/card-grid, so the root
+      `<BootLoader/>` already fits; nothing kiosk-specific to shape), one per route whose
+      real layout differs meaningfully from the generic root `<BootLoader/>`: card-grid
+      for `/browse`, table-row for every admin table page (`/listings`, `/transactions`,
+      `/users`, `/refunds`, `/audit`, `/cashouts`, `/top-ups`), the real six-cell fleet
+      grid for `/lockers` and `/monitor`, avatar-text for `/history`, and the exact
+      KPI-tile-row + chart-block shape already used by `/overview`, `/reports`, and all
+      three `/analytics/*` pages. Deliberately NOT built generically off the shared
+      `<Skeleton/>` primitive everywhere: `card-grid`'s own shape is a product card
+      (aspect-square image + text lines) and would visually misrepresent a short
+      label+number KPI tile, so KPI rows and chart blocks reuse each page's own
+      already-built in-component fetch-state markup directly instead — per the
+      primitive's own documented escape hatch for one-off shapes. Most files were written
+      by reading each page's EXISTING in-component loading branch (already live-verified
+      in earlier sessions) and mirroring it exactly, so the route-level fallback and the
+      post-hydration fetch-state fallback never visibly swap shapes.
+
+      **Real, load-bearing finding from verifying this live, not assumed from a clean
+      typecheck**: Next's `loading.tsx` Suspense fallback is very hard to observe in dev
+      mode at all (Turbopack's dev bundling + aggressive Link prefetching meant every
+      click-through capture attempt — even the first one, logging a `_rsc=` network
+      delay I injected at the proxy layer — landed on the fully-resolved destination page
+      with no visible fallback frame, because requests that are already prefetched never
+      hit my delay, and delaying a request before the server even sees it just defers
+      when the old page freezes rather than genuinely simulating a slow render). Built a
+      full production build (`next build`, confirmed clean, all routes individually
+      code-split with their own chunk sizes) and ran it under a real Fast-3G CDP network
+      throttle to get a trustworthy answer instead of a third dev-mode guess. That
+      genuinely caught the mechanism firing: the ROOT `app/loading.tsx` (`<BootLoader/>`)
+      visibly rendered at t≈220-380ms during a throttled navigation from the standalone
+      landing page (outside any route group) into `/browse` (inside the `(main)` group).
+      It did NOT show my new, more specific `(main)/browse/loading.tsx` in that same
+      capture — understood why rather than left unexplained: that navigation crosses a
+      LAYOUT boundary ((main)'s own layout mounting for the first time), so the nearest
+      valid Suspense fallback for the whole newly-mounting subtree is the ROOT boundary,
+      not a leaf-level one nested inside a layout that doesn't exist yet. A nested
+      `(main)/*` loading.tsx only engages for a navigation that STAYS within an already-
+      mounted `(main)` layout (e.g. `/wallet` -> `/browse`) — correct, documented Next.js
+      behavior, not a defect in these files. Full method and the font-wait pitfall hit
+      along the way (CDP's first, much harsher throttle starved font downloads and hung
+      Playwright's own screenshot action past its 30s timeout) are in `docs/PROGRESS.md`.
 - [x] **Shared `<Skeleton />` primitive**, variant props (`table-row` / `card-grid` /
       `text` / `avatar-text`), `packages/design-system/react/skeleton.tsx`. Replaces
       three byte-identical copies of `LoadingRows` (admin/shop/kiosk `state-block.tsx`)
@@ -81,10 +118,62 @@ not just look busy.
       Verified live: a scratch route cycling a chip's status confirmed
       `getComputedStyle().transition` now lists `background-color 0.15s`, and the actual
       class swap (neutral EMPTY -> teal LOCKED) was observed going through it.
-- [ ] "Item verified" trust badge on item detail: a small celebratory but restrained
-      check-mark draw-on animation, once, on first view (not on every re-render)
-- [ ] Wallet top-up success: brief confetti-adjacent but on-brand success animation —
-      keep it short (<1.5s), never block the next action
+- [x] **"Item verified" trust badge on item detail — done 2026-10-04.** The existing
+      static checkmark on `shop /item/[id]`'s "Photographed on drop-off" badge
+      (`item.verifiedOnPlacement`) now draws on with a `motion.path` `pathLength` 0->1
+      animation (0.45s, delayed 0.45s after the badge's own fade-in), instead of
+      appearing fully formed. `key={`trust-badge-${item.id}`}` on the wrapping
+      `motion.div` is what makes this "once, on first view, not on every re-render":
+      Framer Motion only replays `initial`->`animate` on (re)mount, so toggling save,
+      opening the review modal, etc. — which re-render this component without
+      remounting it — do not replay the draw, while navigating to a genuinely different
+      item's page (a new `item.id`, a real "first view") correctly does.
+
+      Verified live against the real local server with real data (`verifiedOnPlacement:
+      true` confirmed via a direct `GET /api/items/:id` call first), not assumed from
+      reading the code — and the first screenshot attempt was itself a false "it just
+      snaps instantly" read worth recording: a Node-side Playwright screenshot taken
+      ~1.1s after page load always showed the checkmark already fully drawn, because the
+      round-trip latency of detecting the element via `waitFor`/`boundingBox` alone
+      already exceeded the ~900ms total animation window. Re-verified with a rigorous,
+      round-trip-immune method instead: an `addInitScript`-injected `requestAnimationFrame`
+      loop sampling the real `<path>`'s computed `stroke-dasharray` entirely in-page.
+      Real samples: 0px (undrawn) from navigation through t=689ms, 40% drawn at t=822ms,
+      91% at t=955ms, 100% by t=1221ms — a genuine draw, timed almost exactly where the
+      code specifies (badge mounted ~269ms after navigation; draw ran from ~450ms to
+      ~950ms post-mount, matching the 0.45s delay + 0.45s duration). One real tooling
+      gotcha hit and fixed along the way: `page.addInitScript(fn)` with a TS **function**
+      throws `__name is not defined` in the browser — `tsx`'s esbuild transform injects a
+      call to its own `__name` helper for named functions, and Playwright serializes the
+      function via `fn.toString()` without that helper bundled in. Fixed by passing the
+      init script as a plain string instead (no transform applied to it).
+- [x] **Wallet top-up success — done 2026-10-04.** `<TopUpSuccessBurst />`
+      (`client/shop/components/unithrift/topup-success-burst.tsx`, kept local to the shop
+      app rather than a design-system primitive — same "only one screen needs this"
+      precedent as §3.4's attract-loop wake overlay, since no other page has a top-up to
+      celebrate). A handful of small dots in the real brand palette (terracotta, sage,
+      amber, teal — not generic confetti, matching CLAUDE.md's "vintage paper and canvas
+      tote" brief over a literal party-popper effect) radiate out from the balance card
+      and fade, with a small "✓ Added to wallet" pill, `absolute` + `pointer-events-none`
+      so it never sits in front of anything clickable. Wired to fire on an actual wallet
+      CREDIT only — the manual top-up approval detected by `ManualTopUpSection`'s own
+      poll, QR Ph's `onPaid`, and the PayMongo `?topup=success` redirect — via a new
+      `celebrateTopup()` in `WalletPage`, deliberately kept separate from the existing
+      `onCredited` (which `CashoutSection` also calls after a cashout REQUEST — a debit,
+      which must still refresh the balance/ledger but never celebrate).
+
+      Verified live (buyer login through the real form, real `/wallet?topup=success`
+      navigation) with the same round-trip-immune in-page sampling technique used for the
+      trust badge above, since a prior Node-side screenshot alone wouldn't prove the
+      timing: a sampled dot's opacity genuinely rises to ~0.98 by t=347ms then decays to 0
+      by t=1046ms while translating to its full offset, the "Added to wallet" pill holds
+      at opacity 1 then starts exiting at t=1348ms and is fully unmounted (removed from
+      the DOM, not just hidden) by t=1547ms — real total on-screen lifetime ~1.28s, under
+      the <1.5s requirement, confirming `WalletPage`'s 1100ms timer + the component's own
+      ~200-250ms exit transition land where the code specifies. Screenshots at the visual
+      peak (~310ms) and after the 1.3s mark confirm it reads as a restrained flourish, not
+      literal confetti, and leaves the balance card completely clean afterward with no
+      leftover artifact.
 
 ## 3.4 Kiosk-specific transitions (heavier, since kiosk is a single controlled device)
 - [x] **Attract-loop ↔ active-session transition — done 2026-10-04.** `/welcome`'s BUY/SELL
@@ -171,11 +260,11 @@ not just look busy.
 ## Definition of done
 - [~] `docs/PROGRESS.md` updated — current session's work logged; this phase is NOT
       complete, so "next phase" is not yet the right thing to name. See PROGRESS.md's own
-      "Next concrete step." **§3.4 is now entirely done (2026-10-04)** — all three items
-      (locker unlock, attract-loop wake, camera countdown), each verified live against a
-      real server, not assumed from a clean typecheck. What's left in the phase: §3.3's
-      other two items (trust-badge draw-on, wallet top-up success animation), §3.1's
-      per-route `loading.tsx` skeletons, and §3.5's Lighthouse report.
+      "Next concrete step." **§3.3 and §3.4 are now entirely done (2026-10-04)** — §3.4's
+      three items (locker unlock, attract-loop wake, camera countdown) and §3.3's two
+      remaining items (trust-badge draw-on, wallet top-up success burst), each verified
+      live against a real server, not assumed from a clean typecheck. What's left in the
+      phase: §3.1's per-route `loading.tsx` skeletons and §3.5's Lighthouse report.
 - [x] Shared `<Skeleton />`, `<PageTransition />`, `variants.ts`, `<LockerUnlockAnimation
       />` all exist and are wired into real usage (not just built) — `<BootLoader />` and
       `overlayMotionProps` too, which this list didn't originally name but turned out to

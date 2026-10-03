@@ -7,11 +7,46 @@
 
 ## Current phase
 Phase 3 — Animation & Motion Layer (in progress). Phase 2 is complete — see "Phase 2
-close-out" below. **Read "Next concrete step" first** (near the end of this file): §3.4,
-the heaviest section of this phase, is now entirely DONE as of 2026-10-04 (locker unlock,
-attract-loop wake, camera countdown — all three verified live). Two owner-only mechanical
-steps are still open (one admin-UI click-through, one server restart), tracked in Phase
-4 §4.5, neither a Phase 3 blocker. Run `npm run phases` for the real current count.
+close-out" below. **Read "Next concrete step" first** (near the end of this file): §3.3
+and §3.4 are now both entirely DONE as of 2026-10-04 (micro-interactions including the
+trust-badge draw-on and wallet top-up burst; locker unlock, attract-loop wake, camera
+countdown — all five items verified live). Two owner-only mechanical steps are still open
+(one admin-UI click-through, one server restart), tracked in Phase 4 §4.5, neither a
+Phase 3 blocker. Run `npm run phases` for the real current count.
+
+## 2026-10-04, later same session: §3.3's last two items — trust-badge draw-on + wallet top-up burst, both verified with round-trip-immune in-page timing
+
+Continued straight from §3.4's close-out per the kickoff prompt. Both built, wired, and
+verified live — full detail (exact numbers, the real tooling gotcha hit and fixed) is in
+`phases/PHASE-3-animation-motion.md` §3.3 itself now, not duplicated here; summary:
+
+- **Trust badge** (`shop /item/[id]`): the existing static checkmark on the
+  "Photographed on drop-off" badge now draws on via a `motion.path` `pathLength`
+  animation, keyed by `item.id` so it only replays on a genuinely different item, not on
+  unrelated re-renders (toggling save, opening a modal, etc.).
+- **Wallet top-up success** (`shop /wallet`): new `<TopUpSuccessBurst />`, local to the
+  shop app, fires only on an actual wallet credit (manual-approval detection, QR Ph,
+  PayMongo redirect) via a new `celebrateTopup()` — deliberately kept separate from the
+  pre-existing `onCredited`, which `CashoutSection` also calls after a cashout REQUEST (a
+  debit) and must never celebrate.
+- **Real false-negative caught and fixed in the verification method itself, not the
+  component**: the first attempt to screenshot the trust-badge mid-draw always showed it
+  already fully drawn — not because the animation was broken, but because Node-side
+  Playwright round-trip latency (`waitFor`/`boundingBox`) alone already exceeded the
+  ~900ms animation window by the time a screenshot fired. Re-verified both animations
+  with an `addInitScript`-injected in-page `requestAnimationFrame` sampling loop instead
+  (reads the real computed `stroke-dasharray`/`opacity`/`transform` with no Node
+  round-trip in the loop itself) — this is what actually proved both animations draw/fade
+  over real time rather than snapping instantly, matching their coded durations almost
+  exactly. Also hit and fixed a real tooling gotcha: `page.addInitScript(fn)` with a
+  **function** (not a string) throws `__name is not defined` in the browser — `tsx`'s
+  esbuild transform injects a call to its own `__name` helper for any named function, and
+  Playwright serializes the function via `fn.toString()` without that helper bundled in.
+  Passing the init script as a plain string sidesteps it; worth remembering for any future
+  precise-timing verification script, not just these two.
+- Dev environment re-derived from scratch per G8 (session gap): `shop` (3000) had died
+  with the previous session and was restarted; `unithrift-mysql-dev` and the API (3001)
+  were already up. `npx tsc --noEmit` on the shop app came back clean after both edits.
 
 ## 2026-10-03, later same session: owner authorized direct credential retrieval — got further, hit two hard sandbox classifier blocks, not a CLAUDE.md rule
 
