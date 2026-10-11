@@ -11,6 +11,18 @@ static const char* SLOT_IDS[6] = {
   "S-01", "S-02", "S-03", "S-04", "S-05", "S-06"
 };
 
+// Per-channel polarity, kept configurable in case a future module swap genuinely needs
+// it — but measurement (2026-10-08, multimeter on the actual IN pin) showed ALL SIX
+// channels are active-LOW, S-05/S-06 (separate single-channel modules) included: IN
+// driven LOW -> relay energised; IN floating (module's own pull-up) -> de-energised.
+// An earlier guess that S-05/S-06 were active-HIGH was wrong and caused exactly the
+// "stuck energised" symptom it was meant to fix — holding idle at LOW permanently
+// energises an active-LOW relay. The original "opens on connecting the wire" report was
+// most likely contact bounce from hot-plugging a live signal wire, not a polarity bug.
+static const bool RELAY_ACTIVE_LOW[6] = {
+  true, true, true, true, true, true,
+};
+
 inline int slotToIndex(const String& slotId) {
   for (int i = 0; i < 6; i++) {
     if (slotId == SLOT_IDS[i]) return i;
@@ -18,10 +30,13 @@ inline int slotToIndex(const String& slotId) {
   return -1;
 }
 
+inline int relayEnergisedLevel(int idx) { return RELAY_ACTIVE_LOW[idx] ? LOW : HIGH; }
+inline int relayIdleLevel(int idx)      { return RELAY_ACTIVE_LOW[idx] ? HIGH : LOW; }
+
 inline void relayInit() {
   for (int i = 0; i < 6; i++) {
     pinMode(RELAY_PINS[i], OUTPUT);
-    digitalWrite(RELAY_PINS[i], HIGH); // HIGH = relay off (active-LOW module)
+    digitalWrite(RELAY_PINS[i], relayIdleLevel(i)); // off, whichever polarity this channel needs
   }
 }
 
@@ -29,23 +44,23 @@ inline void relayInit() {
 inline void relayUnlock(const String& slotId) {
   int idx = slotToIndex(slotId);
   if (idx < 0) return;
-  digitalWrite(RELAY_PINS[idx], LOW);  // energise
+  digitalWrite(RELAY_PINS[idx], relayEnergisedLevel(idx));
   delay(RELAY_UNLOCK_MS);
-  digitalWrite(RELAY_PINS[idx], HIGH); // de-energise
+  digitalWrite(RELAY_PINS[idx], relayIdleLevel(idx));
 }
 
 inline void relayLock(const String& slotId) {
   int idx = slotToIndex(slotId);
   if (idx < 0) return;
-  digitalWrite(RELAY_PINS[idx], HIGH);
+  digitalWrite(RELAY_PINS[idx], relayIdleLevel(idx));
 }
 
 inline void relayUnlockAll() {
   for (int i = 0; i < 6; i++) {
-    digitalWrite(RELAY_PINS[i], LOW);
+    digitalWrite(RELAY_PINS[i], relayEnergisedLevel(i));
   }
   delay(RELAY_UNLOCK_MS);
   for (int i = 0; i < 6; i++) {
-    digitalWrite(RELAY_PINS[i], HIGH);
+    digitalWrite(RELAY_PINS[i], relayIdleLevel(i));
   }
 }
