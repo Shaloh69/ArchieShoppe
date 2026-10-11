@@ -6,22 +6,35 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16, one
-item genuinely open (not blocked on a person — just needs the kiosk PC reachable).** The
-full regression suite (36 tests: 11 shop routes, 17 admin routes, 6 kiosk entry screens +
-2 real multi-step deep flows, plus a separate real-time idle-timeout functional test)
-passes clean, was re-verified after a full session gap + environment rebuild, and is
-wired into `npm run test:visual`/`test:visual:update`. Only §5.1's third item (the real
-kiosk screen resolution, vs. the long-standing 1080×1920 working placeholder) is still
-open — the kiosk PC was offline when checked. See the session entry directly below for
-everything built/fixed and exactly how each was verified.
+**Phase 5B — Design & Motion Revamp is the explicit next-session priority, per a direct
+owner ruling 2026-10-12, overriding the Phase 6 plan below.** Owner: *"Designs are all not
+up to the level i am seeking its too bland... a full revamp for everything,"* then widened
+same session to *"not just the page but for the Modals, The Nav bar, Side bars and every
+component too."* Nothing in this phase is built yet (0 items — it was only just
+specified). Full brief: `phases/PHASE-5B-design-motion-revamp.md`. Two new hard rules now
+apply project-wide, not just to this phase: (1) every page AND every reusable component
+needs a saved template reference (`design/templates/` / `design/templates/components/`)
+before being built, and (2) no page is `[x]` done without a passing
+`qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3 for the full text. **Read
+`phases/PHASE-5B-design-motion-revamp.md` in full before writing anything** — don't start
+from this summary.
 
-**Phase 4 — Kiosk Experience Redesign remains functionally complete as of 2026-10-04**,
-two owner-only mechanical steps away from a clean checklist (§4.5, both `[!]`, unchanged
-since then — not touched this session). Phases 1-3 are also complete. **Read "Next
-concrete step"** (near the end of this file) before doing anything else. Run
-`npm run phases` for the real current count — it was 74% (178/239) total, Phase 5 at
-15/16, when this was written.
+**Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16**, one
+item genuinely open (kiosk screen resolution, needs the kiosk PC reachable, not owner-
+blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete as of
+2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
+unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
+Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
+actually wants; "complete" there means "met that phase's written definition of done at the
+time," not "exempt from this revamp." **Read "Next concrete step"** (near the end of this
+file) before doing anything else. Run `npm run phases` for the real current count — it was
+64% (178/278) total when this was written, not a regression from 74% — a real 39-item
+phase (5B) was just specified and correctly counts as 39 new to-do items, not a drop in
+what was already done. (`qa/scripts/phase-status.ts` itself had a real bug found while
+confirming this: it extracted phase numbers as digits-only, so "PHASE-5B-..." collapsed
+into a second, visually-identical "Phase 5" row with a mangled title — fixed to accept an
+optional letter suffix on both the id and the sort, verified by re-running and reading the
+actual rendered table, not assumed from a clean exit code.)
 
 ## 2026-10-12 (close-out of a 2026-10-04/2026-10-11 session): Phase 5 built and closed out — visual regression suite, three real bugs found and fixed along the way
 
@@ -1753,20 +1766,30 @@ known-good pin, the relay module's channel 1 driver has failed.
 
 Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
-## Next concrete step — Phase 5 is functionally complete; start Phase 6 (or close Phase 4/5 first if the owner has acted)
+## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
-**Phase 5 — Playwright Visual QA has no buildable work left (15/16).** The full
-regression suite, the idle-timeout functional test, and the workflow wiring are all done
-and verified live — see the 2026-10-12 "Phase 5 built and closed out" entry above for
-exactly what and how. The one open item (§5.1's real kiosk screen resolution, vs. the
-1080×1920 working placeholder) needs the kiosk PC (`desktop-plnv8vd`) reachable over
-Tailscale, which it wasn't when checked — not owner-blocked in the §4.5 sense, just a
-hardware-availability gap. Revisit opportunistically if a future session finds that PC
-online; it does not block anything else.
+**Start here, not Phase 6, regardless of what any earlier part of this file says.** The
+owner reviewed the live redesign output and directed a real revamp, explicitly ahead of
+Phase 6: *"Designs are all not up to the level i am seeking its too bland... a full
+revamp for everything,"* then widened scope to *"not just the page but for the Modals,
+The Nav bar, Side bars and every component too."* Nothing is built yet — 0 of 39 items.
+**Read `phases/PHASE-5B-design-motion-revamp.md` in full before writing anything,** same
+discipline every phase here gets, starting with its own §5B.0 real-codebase audit (the
+file names specific components/files to re-read first — don't skip straight to building).
 
-**Phase 4 — Kiosk Experience Redesign still has the same two `[!]` items open**, both in
-`phases/PHASE-4-kiosk-experience.md` §4.5, unchanged since 2026-10-04, neither touched
-this session, neither something a future session can route around:
+Two things the owner also directed as standing rules, now live in `CLAUDE.md` §1.1/§1.3
+and binding on every page/component touched anywhere in the project from here forward, not
+just inside Phase 5B:
+1. Every page AND every reusable component gets a real saved template reference first —
+   pages to `design/templates/<app>-<route>.png` (existing convention), components to the
+   new `design/templates/components/<component-name>.png` (`FOLDER-STRUCTURE.md` §1).
+2. No page is ticked `[x]` done in any phase file without a passing entry in
+   `qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts` — not "I looked at it," a real
+   `npm run test:visual` pass.
+
+**Phase 4 — Kiosk Experience Redesign still has the same two `[!]` items open** (§4.5,
+unchanged since 2026-10-04, not touched this session) — check whether the owner has
+resolved either before assuming they're still blocking:
 1. **Admin-UI click-through** for the post-ESP32-reinstall confirmation — the real
    `ADMIN_PASSWORD` was already shared with the owner in chat (never written to a file).
    Run `ADMIN_PASSWORD=<that value> npx tsx
@@ -1775,20 +1798,17 @@ this session, neither something a future session can route around:
 2. **Restart `UniThriftAPI` on `desktop-gklhcri`** so it picks up the `CAMERA_WS_SECRET`
    already written to its `.env` — `Stop-ScheduledTask -TaskName "UniThriftAPI";
    Start-ScheduledTask -TaskName "UniThriftAPI"`. Re-check SSH access to
-   `desktop-gklhcri` fresh each session rather than assuming the same limit still holds —
-   it has differed session to session before.
+   `desktop-gklhcri` fresh each session rather than assuming the same limit still holds.
 
-**First action of the next session**: run `npm run phases`. If the owner has run the two
-Phase 4 commands above, go tick `phases/PHASE-4-kiosk-experience.md` §4.5's two `[!]`
-lines to `[x]` with how it was verified, and merge `redesign/phase-4-kiosk-experience`
-into `redesign/integration` too (Phase 5 already merged this session; Phase 4 wasn't,
-since those two items were still open when Phase 5's branch was cut from it). Either way
-— whether or not Phase 4 closes out — move on to **Phase 6, Self-Hosting on
-`desktop-gklhcri`**: read `phases/PHASE-6-infrastructure-selfhost.md` in full before
-writing anything. It already has some real prior work (6/44 done, per the 2026-09-30
-sessions logged further down this file — ML verification port, server redeploy, classify
-service, the Docker credential-helper gap) — read those entries too, not just the phase
-file, before assuming a blank slate.
+If the owner has resolved either, tick `phases/PHASE-4-kiosk-experience.md` §4.5
+accordingly and merge `redesign/phase-4-kiosk-experience` into `redesign/integration`
+(Phase 5 already merged this session; Phase 4 wasn't, since those items were still open
+when Phase 5's branch was cut from it). Neither blocks starting Phase 5B.
+
+**Phase 6, Self-Hosting on `desktop-gklhcri`, is NOT next** — it already has some real
+prior work (6/44 done, per the 2026-09-30 sessions logged further down this file) and
+stays exactly where it is until Phase 5B's own checklist is closed out, per the owner's
+explicit ordering.
 
 **One deliberately-deferred item, not a regression, not silently dropped**: Phase 4
 §4.3's real-time blur-detection client-side heuristic (only brightness is checked

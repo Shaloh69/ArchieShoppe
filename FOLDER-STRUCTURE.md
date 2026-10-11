@@ -48,6 +48,15 @@ ArchieShoppe/
 │   │   │                              `kiosk-idle.png`. These never change once captured
 │   │   │                              — a template updating upstream doesn't retroactively
 │   │   │                              change what you built against.
+│   │   ├── components/              ← COMMITTED, added 2026-10-12 (owner-directed).
+│   │   │   │                          Template references for cross-cutting, reused-
+│   │   │   │                          across-many-pages UI — modals, the nav bar,
+│   │   │   │                          sidebars, buttons, cards, toasts, form fields, the
+│   │   │   │                          kiosk keypad, etc. Named by COMPONENT, not by
+│   │   │   │                          whichever page it was captured on — one template
+│   │   │   │                          per component, not one per page it appears on.
+│   │   │   └── <component-name>.png   e.g. `nav-bar.png`, `confirm-modal.png`,
+│   │   │                              `admin-sidebar.png`, `kiosk-keypad.png`
 │   │   └── <route-slug>.png
 │   ├── baselines/                   ← COMMITTED. This is Playwright's OWN snapshot
 │   │   │                              directory — set as `snapshotDir` in
@@ -159,6 +168,15 @@ ArchieShoppe/
       `design/baselines/`, test file names): lowercase, hyphenated, mirrors the URL path
       — `/admin/lockers` → `admin-lockers`, `/app/item/[id]` → `app-item-detail` (not the
       literal bracket syntax).
+- [ ] `design/templates/components/` (added 2026-10-12, owner-directed) holds template
+      references for cross-cutting, reused-across-many-pages UI — modals, the nav bar,
+      sidebars, and every other shared component (buttons, cards, toasts, form fields,
+      the kiosk keypad, etc.) — kept separate from the route-level files directly in
+      `design/templates/`. Name by component, not by the page it happened to be captured
+      on: `nav-bar.png`, `confirm-modal.png`, `admin-sidebar.png`, `kiosk-keypad.png`.
+      One good template per component, not one per page it appears on. Same commit-to-git
+      rule as the route-level templates above — this is still part of the visual
+      contract, just scoped to a component instead of a page.
 
 ## 2. `docs/PROGRESS.md` — the file that makes "one prompt, runs to completion" possible
 

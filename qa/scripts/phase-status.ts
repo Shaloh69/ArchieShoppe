@@ -45,9 +45,15 @@ function parse(file: string): Row {
   const lines = text.split(/\r?\n/);
 
   const heading = lines.find((l) => l.startsWith('# ')) ?? file;
-  const phase = /PHASE-(\d+)/.exec(file)?.[1] ?? '?';
+  // Phase ids are usually a plain number ("5"), but an inserted phase can carry a letter
+  // suffix ("5B" — phases/PHASE-5B-design-motion-revamp.md, owner-inserted 2026-10-12
+  // between Phase 5 and Phase 6). Capturing digits only here used to collapse "5B" into
+  // "5", producing two visually-identical "Phase 5" rows — found by actually looking at
+  // the rendered table after adding that file, not assumed to work.
+  const phase = /PHASE-(\d+[A-Za-z]?)/.exec(file)?.[1] ?? '?';
   // "# PHASE 2 — Per-Page Templates & Implementation" -> "Per-Page Templates & Implementation"
-  const title = heading.replace(/^#\s*PHASE\s*\d+\s*[—–-]\s*/i, '').trim();
+  // "# PHASE 5B — Design & Motion Revamp (owner-directed, 2026-10-12)" -> "Design & Motion Revamp ..."
+  const title = heading.replace(/^#\s*PHASE\s*\d+[A-Za-z]?\s*[—–-]\s*/i, '').trim();
 
   const row: Row = { phase, title, done: 0, progress: 0, todo: 0, blocked: 0, blockedItems: [] };
 
@@ -79,7 +85,14 @@ function main() {
   try {
     files = readdirSync(PHASES_DIR)
       .filter((f) => /^PHASE-\d+.*\.md$/.test(f))
-      .sort((a, b) => Number(/\d+/.exec(a)![0]) - Number(/\d+/.exec(b)![0]));
+      // Sort by the numeric part first, then by any letter suffix, so an inserted phase
+      // like "5B" sorts between "5" and "6" rather than colliding with "5" (Number() on
+      // just the digit match used to do that — fine until a lettered phase existed).
+      .sort((a, b) => {
+        const [, aNum, aLetter = ''] = /PHASE-(\d+)([A-Za-z]?)/.exec(a) ?? [, '0', ''];
+        const [, bNum, bLetter = ''] = /PHASE-(\d+)([A-Za-z]?)/.exec(b) ?? [, '0', ''];
+        return Number(aNum) - Number(bNum) || aLetter.localeCompare(bLetter);
+      });
   } catch {
     console.error(`ERROR: ${PHASES_DIR} not found — run from the repo root.`);
     process.exit(1);

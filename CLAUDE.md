@@ -21,19 +21,56 @@ thrifted-goods boutique) — warm, tactile, a little bit "vintage paper and canv
 not a sterile SaaS dashboard. That feeling is what should drive every animation and
 color choice below, not decoration for its own sake.
 
+**Owner ruling, 2026-10-12 — the visual/motion bar across Phases 1-4's existing output is
+too bland and needs a real revamp, color tokens held fixed.** Full brief, scope, and
+checklist: `phases/PHASE-5B-design-motion-revamp.md`. Summary: an animated mascot, a
+genuinely elevated animated background, a proper cinematic idle/promotional "what is this"
+screen for the kiosk, an in-system usage tutorial, animated (not just skeleton) loading
+screens, and real page-to-page transitions — across every app, not just the kiosk, AND
+across every shared COMPONENT, not just pages (modals, nav bars, sidebars, and every other
+reused component each get their own found-and-saved template and their own deliberate
+revamp decision — see `CLAUDE.md` §1.1 and `phases/PHASE-5B-design-motion-revamp.md`
+§5B.1a). The `--color-*` tokens in §3 below are NOT part of this revamp's scope; this is a
+motion and richness pass layered on the existing palette, not a re-palette.
+
 ## 1. Non-negotiables
 
-1. **Every page has an owning template file.** Before writing a single line of a page's
-   UI, the template reference for that page (see `phases/PHASE-2-page-templates.md` and
-   `TEMPLATE-LINKS.md`) must be open and named in your plan.
+1. **Every page AND every reusable component has an owning template file, saved, not
+   just open.** Before writing a single line of a page's UI, find a real reference
+   template for it (see `phases/PHASE-2-page-templates.md` and `TEMPLATE-LINKS.md` for the
+   existing page-level ones) and save a real captured image of it into
+   `design/templates/<app>-<route>.png` — the per-page home `FOLDER-STRUCTURE.md` already
+   defines — before building anything. Name it in your plan AND leave the file on disk;
+   "I looked at a template" with nothing saved does not count.
+
+   **This is not page-only.** Cross-cutting UI that appears across many pages — modals,
+   the nav bar, sidebars, and every other reusable component (buttons, cards, toasts,
+   form fields, the kiosk keypad, etc.) — gets its own template reference too, saved to
+   `design/templates/components/<component-name>.png`, same rule, same rigor. A component
+   reused on 20 pages gets ONE good template, not 20 page-level ones that happen to
+   include it incidentally.
+
+   **Reaffirmed and extended as a hard rule, owner, 2026-10-12: "Always find templates on
+   every aspect of the system and save them on a proper folder with the page associated"
+   — then, same session, explicitly broadened: "I want a refind of templates not just the
+   page but for the Modals, the Nav bar, Side bars and every component too."** Applies to
+   everything touched from here forward, including pages/components already marked done
+   in earlier phases if they're revisited.
 2. **Take a real Playwright screenshot of anything you build, as you build it — not just
    at phase-end.** Playwright is live from Phase 0 onward (§0.0 of that phase file).
    Use it constantly: after wiring a new page, a new animation, a new component variant —
    screenshot it, actually look at the result, then keep going. Waiting until Phase 5 to
    look at your own work for the first time is a mistake, not a shortcut.
-3. **Every implemented page gets a Playwright screenshot check against its template**
-   before it is marked done (`phases/PHASE-5-playwright-visual-qa.md`). "Looks right to me"
-   is not a completion criterion — a passing visual-QA script run is.
+3. **A page is never marked `[x]` done in any phase file unless it has a passing
+   Playwright visual-regression check**, not just a screenshot you eyeballed. Phase 5
+   built the real mechanism for this (`qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts`,
+   run via `npm run test:visual`) — a route with no entry there, or an entry that's
+   failing, is not done, full stop. "Looks right to me" was never a completion criterion
+   (this bullet originally said so before Phase 5 existed to back it); now there is no
+   excuse for skipping the real check. **Reaffirmed as a hard rule, owner, 2026-10-12:
+   "Dont Flag a Page Done if it did not pass Playwrite Comparisons."** Add the route to
+   the visual suite as part of building the page, not as an afterthought — a page without
+   a passing baseline is unfinished work, the same as a page with no template reference.
 4. **No phase is "done" without its own checklist in that phase file being fully checked
    off**, tests included. Do not skip ahead to the next phase to avoid a hard problem.
 5. **Never touch `main` directly.** Work in `redesign/phase-N-<slug>` branches, one per
@@ -133,12 +170,15 @@ phases/
   PHASE-3-animation-motion.md
   PHASE-4-kiosk-experience.md
   PHASE-5-playwright-visual-qa.md
+  PHASE-5B-design-motion-revamp.md  ← added 2026-10-12, owner-directed, runs before Phase 6
   PHASE-6-infrastructure-selfhost.md
   PHASE-7-final-audit-signoff.md
 ```
 
 Work through phases **in order**. Each phase file states its own goal, steps, and a
 checklist. Do not start Phase N+1 until Phase N's checklist is fully checked and committed.
+Phase 5B is the one deliberate exception to strict numeric order — inserted between 5 and
+6 because the owner directed it take priority over starting Phase 6's infra work.
 
 ## 5. Branching & merging (revised for continuous, low-supervision execution)
 
