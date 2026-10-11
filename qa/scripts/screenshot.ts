@@ -135,12 +135,42 @@ async function main() {
     ...devices['Desktop Chrome'],
     viewport,
     hasTouch: flags.has('kiosk'),
-    // Phase 1 §1.4 / Phase 5 §5.1: the animated background reads this to freeze itself,
-    // otherwise every capture lands on a different frame.
-    extraHTTPHeaders: { 'x-qa-mode': '1' },
   });
 
   const page = await context.newPage();
+
+  // Phase 1 §1.4 / Phase 5 §5.1: freeze the animated background to a deterministic frame.
+  // Real gap found while building Phase 5's regression suite: this used to send an
+  // `x-qa-mode: 1` HTTP header, but NEXT_PUBLIC_QA_MODE is a build/boot-time env var
+  // (client/*/lib/qa-mode.ts reads process.env directly) — nothing in any of the three
+  // apps ever reads an incoming request header, so that header silently did nothing. It
+  // only ever "worked" by accident, when the target dev server happened to already be
+  // running with NEXT_PUBLIC_QA_MODE=1 set at its own boot. Setting the real CSS hook
+  // (packages/design-system/theme.css's `html[data-qa-mode="1"]` rule) directly via an
+  // init script freezes it regardless of how the target server was started.
+  //
+  // A first attempt here (`document.documentElement.setAttribute(...)` called directly
+  // in the init script) measured as a silent no-op: Playwright's addInitScript runs at
+  // document-creation time, before the parser has inserted `<html>` at all —
+  // `document.documentElement` is still `null` then (confirmed with a console probe:
+  // `readyState` was `"loading"` and `hasDocumentElement` was `false` at that point), so
+  // the call either threw into a swallowed init-script error or silently did nothing.
+  // A MutationObserver watching for `<html>` to actually appear is what measured as
+  // reliable instead.
+  await page.addInitScript(() => {
+    const apply = () => document.documentElement?.setAttribute('data-qa-mode', '1');
+    if (document.documentElement) {
+      apply();
+      return;
+    }
+    const observer = new MutationObserver(() => {
+      if (document.documentElement) {
+        apply();
+        observer.disconnect();
+      }
+    });
+    observer.observe(document, { childList: true });
+  });
 
   try {
     const loginAs = flags.get('login');

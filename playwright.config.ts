@@ -55,22 +55,63 @@ export default defineConfig({
   projects: [
     {
       name: 'shop-desktop',
-      testIgnore: ['**/api-audit/**', '**/admin-*.spec.ts', '**/kiosk-*.spec.ts'],
+      testIgnore: ['**/api-audit/**', '**/admin-*.spec.ts', '**/kiosk-*.spec.ts', '**/visual/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: SHOP_URL },
     },
     {
       name: 'admin-desktop',
       testMatch: ['**/admin-*.spec.ts'],
+      testIgnore: ['**/visual/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: ADMIN_URL },
     },
     {
       name: 'kiosk',
       testMatch: ['**/kiosk-*.spec.ts'],
+      testIgnore: ['**/visual/**'],
       use: {
         ...devices['Desktop Chrome'],
-        // PLACEHOLDER until the real kiosk panel resolution is confirmed in Phase 0 §0.5.
-        // Phase 5 §5.1 requires replacing this with the measured value, not leaving a guess.
+        // Still a placeholder (Phase 5 §5.1): the real kiosk panel's native resolution was
+        // never measured — the kiosk PC (desktop-plnv8vd) is offline as of this check
+        // (tailscale status: "active; ... offline, last seen 4h ago") and the hardware audit
+        // never captured EDID/display-mode data either. 1080x1920 portrait is a deliberate,
+        // long-standing working assumption (used by every kiosk screenshot/capture tool in
+        // this repo already — docs/CLAUDE-CODE-PLAYBOOK.md G8), not a newly-confirmed value.
+        // Replace this with a real measurement next time the kiosk PC is reachable
+        // (System.Windows.Forms.Screen::AllScreens over SSH is the quickest way).
         viewport: { width: 1080, height: 1920 },
+        isMobile: false,
+        hasTouch: true,
+        baseURL: KIOSK_URL,
+      },
+    },
+    {
+      // Phase 5 §5.3/§5.4: the visual regression suite. Each authenticated test logs in
+      // fresh for itself (qa/tests/visual/_visual-helpers.ts's loginAs(), the same real-UI-
+      // login pattern qa/scripts/screenshot.ts already uses) rather than sharing one saved
+      // storageState across tests — measured as necessary, not a style choice: refresh
+      // tokens rotate server-side on use (server/src/services/authService.ts deletes the row
+      // on every /api/auth/refresh call and issues a new one), so two tests sharing one
+      // storageState file raced to consume it and whichever lost silently rendered its page
+      // logged out. A fresh login per test gives each test its own private cookie jar, so
+      // there is nothing left to race over.
+      name: 'visual-shop',
+      testDir: './qa/tests/visual',
+      testMatch: ['shop-visual.spec.ts'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: SHOP_URL },
+    },
+    {
+      name: 'visual-admin',
+      testDir: './qa/tests/visual',
+      testMatch: ['admin-visual.spec.ts'],
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: ADMIN_URL },
+    },
+    {
+      name: 'visual-kiosk',
+      testDir: './qa/tests/visual',
+      testMatch: ['kiosk-visual.spec.ts'],
+      use: {
+        ...devices['Desktop Chrome'],
+        viewport: { width: 1080, height: 1920 }, // same placeholder/caveat as the 'kiosk' project above
         isMobile: false,
         hasTouch: true,
         baseURL: KIOSK_URL,
