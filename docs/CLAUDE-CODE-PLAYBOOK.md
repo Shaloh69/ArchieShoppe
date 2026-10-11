@@ -36,6 +36,17 @@ on a pale tint, ~1.2:1), a strikethrough price advertising a markup as a discoun
 "how it works" cards invisible on phones. **Typecheck clean and tests green is necessary and
 nowhere near sufficient.**
 
+**Run `npm run test:visual` after finishing any page-level change** (Phase 5 §5.4), and
+treat a failing diff as unfinished work, not something to explain away — a baseline it
+disagrees with is the regression suite doing its job. Real gap this requirement itself
+caught while Phase 5 built it: `qa/scripts/screenshot.ts` sent an `x-qa-mode: 1` HTTP
+header to try to freeze the animated background, but `NEXT_PUBLIC_QA_MODE` is a
+build/boot-time env var (`client/*/lib/qa-mode.ts` reads `process.env` directly) — nothing
+in any of the three apps ever reads an incoming request header, so the header silently did
+nothing on any server not already started with the env var set. Caught by measuring (a
+console probe of `document.documentElement`), not by reading the code and assuming the
+header would obviously work.
+
 ---
 
 ## 2. Verify the output, not the status — this project's sharpest lesson

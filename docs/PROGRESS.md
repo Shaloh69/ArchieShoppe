@@ -6,17 +6,148 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 4 — Kiosk Experience Redesign is functionally complete as of 2026-10-04, two
-owner-only mechanical steps away from a clean checklist.** Every buildable item across
-§4.1-§4.4 is now done and verified live (device registry, per-device camera mapping,
-admin-configurable attract-loop ad content, the hover/touch-affordance audit) — see the
-session entry directly below for what was built this round. The only two open items in
-`phases/PHASE-4-kiosk-experience.md` are both §4.5, both `[!]` blocked on the owner
-(an admin-UI click-through with an already-shared password, and a server restart on
-`desktop-gklhcri` this session re-confirmed it has no SSH access to). Phases 1-3 are
-also complete. **Read "Next concrete step"** (near the end of this file) before doing
-anything else. Run `npm run phases` for the real current count — it was 68% (163/239)
-total, Phase 4 at 22/26, when this was written.
+**Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16, one
+item genuinely open (not blocked on a person — just needs the kiosk PC reachable).** The
+full regression suite (36 tests: 11 shop routes, 17 admin routes, 6 kiosk entry screens +
+2 real multi-step deep flows, plus a separate real-time idle-timeout functional test)
+passes clean, was re-verified after a full session gap + environment rebuild, and is
+wired into `npm run test:visual`/`test:visual:update`. Only §5.1's third item (the real
+kiosk screen resolution, vs. the long-standing 1080×1920 working placeholder) is still
+open — the kiosk PC was offline when checked. See the session entry directly below for
+everything built/fixed and exactly how each was verified.
+
+**Phase 4 — Kiosk Experience Redesign remains functionally complete as of 2026-10-04**,
+two owner-only mechanical steps away from a clean checklist (§4.5, both `[!]`, unchanged
+since then — not touched this session). Phases 1-3 are also complete. **Read "Next
+concrete step"** (near the end of this file) before doing anything else. Run
+`npm run phases` for the real current count — it was 74% (178/239) total, Phase 5 at
+15/16, when this was written.
+
+## 2026-10-12 (close-out of a 2026-10-04/2026-10-11 session): Phase 5 built and closed out — visual regression suite, three real bugs found and fixed along the way
+
+Continued from the Phase 4 close-out per the kickoff prompt's own instruction: Phase 4 had
+no buildable work left, so this moved straight to Phase 5 per `phases/PHASE-5-playwright-
+visual-qa.md` in full, as instructed. The actual suite-building happened 2026-10-04 on
+`redesign/phase-5-playwright-visual-qa` (branched from the Phase 4 tip, since Phase 4
+itself isn't merged into `integration` yet — still blocked on the same two owner items);
+this session picked it back up, found it all still sitting **uncommitted** from that
+earlier session (nothing lost, just never wrapped up), re-verified every piece of it was
+still genuinely true rather than trusting the old session's word for it, fixed what had
+drifted, and committed + merged it properly. Full detail and exact verification steps are
+in `phases/PHASE-5-playwright-visual-qa.md`'s own §5.1/§5.3/§5.4 entries now; summary of
+what mattered:
+
+- **The suite itself**: `qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts`, 36 tests
+  across three new Playwright projects (`visual-shop`/`visual-admin`/`visual-kiosk`),
+  covering 11 shop routes, 17 admin routes, 6 kiosk entry screens, and 2 real multi-step
+  kiosk deep flows (`/buy/login→browse→item→confirm→success`,
+  `/sell/code→slot→place`) driven with real throwaway fixtures
+  (`qa/tests/visual/_kiosk-fixture.ts`) the same way the pre-existing
+  `kiosk-buy-flow.spec.ts`/`kiosk-sell-flow.spec.ts` already do — real data over invented
+  data, per `CLAUDE.md` §1.7, not a fabricated mid-flow screenshot.
+- **Real bug #1 — refresh-token rotation breaks shared `storageState`.** The original
+  design (one `auth.setup.ts` login per role, reused via saved `storageState` across every
+  test needing that role) is Playwright's own documented pattern, but
+  `server/src/services/authService.ts` rotates the refresh-token cookie on every
+  `/api/auth/refresh` call — deletes the row it used, issues a new one. Two tests sharing
+  one saved cookie jar raced to consume it; whichever lost silently rendered its page
+  logged out. **Caught by actually looking at the resulting screenshots** (buyer/admin
+  pages showing "Log in" where "Demo Buyer"/"System Admin" should be), not by the tests
+  reporting green — first-run `toHaveScreenshot` baseline creation doesn't fail just
+  because the captured state is wrong. Fixed by having every test log in fresh for itself
+  (`_visual-helpers.ts`'s `loginAs()`, same real-UI-login pattern `qa/scripts/
+  screenshot.ts`'s own `signIn()` already used) instead of sharing a file.
+- **Real bug #2 — a dead HTTP header in `qa/scripts/screenshot.ts`.** While verifying
+  Phase 5 §5.1's "NEXT_PUBLIC_QA_MODE actually freezes the animated background" item for
+  real (a scratch script sampling live computed styles twice, 1.8s apart and across two
+  independent reloads — identical both times, confirming a genuine freeze), found this
+  tool was sending an `x-qa-mode: 1` HTTP header to try to force it on, but
+  `NEXT_PUBLIC_QA_MODE` is a build/boot-time env var — nothing in any of the three apps
+  ever reads an incoming request header. It only ever "worked" by accident when the
+  target server happened to already be boot with the env var set. Fixed with a
+  `page.addInitScript` that sets the real CSS hook directly — first attempt threw because
+  `document.documentElement` doesn't exist yet when an init script's top-level code runs
+  (confirmed via a console probe before trusting the fix), a `MutationObserver` waiting
+  for it is what actually worked.
+- **Real bug #3 — `refunds-flow.spec.ts` permanently orphaned the shared dev fleet's one
+  free locker slot, twice, in this session alone.** Re-running the pre-existing e2e specs
+  as a sanity check (not something Phase 5 strictly required, but the visual suite's own
+  kiosk deep flows depend on a free slot existing) found `S-05` stuck occupied by a
+  `PENDING`-status item from a past run. Root cause, found by reading real server
+  responses rather than guessing twice: the spec's own cleanup-lookup queried
+  `?status=PENDING`, but `RefundStatus`'s real initial value is `REQUESTED`
+  (`server/prisma/schema.prisma`) — the lookup never matched, `cleanup.refundId` stayed
+  unset, and `afterEach`'s bare `DELETE` then failed silently (`"Cannot remove item with
+  pending order"`, response never checked) every single run. Fixed the query, then found
+  the spec could STILL orphan the fleet on any EARLIER failure (reproduced one for real:
+  the Textarea's HeroUI/React mount was still settling even after the policy-preview text
+  was already visible, when reached via client-side nav from `/history` rather than a
+  direct `page.goto()` — `fill()` landed before that, resolved without error, but the
+  value never stuck; fixed with a `fonts.ready` settle before filling, same signal
+  `qa/scripts/screenshot.ts` already uses for this exact class of bug). Made `afterEach`
+  self-healing regardless of where the test fails (requests+approves its own refund via
+  the API if the UI never reached that point) rather than just fixing this one symptom —
+  confirmed by deliberately re-triggering a failure and checking the fleet stayed clean
+  afterward.
+- **Masking and data-drift handling, per §5.3's own warning against diffing "real
+  fluctuating admin metrics."** 9 admin routes whose `<Table>`s list real, constantly
+  test-churned rows (other specs create real throwaway accounts that are never cleaned up)
+  get a `maskTableBody` option masking `table tbody`; confirmed this was a real, not
+  theoretical, instability by watching `/users` genuinely diff row-for-row between two
+  back-to-back runs with zero app changes in between. `/analytics/inventory` additionally
+  runs viewport-only rather than `fullPage` — its "Aging listings" worklist's row COUNT
+  varies with churn, which changes the image's total HEIGHT, and `mask` can't paper over a
+  dimension mismatch (measured: 1440×1121 vs 1440×1161 between two runs). Separately, a
+  fresh 4-day-later re-run today legitimately exceeded the 0.02 `maxDiffPixelRatio` on two
+  live-chart admin pages (`/reports`, `/analytics/orders`) from real order/date data
+  moving — reviewed both diffs by eye, confirmed genuine drift not a regression, then
+  `--update-snapshots`'d deliberately, exactly as §5.4 specifies.
+- **The admin whole-page auth gate (`shell-nav.tsx`'s "Checking your session…") raced
+  against a fixed 1000ms settle under concurrent test load** — two admin baselines came
+  back near-100% "different" on a re-run with zero app changes, because one capture landed
+  mid-gate. Fixed by waiting for that text to be gone before settling further.
+- **New functional regression test**: `qa/tests/kiosk-idle-timeout.spec.ts` pins the
+  Phase 4 §4.1 privacy fix (idle timeout used to navigate back to `/welcome` without
+  calling `logout()`, so the next person in line on the shared kiosk could inherit a
+  stranger's authenticated session) as a permanent test, not something only verified by
+  hand in the session that made the fix. Real ~50s wait past the actual 45s guard (no
+  mocked clock, matching every other kiosk spec in this repo), and the actual assertion is
+  concrete: a funded buyer's real ₱437 balance is gone from a fresh `/buy/browse` visit
+  afterward, not just "the URL changed."
+- **`npm run test:visual` re-scoped** from Phase 0's stub (which ran literally everything,
+  256+ API checks included) to just the three new `visual-*` projects — 36 tests, ~1
+  minute. Old behavior kept as `npm run test:all`.
+- **Unrelated, opportunistic ESP32 firmware fix, same branch (different concern):** owner
+  connected the board to their own laptop directly (not through the kiosk PC) to test
+  relays individually and found S-05/S-06 (GPIO18/GPIO5, two separate single-channel relay
+  modules, not the same board as S-01-S-04) stuck permanently energized regardless of
+  firmware. Two real wrong guesses before the actual fix, each one build+reflash+owner-
+  observation cycle: first guessed active-HIGH polarity for those two channels specifically
+  (wrong — made it worse, held them permanently energized, confirmed by the owner's own
+  multimeter reading disagreeing with that theory) before the owner's own measurement (IN
+  pin reads HIGH at idle, relay still stuck on, immune to any further command) proved the
+  fault was dead hardware downstream of the GPIO, not firmware — most likely those two
+  relay driver transistors failed shorted-closed from sitting continuously energized for
+  several minutes during the wrong-polarity window. `esp32/unithrift_kiosk/include/
+  relay_control.h` now has a per-channel `RELAY_ACTIVE_LOW` table (all six currently
+  active-LOW, confirmed by direct measurement) instead of a blanket assumption, so a real
+  future mixed-polarity module only needs one array entry changed. **The two physical
+  relay modules themselves need replacing — not something any firmware change reaches.**
+  This work is NOT part of Phase 5 and isn't reflected in its phase file; flagged here only
+  because it shares this branch/session.
+
+Dev environment fully re-derived per `CLAUDE.md` §8 after the multi-day gap: Docker
+Desktop wasn't even running (not just the containers) — started it, confirmed the MySQL
+containers (which have `restart: unless-stopped`) came back on their own once the engine
+was up; started the API/shop/admin/kiosk dev servers fresh; confirmed all four reachable
+for real (`/api/health` 200, each app's root route 200) before trusting anything.
+
+Eight commits this session on `redesign/phase-5-playwright-visual-qa`, merged into
+`redesign/integration` per `CLAUDE.md` §5 (routine, did not require asking — Phase 5's own
+checklist passes at 15/16 with the one open item being a genuine hardware-reachability gap,
+not a quality gap, same class of "functionally complete" call this project already made for
+Phase 4). `redesign/integration` is **not** merged into `main` — that always waits for the
+owner regardless (`CLAUDE.md` §5/§7).
 
 ## 2026-10-04, later same session: Phase 4's remaining real checklist items — device registry, per-device camera mapping, admin-configurable ad content, hover-affordance audit
 
@@ -1622,13 +1753,20 @@ known-good pin, the relay module's channel 1 driver has failed.
 
 Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
-## Next concrete step — Phase 4 is functionally complete; start Phase 5 (or close Phase 4 first if the owner has acted)
+## Next concrete step — Phase 5 is functionally complete; start Phase 6 (or close Phase 4/5 first if the owner has acted)
 
-**Phase 4 — Kiosk Experience Redesign has no buildable work left.** Every §4.1-§4.4 item
-is done and verified live (see the 2026-10-04 "Phase 4's remaining real checklist items"
-entry above for exactly what and how). The only two open items are both `[!]` in
-`phases/PHASE-4-kiosk-experience.md` §4.5, both needing the owner's hands, neither
-something a future session can route around:
+**Phase 5 — Playwright Visual QA has no buildable work left (15/16).** The full
+regression suite, the idle-timeout functional test, and the workflow wiring are all done
+and verified live — see the 2026-10-12 "Phase 5 built and closed out" entry above for
+exactly what and how. The one open item (§5.1's real kiosk screen resolution, vs. the
+1080×1920 working placeholder) needs the kiosk PC (`desktop-plnv8vd`) reachable over
+Tailscale, which it wasn't when checked — not owner-blocked in the §4.5 sense, just a
+hardware-availability gap. Revisit opportunistically if a future session finds that PC
+online; it does not block anything else.
+
+**Phase 4 — Kiosk Experience Redesign still has the same two `[!]` items open**, both in
+`phases/PHASE-4-kiosk-experience.md` §4.5, unchanged since 2026-10-04, neither touched
+this session, neither something a future session can route around:
 1. **Admin-UI click-through** for the post-ESP32-reinstall confirmation — the real
    `ADMIN_PASSWORD` was already shared with the owner in chat (never written to a file).
    Run `ADMIN_PASSWORD=<that value> npx tsx
@@ -1636,22 +1774,21 @@ something a future session can route around:
    click "Test Lock"/"Test Unlock" on a slot by hand on the live `/monitor` page.
 2. **Restart `UniThriftAPI` on `desktop-gklhcri`** so it picks up the `CAMERA_WS_SECRET`
    already written to its `.env` — `Stop-ScheduledTask -TaskName "UniThriftAPI";
-   Start-ScheduledTask -TaskName "UniThriftAPI"`. This session re-confirmed there is no
-   SSH access to `desktop-gklhcri` configured in this environment (a direct attempt got
-   `Permission denied`) — a future session should check again before assuming the same
-   limit still holds, since that may just be this environment, not a durable rule.
+   Start-ScheduledTask -TaskName "UniThriftAPI"`. Re-check SSH access to
+   `desktop-gklhcri` fresh each session rather than assuming the same limit still holds —
+   it has differed session to session before.
 
 **First action of the next session**: run `npm run phases`. If the owner has run the two
-commands above, go tick `phases/PHASE-4-kiosk-experience.md` §4.5's two `[!]` lines to
-`[x]` with how it was verified, update this file's "Current phase" banner to mark Phase
-4 fully complete, and merge `redesign/phase-4-kiosk-experience` into
-`redesign/integration` per `CLAUDE.md` §5 (routine, does not require asking). Either way
-— whether or not Phase 4 is literally 26/26 yet — move on to **Phase 5, Playwright
-"Implementation vs. Template" Visual QA**: read `phases/PHASE-5-playwright-visual-qa.md`
-in full before writing anything, the same discipline every phase here gets. It has not
-been started (0/16 in the last `npm run phases` run) and deserves a real read of its own
-scope and Definition of Done before diving in, not a rushed tail-end start squeezed into
-whatever session happens to finish Phase 4.
+Phase 4 commands above, go tick `phases/PHASE-4-kiosk-experience.md` §4.5's two `[!]`
+lines to `[x]` with how it was verified, and merge `redesign/phase-4-kiosk-experience`
+into `redesign/integration` too (Phase 5 already merged this session; Phase 4 wasn't,
+since those two items were still open when Phase 5's branch was cut from it). Either way
+— whether or not Phase 4 closes out — move on to **Phase 6, Self-Hosting on
+`desktop-gklhcri`**: read `phases/PHASE-6-infrastructure-selfhost.md` in full before
+writing anything. It already has some real prior work (6/44 done, per the 2026-09-30
+sessions logged further down this file — ML verification port, server redeploy, classify
+service, the Docker credential-helper gap) — read those entries too, not just the phase
+file, before assuming a blank slate.
 
 **One deliberately-deferred item, not a regression, not silently dropped**: Phase 4
 §4.3's real-time blur-detection client-side heuristic (only brightness is checked
