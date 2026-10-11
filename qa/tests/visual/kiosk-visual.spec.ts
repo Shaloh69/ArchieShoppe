@@ -1,0 +1,132 @@
+import { test, expect } from '@playwright/test';
+import { settle } from './_visual-helpers';
+import { cleanupKioskBuyOrder, createKioskBuyFixture, createKioskSellFixture } from './_kiosk-fixture';
+
+/**
+ * Phase 5 §5.3 — pixel-diff regression baselines for every kiosk route (Phase 2's own
+ * checklist). See shop-visual.spec.ts for the shared strategy note.
+ *
+ * The kiosk has no account login of its own (verify-seller-code / verify-personal-code
+ * IS the credential, per docs/decisions/kiosk-pickup-code-endpoint.md) — so unlike
+ * shop/admin there is no `auth.setup.ts` storageState for this file. Entry screens are
+ * reachable directly; everything past them only exists after a real code round trip, so
+ * those are driven with real throwaway fixtures (_kiosk-fixture.ts), same as
+ * qa/tests/kiosk-buy-flow.spec.ts / kiosk-sell-flow.spec.ts already do.
+ */
+
+// File-wide, not scoped to the one describe block that needs it: Playwright refuses
+// `launchOptions` inside a nested describe ("forces a new worker... make it top-level").
+// Harmless for every other test here — granting the permission and fake-device flags
+// up front doesn't change anything for a page that never calls getUserMedia.
+test.use({
+  permissions: ['camera'],
+  launchOptions: {
+    args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'],
+  },
+});
+
+// Real, measured gap, not a style choice: the /buy and /sell deep-flow fixtures below
+// each claim one of the shared dev fleet's 6 locker slots. Running `fullyParallel` here
+// let them race for the same handful of genuinely-free slots (this project's demo fleet
+// commonly sits at 4-5/6 occupied — see docs/PROGRESS.md's own "pre-existing contention
+// over the single free demo slot under parallel workers" note) and one fixture's
+// POST /api/items came back without a real item on a slot-exhaustion error, not a
+// validation one. Serial avoids the race outright instead of chasing a retry.
+test.describe.configure({ mode: 'serial' });
+
+test.describe('kiosk — entry screens (directly reachable)', () => {
+  const routes: Array<[path: string, name: string]> = [
+    ['/welcome', 'kiosk-welcome.png'],
+    ['/buy', 'kiosk-buy.png'],
+    ['/buy/login', 'kiosk-buy-login.png'],
+    ['/sell', 'kiosk-sell.png'],
+    ['/sell/code', 'kiosk-sell-code.png'],
+    // No ?slot/?code/?orderId params: lands on its "enter pickup code" stage, the real
+    // default a buyer walking up cold actually sees.
+    ['/return', 'kiosk-return.png'],
+  ];
+
+  for (const [path, name] of routes) {
+    test(path, async ({ page }) => {
+      await page.goto(path, { waitUntil: 'load', timeout: 60_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot(name, { fullPage: true });
+    });
+  }
+});
+
+test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
+  test('buy/browse, buy/item, buy/confirm, buy/success', async ({ page }) => {
+    const fixture = await createKioskBuyFixture();
+    let orderId: string | undefined;
+
+    try {
+      await page.goto('/buy/login', { waitUntil: 'load' });
+      await page.getByLabel('Email').fill(fixture.buyerEmail);
+      await page.getByLabel('Password').fill(fixture.buyerPassword);
+      await page.getByRole('button', { name: 'Login' }).click();
+
+      await expect(page).toHaveURL(/\/buy\/browse/, { timeout: 15_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-buy-browse.png', { fullPage: true });
+
+      await page.locator(`a[href="/buy/item/${fixture.itemId}"]`).waitFor({ timeout: 10_000 });
+      await page.locator(`a[href="/buy/item/${fixture.itemId}"]`).click();
+      await expect(page).toHaveURL(/\/buy\/item\//, { timeout: 15_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-buy-item-detail.png', { fullPage: true });
+
+      await page.getByRole('button', { name: 'Confirm purchase' }).click();
+      await expect(page).toHaveURL(/\/buy\/confirm/, { timeout: 15_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-buy-confirm.png', { fullPage: true });
+
+      await page.getByRole('button', { name: 'Confirm' }).click();
+      await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-buy-success.png', { fullPage: true });
+
+      orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
+    } finally {
+      if (orderId) {
+        await cleanupKioskBuyOrder({
+          itemId: fixture.itemId,
+          orderId,
+          buyerEmail: fixture.buyerEmail,
+          buyerPassword: fixture.buyerPassword,
+        });
+      }
+    }
+  });
+});
+
+test.describe('kiosk — /sell deep flow (real throwaway item)', () => {
+  test('sell/slot, sell/place', async ({ page }) => {
+    const fixture = await createKioskSellFixture();
+
+    try {
+      await page.goto('/sell/code', { waitUntil: 'load' });
+      for (const ch of fixture.sellerCode) {
+        await page.getByRole('button', { name: ch, exact: true }).click();
+      }
+      await page.getByRole('button', { name: 'Verify' }).click();
+
+      // Honest "couldn't reach the locker hardware" state — no physical ESP32 on this dev
+      // machine, same as kiosk-sell-flow.spec.ts. That IS the real baseline here, not a
+      // fabricated "unlocked" success.
+      await expect(page).toHaveURL(/\/sell\/slot/, { timeout: 15_000 });
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-sell-slot.png', { fullPage: true });
+
+      await page.goto(
+        `/sell/place?slot=${fixture.slotId}&item=${encodeURIComponent(fixture.itemTitle)}&code=${fixture.sellerCode}`,
+        { waitUntil: 'load' },
+      );
+      await expect(page.getByRole('heading', { name: /Photograph/ })).toBeVisible();
+      await settle(page);
+      await expect(page).toHaveScreenshot('kiosk-sell-place.png', { fullPage: true });
+    } finally {
+      await fixture.cleanup?.();
+    }
+  });
+});

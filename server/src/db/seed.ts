@@ -2,13 +2,23 @@ import { PrismaClient } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 
 export async function seedDatabase(prisma: PrismaClient): Promise<void> {
+  console.log('[seed] Seeding kiosk device registry...');
+  // The one real ESP32 board that exists today, under the identity it already
+  // broadcasts (Phase 4 §4.4 — was previously hardcoded as the literal 'Kiosk-1' in
+  // routes/items.ts and orders.ts instead of a real registry row).
+  const kiosk1 = await prisma.kioskDevice.upsert({
+    where: { deviceId: 'Kiosk-1' },
+    update: {},
+    create: { deviceId: 'Kiosk-1', label: 'Kiosk PC #1' },
+  });
+
   console.log('[seed] Seeding locker slots...');
   const slots = ['S-01', 'S-02', 'S-03', 'S-04', 'S-05', 'S-06'];
   for (const slotId of slots) {
     await prisma.lockerSlot.upsert({
       where: { slotId },
       update: {},
-      create: { slotId, status: 'EMPTY' },
+      create: { slotId, status: 'EMPTY', kioskDeviceId: kiosk1.id },
     });
   }
 

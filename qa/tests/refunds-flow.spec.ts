@@ -17,8 +17,29 @@ async function apiJson(path: string, init?: RequestInit) {
   return { status: res.status, json: await res.json().catch(() => ({})) };
 }
 
-let cleanup: { itemId: string; refundId?: string } | null = null;
+let cleanup: {
+  itemId: string;
+  refundId?: string;
+  orderId?: string;
+  buyerEmail?: string;
+  buyerPassword?: string;
+} | null = null;
 
+/**
+ * Self-healing cleanup — found while re-verifying this spec for Phase 5 (2026-10-11/12):
+ * the old version only released the item's locker slot if the test had already reached
+ * the UI submission far enough to capture a real refundId. Any EARLIER failure (seen
+ * twice in one session: once from a disabled Submit button, once from an unrelated item-
+ * creation race) left `cleanup.refundId` unset, so this just attempted a bare DELETE on
+ * an item whose order was still HELD — which the API correctly refuses ("Cannot remove
+ * item with pending order") — and the failed `fetch` was never checked, so the orphan
+ * was silent. That orphan then permanently occupies the shared dev fleet's one normally-
+ * free slot (S-05) until someone notices and cleans it up by hand, blocking every other
+ * slot-dependent spec in the meantime — this happened for real, twice, in this session.
+ * Now: if no refund was ever requested through the UI, request and approve one here
+ * directly via the API before deleting, so a failure anywhere in the test still leaves
+ * the fleet clean.
+ */
 test.afterEach(async () => {
   if (!cleanup) return;
   const adminLogin = await apiJson('/api/auth/login', {
@@ -27,14 +48,32 @@ test.afterEach(async () => {
   });
   const adminAuth = { Authorization: `Bearer ${adminLogin.json.accessToken}` };
 
-  if (cleanup.refundId) {
-    await apiJson(`/api/refunds/${cleanup.refundId}/process`, {
+  let refundId = cleanup.refundId;
+  if (!refundId && cleanup.orderId && cleanup.buyerEmail && cleanup.buyerPassword) {
+    const buyerLogin = await apiJson('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ email: cleanup.buyerEmail, password: cleanup.buyerPassword }),
+    });
+    const buyerAuth = { Authorization: `Bearer ${buyerLogin.json.accessToken}` };
+    const refund = await apiJson('/api/refunds', {
+      method: 'POST',
+      headers: buyerAuth,
+      body: JSON.stringify({ orderId: cleanup.orderId, reason: 'refunds-flow.spec.ts cleanup (test failed before submitting)' }),
+    });
+    refundId = refund.json.refund?.id;
+  }
+
+  if (refundId) {
+    await apiJson(`/api/refunds/${refundId}/process`, {
       method: 'POST',
       headers: adminAuth,
       body: JSON.stringify({ approved: true, adminNotes: 'refunds-flow.spec.ts cleanup' }),
     });
   }
-  await fetch(`${API_URL}/api/items/${cleanup.itemId}`, { method: 'DELETE', headers: adminAuth });
+  const del = await fetch(`${API_URL}/api/items/${cleanup.itemId}`, { method: 'DELETE', headers: adminAuth });
+  if (!del.ok) {
+    console.error(`refunds-flow.spec.ts cleanup: DELETE /api/items/${cleanup.itemId} failed (${del.status}) — slot may still be occupied`);
+  }
   cleanup = null;
 });
 
@@ -114,6 +153,7 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
   });
   expect(order.status, JSON.stringify(order.json)).toBe(201);
   const orderAmount = Number(order.json.order.amount);
+  cleanup = { itemId: item.id, orderId: order.json.order.id, buyerEmail, buyerPassword: password };
 
   // ── Real browser from here ──
   await page.goto('/auth/login');
@@ -136,6 +176,17 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
   await expect(page.getByText('Full refund — within 12 hours')).toBeVisible();
   await expect(page.getByText(new RegExp(`₱${orderAmount} estimated`))).toBeVisible();
 
+  // Real gap found 2026-10-12 re-verifying this spec: reaching this page via the real
+  // client-side nav (click through from /history) left the Textarea's own React/HeroUI
+  // mount still settling even after the policy-preview text above was already visible —
+  // fill() landed before that, resolved without error, but the value never stuck (counter
+  // read 0/500). An isolated page.goto() straight to this URL never reproduced it, only
+  // this click-through path did, every single time. Settling past fonts.ready — the same
+  // signal qa/scripts/screenshot.ts already uses for this exact class of mount-timing
+  // issue — is what actually fixed it here.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(300);
+
   await page.getByLabel('Reason for refund').fill('The item arrived with a broken zipper, not as described.');
   await page.getByRole('button', { name: 'Submit Request' }).click();
 
@@ -148,7 +199,15 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
   await page.screenshot({ path: 'design/screenshots/shop-refunds-new-submitted.png' });
 
   // Fetch the real refund id for cleanup rather than guessing it from the UI.
-  const refunds = await apiJson(`/api/refunds/admin/all?status=PENDING`, { headers: adminAuth });
+  // RefundStatus's real initial value is REQUESTED (server/prisma/schema.prisma), not
+  // PENDING — found while building Phase 5's visual suite: this filter's old `PENDING`
+  // value never matched a real row, so `refundRow` below was always undefined, the
+  // `expect` on it threw before `cleanup` ever got a `refundId`, and afterEach's
+  // DELETE silently failed every single run (the order was still HELD) — permanently
+  // orphaning this spec's item on the only free demo locker slot for every session
+  // after it ran. Confirmed two such orphans left over from past runs, each blocking
+  // every other slot-dependent spec until manually cleaned up.
+  const refunds = await apiJson(`/api/refunds/admin/all?status=REQUESTED`, { headers: adminAuth });
   const refundRow = refunds.json.refunds.find((r: { orderId: string }) => r.orderId === order.json.order.id);
   expect(refundRow, 'the refund this test just submitted should be in the admin queue').toBeTruthy();
   cleanup = { itemId: item.id, refundId: refundRow.id };

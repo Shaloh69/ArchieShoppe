@@ -1,0 +1,82 @@
+import { test } from '@playwright/test';
+import { expectRouteScreenshot, loginAs, realActiveItemId, realHistoryOrderId } from './_visual-helpers';
+
+/**
+ * Phase 5 §5.3 — pixel-diff regression baselines for every shop route (Phase 2's own
+ * checklist). This is check #2 of §5.2's two-tier strategy: "did a later change silently
+ * break this page's layout", not a template-conformance review (that's the manual,
+ * human-reviewed sign-off already recorded per-route in phases/PHASE-2-page-templates.md).
+ *
+ * Deterministic data: the already-seeded local dev DB (server/prisma/seed.ts +
+ * seed-dev-fixtures.ts), not a fresh throwaway fixture per run — §5.3 explicitly warns
+ * against diffing against "real fluctuating admin metrics"; the seeded demo accounts are
+ * the fixed dataset this suite is meant to run against.
+ */
+
+test.describe('shop — public routes', () => {
+  test('landing', async ({ page }) => {
+    await expectRouteScreenshot(page, '/', 'shop-landing.png');
+  });
+
+  test('auth/login', async ({ page }) => {
+    await expectRouteScreenshot(page, '/auth/login', 'shop-auth-login.png');
+  });
+
+  test('auth/register', async ({ page }) => {
+    await expectRouteScreenshot(page, '/auth/register', 'shop-auth-register.png');
+  });
+});
+
+test.describe('shop — buyer routes', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, 'buyer');
+  });
+
+  test('browse', async ({ page }) => {
+    await expectRouteScreenshot(page, '/browse', 'shop-browse.png');
+  });
+
+  test('item detail', async ({ page }) => {
+    const itemId = await realActiveItemId();
+    await expectRouteScreenshot(page, `/item/${itemId}`, 'shop-item-detail.png');
+  });
+
+  test('profile', async ({ page }) => {
+    await expectRouteScreenshot(page, '/profile', 'shop-profile.png');
+  });
+});
+
+test.describe('shop — seller routes', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, 'seller');
+  });
+
+  test('sell', async ({ page }) => {
+    await expectRouteScreenshot(page, '/sell', 'shop-sell.png');
+  });
+
+  test('listings', async ({ page }) => {
+    await expectRouteScreenshot(page, '/listings', 'shop-listings.png');
+  });
+});
+
+test.describe('shop — demo history account routes', () => {
+  // buyer@demo.com has zero orders (PROGRESS.md, 2026-09-25) — these three need an
+  // account with real purchase/wallet history to show real content, not an empty state.
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, 'history');
+  });
+
+  test('history', async ({ page }) => {
+    await expectRouteScreenshot(page, '/history', 'shop-history.png');
+  });
+
+  test('wallet', async ({ page }) => {
+    await expectRouteScreenshot(page, '/wallet', 'shop-wallet.png');
+  });
+
+  test('refunds/new', async ({ page }) => {
+    const orderId = await realHistoryOrderId();
+    await expectRouteScreenshot(page, `/refunds/new?orderId=${orderId}`, 'shop-refunds-new.png');
+  });
+});

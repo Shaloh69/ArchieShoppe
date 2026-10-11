@@ -5,8 +5,9 @@
   "description": "Root-level dev/QA tooling for the UniThrift redesign. Not a workspace root \u2014 client/shop, client/admin, client/kiosk and server each keep their own package.json and node_modules.",
   "scripts": {
     "screenshot": "tsx qa/scripts/screenshot.ts",
-    "test:visual": "playwright test",
-    "test:visual:update": "playwright test --update-snapshots",
+    "test:visual": "playwright test --project=visual-shop --project=visual-admin --project=visual-kiosk",
+    "test:visual:update": "playwright test --project=visual-shop --project=visual-admin --project=visual-kiosk --update-snapshots",
+    "test:all": "playwright test",
     "test:api": "playwright test --project=api-audit",
     "test:smoke": "playwright test qa/tests/smoke.spec.ts",
     "test:api:ratelimit": "playwright test --project=api-ratelimit",

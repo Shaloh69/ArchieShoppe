@@ -61,6 +61,17 @@ export async function getLockerEvents(slotId: string, limit = 50) {
   });
 }
 
+// Phase 4 §4.4: which physical ESP32 governs a given slot, from the kiosk device
+// registry rather than the previously-hardcoded 'Kiosk-1' literal. Falls back to
+// 'Kiosk-1' for a slot with no device assigned yet, matching the prior behavior exactly.
+export async function resolveEspDeviceId(slotId: string): Promise<string> {
+  const slot = await prisma.lockerSlot.findUnique({
+    where: { slotId },
+    select: { kioskDevice: { select: { deviceId: true } } },
+  });
+  return slot?.kioskDevice?.deviceId ?? 'Kiosk-1';
+}
+
 export async function getCameraAssignments() {
   const slots = await prisma.lockerSlot.findMany({
     orderBy: { slotId: 'asc' },

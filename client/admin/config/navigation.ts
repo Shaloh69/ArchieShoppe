@@ -46,6 +46,12 @@ export const adminNav: NavItem[] = [
     group: "operations",
   },
   {
+    label: "Kiosk Ads",
+    shortLabel: "Kiosk Ads",
+    href: "/kiosk-ads",
+    group: "operations",
+  },
+  {
     label: "Listings",
     shortLabel: "Listings",
     href: "/listings",

@@ -1,0 +1,59 @@
+import { test } from '@playwright/test';
+import { expectRouteScreenshot, loginAs } from './_visual-helpers';
+
+/**
+ * Phase 5 §5.3 — pixel-diff regression baselines for every admin route (Phase 2's own
+ * checklist). See shop-visual.spec.ts for the shared strategy note, and
+ * _visual-helpers.ts's loginAs() doc comment for why each test logs in fresh rather than
+ * sharing a saved storageState (refresh-token rotation makes sharing one race).
+ */
+
+test('auth/login', async ({ page }) => {
+  await expectRouteScreenshot(page, '/auth/login', 'admin-auth-login.png');
+});
+
+test.describe('admin — authenticated routes', () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAs(page, 'admin');
+  });
+
+  // maskTableBody: true for every route whose <Table> lists real, constantly-churning
+  // rows from this shared dev DB (see _visual-helpers.ts's expectRouteScreenshot doc).
+  // /lockers (a fixed 6-cell fleet grid), /monitor, /settings, /kiosk-ads (admin-owned
+  // content, not auto-growing) and most /analytics/* pages are real exceptions — their
+  // content is NOT test-churn-driven, so left unmasked deliberately, not an oversight.
+  //
+  // /analytics/inventory is fullPage:false for a measured, different reason: its "Aging
+  // listings" worklist (client/admin/app/(workspace)/analytics/inventory/page.tsx,
+  // `aging.items.slice(0, 8)`) is a plain list, not a <table> maskTableBody can target,
+  // and its real row COUNT varies with live DB churn — that changes the page's total
+  // HEIGHT, not just pixels within a fixed area, which `mask` cannot paper over (a
+  // dimension mismatch fails toHaveScreenshot before any pixel comparison even runs).
+  // Confirmed by measurement: this page genuinely diffed 1440x1121 vs 1440x1161 between
+  // two runs with zero app changes in between. Capturing just the viewport keeps the
+  // regression check meaningful for the stable KPI/chart area above the fold.
+  const routes: Array<[path: string, name: string, maskTableBody?: boolean, fullPage?: boolean]> = [
+    ['/overview', 'admin-overview.png', true],
+    ['/lockers', 'admin-lockers.png'],
+    ['/monitor', 'admin-monitor.png'],
+    ['/listings', 'admin-listings.png', true],
+    ['/transactions', 'admin-transactions.png', true],
+    ['/top-ups', 'admin-top-ups.png', true],
+    ['/cashouts', 'admin-cashouts.png', true],
+    ['/refunds', 'admin-refunds.png', true],
+    ['/users', 'admin-users.png', true],
+    ['/reports', 'admin-reports.png', true],
+    ['/audit', 'admin-audit.png', true],
+    ['/settings', 'admin-settings.png'],
+    ['/analytics/orders', 'admin-analytics-orders.png'],
+    ['/analytics/verification', 'admin-analytics-verification.png'],
+    ['/analytics/inventory', 'admin-analytics-inventory.png', false, false],
+    ['/kiosk-ads', 'admin-kiosk-ads.png'],
+  ];
+
+  for (const [path, name, maskTableBody, fullPage] of routes) {
+    test(path, async ({ page }) => {
+      await expectRouteScreenshot(page, path, name, { maskTableBody, fullPage });
+    });
+  }
+});

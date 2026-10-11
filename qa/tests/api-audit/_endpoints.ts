@@ -188,6 +188,22 @@ export const MISC_ENDPOINTS: EndpointSpec[] = [
     skipHappyPath: true },
 ];
 
+// Phase 4 §4.2: kiosk attract-loop ad content, now admin-configurable instead of
+// hardcoded in client/kiosk/app/welcome/page.tsx.
+export const KIOSK_AD_SLIDE_ENDPOINTS: EndpointSpec[] = [
+  { method: 'get', path: '/kiosk-ad-slides', auth: 'none', documented: false,
+    notes: 'The kiosk attract loop fetches its own slide content with no auth, same as /lockers and /config.' },
+  { method: 'get', path: '/kiosk-ad-slides/all', auth: 'admin', documented: false,
+    notes: 'Includes inactive slides, for the admin management page.' },
+  { method: 'post', path: '/kiosk-ad-slides', auth: 'admin', documented: false,
+    skipHappyPath: true, invalidBody: { heading: '' },
+    notes: 'Happy path skipped: would create a real slide row on every audit run.' },
+  { method: 'patch', path: '/kiosk-ad-slides/does-not-exist', auth: 'admin', documented: false,
+    skipHappyPath: true, invalidBody: { durationMs: 10 } },
+  { method: 'delete', path: '/kiosk-ad-slides/does-not-exist', auth: 'admin', documented: false,
+    skipHappyPath: true },
+];
+
 export const ALL_ENDPOINTS: EndpointSpec[] = [
   ...AUTH_ENDPOINTS,
   ...ITEM_ENDPOINTS,
@@ -198,6 +214,7 @@ export const ALL_ENDPOINTS: EndpointSpec[] = [
   ...USER_ENDPOINTS,
   ...REPORT_ENDPOINTS,
   ...MISC_ENDPOINTS,
+  ...KIOSK_AD_SLIDE_ENDPOINTS,
 ];
 
 /**

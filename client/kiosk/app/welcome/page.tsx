@@ -7,36 +7,59 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AnimatedBackground, DURATION, EASE } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
-import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
+import {
+  assetUrl,
+  itemsApi,
+  kioskAdSlidesApi,
+  type ApiItem,
+  type ApiKioskAdSlide,
+} from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { QrCode } from "@/components/unithrift/qr-code";
 
 const SHOP_URL = process.env.NEXT_PUBLIC_SHOP_URL ?? "http://localhost:3000";
-const SLIDE_MS = 16_000;
+const DEFAULT_SLIDE_MS = 16_000;
 
-function HowItWorksSlide() {
-  const steps = [
-    {
-      n: "1",
-      title: "List & rent a locker",
-      body: "Sellers post an item from their phone and rent one of six physical slots.",
+// Falls back to this fixed 4-slide sequence only if GET /api/kiosk-ad-slides is ever
+// unreachable — the admin-configurable rows (Phase 4 §4.2) are the real source and carry
+// this exact copy as their seeded starting content.
+const FALLBACK_SLIDES: ApiKioskAdSlide[] = [
+  {
+    id: "fallback-how", kind: "HOW_IT_WORKS", order: 0, active: true, durationMs: DEFAULT_SLIDE_MS,
+    heading: "How UniThrift Works",
+    content: {
+      steps: [
+        { n: "1", title: "List & rent a locker", body: "Sellers post an item from their phone and rent one of six physical slots." },
+        { n: "2", title: "Photographed on drop-off", body: "A camera photographs the item the moment it's placed — the reference photo for later." },
+        { n: "3", title: "Buyer picks up with a code", body: "Pay from your wallet, then unlock the locker right here with your pickup code." },
+      ],
     },
-    {
-      n: "2",
-      title: "Photographed on drop-off",
-      body: "A camera photographs the item the moment it's placed — the reference photo for later.",
+  },
+  { id: "fallback-recent", kind: "RECENT_ITEMS", order: 1, active: true, durationMs: DEFAULT_SLIDE_MS, heading: "Recently Listed on Campus", content: { limit: 4 } },
+  {
+    id: "fallback-safety", kind: "SAFETY", order: 2, active: true, durationMs: DEFAULT_SLIDE_MS,
+    heading: "Built for Campus Safety",
+    content: {
+      title: "Skip the risky meet-up.",
+      body: "Every item is photographed on drop-off and handed over through a locked, verified locker — no off-campus meetups, no cash in hand.",
     },
-    {
-      n: "3",
-      title: "Buyer picks up with a code",
-      body: "Pay from your wallet, then unlock the locker right here with your pickup code.",
-    },
-  ];
+  },
+  {
+    id: "fallback-qr", kind: "QR", order: 3, active: true, durationMs: DEFAULT_SLIDE_MS,
+    heading: "Browse From Your Phone",
+    content: { caption: "Scan to browse the full UniThrift catalogue anytime, from your own phone." },
+  },
+];
+
+interface HowItWorksStep { n: string; title: string; body: string }
+
+function HowItWorksSlide({ heading, content }: { heading: string; content: Record<string, unknown> | null }) {
+  const steps = (content?.steps as HowItWorksStep[] | undefined) ?? [];
   return (
     <div className="flex h-full flex-col justify-center gap-6 px-4">
       <p className="text-center text-lg uppercase tracking-[0.3em] text-brand-primary-400">
-        How UniThrift Works
+        {heading}
       </p>
       <div className="grid gap-5 md:grid-cols-3">
         {steps.map((s) => (
@@ -56,11 +79,11 @@ function HowItWorksSlide() {
   );
 }
 
-function RecentItemsSlide({ items }: { items: ApiItem[] }) {
+function RecentItemsSlide({ heading, items }: { heading: string; items: ApiItem[] }) {
   return (
     <div className="flex h-full flex-col justify-center gap-6 px-4">
       <p className="text-center text-lg uppercase tracking-[0.3em] text-brand-primary-400">
-        Recently Listed on Campus
+        {heading}
       </p>
       {items.length === 0 ? (
         <p className="text-center text-lg text-text-3">
@@ -101,37 +124,48 @@ function RecentItemsSlide({ items }: { items: ApiItem[] }) {
   );
 }
 
-function SafetySlide() {
+function SafetySlide({ heading, content }: { heading: string; content: Record<string, unknown> | null }) {
+  const title = (content?.title as string | undefined) ?? "Skip the risky meet-up.";
+  const body = (content?.body as string | undefined) ??
+    "Every item is photographed on drop-off and handed over through a locked, verified locker — no off-campus meetups, no cash in hand.";
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
       <p className="text-lg uppercase tracking-[0.3em] text-brand-primary-400">
-        Built for Campus Safety
+        {heading}
       </p>
-      <p className="max-w-2xl text-3xl font-semibold text-text-1">
-        Skip the risky meet-up.
-      </p>
-      <p className="max-w-xl text-lg text-text-3">
-        Every item is photographed on drop-off and handed over through a locked,
-        verified locker — no off-campus meetups, no cash in hand.
-      </p>
+      <p className="max-w-2xl text-3xl font-semibold text-text-1">{title}</p>
+      <p className="max-w-xl text-lg text-text-3">{body}</p>
     </div>
   );
 }
 
-function QrSlide() {
+function QrSlide({ heading, content }: { heading: string; content: Record<string, unknown> | null }) {
+  const caption = (content?.caption as string | undefined) ??
+    "Scan to browse the full UniThrift catalogue anytime, from your own phone.";
   return (
     <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
       <p className="text-lg uppercase tracking-[0.3em] text-brand-primary-400">
-        Browse From Your Phone
+        {heading}
       </p>
       <div className="rounded-2xl border border-border-subtle bg-white p-4">
         <QrCode className="h-40 w-40" value={SHOP_URL} />
       </div>
-      <p className="max-w-md text-lg text-text-3">
-        Scan to browse the full UniThrift catalogue anytime, from your own phone.
-      </p>
+      <p className="max-w-md text-lg text-text-3">{caption}</p>
     </div>
   );
+}
+
+function renderSlide(slide: ApiKioskAdSlide, recentItems: ApiItem[]) {
+  switch (slide.kind) {
+    case "HOW_IT_WORKS":
+      return <HowItWorksSlide content={slide.content} heading={slide.heading} key={slide.id} />;
+    case "RECENT_ITEMS":
+      return <RecentItemsSlide heading={slide.heading} items={recentItems} key={slide.id} />;
+    case "SAFETY":
+      return <SafetySlide content={slide.content} heading={slide.heading} key={slide.id} />;
+    case "QR":
+      return <QrSlide content={slide.content} heading={slide.heading} key={slide.id} />;
+  }
 }
 
 export default function KioskWelcomePage() {
@@ -139,6 +173,10 @@ export default function KioskWelcomePage() {
   const { user, logout } = useAuth();
   const [slide, setSlide] = useState(0);
   const [recentItems, setRecentItems] = useState<ApiItem[]>([]);
+  // Phase 4 §4.2: admin-configurable ad content (kiosk_ad_slides), fetched from the real
+  // API rather than hardcoded. FALLBACK_SLIDES only covers the API being unreachable —
+  // the attract loop must never go blank on a shared public device.
+  const [slideData, setSlideData] = useState<ApiKioskAdSlide[]>(FALLBACK_SLIDES);
   // Phase 3 §3.4: "full-screen crossfade with a waking up motion when a user touches the
   // idle screen" — distinct from the generic <PageTransition/> every route already gets,
   // which only animates the INCOMING page. This fires at the moment of the tap itself, on
@@ -174,19 +212,29 @@ export default function KioskWelcomePage() {
       .catch(() => setRecentItems([]));
   }, []);
 
-  const slides = [
-    <HowItWorksSlide key="how" />,
-    <RecentItemsSlide items={recentItems} key="recent" />,
-    <SafetySlide key="safety" />,
-    <QrSlide key="qr" />,
-  ];
-
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      setSlide((s) => (s + 1) % slides.length);
-    }, SLIDE_MS);
-    return () => window.clearInterval(timer);
-  }, [slides.length]);
+    kioskAdSlidesApi
+      .active()
+      .then((res) => {
+        if (res.slides.length > 0) setSlideData(res.slides);
+      })
+      .catch(() => {
+        /* keep FALLBACK_SLIDES */
+      });
+  }, []);
+
+  const slides = slideData.map((s) => renderSlide(s, recentItems));
+
+  // Each slide carries its own durationMs (admin-editable), so this is a per-slide
+  // timeout that re-arms on every advance rather than one fixed-interval timer.
+  useEffect(() => {
+    const current = slideData[slide % slideData.length];
+    const ms = current?.durationMs ?? DEFAULT_SLIDE_MS;
+    const timer = window.setTimeout(() => {
+      setSlide((s) => (s + 1) % slideData.length);
+    }, ms);
+    return () => window.clearTimeout(timer);
+  }, [slide, slideData]);
 
   return (
     <div className="relative flex min-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden">
