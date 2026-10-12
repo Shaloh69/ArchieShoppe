@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { settle } from './_visual-helpers';
-import { cleanupKioskBuyOrder, createKioskBuyFixture, createKioskSellFixture } from './_kiosk-fixture';
+import { cleanupKioskBuyItem, cleanupKioskBuyOrder, createKioskBuyFixture, createKioskSellFixture } from './_kiosk-fixture';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every kiosk route (Phase 2's own
@@ -88,6 +88,10 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
 
       orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
     } finally {
+      // Self-healing regardless of where the test fails, same principle
+      // refunds-flow.spec.ts's own afterEach already established (docs/PROGRESS.md) -- a
+      // failure before /buy/success still created a real item that needs cleaning up, it
+      // just never formed an order to refund-and-delete through.
       if (orderId) {
         await cleanupKioskBuyOrder({
           itemId: fixture.itemId,
@@ -95,6 +99,8 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
           buyerEmail: fixture.buyerEmail,
           buyerPassword: fixture.buyerPassword,
         });
+      } else {
+        await cleanupKioskBuyItem(fixture.itemId);
       }
     }
   });

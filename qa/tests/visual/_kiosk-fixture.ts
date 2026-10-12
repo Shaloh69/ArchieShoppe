@@ -103,6 +103,21 @@ export async function cleanupKioskBuyOrder(opts: {
   await fetch(`${API_URL}/api/items/${opts.itemId}`, { method: 'DELETE', headers: admin }).catch(() => {});
 }
 
+/**
+ * Real leak, found and fixed in the Phase 5B §5B.1a session: the /buy deep-flow test below
+ * only called cleanupKioskBuyOrder() when a real orderId existed, so a test failure BEFORE
+ * /buy/success (e.g. the kiosk-buy-browse step, which can fail on unrelated dev-DB content
+ * drift) left createKioskBuyFixture()'s own item behind permanently -- no order ever formed
+ * to refund-and-delete through. That leaked item then broke an unrelated test too
+ * (shop-visual.spec.ts's realActiveItemId() picks the newest ACTIVE item). Call this in the
+ * no-order path instead -- same admin delete cleanupKioskBuyOrder already does at the end,
+ * just without the refund step an order-less item was never going to need.
+ */
+export async function cleanupKioskBuyItem(itemId: string) {
+  const admin = await adminHeaders();
+  await fetch(`${API_URL}/api/items/${itemId}`, { method: 'DELETE', headers: admin }).catch(() => {});
+}
+
 /** A real ACTIVE item plus a funded buyer account, ready to drive /buy/login onward. */
 export async function createKioskBuyFixture(): Promise<KioskBuyFixture> {
   const seller = await registerSeller('buyer-flow-seller');
