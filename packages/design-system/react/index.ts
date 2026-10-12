@@ -10,6 +10,8 @@ export { PageTransition } from './page-transition';
 export type { PageTransitionProps } from './page-transition';
 export { LockerUnlockAnimation } from './locker-unlock-animation';
 export type { LockerUnlockAnimationProps, LockerUnlockVisualState } from './locker-unlock-animation';
+export { Mascot } from './mascot';
+export type { MascotProps, MascotPose } from './mascot';
 export {
   DURATION,
   EASE,

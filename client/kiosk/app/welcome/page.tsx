@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import NextLink from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { AnimatedBackground, DURATION, EASE } from "@unithrift/design-system/react";
+import { AnimatedBackground, DURATION, EASE, Mascot } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -183,6 +183,16 @@ export default function KioskWelcomePage() {
   // the attract loop's own screen, before navigation — the thing that actually reads as
   // "waking up" rather than just "the next page arrived."
   const [waking, setWaking] = useState<"buy" | "sell" | null>(null);
+  // §5B.1: a one-shot greeting wave when the idle screen first loads — mascot stays
+  // "idle" the rest of the time it's waiting. This component owns the timer, not
+  // <Mascot/> itself (it never owns one — see its own file comment), same division of
+  // responsibility this page already uses for <LockerUnlockAnimation/>-style primitives.
+  const [mascotPose, setMascotPose] = useState<"idle" | "wave">("idle");
+  useEffect(() => {
+    setMascotPose("wave");
+    const timer = window.setTimeout(() => setMascotPose("idle"), 800);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const wake = (which: "buy" | "sell", href: string) => {
     if (waking) return; // one tap, not two overlapping wakes from a double-tap
@@ -270,6 +280,7 @@ export default function KioskWelcomePage() {
       {/* Always-visible primary actions — the "tap to start" affordance. Two, because
           the product has exactly two entry points (buy vs. sell); both pulse gently. */}
       <div className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-6 pt-4">
+        <Mascot className="mx-auto mb-2 h-16 w-16" pose={mascotPose} />
         <p className="mb-3 text-center text-base text-text-3">Tap to start</p>
         <div className="grid gap-4 md:grid-cols-2">
           <Button

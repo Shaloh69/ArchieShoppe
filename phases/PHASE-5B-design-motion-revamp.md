@@ -47,42 +47,136 @@ reaffirmed and widened by the owner 2026-10-12):**
 
 ## 5B.0 — Audit first (same discipline every phase here starts with)
 
-- [ ] Re-read `packages/design-system/react/animated-background.tsx`,
-      `page-transition.tsx`, `variants.ts`, and `boot-loader.tsx` in full before changing
-      anything — confirm the summary above still matches the real code (it may have
-      drifted since this file was written).
-- [ ] Inventory every current `loading.tsx` (Phase 3 §3.1 built ~21 of them, skeleton-only)
-      and every place `<PageTransition/>` is actually wired in, so the revamp has a real
-      checklist of what to touch rather than a guess.
-- [ ] Inventory every shared/reused component across all three apps — nav bar(s), sidebar(s)
-      (admin's collapsible workspace sidebar is a distinct component from shop/kiosk's own
-      nav), every modal (confirm dialogs, the upgrade-to-seller modal, refund/cashout
-      confirmations, etc.), buttons, cards, toasts, form fields, the kiosk `<AlphaKeypad/>`
-      and `<CameraCapturePanel/>` — a real list, read from the actual component
-      directories (`client/*/components/`, `packages/design-system/react/`), not guessed
-      from memory. This list is what §5B.1a's checklist is built from.
-- [ ] Pull 2-3 real reference examples for "mascot + animated brand character" treatments
-      done well in a warm/tactile palette (not a generic SaaS mascot) — save them to
-      `design/templates/` per the reaffirmed rule above, same as any other template
-      research in this project.
+- [x] **Re-read the four motion primitive files — summary above still matches the real
+      code, nothing drifted.** `animated-background.tsx`: "Locker Grid Drift," 18
+      authored (not random) cells in three parallax layers, `transform`/`opacity` only,
+      capped at `--ab-max-opacity` = 0.06 (`ambient`) / 0.1 (`attract`), one shared
+      freeze mechanism (`prefers-reduced-motion` and `html[data-qa-mode="1"]` both pause +
+      `animation-delay: -2s`). `page-transition.tsx`: `AnimatePresence mode="wait"`,
+      keyed on a `routeKey` string prop (not `usePathname()` itself — kept Next-free per
+      its own comment on why `tsc` needed that). `variants.ts`: web transition is
+      180ms-in/140ms-out fade+rise (`EASE.outSoft`), kiosk is 420ms-in/220ms-out
+      fade+scale — the phase file's "140ms fade+slight-rise" summary was the exit leg
+      only; enter is 180ms. `boot-loader.tsx`: the one live Lottie use, hand-authored
+      120-frame Bodymovin JSON (no third-party asset), capped at 3 loops for WCAG 2.2.2,
+      seeks to frame 65 under reduced-motion rather than freezing on the invisible frame 0.
+- [x] **Inventoried `loading.tsx` and `<PageTransition/>` wiring, from the real file tree,
+      not memory.** 23 `loading.tsx` files exist (not "~21" — 3 app-root + 14 admin
+      `(workspace)/*` + 6 shop `(main)/*`), all skeleton-only via `<Skeleton/>`, zero
+      kiosk ones (correct — no kiosk route is list/grid-shaped, per Phase 3's own
+      reasoning). `<PageTransition/>` is wired at exactly one point per app, each through
+      a small app-level wrapper that supplies `routeKey` via `usePathname()`:
+      `client/{shop,admin,kiosk}/app/route-transition.tsx` (root layout, `variant="kiosk"`
+      only in kiosk's) plus a second, narrower one inside admin's own workspace shell,
+      `client/admin/app/(workspace)/page-transition.tsx` (wraps just the
+      `(workspace)/*` subtree inside the sidebar chrome, so the sidebar itself doesn't
+      re-animate on every nav). `client/web/app/admin/page-transition.tsx` is a dead
+      scaffold duplicate inside the already-dead `client/web` tree
+      (`docs/decisions/client-app-topology.md`) — not a real second instance, not touched.
+- [x] **Inventoried every shared/reused component across `client/{shop,admin,kiosk}` —
+      real usage counted via grep against each app's own `app/` tree, not assumed from
+      a directory listing.** Full list and per-component revamp disposition now lives in
+      `docs/decisions/phase-5b-component-inventory.md` (too long to duplicate here);
+      headline findings:
+  - **Nav/sidebar is three genuinely different shapes, confirming the phase file's own
+    caution against one generic treatment.** Admin's is a real, heavily-reused component
+    (`components/unithrift/shell-nav.tsx`, the collapsible `OPERATIONS`/`ANALYTICS`/
+    `GOVERNANCE` sidebar, driven by `config/navigation.ts`, wired into
+    `(workspace)/layout.tsx` — every one of admin's 12+ pages renders it). Shop has
+    **no nav component at all** — its top header nav and mobile bottom tab bar are both
+    inlined directly inside `app/(main)/layout.tsx` (~260 lines, icon SVGs included), and
+    `shop/components/navbar.tsx` is a dead unused file, same scaffold-leftover pattern as
+    below. Kiosk has no persistent nav chrome at all (by design — full-screen flow
+    screens), and its own `components/unithrift/shell-nav.tsx` copy is dead.
+  - **Three dead scaffold components confirmed, not touched**: `{shop,kiosk}/components/
+    navbar.tsx`/`shell-nav.tsx`, every app's `theme-switch.tsx` and `counter.tsx`, and
+    kiosk's own `state-block.tsx`/`status-chip.tsx`/`responsive-table.tsx` copies — zero
+    real imports anywhere in that app's `app/` tree for any of them (confirmed by grep,
+    the same check that already caught kiosk's dead `shell-nav.tsx`/`theme-switch.tsx` in
+    the 2026-10-04 session). `icons.tsx` stays alive only transitively, through admin's
+    real `shell-nav.tsx`.
+  - **Modals are not a custom component — every instance is HeroUI's own `<Modal>` +
+    the shared `overlayMotionProps` from `variants.ts`**, already wired into all 9 real
+    instances across shop/admin per Phase 3's close-out (confirm dialogs, seller-upgrade,
+    refund/cashout approval, edit-profile, admin's lock/unlock and reject-refund). §5B.1a's
+    "one base modal treatment" question is live: there's no wrapper to point a template at
+    today, only the HeroUI primitive + the motion props — a real base `<ConfirmModal/>`
+    likely needs to be built here, not just re-skinned.
+  - **Real, reused, alive components**: admin's `chart-kit.tsx` (Recharts wrapper, 3
+    analytics pages), `state-block.tsx`/`status-chip.tsx`/`responsive-table.tsx` (10 admin
+    pages), shop's own copies of the same three (3 pages: wallet/sell/listings),
+    `become-seller-banner.tsx`, `manual-top-up.tsx`, `topup-success-burst.tsx`; kiosk's
+    `alpha-keypad.tsx`, `camera-capture-panel.tsx`, `kiosk-connection-guard.tsx`,
+    `kiosk-idle-guard.tsx`, `qr-code.tsx` (all genuinely wired across welcome/buy/sell/
+    return); `connection-status-banner.tsx` (duplicated per-app in shop+admin, same
+    component logic copy-pasted rather than shared — worth collapsing into
+    `packages/design-system` while it's being revamped anyway, not just re-skinned twice).
+  - **Design-system package primitives** (`packages/design-system/react/`):
+    `<StatusPill/>`, `<Skeleton/>`, `<LockerUnlockAnimation/>` — all real, all already
+    inventoried above via `index.ts`'s own export list.
+  - **No kiosk template exists at all yet** — `design/templates/` holds 16 admin-* and 9
+    shop-* PNGs, zero kiosk-*. A real, standing gap from Phases 2/4 (not this phase's
+    fault — those phases met their own definition of done without one), but it means
+    every kiosk page/component this phase touches starts from zero template coverage,
+    not a stale one.
+- [x] **Pulled 3 real reference examples, saved to `design/templates/` per the reaffirmed
+      rule** (captured live via Playwright, not hotlinked): `mascot-ref-b2b-directory.png`
+      (stfo.io's mascot directory — Duo, Freddie, Tux, Freddy — the "mascot as the
+      recognizable face of the product, appearing at specific moments" pattern this phase
+      wants, not a logo); `mascot-ref-animal-brand-examples.png` (GraphicMama's "30
+      Brilliant Animal Brand Mascot Examples" — warm/soft-shape style cues); `mascot-ref-
+      delivery-illustration.png` (Dribbble "delivery mascot illustration" search — the
+      closest real match to this product's own object-tied-character direction: a
+      parcel/box character, a courier animal with a delivery van, warm flat-illustration
+      palettes). Reasoning for the mascot concept itself is in §5B.1 below.
 
 ## 5B.1 — Animated mascot
 
-- [ ] Design concept: a simple, charming character that fits "small trustworthy campus
-      consignment shop" (`CLAUDE.md` §0) — not a generic blob mascot. Consider something
-      literally tied to the product (a tote bag, a locker, a price tag) with a face,
-      consistent with the warm terracotta/beige palette already locked.
-- [ ] Build it as SVG + Framer Motion (micro-interactions: idle bounce/blink, a wave,
-      a celebratory pose) or Lottie (`lottie-react`, already in every app's
-      `package.json`) — whichever the concept actually needs; don't force Lottie if a
-      simpler SVG+CSS/Framer approach reads better and is cheaper to maintain.
-- [ ] Define where it actually appears — at minimum the kiosk idle screen (5B.2) and the
-      tutorial (5B.4); consider empty states (`/browse` no results, `/listings` no items)
-      and success moments (wallet top-up, order confirmed) as natural extensions, but
-      don't scatter it everywhere reflexively — it should feel like a character that shows
-      up at specific, earned moments, not decoration on every screen.
-- [ ] Respect `prefers-reduced-motion` the same way every other animation in this project
-      already does (Phase 1 §1.4) — idle motion pauses, it doesn't just play faster.
+- [x] **Design concept decided**: a canvas tote bag character with a face, two handles
+      that double as "arms," and a small hanging price-tag charm — folding in two of the
+      three suggested motifs (tote + price tag) and deliberately NOT the locker motif
+      (already used three times elsewhere: `<AnimatedBackground/>`, `<BootLoader/>`,
+      `<LockerUnlockAnimation/>`). Full reasoning: `docs/decisions/phase-5b-mascot-
+      concept.md`. 3 real reference images pulled and saved to `design/templates/`
+      (`mascot-ref-b2b-directory.png`, `mascot-ref-animal-brand-examples.png`,
+      `mascot-ref-delivery-illustration.png`) plus a component-level template at
+      `design/templates/components/mascot.png`, per the reaffirmed template rule.
+- [x] **Built as SVG + Framer Motion**, `packages/design-system/react/mascot.tsx`,
+      exported from the package's `index.ts`. One real, significant bug found and fixed
+      building it, not just assumed working from a clean render — full detail:
+      `docs/decisions/phase-5b-framer-motion-duplicate-instance.md`. Short version:
+      `packages/design-system` and each consuming app install `framer-motion`
+      independently (this repo is deliberately not an npm workspace), the two copies are
+      not deduped, and a `repeat: Infinity` Framer keyframe animation sourced from the
+      design-system-local copy silently never advances past its first frame — found by
+      sampling `getComputedStyle(...).transform` across real frames, not by trusting a
+      screenshot. Continuous idle motion (bounce, the price-tag's pendulum sway, the eye
+      blink) is CSS `@keyframes` instead — the same proven mechanism
+      `<AnimatedBackground/>` already uses, freeze rule copied verbatim (`prefers-reduced-
+      motion` + `data-qa-mode` both pause it, identically). The one-shot "wave" and
+      "celebrate" gestures ARE Framer — finite keyframe sequences, the class of animation
+      proven to work through the duplicate instance. **This same bug almost certainly
+      affects `<LockerUnlockAnimation/>`'s own pre-existing `repeat: Infinity` pulse
+      rings — not independently re-verified on that component this session, flagged in
+      the decision doc for a real follow-up rather than silently re-discovered later.**
+- [x] **Used somewhere real**: kiosk `/welcome` (the idle/promo screen, §5B.2's own
+      territory) — a one-shot greeting wave on mount (finite, ~750ms, reverts to idle via
+      the PAGE's own timeout, not a timer the component owns itself — same architecture
+      `<LockerUnlockAnimation/>` already established), then continuous idle bounce/blink/
+      sway while waiting. Verified live end to end: idle motion genuinely progresses
+      across real sampled frames (not just a passing screenshot), freezes identically
+      under `prefers-reduced-motion` and under the real `NEXT_PUBLIC_QA_MODE=1` boot the
+      visual suite uses, and `qa/tests/visual/kiosk-visual.spec.ts`'s existing
+      `/welcome` baseline still passes (`npx playwright test --project=visual-kiosk
+      --grep welcome` → 1 passed) — confirmed by also directly screenshotting the exact
+      qa-mode-booted page to see the mascot is genuinely present, not just coincidentally
+      under the diff-ratio tolerance. Empty states / success-moment placements
+      (`/browse` no results, wallet top-up, etc.) and the tutorial (5B.4) are real,
+      separate, NOT-yet-built extensions — not scattered in reflexively, per this
+      checklist item's own instruction.
+- [x] **Respects `prefers-reduced-motion`**: idle motion pauses (verified: identical
+      computed transform across a 1.5s sample window under emulated reduced motion), not
+      sped up — same CSS mechanism as every other continuous animation in this project.
 
 ## 5B.1a — Component-level template refind + revamp (owner-widened scope, 2026-10-12)
 
