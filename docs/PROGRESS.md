@@ -7,20 +7,16 @@
 
 ## Current phase
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
-§5B.0 (audit), §5B.1 (mascot), and **§5B.1a (component-level template refind + revamp) are
-now ALL done** — every item in §5B.0's real component inventory (nav bar(s), sidebar(s),
-modals, buttons/cards/toasts/form fields, status chips, state-block/status-chip/responsive-
-table/connection-status-banner, chart-kit, become-seller-banner, manual-top-up/topup-
-success-burst, the kiosk guards/qr-code) has a saved template and a documented, deliberate
-revamp-or-leave decision. §5B.2-5B.7 are still `[ ]` — building the actual bigger primitives
-(richer animated background, a genuinely cinematic kiosk idle/promo screen, the in-system
-tutorial, animated loading states, richer page transitions, then the full page-by-page
-revamp pass) is the real remaining body of this phase. Full brief: `phases/PHASE-5B-design-
-motion-revamp.md`. Two hard rules apply project-wide: (1) every page AND every reusable
-component needs a saved template reference (`design/templates/` / `design/templates/
-components/`) before being built, and (2) no page is `[x]` done without a passing
-`qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3. **Read "Next concrete step"**
-(near the end of this file) before doing anything else.
+§5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), and now
+**§5B.2 (kiosk `/welcome` cinematic revamp) + §5B.3 (new `cinematic` background tier) are
+ALL done** — see this file's own newest entry below for the detail. §5B.4-5B.7 are still
+`[ ]`: the in-system tutorial, animated loading states, richer page transitions, then the
+full page-by-page revamp pass are the real remaining body of this phase. Full brief:
+`phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply project-wide: (1) every page
+AND every reusable component needs a saved template reference (`design/templates/` /
+`design/templates/components/`) before being built, and (2) no page is `[x]` done without a
+passing `qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3. **Read "Next concrete
+step"** (near the end of this file) before doing anything else.
 
 **Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16**, one
 item genuinely open (kiosk screen resolution, needs the kiosk PC reachable, not owner-
@@ -28,8 +24,86 @@ blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete 
 2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
 unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
 Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
-actually wants. Run `npm run phases` for the real current count — **69% (192/279) total**
-as of this write-up (Phase 5B itself: 14/40).
+actually wants. Run `npm run phases` for the real current count — **71% (198/279) total**
+as of this write-up (Phase 5B itself: 20/40).
+
+## 2026-10-12, later same day (fourth session): §5B.2 + §5B.3 — kiosk `/welcome` made cinematic, a new `cinematic` background tier, a hung MCP browser tool worked around again
+
+Continued exactly per the prior session's own continuation prompt: `CLAUDE.md` →
+`docs/PROGRESS.md` → `phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.2. Took the
+prompt's own suggestion to pull §5B.3 in alongside it rather than strictly after, since the
+phase file's own reasoning already ties the two together ("the richer background should be
+most visible" on this one screen). Full reasoning, every number, and the exact verification
+steps are in `docs/decisions/phase-5b-cinematic-background-welcome.md` now; summary of what
+mattered:
+
+- **New `intensity="cinematic"` tier on `<AnimatedBackground/>`**, not a raised ceiling on
+  `attract` — keeps `ambient` (6%) and `attract` (10%) frozen for their only other real
+  callers (shop's landing page + its `/design-system` reference page, confirmed by grep,
+  both on the default `ambient` tier). `cinematic` raises the ceiling to **24%**, shortens
+  the pulse cadence 14s→8s so several grid cells read as live at once (the other tiers'
+  one-cell-at-a-time restraint stays exactly as designed), and adds two large soft
+  radial-gradient "stage lighting" blobs on independent slow drift periods — reusing the
+  exact same terracotta/amber CSS variables the component already read, no new design token
+  (`CLAUDE.md` §3 untouched). Still transform/opacity only, no blur, no canvas — same
+  performance contract as before, both new layers gated entirely behind the new tier so
+  `ambient`/`attract` render byte-identical DOM to before.
+- **Kiosk `/welcome` re-templated and elevated, content pipeline untouched.** First real
+  kiosk-tier page template this project has ever had
+  (`design/templates/kiosk-welcome.png`), closing the §5B.0 audit's own "zero kiosk-*
+  templates" gap for the one kiosk page this session touched. `kioskAdSlidesApi.active()`,
+  `renderSlide()`, `FALLBACK_SLIDES`, and all four slide components are byte-identical to
+  before — only the wrapper changed: the new `cinematic` background, a richer per-slide
+  crossfade (opacity+scale+y, 0.6s→0.8s), the mascot grown `h-16`→`h-24` with a new
+  CSS-only glow halo behind it (same freeze mechanism as `<Mascot/>`'s own idle motion,
+  copied verbatim), a one-shot first-mount "arrival" reveal, and a staggered BUY/SELL
+  entrance reusing shop's existing `.sale-shimmer` gradient-sweep technique (copied
+  value-for-value into kiosk's own `globals.css` — per-app CSS duplication, the same
+  convention this phase already established for other cross-app treatments).
+- **A real, already-documented tooling failure hit again, worked around the same way**: the
+  Playwright MCP browser tool was hung this session — confirmed with a plain
+  `https://example.com` navigation also timing out at 60s, not just a slow target site. Same
+  class a prior §5B.1a session already hit and wrote up. Worked around identically: a
+  short-lived scratch script driving `@playwright/test`'s `chromium.launch()` directly.
+  **One new, real wrinkle this time**: the scratch script's first home (the session's own
+  temp scratchpad directory) couldn't resolve `@playwright/test` at all — Node module
+  resolution only walks up from the script's own location, and the scratchpad lives on a
+  completely different drive/tree from this repo's `node_modules`. Moved it into the
+  gitignored `design/screenshots/` instead (same place prior sessions already parked
+  one-off verification scripts) and it resolved cleanly — worth remembering: a scratch
+  Playwright script needs to live inside the repo tree, not the session scratchpad, to find
+  its own dependencies.
+- **A second real tooling gotcha, this one in Playwright itself, not the MCP wrapper**:
+  running `kiosk-welcome.png`'s existing baseline WITHOUT `--update-snapshots` passed clean
+  against the OLD, pre-revamp baseline — not because nothing changed (both PNGs were read
+  and visually compared, the change is real: the mascot, previously present but essentially
+  invisible at its old size, a new gradient/shimmer on both buttons, a visibly more present
+  background), but because the changed pixel area stayed under the suite's 2%
+  `maxDiffPixelRatio` tolerance. Judged the baseline should reflect the real current design
+  rather than ride on that tolerance headroom (Phase 5 §5.4's own rule for a genuine,
+  reviewed-by-eye change) and went to update it — then found bare `--update-snapshots` on
+  this Playwright version (1.62.1) only rewrites snapshots that are missing or failing, and
+  silently left an already-passing one untouched (confirmed: file mtime unchanged, `git
+  status` showed no diff after running it the first time). `--update-snapshots=all` is what
+  actually forces the rewrite regardless of pass/fail — used that, confirmed via `git
+  status` showing the baseline PNG genuinely modified.
+- **Freeze mechanism re-verified live for every new animated element, not assumed carried
+  over**: sampled `getComputedStyle` on the new glow blobs, the mascot halo, and the
+  BUY/SELL shimmer, 2s apart across 3 frames, under both `page.emulateMedia({
+  reducedMotion: 'reduce' })` and a real `data-qa-mode="1"` boot — byte-identical across all
+  3 samples both times, and genuinely progressing every sample under normal conditions.
+- **Full `visual-kiosk` Playwright project re-run after the change**: 6 passed, 1 failed
+  (`kiosk-buy-browse`) — read the actual diff image rather than assuming it was fine:
+  confirmed the SAME already-documented pre-existing real-data-drift class from the shared
+  dev DB (different real item titles/prices/thumbnails churned by other tests/sessions), not
+  caused by this session — `/buy/browse` renders none of what changed here.
+
+Two commits this session (animated-background + kiosk welcome/globals.css code, then this
+docs/decisions + PROGRESS.md/phase-file pass), on `redesign/phase-5b-design-motion-revamp`
+(the branch this session started on already, unchanged from before). Dev environment: all
+four dev servers (API 3001, shop 3000, admin 3002, kiosk 3003) and
+`unithrift-mysql-dev`/Docker were already up from a prior session and untouched/re-verified
+live at session start, per `CLAUDE.md` §8/G8 — nothing needed restarting this time.
 
 ## 2026-10-12, later same day (third session): §5B.1a closed out — "everything else" bucket, a real bug found against the dataviz skill's own rule, one real environment-recovery detour
 
@@ -2092,21 +2166,21 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
-(audit), §5B.1 (mascot), and §5B.1a (component-level template refind + revamp) are now ALL
-done. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
-the honest current state) before continuing, same discipline as always.
+(audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2 (kiosk
+`/welcome` made cinematic), and §5B.3 (new `cinematic` background tier) are now ALL done.
+**Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are the
+honest current state) before continuing, same discipline as always.
 
-**Real next concrete step: §5B.2, the kiosk idle/promotional "what is this?" screen.**
-This is NOT a new screen — `/welcome`'s attract loop already exists (admin-configurable
-`KioskAdSlide` content, the mascot now wired in via §5B.1, the QR slide elevated via
-§5B.1a). The ask is to make the whole loop genuinely cinematic rather than a slow content
-carousel — re-template this screen specifically (a real kiosk/retail attract-loop
-reference, not a generic one), keep the admin-configurable content pipeline's contract
-untouched (presentation-layer revamp only, `CLAUDE.md` §2's no-contract-changes rule).
-§5B.3 (push the animated background's visible presence past its current 6%/10% ceiling) is
-tightly coupled to this screen specifically per the phase file's own reasoning — natural to
-pull forward alongside §5B.2 rather than strictly after it, if that's the more efficient
-order once in there.
+**Real next concrete step: §5B.4, the in-system tutorial ("how to use UniThrift").** Per
+the phase file's own instruction, decide placement via real investigation, not a guess —
+check what onboarding exists today (the 3-step "How UniThrift Works" slide now already on
+`/welcome` per §5B.2 is a starting reference, not a replacement for a fuller walkthrough)
+before deciding whether this belongs on the kiosk (first-time BUY/SELL guidance), on shop
+(first-time web user), or both. Content: the real BUY flow (browse → pay → pickup code →
+unlock) and real SELL flow (list → locker slot → drop off → seller code), in plain
+language. Must be skippable/dismissible — a tutorial that can't be gotten past is worse
+than none. §5B.1's mascot is a natural fit here per its own "committed placements" note in
+`docs/decisions/phase-5b-mascot-concept.md`.
 
 **A real, still-open finding, root cause not yet fixed**:
 `docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`

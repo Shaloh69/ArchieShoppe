@@ -269,34 +269,58 @@ floor, not the ceiling:
 
 ## 5B.2 — Kiosk idle / promotional "what is this?" screen (elevate the existing attract loop)
 
-- [ ] This is NOT a new screen — `/welcome`'s attract loop already exists (Phase 4 §4.2:
-      4 admin-configurable slides, real recently-listed items, a QR code, the
-      `<AnimatedBackground intensity="attract"/>`). The owner's ask is to make it
-      genuinely cinematic rather than a slow content carousel — this is where the mascot
-      (5B.1) most naturally lives, and where the richer animated background (5B.3) should
-      be most visible, since it's the one screen designed to catch a passing glance.
-- [ ] Re-template this screen specifically — find a real reference for a kiosk/retail
-      attract-loop done well (motion-forward, not just a slideshow), save it.
-- [ ] Keep the existing admin-configurable content pipeline (`KioskAdSlide`,
-      `/api/kiosk-ad-slides`) intact — this is a presentation-layer revamp of how those
-      slides render, not a rebuild of the content system itself (no contract changes,
-      `CLAUDE.md` §2).
+- [x] **Not a new screen, elevated in place.** `/welcome`'s existing attract loop (Phase 4
+      §4.2: admin-configurable slides, real recently-listed items, a QR code) kept its
+      exact structure; the presentation around it got the cinematic push. Done together
+      with §5B.3 below — one reference template, one decision doc, since the phase file's
+      own reasoning already ties them together ("the richer background should be most
+      visible" here). Full detail: `docs/decisions/phase-5b-cinematic-background-welcome.md`.
+- [x] **Re-templated**: `design/templates/kiosk-welcome.png` — a real Dribbble "kiosk
+      interface" search results capture, pulled live (not hotlinked). The MCP Playwright
+      browser tool was hung this session (confirmed: even a plain `example.com` navigation
+      timed out, same failure class a prior §5B.1a session already hit) — worked around the
+      same documented way, a short-lived scratch script driving `chromium.launch()`
+      directly. First kiosk-tier page template this project has ever had (the §5B.0 audit's
+      own "zero kiosk-* templates" gap, closed for the one kiosk page this session touched).
+- [x] **Content pipeline untouched** — `kioskAdSlidesApi.active()`, `renderSlide()`'s
+      switch, `FALLBACK_SLIDES`, and all four slide components (`HowItWorksSlide`/
+      `RecentItemsSlide`/`SafetySlide`/`QrSlide`) are byte-identical to before. Only the
+      wrapper changed: `<AnimatedBackground intensity="cinematic"/>` (§5B.3), a richer
+      per-slide crossfade (opacity+scale+y, 0.6s→0.8s), a bigger mascot (`h-16`→`h-24`)
+      with a new CSS-only glow halo behind it, a one-shot first-mount "arrival" reveal
+      (scale 0.94→1, `DURATION.slow`/`EASE.outSoft` — the same pairing kiosk's own
+      page-transition variant already uses), and a staggered BUY/SELL entrance reusing
+      shop's existing `.sale-shimmer` gradient-sweep technique (copied value-for-value into
+      kiosk's own `globals.css`, same per-app CSS duplication convention already
+      established for other cross-app treatments this phase).
 
 ## 5B.3 — Animated background, genuinely elevated
 
-- [ ] Current ceiling is 10% opacity (`intensity="attract"`) / 6% (`"ambient"`) — both
-      read as barely-there on a real screen. Push the visual richness meaningfully further
-      (more visible motion, more presence) while keeping it from competing with
-      foreground content for attention — this is a real design judgment call, not a
-      formula; look at the real running app at each step, not just the component in
-      isolation.
-- [ ] Consider a third intensity tier if `ambient`/`attract` isn't enough range (e.g. a
-      genuinely bold variant for 5B.2's idle screen specifically) rather than stretching
-      the existing two variants past what they were designed for.
-- [ ] Still needs the Phase 5 QA-mode freeze (`data-qa-mode="1"` → deterministic frame) to
-      keep working exactly as before — re-verify with the same measurement method Phase 5
-      used (sample computed styles twice, confirm identical), don't just assume a bigger
-      animation still freezes cleanly.
+- [x] **New `intensity="cinematic"` tier added** (`packages/design-system/react/
+      animated-background.tsx`) rather than raising `attract`'s own ceiling — keeps
+      `ambient`(6%)/`attract`(10%)'s existing contracts frozen for every other caller
+      (confirmed by grep: shop's landing + `/design-system` reference page are the only
+      other callers, both on the untouched `ambient` default). `cinematic` raises the
+      ceiling to **24%** opacity, shortens the pulse cycle 14s→8s so several grid cells read
+      as live at once instead of the other tiers' deliberate one-at-a-time restraint, and
+      adds two large soft radial-gradient "stage lighting" blobs on independent slow drift
+      periods (140s/190s) + a shared 11s opacity breathe — reusing the exact same
+      `--color-terracotta-600`/`--color-amber-600` tokens `.ab-cell-fill` already read, no
+      new token added (`CLAUDE.md` §3 untouched). Still transform/opacity only, no
+      `filter: blur()`, no canvas/WebGL/rAF — same hard performance contract as the rest of
+      this component, both new layers gated entirely behind `intensity === 'cinematic'` so
+      `ambient`/`attract` render the identical DOM they always have.
+- [x] **Considered a third tier, built one** — reserved for `/welcome` specifically per the
+      checklist's own suggestion, not stretched onto `attract`'s existing contract.
+- [x] **QA-mode/reduced-motion freeze re-verified, not assumed** — the shared freeze rule
+      (`prefers-reduced-motion` + `html[data-qa-mode="1"]`, both pausing +
+      `animation-delay: -2s`) extended to cover the new `.ab-glow` layer and kiosk's own new
+      `.mascot-halo`/`.sale-shimmer` button treatment. Measured live with the same method
+      Phase 5 established (sample `getComputedStyle` twice, 2s apart, confirm identical):
+      all four new animated properties (glow transform/opacity, halo transform, shimmer
+      `background-position`) were byte-identical across 3 samples under both reduced-motion
+      and real `data-qa-mode="1"` boots, and genuinely progressed every sample under normal
+      conditions. Full numbers: `docs/decisions/phase-5b-cinematic-background-welcome.md`.
 
 ## 5B.4 — In-system tutorial ("how to use UniThrift")
 
