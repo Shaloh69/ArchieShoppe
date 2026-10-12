@@ -147,9 +147,7 @@ function QrSlide({ heading, content }: { heading: string; content: Record<string
       <p className="text-lg uppercase tracking-[0.3em] text-brand-primary-400">
         {heading}
       </p>
-      <div className="rounded-2xl border border-border-subtle bg-white p-4">
-        <QrCode className="h-40 w-40" value={SHOP_URL} />
-      </div>
+      <QrCode className="h-48 w-48" value={SHOP_URL} />
       <p className="max-w-md text-lg text-text-3">{caption}</p>
     </div>
   );

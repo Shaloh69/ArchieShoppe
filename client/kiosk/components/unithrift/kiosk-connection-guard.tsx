@@ -40,8 +40,16 @@ export function KioskConnectionGuard({
             >
               <span className="relative mx-auto flex h-16 w-16 items-center justify-center">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-status-warning-600/40" />
-                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-status-warning-100 text-3xl">
-                  📡
+                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-status-warning-100">
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none" className="text-status-warning-700" aria-hidden>
+                    <path
+                      d="M2 2l20 20M8.5 10.5a7 7 0 0 1 7 0M5.5 7.5a11 11 0 0 1 7-2.5c1.9 0 3.7.5 5.2 1.4M12 17.5v.01"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
                 </span>
               </span>
               <h2 className="mt-5 text-2xl font-bold text-text-1">
