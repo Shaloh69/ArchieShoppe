@@ -6,18 +6,15 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 5B — Design & Motion Revamp is the explicit next-session priority, per a direct
-owner ruling 2026-10-12, overriding the Phase 6 plan below.** Owner: *"Designs are all not
-up to the level i am seeking its too bland... a full revamp for everything,"* then widened
-same session to *"not just the page but for the Modals, The Nav bar, Side bars and every
-component too."* Nothing in this phase is built yet (0 items — it was only just
-specified). Full brief: `phases/PHASE-5B-design-motion-revamp.md`. Two new hard rules now
-apply project-wide, not just to this phase: (1) every page AND every reusable component
-needs a saved template reference (`design/templates/` / `design/templates/components/`)
-before being built, and (2) no page is `[x]` done without a passing
-`qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3 for the full text. **Read
-`phases/PHASE-5B-design-motion-revamp.md` in full before writing anything** — don't start
-from this summary.
+**Phase 5B — Design & Motion Revamp is in progress, 8/39, per the 2026-10-12 owner
+ruling.** §5B.0 (the real codebase audit) and the first half of §5B.1 (the animated
+mascot) are done and verified; §5B.1a (component-level template refind) and §5B.2-5B.7 are
+still `[ ]`. Full brief: `phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply
+project-wide: (1) every page AND every reusable component needs a saved template
+reference (`design/templates/` / `design/templates/components/`) before being built, and
+(2) no page is `[x]` done without a passing `qa/tests/visual/*.spec.ts` entry — see
+`CLAUDE.md` §1.1/§1.3. **Read "Next concrete step"** (near the end of this file) before
+doing anything else.
 
 **Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16**, one
 item genuinely open (kiosk screen resolution, needs the kiosk PC reachable, not owner-
@@ -25,16 +22,98 @@ blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete 
 2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
 unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
 Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
-actually wants; "complete" there means "met that phase's written definition of done at the
-time," not "exempt from this revamp." **Read "Next concrete step"** (near the end of this
-file) before doing anything else. Run `npm run phases` for the real current count — it was
-64% (178/278) total when this was written, not a regression from 74% — a real 39-item
-phase (5B) was just specified and correctly counts as 39 new to-do items, not a drop in
-what was already done. (`qa/scripts/phase-status.ts` itself had a real bug found while
-confirming this: it extracted phase numbers as digits-only, so "PHASE-5B-..." collapsed
-into a second, visually-identical "Phase 5" row with a mangled title — fixed to accept an
-optional letter suffix on both the id and the sort, verified by re-running and reading the
-actual rendered table, not assumed from a clean exit code.)
+actually wants. Run `npm run phases` for the real current count — **67% (186/278) total**
+as of this write-up.
+
+## 2026-10-12: Phase 5B opened — §5B.0 real audit, §5B.1 mascot built and wired, one significant pre-existing bug found
+
+Started exactly as the kickoff prompt instructed: `CLAUDE.md` → `docs/PROGRESS.md` →
+`phases/PHASE-5B-design-motion-revamp.md` in full, then §5B.0's own real audit before
+building anything.
+
+**§5B.0 audit — done, all four items, findings written into the phase file itself (not
+just here):**
+- Re-read `animated-background.tsx`/`page-transition.tsx`/`variants.ts`/`boot-loader.tsx`
+  — the phase file's own "6%/10% ceiling, 140ms fade+rise" summary still matches the real
+  code (the 140ms figure was the exit leg only; enter is 180ms web / 420ms kiosk).
+- Inventoried `loading.tsx` (23 real files, not "~21") and every `<PageTransition/>` wiring
+  point (one per app root via `route-transition.tsx`, plus a second, narrower one inside
+  admin's own workspace shell).
+- Built a real shared-component inventory across `client/{shop,admin,kiosk}` from grepped
+  usage, not a directory listing — `docs/decisions/phase-5b-component-inventory.md`.
+  Headline finding: shop has no nav *component* at all (its top nav + bottom tab bar are
+  ~260 lines inlined directly in `(main)/layout.tsx`); several files that look like shared
+  components are confirmed dead scaffold leftovers (`{shop,kiosk}/components/navbar.tsx`/
+  `shell-nav.tsx`, every app's `theme-switch.tsx`/`counter.tsx`, kiosk's own `state-block`/
+  `status-chip`/`responsive-table` copies); modals have no shared wrapper today, just
+  HeroUI's `<Modal>` + `overlayMotionProps` composed per-instance 9 times; `design/
+  templates/` has zero `kiosk-*` files despite 16 admin-\*/9 shop-\* — a standing gap from
+  Phases 2/4, not this session's doing, closed going forward since every kiosk thing this
+  phase touches gets a fresh template anyway.
+- Pulled 3 real mascot reference images (captured live via Playwright, not hotlinked) into
+  `design/templates/`.
+
+**§5B.1 mascot — design concept decided, built, wired into kiosk `/welcome`, verified
+live; a real pre-existing-class bug found and fixed along the way, not just assumed
+working from a clean screenshot:**
+- Concept: a canvas tote bag character (handles double as arms, a hanging price-tag
+  charm) — `docs/decisions/phase-5b-mascot-concept.md`. Deliberately NOT a locker
+  character (that motif already appears three times elsewhere in this system).
+- Built `packages/design-system/react/mascot.tsx`, exported from the package's own
+  `index.ts`. **Real bug, found by measuring, not by reading the code and trusting it**:
+  wired the idle bounce + price-tag pendulum sway as standard Framer Motion
+  `repeat: Infinity` keyframe animations (the same pattern `<LockerUnlockAnimation/>`'s
+  pulsing rings already use in this package) — screenshotted, looked right, then sampled
+  `getComputedStyle(el).transform` across real frames per this project's own established
+  verification discipline and found it **completely frozen**, no movement at all across
+  multiple full animation periods. Root-caused through real isolation (not a second guess):
+  stashed each framer-motion copy's exports on `window` from inside the design-system
+  package vs. from inside the kiosk app and compared identity — `false` on every check.
+  **`packages/design-system` and each consuming app install `framer-motion`
+  independently** (this repo's own root `package.json` says explicitly it is "not a
+  workspace root" — no hoisting), the two copies are not deduped by Turbopack the way
+  react/react-dom evidently are, and a `repeat: Infinity` animation sourced from the
+  design-system-local copy silently never advances past its first frame; a one-shot
+  (non-repeating) animation through the same duplicate copy works fine. Full isolation
+  steps: `docs/decisions/phase-5b-framer-motion-duplicate-instance.md`. Worked around
+  locally: continuous idle motion (bounce/blink/price-tag sway) is now CSS `@keyframes` —
+  the exact mechanism `<AnimatedBackground/>` already proved out, same `prefers-reduced-
+  motion`/`data-qa-mode` freeze rule copied verbatim — while the one-shot "wave"/
+  "celebrate" gestures stay Framer Motion (finite sequences, the class proven to work).
+  **The dependency duplication itself is NOT fixed** — real follow-up needed, touches
+  every app's build config, deserves its own careful pass. **`<LockerUnlockAnimation/>`'s
+  own pre-existing pulse rings almost certainly have this same freeze** — same package,
+  same pattern — flagged in the decision doc, not independently re-verified live this
+  session (would need a real/mocked kiosk unlock flow to reach the 'opening' state).
+- Wired into kiosk `/welcome`: a one-shot greeting wave on mount (owned by the PAGE's own
+  timeout, not by `<Mascot/>` itself — same architecture `<LockerUnlockAnimation/>` already
+  established), idle bounce/blink/sway the rest of the time. **Verified live, several real
+  things checked, not just "it compiles":** idle motion genuinely progresses across
+  sampled frames; freezes identically under emulated `prefers-reduced-motion` AND under a
+  real `NEXT_PUBLIC_QA_MODE=1` boot (confirmed via a direct screenshot of the exact
+  qa-mode-booted page, not inferred from the test passing alone); the pre-existing
+  `kiosk-welcome.png` visual baseline still passes (`npx playwright test
+  --project=visual-kiosk --grep welcome` → 1 passed, diff stayed under the 2% tolerance
+  since the added element is small relative to the full 1080×1920 canvas — confirmed this
+  wasn't a false pass from the mascot failing to render, by directly screenshotting the
+  qa-mode page and seeing it present).
+- Had to shorten the wave's timing (1.4s → 0.8s total) after noticing it would otherwise
+  run past the visual suite's shared 1000ms `settle()` window, which would have made
+  `/welcome`'s own screenshot capture nondeterministic (mid-wave on some runs, idle on
+  others) — caught and fixed before it became a flaky baseline, not after.
+
+**Not done, honestly flagged, not silently skipped**: §5B.1's "empty states / success
+moments" extension (wallet top-up, order confirmed, `/browse` no results) and the tutorial
+placement (§5B.4) — real, separate future work, not scattered in reflexively per that
+checklist item's own instruction. §5B.1a (component-level template refind) hasn't started;
+the component inventory it needs is now built and ready (`docs/decisions/phase-5b-
+component-inventory.md`). §5B.2-§5B.7 are all still `[ ]`.
+
+One commit this session (`41bdb04`) on `redesign/phase-5b-design-motion-revamp` (the
+branch this session started on already). Dev environment: kiosk (3003) was restarted
+several times this session for real diagnostic reasons (clean Turbopack cache, QA-mode
+on/off) — left stopped at session end, re-derive per `CLAUDE.md` §8/G8 next time, same as
+shop (3000)/admin (3002) which were already running at session start and untouched.
 
 ## 2026-10-12 (close-out of a 2026-10-04/2026-10-11 session): Phase 5 built and closed out — visual regression suite, three real bugs found and fixed along the way
 
@@ -1768,18 +1847,37 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
-**Start here, not Phase 6, regardless of what any earlier part of this file says.** The
-owner reviewed the live redesign output and directed a real revamp, explicitly ahead of
-Phase 6: *"Designs are all not up to the level i am seeking its too bland... a full
-revamp for everything,"* then widened scope to *"not just the page but for the Modals,
-The Nav bar, Side bars and every component too."* Nothing is built yet — 0 of 39 items.
-**Read `phases/PHASE-5B-design-motion-revamp.md` in full before writing anything,** same
-discipline every phase here gets, starting with its own §5B.0 real-codebase audit (the
-file names specific components/files to re-read first — don't skip straight to building).
+**Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
+(the real codebase audit) and the first half of §5B.1 (the animated mascot — concept,
+built, wired into kiosk `/welcome`, verified live, reduced-motion respected) are done —
+8/39. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
+the honest current state) before continuing, same discipline as always.
 
-Two things the owner also directed as standing rules, now live in `CLAUDE.md` §1.1/§1.3
-and binding on every page/component touched anywhere in the project from here forward, not
-just inside Phase 5B:
+**Real next concrete step: §5B.1a, component-level template refind + revamp.** The real
+component inventory it needs is already built, don't re-derive it —
+`docs/decisions/phase-5b-component-inventory.md` has the full list (what's really shared,
+what's genuinely dead scaffold, what has no component wrapper at all yet like shop's own
+nav, what's duplicated per-app like `connection-status-banner`). Work through it: find a
+real reference, save to `design/templates/components/<name>.png`, then a deliberate
+revamp decision per component (elevate, or confirm already at-bar and leave it). The
+"one well-designed base modal" question that inventory raised is a real design decision to
+make, not just a template to find — there's no existing wrapper component to point a
+template at, since every modal today composes HeroUI's `<Modal>` + `overlayMotionProps`
+directly per-instance.
+
+**A real, separate finding worth checking early in whatever session continues this**:
+`docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`
+and each consuming app run separate, non-deduped `framer-motion` instances, and a
+`repeat: Infinity` Framer animation sourced from the design-system-local copy never
+advances past its first frame (worked around locally in `<Mascot/>` with CSS
+`@keyframes`, same mechanism `<AnimatedBackground/>` already uses). `<LockerUnlockAnimation/
+>`'s own pre-existing pulse rings almost certainly have the same freeze — not independently
+re-verified live (needs a real or mocked kiosk unlock flow reaching the 'opening' state).
+Worth a direct check, and the dependency resolution itself is a real fix still owed,
+separate from any one component — don't let it get silently re-discovered a third time.
+
+Two things the owner also directed as standing rules, live in `CLAUDE.md` §1.1/§1.3 and
+binding on every page/component touched anywhere in the project:
 1. Every page AND every reusable component gets a real saved template reference first —
    pages to `design/templates/<app>-<route>.png` (existing convention), components to the
    new `design/templates/components/<component-name>.png` (`FOLDER-STRUCTURE.md` §1).
