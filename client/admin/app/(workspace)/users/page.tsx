@@ -21,7 +21,7 @@ import {
 } from "@heroui/table";
 
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { usersApi, type ApiUser } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";

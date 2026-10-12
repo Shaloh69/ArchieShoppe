@@ -20,7 +20,7 @@ import {
 } from "@heroui/table";
 
 import { EmptyBlock, LoadingRows } from "@/components/unithrift/state-block";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { peso, shortDate, shortDateTime } from "@/lib/unithrift-format";

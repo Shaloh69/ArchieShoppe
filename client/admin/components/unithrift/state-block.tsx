@@ -1,9 +1,22 @@
-﻿"use client";
+"use client";
 
 import { ReactNode } from "react";
 import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
-import { Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
+import { Mascot, Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
+
+/**
+ * Deliberately duplicated per-app (admin + shop), not moved into `packages/design-system`
+ * — `<Button>`/`<Card>` both read `useProviderContext()` from `@heroui/system` for
+ * provider-level defaults (`disableAnimation`, etc; checked the HeroUI source, unlike
+ * `<Chip>`, which has no such read — that's why `<StatusChip/>`'s render shell DID
+ * collapse). A design-system-local copy of those two would resolve a DIFFERENT physical
+ * context instance than the app's own `<HeroUIProvider>` populates, silently falling back
+ * to the context's own baked-in defaults instead — currently harmless (no app overrides
+ * those defaults today) but the same class of risk already kept `<ConfirmModal/>` per-app.
+ * Full reasoning: `docs/decisions/phase-5b-shared-component-duplication.md`. Both copies
+ * are kept in lockstep by hand; `<Mascot/>` import below is identical in both.
+ */
 
 interface StateBlockProps {
   title: string;
@@ -21,7 +34,8 @@ export function EmptyBlock({
   return (
     <Card className="border border-border-subtle bg-surface-bg-2">
       <CardBody className="flex items-center justify-center gap-4 p-8 text-center">
-        <div>
+        <div className="flex flex-col items-center">
+          <Mascot pose="idle" className="mb-2 h-16 w-16" />
           <h3 className="text-lg font-semibold text-text-1">{title}</h3>
           <p className="mt-2 max-w-lg text-sm text-text-2">{description}</p>
           {actionLabel && onAction ? (
@@ -44,7 +58,23 @@ export function ErrorBlock({
   return (
     <Card className="border border-status-danger-600/60 bg-surface-bg-2">
       <CardBody className="flex items-center justify-center gap-4 p-8 text-center">
-        <div>
+        <div className="flex flex-col items-center">
+          <svg
+            width="32"
+            height="32"
+            viewBox="0 0 24 24"
+            fill="none"
+            className="mb-2 text-status-danger-600"
+            aria-hidden
+          >
+            <path
+              d="M12 9v4m0 4h.01M10.29 3.86 1.82 18a1.5 1.5 0 0 0 1.29 2.25h17.78A1.5 1.5 0 0 0 22.18 18L13.71 3.86a1.5 1.5 0 0 0-2.58 0Z"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </svg>
           <h3 className="text-lg font-semibold text-status-danger-600">
             {title}
           </h3>

@@ -12,6 +12,12 @@ export { LockerUnlockAnimation } from './locker-unlock-animation';
 export type { LockerUnlockAnimationProps, LockerUnlockVisualState } from './locker-unlock-animation';
 export { Mascot } from './mascot';
 export type { MascotProps, MascotPose } from './mascot';
+export { ResponsiveTable } from './responsive-table';
+export type { ResponsiveTableProps } from './responsive-table';
+export { ConnectionStatusBanner } from './connection-status-banner';
+export type { ConnectionStatusBannerProps } from './connection-status-banner';
+export { StatusChip } from './status-chip';
+export type { StatusChipProps } from './status-chip';
 export {
   DURATION,
   EASE,

@@ -20,7 +20,7 @@ import {
 } from "@heroui/table";
 import { Button } from "@heroui/button";
 
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { reportsApi, type ApiAuditLog } from "@/lib/api-client";
 import { shortDateTime } from "@/lib/unithrift-format";

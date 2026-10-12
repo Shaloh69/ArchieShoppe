@@ -1,6 +1,6 @@
-﻿"use client";
+"use client";
 
-import { Chip } from "@heroui/chip";
+import { StatusChip as SharedStatusChip } from "@unithrift/design-system/react";
 
 import {
   itemStatusClass,
@@ -22,6 +22,13 @@ interface StatusChipProps {
   value: OrderStatus | ItemStatus | LockerStatus | RefundPolicyPreview | string;
 }
 
+/**
+ * Thin per-app wrapper around the shared `<StatusChip/>` render shell
+ * (`packages/design-system/react/status-chip.tsx`) — this file's only job is resolving
+ * shop's own status enums to a colour className, which is real product data, not UI, so it
+ * stays local rather than collapsing into the design system too. See
+ * `docs/decisions/phase-5b-shared-component-duplication.md`.
+ */
 export function StatusChip({ kind, value }: StatusChipProps) {
   const className =
     kind === "order"
@@ -32,20 +39,5 @@ export function StatusChip({ kind, value }: StatusChipProps) {
           ? lockerStatusClass[value as LockerStatus]
           : refundPreviewClass[value as RefundPolicyPreview];
 
-  return (
-    // Phase 3 §3.3: a status change (EMPTY -> LOCKED -> OCCUPIED, etc.) should animate
-    // colour, not snap. The className swap alone doesn't get that for free — it's a
-    // straight Tailwind utility-class swap between re-renders, which only animates if
-    // something on the element declares a transition for the properties that change.
-    <Chip
-      className={`transition-colors duration-150 ${className}`}
-      radius="sm"
-      size="sm"
-      variant="flat"
-    >
-      {/* replace() swaps only the FIRST match, so OUT_OF_SERVICE rendered
-          as "OUT OF_SERVICE". Every multi-word enum in the schema hit this. */}
-      {String(value).replace(/_/g, " ")}
-    </Chip>
-  );
+  return <SharedStatusChip className={className} value={String(value)} />;
 }

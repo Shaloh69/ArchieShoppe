@@ -26,7 +26,7 @@ import { Tooltip } from "@heroui/tooltip";
 
 import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { StatusChip } from "@/components/unithrift/status-chip";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { ordersApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";

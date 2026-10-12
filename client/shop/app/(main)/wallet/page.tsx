@@ -23,7 +23,7 @@ import {
 import { ManualTopUpSection } from "@/components/unithrift/manual-top-up";
 import { TopUpSuccessBurst } from "@/components/unithrift/topup-success-burst";
 import { EmptyBlock } from "@/components/unithrift/state-block";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { useAuth } from "@/contexts/auth-context";
 import {
   walletApi,

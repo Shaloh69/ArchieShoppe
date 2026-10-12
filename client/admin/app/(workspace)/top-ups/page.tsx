@@ -30,7 +30,7 @@ import {
   TableRow,
 } from "@heroui/table";
 
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { topUpsApi, type ApiManualTopUp } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { topUpStatusClass } from "@/lib/unithrift-status";

@@ -20,7 +20,7 @@ import {
 } from "@heroui/table";
 
 import { StatusChip } from "@/components/unithrift/status-chip";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { refundsApi, type ApiRefund } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";

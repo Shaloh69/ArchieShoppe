@@ -19,7 +19,7 @@ import {
 import { Textarea } from "@heroui/input";
 
 import { ConfirmModal } from "@/components/unithrift/confirm-modal";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { cashoutsApi, type ApiCashoutRequest } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";

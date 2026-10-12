@@ -21,7 +21,7 @@ import {
 } from "@heroui/table";
 
 import { StatusChip } from "@/components/unithrift/status-chip";
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { itemsApi, type ApiItem } from "@/lib/api-client";
 import { conditions } from "@/lib/unithrift-mocks";

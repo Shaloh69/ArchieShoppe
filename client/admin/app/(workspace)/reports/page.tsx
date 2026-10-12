@@ -24,7 +24,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import {
   reportsApi,
   type ApiDailyRow,

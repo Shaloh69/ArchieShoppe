@@ -419,3 +419,18 @@ button:not(:disabled):active,
   transform: scale(0.97);
   transition: none;
 }
+
+/* ===========================================================================
+   Status chip change-flash — Phase 5B §5B.1a. <StatusChip/> remounts (via
+   `key={value}`) on a genuine status change, so this plays once per real
+   transition, not on every unrelated re-render. The existing global reduced-
+   motion block above already zeroes `animation-duration` for everything, so
+   this needs no separate freeze rule.
+   =========================================================================== */
+@keyframes status-chip-flash {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 55%, transparent); }
+  100% { box-shadow: 0 0 0 7px color-mix(in srgb, currentColor 0%, transparent); }
+}
+.status-chip-flash {
+  animation: status-chip-flash 0.5s ease-out;
+}

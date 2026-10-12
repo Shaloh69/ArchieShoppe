@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@heroui/table";
 
-import { ResponsiveTable } from "@/components/unithrift/responsive-table";
+import { ResponsiveTable } from "@unithrift/design-system/react";
 import { StatusChip } from "@/components/unithrift/status-chip";
 import {
   lockersApi,
