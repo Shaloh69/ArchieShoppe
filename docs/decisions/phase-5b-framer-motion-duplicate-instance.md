@@ -1,11 +1,12 @@
 # Real finding: `packages/design-system` runs its own separate framer-motion instance, and `repeat: Infinity` animations sourced from it silently never advance
 
-**Date:** 2026-10-12
+**Date:** 2026-10-12 (update same day: `<LockerUnlockAnimation/>` independently re-verified live)
 **Status:** root cause confirmed and isolated; worked around locally in `<Mascot/>` (CSS
-`@keyframes` for continuous motion instead of Framer `repeat: Infinity`); the dependency
-resolution itself is NOT fixed, and likely affects `<LockerUnlockAnimation/>`'s own pulsing
-rings too — not yet independently re-verified on that component specifically, flagged here
-so it isn't silently re-discovered or re-patched a third time.
+`@keyframes` for continuous motion instead of Framer `repeat: Infinity`). **Update:**
+`<LockerUnlockAnimation/>`'s own "opening"-state pulsing rings are now independently
+confirmed frozen too, live, not just predicted by mechanism — see "Independent
+re-verification" below. The dependency resolution itself is still NOT fixed — that's the
+real remaining follow-up.
 
 ## What was being built
 
@@ -90,22 +91,50 @@ same `prefers-reduced-motion`/`data-qa-mode` freeze rule copied verbatim. The on
 "wave" and "celebrate" gestures stayed as finite (non-repeating) Framer keyframe sequences,
 the class of animation proven to work through the duplicate instance.
 
+## Independent re-verification: `<LockerUnlockAnimation/>`'s pulse rings, confirmed live
+
+Done in the §5B.1a session, before starting that checklist item, per this file's own
+"worth a direct check" note. The real kiosk `/buy` flow can't reach the `'opening'` state
+on this dev machine by itself — there's no ESP32 attached, so `verifyPersonalCode` always
+comes back `unlocked: false` and `/buy/success` renders `state="failed"` directly (the
+page's own `!unlocked ? "failed" : pollState` ternary), never `"opening"`. Drove the real
+flow up through a genuine order (real seller, real ACTIVE item, real funded buyer, real
+`/buy/login → browse → item → confirm` round trip) to get a real `orderId`/`slotId`/`code`,
+then re-navigated to the same real `/buy/success` URL with only `unlocked=true` forced —
+reproducing exactly what the page would render had a real ESP32 dispatch succeeded, through
+the real page and the real `useLockerUnlock` polling hook, with only the unreachable
+hardware dispatch substituted (scratch script, gitignored, not committed:
+`design/screenshots/_scratch-verify-locker-unlock-freeze.ts`).
+
+Sampled `getComputedStyle()` on the ring element via an in-page `requestAnimationFrame`
+loop (241 samples over ~4s, no Node round-trip inside the loop — same method that caught
+the `<Mascot/>` freeze and Phase 3's trust-badge/topup-burst animations). Hit the exact same
+`__name is not defined` tsx/esbuild gotcha Phase 3 §3.3 already documented for
+`addInitScript` with a function argument — same fix (pass `page.evaluate` a string, not a
+function).
+
+**Result: frozen, confirmed.** All 241 samples identical — `opacity: 0`, `transform:
+matrix(1.25, 0, 0, 1.25, 0, 0)` — which is the keyframe's own END target
+(`animate={{ opacity: 0, scale: 1.25 }}`), not the start. Same signature as `<Mascot/>`:
+the duplicate-instance `repeat: Infinity` animation renders its first resolved frame once
+and then never advances. This is no longer a "near-certain, mechanism-confirmed" prediction
+— it's directly observed.
+
 ## What is NOT done, flagged for a real follow-up rather than silently left
 
-The dependency duplication itself is not fixed. A real fix (removing
+The dependency duplication itself is still not fixed. A real fix (removing
 `packages/design-system/node_modules`'s own copies of the peer deps and making Turbopack
 resolve them from the consuming app instead, via `transpilePackages` + a resolution alias,
 or moving to real npm workspaces) touches every app's build config and deserves its own
 careful, dedicated pass with real before/after verification across all three apps — not a
-drive-by change bundled into a mascot component. Until that happens:
+drive-by change bundled into a mascot or a locker-animation fix. Until that happens:
 
-- **`<LockerUnlockAnimation/>`'s "opening" state pulsing rings almost certainly have this
-  same freeze** — same package, same `repeat: Infinity` pattern. Not independently
-  re-verified live on that component in this session (would need a real or mocked kiosk
-  unlock flow to reach the 'opening' state) — flagged here as a near-certain, mechanism-
-  confirmed finding rather than silently re-discovered or re-patched a third time later.
-  Worth a direct check (sample `getComputedStyle` on the ring elements during a real
-  'opening' state) before or during whatever session does the dependency-resolution fix.
+- **`<LockerUnlockAnimation/>`'s "opening" state pulsing rings need the same CSS `@keyframes`
+  treatment `<Mascot/>` already got** — this is now a confirmed bug, not just a prediction,
+  and is in scope for §5B.1a's pass over this component (it's named explicitly in the phase
+  file's own starter list). Swap the `repeat: Infinity` `motion.span` pulse loop for CSS
+  `@keyframes`, keep the `prefers-reduced-motion`/`data-qa-mode` freeze rule identical, and
+  re-verify with this same sampling method before calling it done.
 - Any FUTURE component added to `packages/design-system/react/` that wants a continuous
   `repeat: Infinity` Framer animation will hit the same wall — use CSS `@keyframes` instead
   (this file's own pattern) until the root dependency issue is fixed.

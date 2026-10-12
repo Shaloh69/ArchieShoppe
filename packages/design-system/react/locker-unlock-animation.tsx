@@ -26,6 +26,17 @@
  *   shown open (that part is true) with a neutral colour and no success claim.
  * - 'failed': the command never reached the board at all (ESP32 disconnected). Lock stays
  *   shut.
+ *
+ * The "opening" pulse rings are CSS `@keyframes`, not Framer Motion's own `repeat:
+ * Infinity` (which is how they were originally written) — a real, found-not-assumed bug,
+ * not a style preference. Confirmed frozen live in the Phase 5B §5B.1a session: this
+ * package and each consuming app install framer-motion independently (no npm workspace
+ * hoisting in this repo), the two copies aren't deduped, and a `repeat: Infinity` Framer
+ * keyframe animation sourced from the design-system-local copy never advances past its
+ * first resolved frame. Full isolation + this component's own live re-verification:
+ * docs/decisions/phase-5b-framer-motion-duplicate-instance.md. Same fix already proven on
+ * <Mascot/>'s idle motion: CSS keyframes, same `prefers-reduced-motion`/`data-qa-mode`
+ * freeze rule copied verbatim from that component.
  */
 
 import * as React from 'react';
@@ -69,6 +80,37 @@ const PALETTE: Record<
   },
 };
 
+/**
+ * Freeze mechanism copied exactly from <Mascot/>'s/<AnimatedBackground/>'s established
+ * pattern: one rule covers both `prefers-reduced-motion` and QA mode, so the frame a
+ * Playwright screenshot captures is exactly the frame a reduced-motion user sees. Timing
+ * (1.8s, opacity 0.55→0, scale 0.72→1.25) matches the original Framer keyframe values
+ * exactly — only the mechanism changed, not the design.
+ */
+const PULSE_STYLES = `
+.locker-pulse-ring {
+  animation: locker-pulse-ring 1.8s ease-out infinite;
+  opacity: 0.55;
+  transform: scale(0.72);
+}
+
+@keyframes locker-pulse-ring {
+  0%   { opacity: 0.55; transform: scale(0.72); }
+  100% { opacity: 0;    transform: scale(1.25); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .locker-pulse-ring {
+    animation-play-state: paused !important;
+    animation-delay: -1s !important;
+  }
+}
+html[data-qa-mode="1"] .locker-pulse-ring {
+  animation-play-state: paused !important;
+  animation-delay: -1s !important;
+}
+`;
+
 function PadlockIcon({ open }: { open: boolean }) {
   return (
     <svg viewBox="0 0 64 64" className="h-14 w-14" fill="none" aria-hidden="true">
@@ -98,39 +140,23 @@ function PadlockIcon({ open }: { open: boolean }) {
 }
 
 export function LockerUnlockAnimation({ state, className = '' }: LockerUnlockAnimationProps) {
-  const [reducedMotion, setReducedMotion] = React.useState(false);
-
-  React.useEffect(() => {
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mql.matches);
-    const onChange = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, []);
-
   const palette = PALETTE[state];
   const open = state === 'confirmed' || state === 'unconfirmed';
-  const pulsing = state === 'opening' && !reducedMotion;
+  const pulsing = state === 'opening';
 
   return (
     <div
       data-locker-unlock-animation={state}
       className={`relative mx-auto flex h-44 w-44 items-center justify-center ${className}`}
     >
+      <style>{PULSE_STYLES}</style>
       {pulsing &&
         [0, 1, 2].map((i) => (
-          <motion.span
+          <span
             key={i}
             aria-hidden="true"
-            className="absolute inset-4 rounded-full border-2 border-brand-primary-400/40"
-            initial={{ opacity: 0.55, scale: 0.72 }}
-            animate={{ opacity: 0, scale: 1.25 }}
-            transition={{
-              duration: 1.8,
-              ease: EASE.outSoft,
-              repeat: Infinity,
-              delay: i * 0.6,
-            }}
+            className="locker-pulse-ring absolute inset-4 rounded-full border-2 border-brand-primary-400/40"
+            style={{ animationDelay: `${i * 0.6}s` }}
           />
         ))}
 
