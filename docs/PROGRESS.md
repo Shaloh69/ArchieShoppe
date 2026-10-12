@@ -6,17 +6,19 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 5B — Design & Motion Revamp is in progress, 13/40, per the 2026-10-12 owner
-ruling.** §5B.0 (audit) and §5B.1 (mascot) are done. **§5B.1a (component-level template
-refind + revamp) is now partially done**: Nav bar(s), Sidebar(s), and Modals are all `[x]`
-— built, verified live, and re-verified clean against the visual suites — but its
-"everything else" bullet (buttons, cards, toasts, form fields, status chips, the duplicated
-state-block/status-chip/responsive-table/connection-status-banner components, chart-kit,
-become-seller-banner, manual-top-up/topup-success-burst, the kiosk guards/qr-code) has not
-been started. §5B.2-5B.7 are still `[ ]`. Full brief: `phases/PHASE-5B-design-motion-
-revamp.md`. Two hard rules apply project-wide: (1) every page AND every reusable component
-needs a saved template reference (`design/templates/` / `design/templates/components/`)
-before being built, and (2) no page is `[x]` done without a passing
+**Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
+§5B.0 (audit), §5B.1 (mascot), and **§5B.1a (component-level template refind + revamp) are
+now ALL done** — every item in §5B.0's real component inventory (nav bar(s), sidebar(s),
+modals, buttons/cards/toasts/form fields, status chips, state-block/status-chip/responsive-
+table/connection-status-banner, chart-kit, become-seller-banner, manual-top-up/topup-
+success-burst, the kiosk guards/qr-code) has a saved template and a documented, deliberate
+revamp-or-leave decision. §5B.2-5B.7 are still `[ ]` — building the actual bigger primitives
+(richer animated background, a genuinely cinematic kiosk idle/promo screen, the in-system
+tutorial, animated loading states, richer page transitions, then the full page-by-page
+revamp pass) is the real remaining body of this phase. Full brief: `phases/PHASE-5B-design-
+motion-revamp.md`. Two hard rules apply project-wide: (1) every page AND every reusable
+component needs a saved template reference (`design/templates/` / `design/templates/
+components/`) before being built, and (2) no page is `[x]` done without a passing
 `qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3. **Read "Next concrete step"**
 (near the end of this file) before doing anything else.
 
@@ -26,8 +28,134 @@ blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete 
 2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
 unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
 Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
-actually wants. Run `npm run phases` for the real current count — **68% (191/279) total**
-as of this write-up.
+actually wants. Run `npm run phases` for the real current count — **69% (192/279) total**
+as of this write-up (Phase 5B itself: 14/40).
+
+## 2026-10-12, later same day (third session): §5B.1a closed out — "everything else" bucket, a real bug found against the dataviz skill's own rule, one real environment-recovery detour
+
+Continued exactly per the prior session's own continuation prompt: `CLAUDE.md` →
+`docs/PROGRESS.md` → `phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.1a's
+remaining bullet using the real component inventory already built. All ten-odd remaining
+components from that bullet are now done — each with a real captured template and a
+documented, deliberate revamp-or-leave decision — closing out §5B.1a completely. Full
+narrative and exact verification steps live in four new decision docs now; summary of what
+mattered:
+
+- **Captured 6 new real reference templates up front**, live via Playwright (not
+  hotlinked), each deliberately covering several related components rather than one each:
+  `dashboard-ref-shadcn-example.png` (chart-kit/status-chip/state-block/responsive-table),
+  `banner-ref-dribbble-upgrade-cta.png` (become-seller-banner), `topup-ref-dribbble-
+  payment-success.png` (manual-top-up/topup-success-burst), `kiosk-guard-ref-dribbble-
+  self-checkout.png` (the kiosk guards), `qr-ref-dribbble-ticket.png` (qr-code),
+  `connection-banner-ref-dribbble-offline-status.png` (connection-status-banner).
+- **The 4 duplicated components — `state-block`/`status-chip`/`connection-status-banner`/
+  `responsive-table` — each got a real, independently-checked collapse-or-leave decision**,
+  not one answer applied by analogy to all four. Checked the actual `@heroui/button`,
+  `@heroui/card` and `@heroui/chip` source for `useProviderContext()` reads (the real
+  mechanism behind `<ConfirmModal/>`'s own per-app-duplication call last session): Button
+  and Card both read it, Chip doesn't. Result: `<ResponsiveTable/>` and
+  `<ConnectionStatusBanner/>` collapsed into `packages/design-system` (added
+  `@heroui/chip@2.2.24` there, matching both apps' installed version, same pattern as the
+  existing `@heroui/skeleton` dependency); `<StatusChip/>`'s render shell collapsed, the
+  per-app status-colour mapping stays local as real product data; `state-block.tsx`
+  (`<Button/>`/`<Card/>`) stays duplicated, same risk class as Modal. **Real bug found
+  while deciding, not guessed at**: shop's `responsive-table.tsx` still wrapped HeroUI's
+  own `<ScrollShadow>` (the original overflow bug admin had already fixed weeks earlier) —
+  never backported, confirmed by a plain `diff` between the two files. Fixed by the
+  collapse itself. Both `<ResponsiveTable/>` and `<StatusChip/>` also got a real richness
+  pass in the same commit (scroll-aware fade-edge affordance; a change-flash keyframe on a
+  genuine status transition), and `<EmptyBlock/>` (both state-block copies) now shows
+  `<Mascot pose="idle"/>` on real empty states (shop `/listings`, `/wallet`) — directly
+  fulfilling part of §5B.1's own flagged "mascot in empty states" future work. Full
+  reasoning: `docs/decisions/phase-5b-shared-component-duplication.md`.
+- **`chart-kit.tsx` — a real bug found by loading the `dataviz` skill before touching
+  chart code, not from guessing.** Its own interaction guidance states a refetch should
+  "hold previous render at reduced opacity — no skeleton, no layout jump, no flash";
+  `/analytics/orders` and `/analytics/verification` instead wiped the ENTIRE page to full
+  skeletons on every day-range filter change, because their loading gate didn't
+  distinguish "no data yet" from "refetching with data in hand." Fixed with a new
+  `refetchFrameClassName()` helper (dims to 60% opacity + disables pointer events, keeps
+  the previous render mounted) and a small spinner on `<AnalyticsHeader/>` during a
+  background refetch. **Verified by measurement, the Playwright MCP browser session had
+  hung partway through this session (see below) so this used
+  `browser_run_code_unsafe`'s raw Playwright access**: intercepted the live API route with
+  an artificial 900ms-1.5s delay, sampled real computed `opacity`/`pointer-events` across
+  frames — confirmed the smooth 1→0.6→1 transition and no skeleton swap, then a direct
+  screenshot confirmed the spinner renders correctly next to the heading.
+  `/analytics/inventory` has no filter-driven refetch at all (checked, not assumed) so
+  needed no change; `/reports` already avoided a full-page loading gate entirely, same
+  conclusion.
+- **`become-seller-banner.tsx` and `manual-top-up.tsx` revamped; `topup-success-burst.tsx`
+  reviewed and confirmed already at-bar, deliberately left alone.** The banner's raw emoji
+  and ad-hoc button styling (predates the Phase 1 token pass — no `.btn-cta`, no
+  `focus-ring`) replaced with `<Mascot/>` and the real shared classes, plus a shimmer reusing
+  the existing `.sale-shimmer` keyframe rather than inventing a new one. `manual-top-up.tsx`
+  was completely static (the amount form, the step-by-step instructions, and the "not open
+  yet" message all swapped with zero animation) — wrapped in `AnimatePresence` with a small
+  sequential stagger on the three numbered steps, verified by sampling real per-step
+  computed opacity across frames (confirmed steps 1/2/3 genuinely arrive in that order, not
+  all at once). `topup-success-burst.tsx` was already built with real Phase 3 care (a
+  documented "not confetti" reasoning matching the brief) — the phase file's own "confirmed
+  already at-bar" outcome, not a skipped item.
+- **Kiosk's three remaining components, each a real independent call**:
+  `<KioskConnectionGuard/>` swapped its raw 📡 emoji for the same wifi-off SVG glyph now on
+  `<ConnectionStatusBanner/>`. `<QrCode/>` moved the ad-hoc card framing its one real call
+  site used to build itself into the component, added ticket-style corner-bracket accents,
+  and a fade-in on the generated SVG. `<KioskIdleGuard/>` renders nothing of its own
+  (`<>{children}</>`) — confirmed its forced `/welcome` navigation already gets kiosk's
+  standard `<PageTransition/>` treatment, so nothing further was needed; deliberately did
+  NOT add a pre-timeout warning UI, since that would be new functionality, not a visual
+  revamp. **A real false alarm caught and resolved, not assumed broken**: an early QR-slide
+  capture looked badly washed out (heading, QR pattern, caption all near-invisible);
+  checked the SAME page at an earlier slide rather than assuming the component broke
+  something, found the independently-pulsing BUY/SELL tiles (pre-existing `animate-pulse`,
+  unrelated) looked dim too, then found the real cause by reading the code: the slide
+  carousel's `AnimatePresence mode="wait"` runs a 600ms exit then a 600ms enter on every
+  change, and the capture landed only 1s past the slide boundary — squarely inside that
+  crossfade. A second capture with a longer buffer came back fully crisp. Full reasoning:
+  `docs/decisions/phase-5b-kiosk-guards-qr.md`.
+- **Buttons, cards, and toasts reviewed against real code and confirmed already at-bar —
+  left untouched, deliberately.** All three already carry documented Phase 3 motion
+  investment (global press-feedback scale, card hover-lift, a named toast spring
+  explicitly built to replace HeroUI's stock animation). Re-skinning three already-
+  considered systems across three apps' `globals.css` for a speculative gain isn't worth
+  the blast radius, and runs against CLAUDE.md's own brief ("most shop/admin pages should
+  stay closer to their current restrained treatment"). **Form fields were the one real
+  gap**: `.focus-ring` — used on every interactive element, not just inputs — had no
+  transition at all, snapping in instantly. Added `transition-shadow duration-150 ease-out`
+  in all three apps. Full reasoning: `docs/decisions/phase-5b-generic-primitives.md`.
+- **A real environment-recovery detour, not a code problem**: partway through, all four
+  local dev ports came back `000` (connection refused) and Docker Desktop wasn't even
+  running — a session-gap reset per `CLAUDE.md` §8/G8, not caused by this session's own
+  edits (confirmed: the change right before it was a pure CSS/dependency addition with no
+  server-restart trigger). Relaunched Docker, waited for the engine, confirmed
+  `unithrift-mysql-dev` came back on its own (`restart: unless-stopped`), started all four
+  dev servers fresh, verified each with a real request before trusting anything. Later in
+  the session, **the Playwright MCP browser tool itself hung** (`browser_navigate` and
+  `browser_close` both timed out at 60s/1800s) — worked around by using the project's own
+  `qa/scripts/screenshot.ts` pattern and short-lived scratch `tsx` scripts
+  (`chromium.launch()` directly) for the rest of the session's live verification, same
+  real-measurement discipline, different tool.
+- **A real full-suite regression pass after the broadest change (`.focus-ring`, which
+  touches nearly every interactive element in the system)**: `npm run test:visual` (34
+  tests, all three projects) — 28 passed, 5 failed. 4 are the already-documented
+  pre-existing data-drift class (`shop item-detail`, admin `/users`/`/reports`/
+  `/analytics/orders`). The 5th, kiosk `buy/browse` deep flow, was new — investigated
+  rather than assumed, confirmed to be the SAME class (the diff shows entirely different
+  real item titles/prices, throwaway items from this session's own other test activity in
+  the shared dev DB, not a style or layout change). **One genuine cleanup done**: a real
+  pending ₱500 top-up request this session's own `manual-top-up.tsx` verification had
+  created was still sitting in the dev DB, moving admin `/top-ups`'s count and failing
+  that one baseline — rejected it via the real admin API (not faked/deleted), confirmed
+  clean afterward.
+
+Six commits this session (`999b4e6` duplicated-component decisions, `976a46f` chart-kit
+refetch fix, `6aa550c` become-seller-banner, `b58fdca` manual-top-up, `b612802` kiosk
+guards/qr-code, `e16f7aa` generic primitives + focus-ring — plus this docs commit), all on
+`redesign/phase-5b-design-motion-revamp` (the branch this session started on already). Dev
+environment: Docker Desktop and all four dev servers (API 3001, shop 3000, admin 3002,
+kiosk 3003) were cold-started mid-session after the gap described above and left running at
+session end — re-derive per `CLAUDE.md` §8/G8 next time regardless.
 
 ## 2026-10-12, later same day: §5B.1a — Nav bar(s)/Sidebar(s)/Modals done, two real cross-app architecture bugs found and fixed along the way
 
@@ -1964,33 +2092,36 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
-(the real codebase audit) and the first half of §5B.1 (the animated mascot — concept,
-built, wired into kiosk `/welcome`, verified live, reduced-motion respected) are done —
-8/39. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
+(audit), §5B.1 (mascot), and §5B.1a (component-level template refind + revamp) are now ALL
+done. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
 the honest current state) before continuing, same discipline as always.
 
-**Real next concrete step: §5B.1a, component-level template refind + revamp.** The real
-component inventory it needs is already built, don't re-derive it —
-`docs/decisions/phase-5b-component-inventory.md` has the full list (what's really shared,
-what's genuinely dead scaffold, what has no component wrapper at all yet like shop's own
-nav, what's duplicated per-app like `connection-status-banner`). Work through it: find a
-real reference, save to `design/templates/components/<name>.png`, then a deliberate
-revamp decision per component (elevate, or confirm already at-bar and leave it). The
-"one well-designed base modal" question that inventory raised is a real design decision to
-make, not just a template to find — there's no existing wrapper component to point a
-template at, since every modal today composes HeroUI's `<Modal>` + `overlayMotionProps`
-directly per-instance.
+**Real next concrete step: §5B.2, the kiosk idle/promotional "what is this?" screen.**
+This is NOT a new screen — `/welcome`'s attract loop already exists (admin-configurable
+`KioskAdSlide` content, the mascot now wired in via §5B.1, the QR slide elevated via
+§5B.1a). The ask is to make the whole loop genuinely cinematic rather than a slow content
+carousel — re-template this screen specifically (a real kiosk/retail attract-loop
+reference, not a generic one), keep the admin-configurable content pipeline's contract
+untouched (presentation-layer revamp only, `CLAUDE.md` §2's no-contract-changes rule).
+§5B.3 (push the animated background's visible presence past its current 6%/10% ceiling) is
+tightly coupled to this screen specifically per the phase file's own reasoning — natural to
+pull forward alongside §5B.2 rather than strictly after it, if that's the more efficient
+order once in there.
 
-**A real, separate finding worth checking early in whatever session continues this**:
+**A real, still-open finding, root cause not yet fixed**:
 `docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`
 and each consuming app run separate, non-deduped `framer-motion` instances, and a
 `repeat: Infinity` Framer animation sourced from the design-system-local copy never
-advances past its first frame (worked around locally in `<Mascot/>` with CSS
-`@keyframes`, same mechanism `<AnimatedBackground/>` already uses). `<LockerUnlockAnimation/
->`'s own pre-existing pulse rings almost certainly have the same freeze — not independently
-re-verified live (needs a real or mocked kiosk unlock flow reaching the 'opening' state).
-Worth a direct check, and the dependency resolution itself is a real fix still owed,
-separate from any one component — don't let it get silently re-discovered a third time.
+advances past its first frame. Found on `<Mascot/>`, worked around locally with CSS
+`@keyframes` (same mechanism `<AnimatedBackground/>` already uses);
+`<LockerUnlockAnimation/>`'s own pre-existing pulse rings were independently re-verified
+live and confirmed to have the identical freeze in the very next session, same CSS-
+`@keyframes` fix applied (`d190f8e`) — **both known symptoms are patched**. The underlying
+dependency-duplication itself (why two physical `framer-motion` copies exist at all,
+since this repo is deliberately not an npm workspace) is still unfixed and still a real
+follow-up owed, separate from any one component — touches every app's build config,
+deserves its own careful pass rather than a third drive-by patch if a fourth symptom
+turns up.
 
 Two things the owner also directed as standing rules, live in `CLAUDE.md` §1.1/§1.3 and
 binding on every page/component touched anywhere in the project:

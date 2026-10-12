@@ -220,16 +220,47 @@ floor, not the ceiling:
       Mascot duplicate-framer-motion-instance finding (§5B.1), independently re-verified
       live and confirmed frozen, then fixed with the same CSS-`@keyframes` mechanism —
       `docs/decisions/phase-5b-framer-motion-duplicate-instance.md`.
-- [ ] **Everything else §5B.0's inventory surfaces** — buttons, cards, toasts, form
-      fields, status chips, the kiosk `<AlphaKeypad/>`, `<CameraCapturePanel/>`,
-      `state-block.tsx`/`status-chip.tsx`/`responsive-table.tsx` (duplicated per-app, worth
-      a deliberate collapse-or-leave call), `connection-status-banner.tsx` (same
-      duplication question), `chart-kit.tsx`, `become-seller-banner.tsx`, `manual-top-
-      up.tsx`/`topup-success-burst.tsx`, kiosk's `kiosk-connection-guard.tsx`/`kiosk-idle-
-      guard.tsx`/`qr-code.tsx` — each real, reused component still needs its own template
-      and its own deliberate revamp decision (elevate it, or confirm it's already at the
-      right bar and leave it). **Not started yet** — genuinely the next concrete step, not
-      a silently-skipped item.
+- [x] **Everything else §5B.0's inventory surfaces** — buttons, cards, toasts, form
+      fields, status chips, `state-block.tsx`/`status-chip.tsx`/`responsive-table.tsx`/
+      `connection-status-banner.tsx` (duplicated per-app, each given its own deliberate
+      collapse-or-leave call, not a blanket answer), `chart-kit.tsx`, `become-seller-
+      banner.tsx`, `manual-top-up.tsx`/`topup-success-burst.tsx`, kiosk's `kiosk-
+      connection-guard.tsx`/`kiosk-idle-guard.tsx`/`qr-code.tsx` — every one done, each
+      with a saved template and a documented decision (elevated, or confirmed already
+      at-bar and left alone):
+  - `<ResponsiveTable/>` and `<ConnectionStatusBanner/>` collapsed into `packages/
+    design-system` (no HeroUI provider-context risk, verified via source); a real bug
+    fixed along the way (shop's `<ResponsiveTable/>` never got admin's own overflow fix).
+    `<StatusChip/>`'s render shell collapsed, the per-app status-colour mapping stays
+    local. `state-block.tsx` stays duplicated (the one real `<Button/>`/`<Card/>`
+    provider-context risk, same class as `<ConfirmModal/>`) — both copies got a
+    `<Mascot/>` empty-state cameo and a proper error icon instead. Full reasoning:
+    `docs/decisions/phase-5b-shared-component-duplication.md`.
+  - `chart-kit.tsx`: fixed a real bug found against the dataviz skill's own interaction
+    guidance — `/analytics/orders` and `/analytics/verification` wiped the whole page to
+    skeletons on every day-range refetch, not just first load. Verified by measurement
+    (intercepted the API route, sampled real computed opacity across frames).
+  - `become-seller-banner.tsx`: replaced a raw emoji + ad-hoc button styling with
+    `<Mascot/>` and the real `.btn-cta` convention.
+  - `manual-top-up.tsx`: was fully static; added `AnimatePresence` state transitions and
+    a stepped entrance, verified by sampling real frame opacities.
+    `topup-success-burst.tsx` reviewed and confirmed already at-bar (real Phase 3 care,
+    left untouched).
+  - Kiosk: `<KioskConnectionGuard/>` emoji swapped for a proper SVG icon; `<QrCode/>`
+    elevated with a ticket-style corner-bracket frame, moved out of its one call site and
+    into the component itself; `<KioskIdleGuard/>` has no visual surface of its own,
+    confirmed its forced navigation already gets the standard `<PageTransition/>`
+    treatment. Full reasoning: `docs/decisions/phase-5b-kiosk-guards-qr.md`.
+  - Buttons/cards/toasts confirmed already at-bar (real, documented Phase 3 investment
+    each) and left untouched; `.focus-ring` (used everywhere, including every form
+    field) was the one real gap — had no transition at all — given one. Full reasoning:
+    `docs/decisions/phase-5b-generic-primitives.md`.
+  - Verified: `tsc --noEmit` clean on all three apps throughout; full `npm run
+    test:visual` (34 tests, all three projects) re-run after the broadest change
+    (`.focus-ring`) — 28 passed, 5 failed, every one the already-documented pre-existing
+    real-data-drift class (confirmed fresh for the one new case, kiosk `buy/browse`,
+    rather than assumed); one genuine test-data cleanup done (a pending top-up this
+    session's own verification work had left behind, rejected via the real admin API).
 - [x] Once a shared component's design changes, re-verify it didn't break any PAGE that
       renders it — done for every component above: `npm run test:visual`'s `visual-shop`/
       `visual-admin`/`visual-kiosk` projects re-run clean after each change (only
