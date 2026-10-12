@@ -19,6 +19,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
 import { Input } from "@heroui/input";
+import { AnimatePresence, motion } from "framer-motion";
+import { EASE } from "@unithrift/design-system/react";
 
 import {
   walletApi,
@@ -58,53 +60,78 @@ function CopyButton({ value }: { value: string }) {
   );
 }
 
+/** A touch of stagger on entry — three numbered steps a reader works through top to bottom, so they arrive in that same order rather than all snapping in together. Finite, one-shot, the proven-safe Framer class. */
+const stepVariants = {
+  initial: { opacity: 0, y: 6 },
+  animate: (i: number) => ({
+    opacity: 1,
+    y: 0,
+    transition: { duration: 0.22, delay: 0.05 + i * 0.07, ease: EASE.outSoft },
+  }),
+};
+
 function Instructions({ ins, onDone }: { ins: ApiManualTopUpInstructions; onDone: () => void }) {
+  const steps = [
+    <span key="1">
+      Open {ins.channel} and send {peso(ins.amount)} to{" "}
+      <span className="font-semibold text-text-1">{ins.accountName ?? "UniThrift"}</span>
+      {ins.accountNumber && (
+        <>
+          {" "}at <span className="font-mono font-semibold text-text-1">{ins.accountNumber}</span>
+        </>
+      )}
+      .
+    </span>,
+    <div key="2" className="min-w-0 flex-1 space-y-2">
+      <p>Put this code in the message, so we can tell your payment apart from others:</p>
+      <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border-strong bg-surface-bg-2 px-4 py-3">
+        <span className="font-mono text-2xl font-semibold tracking-[0.2em] text-text-1">
+          {ins.reference}
+        </span>
+        <CopyButton value={ins.reference} />
+      </div>
+    </div>,
+    <span key="3">
+      That&apos;s it. A person checks our {ins.channel} inbox and adds it to your wallet,
+      usually {ins.confirmWindow}. You&apos;ll see it change below.
+    </span>,
+  ];
+
   return (
-    <div className="space-y-4 rounded-xl border border-border-subtle bg-surface-bg-1 p-5">
+    <motion.div
+      animate={{ opacity: 1, y: 0 }}
+      className="space-y-4 rounded-xl border border-border-subtle bg-surface-bg-1 p-5"
+      exit={{ opacity: 0, y: -6 }}
+      initial={{ opacity: 0, y: 8 }}
+      transition={{ duration: 0.18, ease: EASE.outSoft }}
+    >
       <div>
         <p className="text-xs uppercase tracking-wide text-text-3">Send exactly</p>
         <p className="font-display text-3xl font-semibold text-text-1">{peso(ins.amount)}</p>
       </div>
 
       <ol className="space-y-3 text-sm text-text-2">
-        <li className="flex gap-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-bg-3 text-xs font-semibold text-text-1">1</span>
-          <span>
-            Open {ins.channel} and send {peso(ins.amount)} to{" "}
-            <span className="font-semibold text-text-1">{ins.accountName ?? "UniThrift"}</span>
-            {ins.accountNumber && (
-              <>
-                {" "}at <span className="font-mono font-semibold text-text-1">{ins.accountNumber}</span>
-              </>
-            )}
-            .
-          </span>
-        </li>
-        <li className="flex gap-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-bg-3 text-xs font-semibold text-text-1">2</span>
-          <div className="min-w-0 flex-1 space-y-2">
-            <p>Put this code in the message, so we can tell your payment apart from others:</p>
-            <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed border-border-strong bg-surface-bg-2 px-4 py-3">
-              <span className="font-mono text-2xl font-semibold tracking-[0.2em] text-text-1">
-                {ins.reference}
-              </span>
-              <CopyButton value={ins.reference} />
-            </div>
-          </div>
-        </li>
-        <li className="flex gap-3">
-          <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-bg-3 text-xs font-semibold text-text-1">3</span>
-          <span>
-            That&apos;s it. A person checks our {ins.channel} inbox and adds it to your wallet,
-            usually {ins.confirmWindow}. You&apos;ll see it change below.
-          </span>
-        </li>
+        {steps.map((step, i) => (
+          <motion.li
+            key={i}
+            animate="animate"
+            className="flex gap-3"
+            custom={i}
+            initial="initial"
+            variants={stepVariants}
+          >
+            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-bg-3 text-xs font-semibold text-text-1">
+              {i + 1}
+            </span>
+            {step}
+          </motion.li>
+        ))}
       </ol>
 
       <Button size="sm" variant="flat" onPress={onDone}>
         Done — I&apos;ve sent it
       </Button>
-    </div>
+    </motion.div>
   );
 }
 
@@ -188,43 +215,59 @@ export function ManualTopUpSection({
 
   return (
     <div className="space-y-5">
-      {instructions ? (
-        <Instructions ins={instructions} onDone={() => setInstructions(null)} />
-      ) : unconfigured ? (
-        <div className="rounded-xl border border-amber-200 bg-amber-100 px-4 py-3 text-sm text-amber-800">
-          Top-ups aren&apos;t open yet. Please check back soon.
-        </div>
-      ) : (
-        <>
-          <p className="text-sm text-text-2">
-            Top up by sending {options.channel} to{" "}
-            <span className="font-semibold text-text-1">{options.accountName ?? "UniThrift"}</span>.
-            You&apos;ll get a code to put in the message. A person confirms it and adds the money to
-            your wallet, usually {options.confirmWindow}.
-          </p>
-          <div className="flex flex-wrap items-end gap-3">
-            <Input
-              className="max-w-[220px]"
-              classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
-              label="Amount (₱)"
-              labelPlacement="outside"
-              max={options.maxAmount}
-              min={options.minAmount}
-              placeholder="500"
-              type="number"
-              value={amount}
-              onValueChange={setAmount}
-            />
-            <Button className="focus-ring btn-cta shrink-0" isLoading={submitting} onPress={submit}>
-              Get my payment code
-            </Button>
-          </div>
-          <p className="text-xs text-text-3">
-            {peso(options.minAmount)} to {peso(options.maxAmount)} per top-up. Nothing is charged
-            until you send it yourself.
-          </p>
-        </>
-      )}
+      <AnimatePresence mode="wait">
+        {instructions ? (
+          <Instructions key="instructions" ins={instructions} onDone={() => setInstructions(null)} />
+        ) : unconfigured ? (
+          <motion.div
+            key="unconfigured"
+            animate={{ opacity: 1 }}
+            className="rounded-xl border border-amber-200 bg-amber-100 px-4 py-3 text-sm text-amber-800"
+            exit={{ opacity: 0 }}
+            initial={{ opacity: 0 }}
+            transition={{ duration: 0.15 }}
+          >
+            Top-ups aren&apos;t open yet. Please check back soon.
+          </motion.div>
+        ) : (
+          <motion.div
+            key="form"
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-5"
+            exit={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.18, ease: EASE.outSoft }}
+          >
+            <p className="text-sm text-text-2">
+              Top up by sending {options.channel} to{" "}
+              <span className="font-semibold text-text-1">{options.accountName ?? "UniThrift"}</span>.
+              You&apos;ll get a code to put in the message. A person confirms it and adds the money to
+              your wallet, usually {options.confirmWindow}.
+            </p>
+            <div className="flex flex-wrap items-end gap-3">
+              <Input
+                className="max-w-[220px]"
+                classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
+                label="Amount (₱)"
+                labelPlacement="outside"
+                max={options.maxAmount}
+                min={options.minAmount}
+                placeholder="500"
+                type="number"
+                value={amount}
+                onValueChange={setAmount}
+              />
+              <Button className="focus-ring btn-cta shrink-0" isLoading={submitting} onPress={submit}>
+                Get my payment code
+              </Button>
+            </div>
+            <p className="text-xs text-text-3">
+              {peso(options.minAmount)} to {peso(options.maxAmount)} per top-up. Nothing is charged
+              until you send it yourself.
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {loaded && requests.length > 0 && (
         <div className="pt-1">
