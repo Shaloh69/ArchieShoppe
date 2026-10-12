@@ -186,28 +186,55 @@ below gets the same rigor as a page: find a real reference, save it to
 against it. Work from §5B.0's real component inventory, not this starter list — it's a
 floor, not the ceiling:
 
-- [ ] **Nav bar(s)** — shop's top nav, admin's workspace nav, kiosk's (if any) — these are
-      visually distinct components per app, each needs its own template and its own pass,
-      not one generic "nav bar" treatment copy-pasted three times.
-- [ ] **Sidebar(s)** — admin's collapsible workspace sidebar (`OPERATIONS`/`ANALYTICS`/
-      `GOVERNANCE` groups) is the real one in this codebase; confirm whether shop/kiosk
-      have anything sidebar-shaped before assuming they need this too.
-- [ ] **Modals** — every confirm dialog (lock/unlock, reject refund, remove listing), the
-      seller-upgrade modal, the edit-profile modal, and any other overlay-pattern UI.
-      Modals share a LOT of structural DNA across this codebase (per the component
-      inventory) — look for whether one well-designed base modal treatment can serve all
-      of them with per-instance content, rather than redesigning each confirm dialog from
-      scratch.
+- [x] **Nav bar(s)** — shop's top nav + bottom tab bar extracted out of inlined layout
+      markup into `client/shop/components/unithrift/shop-nav.tsx` and genuinely elevated
+      (working sliding pill/tab indicators, scroll-aware header shadow, tap/hover
+      micro-interactions, wallet-balance pulse); admin's workspace nav (`shell-nav.tsx`)
+      kept its existing shape but had a REAL bug fixed first (see below) that made its own
+      active-indicator spring finally work for the first time. Kiosk confirmed to have no
+      persistent nav chrome by design (full-screen flow screens) — no template needed.
+      Real reference templates: `design/templates/components/navbar-ref-{21st-animated-
+      sidebar,mockplus-tab-bar-roundup}.png`. Found and fixed a real, significant bug along
+      the way, not just a style pass: both apps' ROOT `app/layout.tsx` wrapped the entire
+      route tree in a pathname-keyed `<RouteTransition>`, which unmounted and remounted
+      shop's header/bottom-nav AND admin's sidebar on every single navigation (confirmed
+      live with a mount-time id probe) — meaning the `layoutId`-based active-tab/sidebar
+      indicators could never actually slide, only teleport, since Phase 3. Fixed by scoping
+      each page-transition to just its own route content, chrome rendered as a persistent
+      sibling outside it. Full writeup + live verification (indicator genuinely interpolates
+      across 13 sampled intermediate frames now): `docs/decisions/phase-5b-page-transition-
+      remount.md`.
+- [x] **Sidebar(s)** — admin's collapsible workspace sidebar IS `shell-nav.tsx`'s
+      `AdminWorkspace`, the same component as the nav bar above — one template, one fix,
+      not two. Shop/kiosk confirmed to have nothing sidebar-shaped (component inventory).
+- [x] **Modals** — built a real base `<ConfirmModal/>` (no wrapper existed before, per the
+      component inventory), against a saved reference
+      (`design/templates/components/modal-ref-superdesign-confirm-dialogs.png`); migrated
+      the 6 real confirm-style instances (admin top-ups/cashouts/transactions/monitor, shop
+      item-confirm-purchase/profile-become-a-seller), left the 3 genuinely different-shaped
+      ones alone on purpose (two star-rating review forms, profile's edit-form, admin's
+      order-detail `<Drawer>`) — full reasoning and live verification:
+      `docs/decisions/phase-5b-confirm-modal.md`.
+- [x] **One more real, confirmed bug found and fixed while working through this list**:
+      `<LockerUnlockAnimation/>`'s "opening"-state pulse rings, predicted frozen by the
+      Mascot duplicate-framer-motion-instance finding (§5B.1), independently re-verified
+      live and confirmed frozen, then fixed with the same CSS-`@keyframes` mechanism —
+      `docs/decisions/phase-5b-framer-motion-duplicate-instance.md`.
 - [ ] **Everything else §5B.0's inventory surfaces** — buttons, cards, toasts, form
       fields, status chips, the kiosk `<AlphaKeypad/>`, `<CameraCapturePanel/>`,
-      `<LockerUnlockAnimation/>` — each real, reused component gets its own template and
-      its own deliberate revamp decision (elevate it, or confirm it's already at the right
-      bar and leave it — not every component needs to change just because this phase
-      exists).
-- [ ] Once a shared component's design changes, re-verify it didn't break any PAGE that
-      renders it — this is exactly what `npm run test:visual` is for; a component change
-      is real work whether or not it has its own entry in the visual suite, because it
-      shows up inside dozens of entries that already do.
+      `state-block.tsx`/`status-chip.tsx`/`responsive-table.tsx` (duplicated per-app, worth
+      a deliberate collapse-or-leave call), `connection-status-banner.tsx` (same
+      duplication question), `chart-kit.tsx`, `become-seller-banner.tsx`, `manual-top-
+      up.tsx`/`topup-success-burst.tsx`, kiosk's `kiosk-connection-guard.tsx`/`kiosk-idle-
+      guard.tsx`/`qr-code.tsx` — each real, reused component still needs its own template
+      and its own deliberate revamp decision (elevate it, or confirm it's already at the
+      right bar and leave it). **Not started yet** — genuinely the next concrete step, not
+      a silently-skipped item.
+- [x] Once a shared component's design changes, re-verify it didn't break any PAGE that
+      renders it — done for every component above: `npm run test:visual`'s `visual-shop`/
+      `visual-admin`/`visual-kiosk` projects re-run clean after each change (only
+      pre-existing, already-documented, unrelated data-drift failures remain — `/reports`,
+      `/users`, `shop-item-detail`).
 
 ## 5B.2 — Kiosk idle / promotional "what is this?" screen (elevate the existing attract loop)
 

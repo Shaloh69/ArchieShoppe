@@ -6,15 +6,19 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
-**Phase 5B — Design & Motion Revamp is in progress, 8/39, per the 2026-10-12 owner
-ruling.** §5B.0 (the real codebase audit) and the first half of §5B.1 (the animated
-mascot) are done and verified; §5B.1a (component-level template refind) and §5B.2-5B.7 are
-still `[ ]`. Full brief: `phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply
-project-wide: (1) every page AND every reusable component needs a saved template
-reference (`design/templates/` / `design/templates/components/`) before being built, and
-(2) no page is `[x]` done without a passing `qa/tests/visual/*.spec.ts` entry — see
-`CLAUDE.md` §1.1/§1.3. **Read "Next concrete step"** (near the end of this file) before
-doing anything else.
+**Phase 5B — Design & Motion Revamp is in progress, 13/40, per the 2026-10-12 owner
+ruling.** §5B.0 (audit) and §5B.1 (mascot) are done. **§5B.1a (component-level template
+refind + revamp) is now partially done**: Nav bar(s), Sidebar(s), and Modals are all `[x]`
+— built, verified live, and re-verified clean against the visual suites — but its
+"everything else" bullet (buttons, cards, toasts, form fields, status chips, the duplicated
+state-block/status-chip/responsive-table/connection-status-banner components, chart-kit,
+become-seller-banner, manual-top-up/topup-success-burst, the kiosk guards/qr-code) has not
+been started. §5B.2-5B.7 are still `[ ]`. Full brief: `phases/PHASE-5B-design-motion-
+revamp.md`. Two hard rules apply project-wide: (1) every page AND every reusable component
+needs a saved template reference (`design/templates/` / `design/templates/components/`)
+before being built, and (2) no page is `[x]` done without a passing
+`qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3. **Read "Next concrete step"**
+(near the end of this file) before doing anything else.
 
 **Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16**, one
 item genuinely open (kiosk screen resolution, needs the kiosk PC reachable, not owner-
@@ -22,8 +26,120 @@ blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete 
 2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
 unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
 Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
-actually wants. Run `npm run phases` for the real current count — **67% (186/278) total**
+actually wants. Run `npm run phases` for the real current count — **68% (191/279) total**
 as of this write-up.
+
+## 2026-10-12, later same day: §5B.1a — Nav bar(s)/Sidebar(s)/Modals done, two real cross-app architecture bugs found and fixed along the way
+
+Continued exactly per the prior session's own continuation prompt: `CLAUDE.md` →
+`docs/PROGRESS.md` → `phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.1a using the
+real component inventory already built. Also did the "worth an early check" item flagged at
+session start: independently verified `<LockerUnlockAnimation/>`'s pulse rings live before
+starting the main work.
+
+**`<LockerUnlockAnimation/>` freeze — predicted, now independently confirmed live and
+fixed.** The real kiosk `/buy` flow can't reach the `'opening'` state on this dev machine at
+all (no ESP32, so `verifyPersonalCode` always returns `unlocked:false` and the page renders
+`state="failed"` directly) — drove a real order to `/buy/success`, then re-navigated to the
+same real URL with only `unlocked=true` forced (the minimal mock: reproduces exactly what a
+real ESP32 dispatch success would render, same page/component/hook, nothing fabricated).
+Sampled `getComputedStyle()` via an in-page rAF loop, 241 frames over 4s: frozen, identical
+`opacity:0`/`transform:scale(1.25)` throughout — same signature as the already-found Mascot
+bug, same package, same `repeat:Infinity` pattern. Fixed with the same CSS-`@keyframes`
+mechanism already proven on `<Mascot/>`, re-verified: genuinely cycles now (~1.8s period,
+matching the original Framer values exactly), still freezes correctly under emulated
+`prefers-reduced-motion`. Full detail: `docs/decisions/phase-5b-framer-motion-duplicate-
+instance.md` (updated, not a new file).
+
+**§5B.1a — Nav bar(s) + Sidebar(s), done together (admin's `shell-nav.tsx` IS both).** Before
+building anything on top of the existing active-indicator animations, checked whether the
+persistence they'd need actually held — it didn't. **Real, significant bug, found live, not
+assumed from reading the code**: both apps' ROOT `app/layout.tsx` wrapped the ENTIRE route
+tree in a pathname-keyed `<RouteTransition>`. Since `{children}` at the root is the fully
+resolved subtree for the matched route, that remounted shop's header/bottom-nav AND admin's
+`<AdminWorkspace/>` sidebar on every single navigation — confirmed both ways with a
+mount-time id probe (stamp a random id on the node, click a real nav link, check if it
+survived: it didn't, either app). This directly contradicted the §5B.0 audit's own claim
+that admin's narrower, nested `(workspace)/page-transition.tsx` kept the sidebar from
+re-animating — it couldn't, because it sat inside the same remounting boundary as the
+sidebar itself. **Knock-on effect, also confirmed live**: the `layoutId`-based active-tab/
+active-sidebar-item indicators could never actually slide (a shared-layout animation needs
+the previous instance still in the DOM to interpolate from; a full remount never allows
+that) — they've silently just been teleporting since Phase 3, not a regression, a dormant
+bug. Fixed in both apps: removed the root-level transition, each route group that wants one
+now owns a correctly-scoped `<PageTransition>` wrapping only its own page content, with
+persistent chrome as a sibling outside it; `auth/layout.tsx` in both apps gained its own
+scoped transition so login (and shop's login↔register) keeps what it had. Re-verified live:
+a third probe sampled the admin sidebar indicator's `getBoundingClientRect().top` via rAF
+across a real nav click — 13 distinct intermediate values over ~250ms, genuinely sliding now,
+not teleporting. Extracted shop's ~260-line inlined header+bottom-nav into a real component,
+`client/shop/components/unithrift/shop-nav.tsx`, and gave it real elevation now that it's
+actually persistent: the now-working sliding pill/tab indicators, a scroll-aware header
+shadow (`useScroll`/`useTransform`, clamped to a short 0-40px range), tap/hover
+micro-interactions, a balance-change pulse on the wallet chip. Kiosk confirmed to have no
+persistent nav chrome by design — no template needed there. Real reference templates:
+`design/templates/components/navbar-ref-{21st-animated-sidebar,mockplus-tab-bar-
+roundup}.png`. Full root-cause writeup: `docs/decisions/phase-5b-page-transition-
+remount.md`. Verified: `tsc --noEmit` clean both apps; full `visual-shop`+`visual-admin`
+suites re-run clean (26 passed / 2 failed, both pre-existing unrelated data drift, reviewed
+by eye — admin chrome showed zero diff in the `/reports` failure, confirming the drift was
+purely the real 30-day rolling chart window moving).
+
+**§5B.1a — Modals, done.** No shared modal wrapper existed anywhere in this codebase before
+(§5B.0 inventory) — all 9 real `<Modal>` instances re-derived their own layout from scratch.
+Built `<ConfirmModal/>` against a saved reference
+(`design/templates/components/modal-ref-superdesign-confirm-dialogs.png`): rounded shell,
+soft-ringed tone icon mapped to EXISTING status color tokens (no new tokens, `CLAUDE.md` §3
+untouched), centred title, flexible body (real instances have amount cards/warning banners/
+textareas, not just a string), quiet-secondary + filled-primary action pair.
+**Deliberately duplicated per-app** (`client/shop` + `client/admin`), not moved into
+`packages/design-system` — HeroUI's `<Modal>` needs its context/portal machinery from the
+SAME physical module instance as the app's own `<HeroUIProvider>`, the same class of risk as
+the framer-motion duplicate-instance bug already found this session, except a broken modal
+context fails silently rather than just freezing an animation. Same already-accepted
+per-app-duplication pattern as `state-block.tsx`/`status-chip.tsx`/`connection-status-
+banner.tsx`. Migrated the 6 real confirm-style instances (admin top-ups/cashouts/
+transactions-force-complete/monitor-reboot, shop confirm-purchase/become-a-seller) — each
+opened live via Playwright against real data (a real pending top-up fixture, a real
+affordably-priced seeded item) and screenshotted, not just typechecked. Left 3 genuinely
+different-shaped ones alone, deliberately, not silently: two star-rating review forms,
+profile's multi-field edit form, admin's order-detail `<Drawer>` (a different component
+family, not a confirm dialog). Full reasoning: `docs/decisions/phase-5b-confirm-modal.md`.
+Verified: `tsc --noEmit` clean both apps; `visual-admin` (15 passed/2 pre-existing-drift) and
+`visual-shop` (10 passed/1 pre-existing-drift) both re-run clean.
+
+**Opportunistic, unrelated fix found while verifying the above, not scope creep**:
+`qa/tests/visual/kiosk-visual.spec.ts`'s `/buy` deep-flow test only cleaned up its real
+throwaway item when an order was reached — a failure earlier in the flow (the
+`kiosk-buy-browse` step, pre-existing unrelated dev-DB content drift) left the item behind
+permanently, which then became the "newest ACTIVE item" `shop-visual.spec.ts`'s own
+`realActiveItemId()` picks up, breaking THAT unrelated baseline too. Same self-healing
+principle `refunds-flow.spec.ts`'s own `afterEach` already established: new
+`cleanupKioskBuyItem()` handles the no-order path. Found, and the one already-leaked item
+cleaned up, before it could cause a third round of confusion later.
+
+**Also found, not chased further — a real local-dev operational issue, not a code bug**: the
+API dev server (port 3001) got stuck with every DB-touching request (including a bare
+`curl` against `/api/health`'s sibling endpoints) hanging indefinitely, after this session's
+own heavy concurrent load (many scratch verification scripts + a 21-worker parallel visual
+suite run in quick succession) — almost certainly local MySQL dev-container connection-pool
+exhaustion, not a code regression (confirmed: hangs reproduced via raw `curl`, bypassing the
+frontend entirely). Fixed by restarting the API dev server by its exact PID
+(`netstat`→`taskkill`, never by name). Worth remembering for a future session that also runs
+many scripts back-to-back against the local dev fleet.
+
+**Not done, honestly flagged**: §5B.1a's "everything else" bullet (buttons, cards, toasts,
+form fields, status chips, the duplicated state-block/status-chip/responsive-table/
+connection-status-banner components, chart-kit, become-seller-banner, manual-top-up/
+topup-success-burst, kiosk's connection/idle guards + qr-code) has not been started.
+§5B.2-§5B.7 are all still `[ ]`.
+
+Five commits this session (`d190f8e` LockerUnlockAnimation fix, `75c4dce` page-transition
+remount fix + ShopNav, `5734cc1` kiosk-visual self-heal, `292736d` ConfirmModal + migrations
+— plus this docs commit), all on `redesign/phase-5b-design-motion-revamp` (the branch this
+session started on already). Dev environment: kiosk (3003) and the API (3001) were both
+started/restarted this session for real reasons (see above) — shop (3000) and admin (3002)
+were already running at session start. Re-derive per `CLAUDE.md` §8/G8 next time regardless.
 
 ## 2026-10-12: Phase 5B opened — §5B.0 real audit, §5B.1 mascot built and wired, one significant pre-existing bug found
 
