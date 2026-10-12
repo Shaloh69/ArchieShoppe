@@ -6,10 +6,8 @@ import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
 import { Chip } from "@heroui/chip";
 import { Input } from "@heroui/input";
-import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Skeleton } from "@heroui/skeleton";
-import { overlayMotionProps } from "@unithrift/design-system/react";
 import {
   Table,
   TableBody,
@@ -20,6 +18,7 @@ import {
 } from "@heroui/table";
 import { Textarea } from "@heroui/input";
 
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { cashoutsApi, type ApiCashoutRequest } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
@@ -242,58 +241,46 @@ export default function CashoutsPage() {
       )}
 
       {/* Confirm modal */}
-      <Modal isOpen={!!selected} onClose={closeModal} size="sm" motionProps={overlayMotionProps}>
-        <ModalContent>
-          <ModalHeader className="text-text-1">
-            {action === "approve" ? "Approve Cashout" : "Deny Cashout"}
-          </ModalHeader>
-          <ModalBody className="space-y-3">
-            {selected && (
-              <>
-                <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-sm">
-                  <p className="font-semibold text-text-1">{peso(Number(selected.amount))}</p>
-                  <p className="text-text-2">
-                    {methodLabel[selected.method]} → {selected.accountName}
-                  </p>
-                  <p className="font-mono text-xs text-text-3">{selected.accountNumber}</p>
-                </div>
-                {action === "approve" && (
-                  <p className="text-xs text-status-warning-600">
-                    ⚠ Make sure you have already sent {peso(Number(selected.amount))} to{" "}
-                    {selected.accountNumber} before approving.
-                  </p>
-                )}
-                <Textarea
-                  classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
-                  label="Admin notes (optional)"
-                  labelPlacement="outside"
-                  placeholder={
-                    action === "approve"
-                      ? "e.g. Sent via GCash, ref: 12345"
-                      : "e.g. Invalid account number"
-                  }
-                  value={notes}
-                  onValueChange={setNotes}
-                />
-              </>
+      <ConfirmModal
+        confirmClassName={action === "approve" ? "bg-status-success-600 text-white" : "bg-status-danger-600 text-white"}
+        confirmLabel={action === "approve" ? "Confirm Approve" : "Confirm Deny"}
+        confirmLoading={submitting}
+        isOpen={!!selected}
+        title={action === "approve" ? "Approve Cashout" : "Deny Cashout"}
+        tone={action === "approve" ? "success" : "danger"}
+        onClose={closeModal}
+        onConfirm={confirm}
+      >
+        {selected && (
+          <>
+            <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-sm">
+              <p className="font-semibold text-text-1">{peso(Number(selected.amount))}</p>
+              <p className="text-text-2">
+                {methodLabel[selected.method]} → {selected.accountName}
+              </p>
+              <p className="font-mono text-xs text-text-3">{selected.accountNumber}</p>
+            </div>
+            {action === "approve" && (
+              <p className="text-xs text-status-warning-600">
+                ⚠ Make sure you have already sent {peso(Number(selected.amount))} to{" "}
+                {selected.accountNumber} before approving.
+              </p>
             )}
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={closeModal}>
-              Cancel
-            </Button>
-            <Button
-              className={action === "approve"
-                ? "bg-status-success-600 text-white"
-                : "bg-status-danger-600 text-white"}
-              isLoading={submitting}
-              onPress={confirm}
-            >
-              {action === "approve" ? "Confirm Approve" : "Confirm Deny"}
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+            <Textarea
+              classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
+              label="Admin notes (optional)"
+              labelPlacement="outside"
+              placeholder={
+                action === "approve"
+                  ? "e.g. Sent via GCash, ref: 12345"
+                  : "e.g. Invalid account number"
+              }
+              value={notes}
+              onValueChange={setNotes}
+            />
+          </>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

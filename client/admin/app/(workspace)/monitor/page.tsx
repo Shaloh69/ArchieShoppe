@@ -4,12 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@heroui/button";
 import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Chip } from "@heroui/chip";
-import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Spinner } from "@heroui/spinner";
 import { Tooltip } from "@heroui/tooltip";
-import { overlayMotionProps } from "@unithrift/design-system/react";
 
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import {
   lockersApi,
   type ApiLockerSlot,
@@ -593,29 +592,21 @@ export default function MonitorPage() {
       </div>
 
       {/* ── Reboot confirm ──────────────────────────────────────────────── */}
-      <Modal isOpen={rebootConfirmOpen} onClose={() => setRebootConfirmOpen(false)} size="sm" motionProps={overlayMotionProps}>
-        <ModalContent>
-          <ModalHeader className="text-text-1">Reboot ESP32?</ModalHeader>
-          <ModalBody>
-            <p className="text-sm text-text-2">
-              This restarts the kiosk&apos;s ESP32 board. All six locker slots will briefly
-              go offline (typically a few seconds) while it reconnects. In-progress unlock
-              or lock commands will not complete during that window.
-            </p>
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={() => setRebootConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-status-danger-600 text-white"
-              onPress={rebootEsp}
-            >
-              Confirm Reboot
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      <ConfirmModal
+        confirmClassName="bg-status-danger-600 text-white"
+        confirmLabel="Confirm Reboot"
+        isOpen={rebootConfirmOpen}
+        title="Reboot ESP32?"
+        tone="danger"
+        onClose={() => setRebootConfirmOpen(false)}
+        onConfirm={rebootEsp}
+      >
+        <p className="text-sm text-text-2">
+          This restarts the kiosk&apos;s ESP32 board. All six locker slots will briefly
+          go offline (typically a few seconds) while it reconnects. In-progress unlock
+          or lock commands will not complete during that window.
+        </p>
+      </ConfirmModal>
     </div>
   );
 }

@@ -17,11 +17,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@heroui/button";
 import { Chip } from "@heroui/chip";
-import { Modal, ModalBody, ModalContent, ModalFooter, ModalHeader } from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
 import { Skeleton } from "@heroui/skeleton";
-import { overlayMotionProps } from "@unithrift/design-system/react";
 import { Textarea } from "@heroui/input";
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import {
   Table,
   TableBody,
@@ -265,63 +264,53 @@ export default function TopUpsPage() {
         </ResponsiveTable>
       )}
 
-      <Modal isOpen={!!selected} size="sm" onClose={closeModal} motionProps={overlayMotionProps}>
-        <ModalContent>
-          <ModalHeader className="text-text-1">
-            {action === "approve" ? "Approve this top-up?" : "Reject this top-up?"}
-          </ModalHeader>
-          <ModalBody className="space-y-3">
-            {selected && (
-              <>
-                <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-sm">
-                  <p className="font-display text-xl font-semibold text-text-1">
-                    {peso(Number(selected.amount))}
-                  </p>
-                  <p className="text-text-2">{selected.user?.fullName ?? "—"}</p>
-                  <p className="mt-1 font-mono text-base font-semibold tracking-wider text-text-1">
-                    {selected.reference}
-                  </p>
-                </div>
-                {action === "approve" ? (
-                  <p className="rounded-lg border border-amber-200 bg-amber-100 px-3 py-2 text-xs text-amber-800">
-                    Only approve if the GCash inbox shows {peso(Number(selected.amount))} with{" "}
-                    <span className="font-mono font-semibold">{selected.reference}</span> in the
-                    note. This credits their wallet now and can&apos;t be undone.
-                  </p>
-                ) : (
-                  <p className="text-xs text-text-2">
-                    Nothing is credited. If they did send money, it has to be returned by hand.
-                  </p>
-                )}
-                <Textarea
-                  classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
-                  label="Note for the audit log (optional)"
-                  labelPlacement="outside"
-                  placeholder={
-                    action === "approve"
-                      ? "e.g. GCash ref 1234 567 890123"
-                      : "e.g. No matching transfer after 48h"
-                  }
-                  value={notes}
-                  onValueChange={setNotes}
-                />
-              </>
+      <ConfirmModal
+        confirmClassName={action === "approve" ? "btn-cta" : "bg-status-danger-600 text-white"}
+        confirmLabel={action === "approve" ? "Approve and credit" : "Reject"}
+        confirmLoading={submitting}
+        isOpen={!!selected}
+        title={action === "approve" ? "Approve this top-up?" : "Reject this top-up?"}
+        tone={action === "approve" ? "success" : "danger"}
+        onClose={closeModal}
+        onConfirm={confirm}
+      >
+        {selected && (
+          <>
+            <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-sm">
+              <p className="font-display text-xl font-semibold text-text-1">
+                {peso(Number(selected.amount))}
+              </p>
+              <p className="text-text-2">{selected.user?.fullName ?? "—"}</p>
+              <p className="mt-1 font-mono text-base font-semibold tracking-wider text-text-1">
+                {selected.reference}
+              </p>
+            </div>
+            {action === "approve" ? (
+              <p className="rounded-lg border border-amber-200 bg-amber-100 px-3 py-2 text-xs text-amber-800">
+                Only approve if the GCash inbox shows {peso(Number(selected.amount))} with{" "}
+                <span className="font-mono font-semibold">{selected.reference}</span> in the
+                note. This credits their wallet now and can&apos;t be undone.
+              </p>
+            ) : (
+              <p className="text-xs text-text-2">
+                Nothing is credited. If they did send money, it has to be returned by hand.
+              </p>
             )}
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={closeModal}>
-              Cancel
-            </Button>
-            <Button
-              className={action === "approve" ? "btn-cta" : "bg-brick-700 text-white"}
-              isLoading={submitting}
-              onPress={confirm}
-            >
-              {action === "approve" ? "Approve and credit" : "Reject"}
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+            <Textarea
+              classNames={{ inputWrapper: "bg-surface-bg-3 border border-border-subtle" }}
+              label="Note for the audit log (optional)"
+              labelPlacement="outside"
+              placeholder={
+                action === "approve"
+                  ? "e.g. GCash ref 1234 567 890123"
+                  : "e.g. No matching transfer after 48h"
+              }
+              value={notes}
+              onValueChange={setNotes}
+            />
+          </>
+        )}
+      </ConfirmModal>
     </div>
   );
 }

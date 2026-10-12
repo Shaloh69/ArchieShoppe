@@ -18,6 +18,7 @@ import {
 } from "@heroui/modal";
 
 import { overlayMotionProps } from "@unithrift/design-system/react";
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, usersApi } from "@/lib/api-client";
 import { peso } from "@/lib/unithrift-format";
@@ -549,51 +550,44 @@ export default function ProfilePage() {
       </Modal>
 
       {/* Become a Seller modal */}
-      <Modal isOpen={upgradeOpen} onOpenChange={setUpgradeOpen} motionProps={overlayMotionProps}>
-        <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
-          <ModalHeader>Become a Seller 🚀</ModalHeader>
-          <ModalBody className="space-y-3 text-sm text-text-2">
-            <div className="flex justify-center py-2 text-5xl">🏷️</div>
-            <p>
-              As a seller you can list items, manage locker slots, and earn from
-              your campus community.
-            </p>
-            <ul className="space-y-1.5 rounded-xl bg-surface-bg-3 p-3">
-              <li className="flex items-center gap-2">
-                <span className="text-brand-green-600">✓</span> List items for
-                sale
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-brand-green-600">✓</span> Assign locker
-                slots
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-brand-green-600">✓</span> Receive wallet
-                payouts
-              </li>
-              <li className="flex items-center gap-2">
-                <span className="text-brand-green-600">✓</span> You can still
-                buy items
-              </li>
-            </ul>
-            <p className="text-[11px] text-text-4">
-              This upgrade is permanent and cannot be undone.
-            </p>
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="light" onPress={() => setUpgradeOpen(false)}>
-              Not now
-            </Button>
-            <Button
-              className="btn-cta"
-              isLoading={upgrading}
-              onPress={handleUpgradeToSeller}
-            >
-              Upgrade to Seller
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      <ConfirmModal
+        confirmLabel="Upgrade to Seller"
+        confirmLoading={upgrading}
+        icon={<span className="text-2xl leading-none">🏷️</span>}
+        isOpen={upgradeOpen}
+        title="Become a Seller"
+        tone="success"
+        onClose={() => setUpgradeOpen(false)}
+        onConfirm={handleUpgradeToSeller}
+      >
+        <div className="space-y-3 text-sm text-text-2">
+          <p>
+            As a seller you can list items, manage locker slots, and earn from
+            your campus community.
+          </p>
+          <ul className="space-y-1.5 rounded-xl bg-surface-bg-3 p-3">
+            <li className="flex items-center gap-2">
+              <span className="text-brand-green-600">✓</span> List items for
+              sale
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="text-brand-green-600">✓</span> Assign locker
+              slots
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="text-brand-green-600">✓</span> Receive wallet
+              payouts
+            </li>
+            <li className="flex items-center gap-2">
+              <span className="text-brand-green-600">✓</span> You can still
+              buy items
+            </li>
+          </ul>
+          <p className="text-[11px] text-text-4">
+            This upgrade is permanent and cannot be undone.
+          </p>
+        </div>
+      </ConfirmModal>
     </div>
   );
 }

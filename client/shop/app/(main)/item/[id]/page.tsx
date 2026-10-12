@@ -17,6 +17,7 @@ import {
 } from "@heroui/modal";
 
 import { EASE, overlayMotionProps } from "@unithrift/design-system/react";
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { useAuth } from "@/contexts/auth-context";
 import {
   assetUrl,
@@ -577,45 +578,36 @@ export default function ItemDetailPage() {
       )}
 
       {/* Confirm purchase modal */}
-      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen} motionProps={overlayMotionProps}>
-        <ModalContent className="border border-border-subtle bg-surface-bg-2 text-text-1">
-          <ModalHeader className="text-text-1">Confirm purchase</ModalHeader>
-          <ModalBody>
-            <div className="space-y-2 text-sm text-text-2">
-              <p>
-                Item:{" "}
-                <span className="font-medium text-text-1">{item.title}</span>
-              </p>
-              <p>
-                Total:{" "}
-                <span className="font-bold text-brand-primary-600">
-                  {peso(displayPx)}
-                </span>
-              </p>
-              {item.serviceFee && item.serviceFee > 0 && (
-                <p className="text-xs text-text-3">
-                  Includes ₱{item.serviceFee.toFixed(2)} platform fee
-                </p>
-              )}
-              <p className="text-xs text-status-warning-600">
-                Payment held for up to 24 hours. Refund rules apply.
-              </p>
-            </div>
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="light" onPress={() => setConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              className="btn-cta"
-              isLoading={submitting}
-              onPress={onConfirm}
-            >
-              Confirm
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+      <ConfirmModal
+        confirmLabel="Confirm"
+        confirmLoading={submitting}
+        isOpen={confirmOpen}
+        title="Confirm purchase"
+        tone="neutral"
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={onConfirm}
+      >
+        <div className="space-y-2 text-sm text-text-2">
+          <p>
+            Item:{" "}
+            <span className="font-medium text-text-1">{item.title}</span>
+          </p>
+          <p>
+            Total:{" "}
+            <span className="font-bold text-brand-primary-600">
+              {peso(displayPx)}
+            </span>
+          </p>
+          {item.serviceFee && item.serviceFee > 0 && (
+            <p className="text-xs text-text-3">
+              Includes ₱{item.serviceFee.toFixed(2)} platform fee
+            </p>
+          )}
+          <p className="text-xs text-status-warning-600">
+            Payment held for up to 24 hours. Refund rules apply.
+          </p>
+        </div>
+      </ConfirmModal>
 
       {/* Review modal */}
       <Modal isOpen={reviewOpen} onOpenChange={setReviewOpen} motionProps={overlayMotionProps}>

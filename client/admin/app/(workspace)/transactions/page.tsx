@@ -12,15 +12,7 @@ import {
   DrawerHeader,
 } from "@heroui/drawer";
 import { Input } from "@heroui/input";
-import {
-  Modal,
-  ModalBody,
-  ModalContent,
-  ModalFooter,
-  ModalHeader,
-} from "@heroui/modal";
 import { Select, SelectItem } from "@heroui/select";
-import { overlayMotionProps } from "@unithrift/design-system/react";
 import { LoadingRows } from "@/components/unithrift/state-block";
 import {
   Table,
@@ -32,6 +24,7 @@ import {
 } from "@heroui/table";
 import { Tooltip } from "@heroui/tooltip";
 
+import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { ResponsiveTable } from "@/components/unithrift/responsive-table";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -444,63 +437,53 @@ export default function AdminTransactionsPage() {
       </Drawer>
 
       {/* Force-complete confirmation modal */}
-      <Modal isOpen={confirmOpen} onOpenChange={setConfirmOpen} motionProps={overlayMotionProps}>
-        <ModalContent className="bg-surface-bg-2">
-          <ModalHeader className="text-text-1">
-            Confirm Force-Complete
-          </ModalHeader>
-          <ModalBody>
-            <p className="text-sm text-text-2">
-              This will mark order{" "}
-              <span className="font-mono text-text-1">
-                {selected?.id.slice(0, 14)}…
-              </span>{" "}
-              as COMPLETED and trigger seller payout. This action cannot be
-              undone.
+      <ConfirmModal
+        confirmClassName="bg-status-danger-600 text-white"
+        confirmLabel="Force-complete"
+        confirmLoading={completing}
+        isOpen={confirmOpen}
+        title="Confirm Force-Complete"
+        tone="danger"
+        onClose={() => setConfirmOpen(false)}
+        onConfirm={handleForceComplete}
+      >
+        <p className="text-sm text-text-2">
+          This will mark order{" "}
+          <span className="font-mono text-text-1">
+            {selected?.id.slice(0, 14)}…
+          </span>{" "}
+          as COMPLETED and trigger seller payout. This action cannot be
+          undone.
+        </p>
+        {selected && (
+          <div className="mt-2 rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-xs text-text-2 space-y-1">
+            <p>
+              Item:{" "}
+              <span className="font-medium text-text-1">
+                {selected.item?.title ?? "—"}
+              </span>
             </p>
-            {selected && (
-              <div className="mt-2 rounded-lg border border-border-subtle bg-surface-bg-3 p-3 text-xs text-text-2 space-y-1">
-                <p>
-                  Item:{" "}
-                  <span className="font-medium text-text-1">
-                    {selected.item?.title ?? "—"}
-                  </span>
-                </p>
-                <p>
-                  Amount:{" "}
-                  <span className="font-medium text-text-1">
-                    {peso(Number(selected.amount))}
-                  </span>
-                </p>
-                <p>
-                  Buyer:{" "}
-                  <span className="font-medium text-text-1">
-                    {selected.buyer?.fullName ?? "—"}
-                  </span>
-                </p>
-                <p>
-                  Seller:{" "}
-                  <span className="font-medium text-text-1">
-                    {selected.seller?.fullName ?? "—"}
-                  </span>
-                </p>
-              </div>
-            )}
-          </ModalBody>
-          <ModalFooter>
-            <Button variant="flat" onPress={() => setConfirmOpen(false)}>
-              Cancel
-            </Button>
-            <Button
-              className="bg-status-danger-600 text-white"
-              isLoading={completing}
-              onPress={handleForceComplete}
-            >
-              Force-complete
-            </Button>
-          </ModalFooter>
-        </ModalContent>
-      </Modal>
+            <p>
+              Amount:{" "}
+              <span className="font-medium text-text-1">
+                {peso(Number(selected.amount))}
+              </span>
+            </p>
+            <p>
+              Buyer:{" "}
+              <span className="font-medium text-text-1">
+                {selected.buyer?.fullName ?? "—"}
+              </span>
+            </p>
+            <p>
+              Seller:{" "}
+              <span className="font-medium text-text-1">
+                {selected.seller?.fullName ?? "—"}
+              </span>
+            </p>
+          </div>
+        )}
+      </ConfirmModal>
     </div>
   );
 }
