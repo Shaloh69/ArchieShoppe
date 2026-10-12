@@ -1,16 +1,33 @@
 "use client";
 
-import { motion } from "framer-motion";
-import { ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { PageTransition as SharedPageTransition } from "@unithrift/design-system/react";
 
-export function PageTransition({ children }: { children: ReactNode }) {
+/**
+ * Scoped to just the (workspace) route group's own page content -- <AdminWorkspace/> (the
+ * sidebar) lives OUTSIDE this, in (workspace)/layout.tsx, so it never remounts here.
+ *
+ * Real bug found and fixed in the Phase 5B §5B.1a session, not a style choice: this used
+ * to be a plain, unkeyed `motion.div` with no `AnimatePresence`/`key` at all, which only
+ * APPEARED to re-animate per page because the app's ROOT layout.tsx ALSO wrapped the
+ * entire route tree in a pathname-keyed `<RouteTransition>` -- which, since this component
+ * sits INSIDE that tree along with <AdminWorkspace/>, remounted the sidebar itself on
+ * every single navigation too (confirmed live: a random id stamped on the sidebar's <aside>
+ * at mount was gone after one real sidebar-link click). That remount is also what broke
+ * the active-nav-item `layoutId="sidebar-indicator"` spring in shell-nav.tsx -- a shared
+ * layout animation needs the previous instance to still be in the DOM to interpolate from,
+ * and AnimatePresence's `mode="wait"` never lets old and new coexist, so across a real
+ * remount the indicator could only ever teleport, never slide.
+ *
+ * Fix: the root-level <RouteTransition> is gone (see app/layout.tsx), and THIS is now the
+ * only transition for (workspace)/* routes -- correctly keyed, correctly scoped to just
+ * the page content. See docs/decisions/phase-5b-page-transition-remount.md.
+ */
+export function PageTransition({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.22, ease: [0.25, 0.1, 0.25, 1] }}
-    >
+    <SharedPageTransition routeKey={pathname} variant="web">
       {children}
-    </motion.div>
+    </SharedPageTransition>
   );
 }
