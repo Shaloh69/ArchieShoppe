@@ -23,6 +23,7 @@
  */
 
 import { ReactNode } from "react";
+import { Spinner } from "@heroui/spinner";
 
 export const CHART_INK = "var(--color-ink-muted)";
 export const CHART_GRID = "var(--color-border-subtle)";
@@ -134,16 +135,22 @@ export function AnalyticsHeader({
   description,
   days,
   onDaysChange,
+  loading,
 }: {
   title: string;
   description: string;
   days?: number;
   onDaysChange?: (d: number) => void;
+  /** True while a BACKGROUND refetch (e.g. the day-range switching) is in flight — shows a small spinner next to the title rather than replacing the page, per the dataviz guidance that a refetch keeps the frame instead of flashing. */
+  loading?: boolean;
 }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4">
       <div>
-        <h1 className="font-display text-2xl font-semibold text-text-1">{title}</h1>
+        <div className="flex items-center gap-2.5">
+          <h1 className="font-display text-2xl font-semibold text-text-1">{title}</h1>
+          {loading && <Spinner color="current" size="sm" />}
+        </div>
         <p className="text-sm text-text-2">{description}</p>
       </div>
 
@@ -168,4 +175,15 @@ export function AnalyticsHeader({
       )}
     </div>
   );
+}
+
+/**
+ * className for the content wrapper during a BACKGROUND refetch — dims and disables
+ * interaction without unmounting (no skeleton, no layout jump, no flash), per the dataviz
+ * interaction guidance: "while data reloads, charts hold their previous render at reduced
+ * opacity." Only meaningful once there's a previous render to hold onto; the page's own
+ * `loading && !data` branch still owns the TRUE first-load skeleton.
+ */
+export function refetchFrameClassName(isRefetching: boolean): string {
+  return `space-y-5 transition-opacity duration-200 ${isRefetching ? "pointer-events-none opacity-60" : "opacity-100"}`;
 }

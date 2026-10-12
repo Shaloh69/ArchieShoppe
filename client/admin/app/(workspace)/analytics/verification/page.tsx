@@ -36,6 +36,7 @@ import {
   axisProps,
   tooltipStyle,
   CHART_GRID,
+  refetchFrameClassName,
 } from "@/components/unithrift/chart-kit";
 import { reportsApi, type ApiVerificationReport } from "@/lib/api-client";
 
@@ -80,7 +81,7 @@ export default function VerificationAnalyticsPage() {
     fetchData();
   }, [fetchData]);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="space-y-5">
         <Skeleton className="h-16 w-80 rounded-lg" />
@@ -115,10 +116,11 @@ export default function VerificationAnalyticsPage() {
   }));
 
   return (
-    <div className="space-y-5">
+    <div className={refetchFrameClassName(loading)}>
       <AnalyticsHeader
         days={days}
         description="How the hybrid CV pipeline is performing — quality gate, score distribution, and how often a human disagrees with it."
+        loading={loading}
         title="Verification"
         onDaysChange={setDays}
       />

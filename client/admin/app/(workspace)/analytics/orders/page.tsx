@@ -33,6 +33,7 @@ import {
   axisProps,
   tooltipStyle,
   CHART_GRID,
+  refetchFrameClassName,
 } from "@/components/unithrift/chart-kit";
 import { reportsApi, type ApiOrdersFunnelReport } from "@/lib/api-client";
 
@@ -77,7 +78,7 @@ export default function OrdersAnalyticsPage() {
     fetchData();
   }, [fetchData]);
 
-  if (loading) {
+  if (loading && !data) {
     return (
       <div className="space-y-5">
         <Skeleton className="h-16 w-80 rounded-lg" />
@@ -108,10 +109,11 @@ export default function OrdersAnalyticsPage() {
   const heatTotal = heatmap.flat().reduce((a, b) => a + b, 0);
 
   return (
-    <div className="space-y-5">
+    <div className={refetchFrameClassName(loading)}>
       <AnalyticsHeader
         days={days}
         description="Where orders end up, how long holds actually run, and when people turn up at the kiosk."
+        loading={loading}
         title="Orders"
         onDaysChange={setDays}
       />
