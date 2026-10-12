@@ -2206,23 +2206,72 @@ binding on every page/component touched anywhere in the project:
    `qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts` — not "I looked at it," a real
    `npm run test:visual` pass.
 
-**Phase 4 — Kiosk Experience Redesign still has the same two `[!]` items open** (§4.5,
-unchanged since 2026-10-04, not touched this session) — check whether the owner has
-resolved either before assuming they're still blocking:
-1. **Admin-UI click-through** for the post-ESP32-reinstall confirmation — the real
-   `ADMIN_PASSWORD` was already shared with the owner in chat (never written to a file).
-   Run `ADMIN_PASSWORD=<that value> npx tsx
+**Phase 4 — Kiosk Experience Redesign: one of the two §4.5 items moved, 2026-10-12.** SSH
+access to `desktop-gklhcri` works fine as of today (the 2026-10-03 "no access" note was
+session-specific) — a full UniThrift restart requested for an unrelated reason (see the
+session entry right below) included `UniThriftAPI`, which is exactly the step item 2 was
+waiting on. Re-check both before assuming either state still holds:
+1. **Admin-UI click-through** for the post-ESP32-reinstall confirmation — still genuinely
+   owner-blocked (a harness classifier on using `ADMIN_PASSWORD` in an authenticated
+   action, not a CLAUDE.md rule). The real value was already shared with the owner in chat
+   (never written to a file). Run `ADMIN_PASSWORD=<that value> npx tsx
    design/screenshots/_scratch-monitor-click-test.ts <current admin tunnel URL>`, or just
    click "Test Lock"/"Test Unlock" on a slot by hand on the live `/monitor` page.
-2. **Restart `UniThriftAPI` on `desktop-gklhcri`** so it picks up the `CAMERA_WS_SECRET`
-   already written to its `.env` — `Stop-ScheduledTask -TaskName "UniThriftAPI";
-   Start-ScheduledTask -TaskName "UniThriftAPI"`. Re-check SSH access to
-   `desktop-gklhcri` fresh each session rather than assuming the same limit still holds.
+2. **`CAPTURE_SLOT` — the restart is DONE, confirmation is not.** `CAMERA_WS_SECRET` is
+   confirmed present in the server's `.env` (64 hex chars, value not read/printed) and
+   `UniThriftAPI` has been restarted since. What's still unconfirmed: the kiosk PC
+   (`desktop-plnv8vd`) timed out on SSH this session (port 22 connection timeout, its own
+   known intermittent-reachability class, not new) so `camera_server`'s own log — and
+   whether its next 5s reconnect actually got past `4001 Unauthorized` — couldn't be
+   read. **Next session: `ssh unithrift-kiosk 'hostname'` first**; if it answers, check
+   that log (or click `CAPTURE_SLOT` on `/monitor` for real) to close this out.
 
-If the owner has resolved either, tick `phases/PHASE-4-kiosk-experience.md` §4.5
+Once both are genuinely resolved, tick `phases/PHASE-4-kiosk-experience.md` §4.5
 accordingly and merge `redesign/phase-4-kiosk-experience` into `redesign/integration`
-(Phase 5 already merged this session; Phase 4 wasn't, since those items were still open
-when Phase 5's branch was cut from it). Neither blocks starting Phase 5B.
+(Phase 5 already merged; Phase 4 wasn't, since those items were still open when Phase 5's
+branch was cut from it). Neither blocks starting Phase 5B.
+
+## 2026-10-12, later same day (fifth session): full UniThrift restart on the server, requested directly — six Scheduled Tasks, all verified live, not just "State=Running"
+
+The owner asked to restart the whole of UniThrift on the server PC (`desktop-gklhcri`) —
+an operational request, no code changes. Identified every live service by its exact
+Scheduled Task name (`UniThriftAPI`/`Shop`/`Admin`/`Kiosk`/`TunnelShop`/`TunnelAdmin`,
+from `infra/server/register-tasks.ps1`) per this project's own hard rule for this box
+(`CLAUDE.md` §8/G9 — stop a process on this shared machine only by exact task name, owned
+port, or a PID from the same command, never by name/command-line search, after the
+EngiRent incident on record). `UniThriftBackup` (a daily scheduled job, not a persistent
+service) was deliberately left alone — restarting it has no meaning.
+
+Ran a stop-all / wait 5s / start-all / wait 15s sequence (the same shape
+`register-tasks.ps1` and `deploy.ps1` already use), via a `.ps1` uploaded with `scp` and
+run over SSH rather than an inline `-Command` string — a quoting attempt with nested
+quotes failed first (`Missing variable name after foreach`, `bash` was eating `$`-prefixed
+tokens meant for the remote PowerShell before SSH ever saw them), confirming the
+documented `.ps1`-file pattern is still the reliable one on this box. All six reported
+`State=Running` immediately after, which per `CLAUDE.md`'s own "verify the output, not the
+status" rule only proves the Scheduled Task wrapper is active, not that the process inside
+is serving real traffic — checked further:
+- `UniThriftAPI`: `/api/health` returned a live JSON response (`"env":"production"`, a
+  current timestamp), not a cached or stale page.
+- `UniThriftKiosk` (bound `0.0.0.0`, reachable directly over Tailscale): `/` returned a
+  real `307` to `/welcome`, which itself returned `200`.
+- `UniThriftShop`/`UniThriftAdmin` (bound `127.0.0.1` by design — reached only through
+  their tunnels or from the server itself) returned connection-refused when probed
+  directly over Tailscale, which is the CORRECT behavior for a loopback-bound port, not a
+  failure — verified for real by curling `127.0.0.1:31000`/`31002` from inside an SSH
+  session on the server itself: both `200`.
+- Both Cloudflare quick tunnels reconnected with **freshly rotated hostnames** (expected,
+  `CLAUDE.md` §8/G6 — never assume a tunnel URL from a prior session still works) and both
+  answered `/api/health` through the new public URL with `200`, via
+  `infra/server/public-urls.ps1`, the project's own existing tool for exactly this check.
+
+Cleaned up every scratch `.ps1` uploaded to the server afterward (`Remove-Item`, confirmed
+by exit code). **Bonus finding, investigated rather than left alone**: this restart
+included `UniThriftAPI`, which is exactly what Phase 4 §4.5's `CAPTURE_SLOT` item was
+waiting on — see the Phase 4 note above and the phase file's own §4.5 for the honest
+current state (restart done, camera_server's own confirmation still open on kiosk-PC
+reachability, not the owner). No code changed this session; `phases/
+PHASE-4-kiosk-experience.md` §4.5 and this file both updated to reflect the real state.
 
 **Phase 6, Self-Hosting on `desktop-gklhcri`, is NOT next** — it already has some real
 prior work (6/44 done, per the 2026-09-30 sessions logged further down this file) and

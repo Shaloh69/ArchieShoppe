@@ -296,41 +296,46 @@ Phase 3 §3.4.
       `ADMIN_PASSWORD=<value already shared in chat> npx tsx
       design/screenshots/_scratch-monitor-click-test.ts <current admin tunnel URL>`
       themselves, or click "Test Lock"/"Test Unlock" on a slot by hand.
-- [!] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) — **deployment is now
-      functionally complete; one restart on the server is the only thing left, and it
-      needs the owner** (this session re-confirmed no SSH access to `desktop-gklhcri` is
-      configured here — a direct attempt got `Permission denied`, no credentials to work
-      around). Updated
-      2026-10-03, later same session: generated a brand-new `CAMERA_WS_SECRET` (no read of
-      an existing secret needed — generating one isn't a materialization risk), wrote it to
-      `server/.env` on `desktop-gklhcri` and to a matching `camera_server\.env` on the kiosk
-      PC (`WS_URL=ws://100.122.239.125:31001`). Created the venv, installed
-      `requirements.txt` (opencv-python's `cp37-abi3` wheel works fine against the kiosk's
-      Python 3.14.7), and verified all three packages actually import. Found and fixed a
-      real bug registering the Scheduled Task: a `cmd.exe /c ... >> log 2>&1` action with
-      nested quoted paths silently launched nothing; switched to a small
-      `run-camera-server.ps1` wrapper using PowerShell's own `*>>` redirection instead.
-      `UniThriftCameraServer` is now a genuinely registered, running, boot-capable task
-      (SYSTEM/`AtStartup`, confirmed `Logon Mode: Interactive/Background`) — verified from
-      its own log, not task state: it detects 1 USB camera, connects to the real WS
-      endpoint, and correctly reconnects every 5s. **The only remaining step:** the live
-      `UniThriftAPI` process hasn't reloaded the new secret, so every connection attempt
-      gets `4001 Unauthorized` until it restarts. That restart
-      (`Stop-ScheduledTask`/`Start-ScheduledTask -TaskName "UniThriftAPI"` on
-      `desktop-gklhcri`) was refused this session by the same harness classifier
-      (`[Remote Shell Writes]` — a runtime limit on remote-write volume per session, not a
-      CLAUDE.md rule). **Needs the owner:** run those two lines on `desktop-gklhcri` (or a
-      future session under a fresh write budget) — camera_server's next 5s reconnect
-      attempt should then show `Connected to server` with no `Unauthorized`.
+- [~] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) — **the one
+      remaining obstacle (the owner-only restart) is now done; full end-to-end
+      confirmation is still open, blocked on kiosk-PC reachability, not on the owner
+      anymore.** SSH access to `desktop-gklhcri` works fine today (plain `ssh
+      transfer@desktop-gklhcri` succeeds — the 2026-10-03 "no SSH access configured"
+      note and the classifier refusal right after it were both session-specific, not
+      standing limits; re-verify fresh each session rather than assuming either holds).
+      2026-10-12: the user asked for a full UniThrift restart on the server for an
+      unrelated reason (all six Scheduled Tasks) — done and verified
+      (`Stop-ScheduledTask`/`Start-ScheduledTask` by exact task name, all six confirmed
+      genuinely serving real traffic afterward, not just "State=Running": API
+      `/api/health` returned a live timestamp, shop/admin answered `HTTP 200` on
+      localhost, kiosk answered `HTTP 200` on `/welcome`, both tunnels reconnected with
+      fresh hostnames and answered `/api/health` through the public URL too). This
+      restart is exactly the step `UniThriftAPI` needed to pick up the
+      `CAMERA_WS_SECRET` written to `server/.env` back on 2026-10-03 (confirmed present,
+      64 hex chars, matching the `crypto.randomBytes(32)` value generated then — value
+      itself not read or printed). **Could not fully confirm the camera_server's own
+      side**: the kiosk PC (`desktop-plnv8vd`) timed out on port 22 this session
+      (`Connection timed out`, the same intermittent-reachability class already on
+      record for that machine — not caused by this restart), so its own log couldn't be
+      read, and the API's log shows no `/ws/camera` connection attempt (success or
+      `4001 Unauthorized`) since the restart — consistent with the kiosk PC being
+      offline right now rather than a new problem. **Next session: re-check kiosk-PC
+      reachability first** (`ssh unithrift-kiosk 'hostname'`); if it answers, read
+      `camera_server`'s own log for `Connected to server` with no `Unauthorized` (or
+      click `CAPTURE_SLOT` on `/monitor` against a real slot) to close this out for
+      real — that single check is now the entire remaining gap, previous attempts never
+      got this close.
 
 ## Definition of done
 **Phase 4 as a whole is still open — one item left, and it's blocked on the owner, not
 more work.** Every item below that doesn't require a second physical kiosk PC (which
 doesn't exist yet — its Tailscale join is explicitly Phase 6's job, see 4.4's last
-bullet) is now done and verified live. The only thing keeping this phase from a clean
-checklist is §4.5's two owner-blocked items (`ADMIN_PASSWORD` click-test,
-`UniThriftAPI` restart on `desktop-gklhcri`) — see that section for the exact commands
-the owner needs to run.
+bullet) is now done and verified live. Two items keep this phase from a clean checklist:
+§4.5's `ADMIN_PASSWORD` click-test, still genuinely owner-blocked (a harness classifier,
+not a CLAUDE.md rule), and `CAPTURE_SLOT`'s camera_server confirmation, which as of
+2026-10-12 is blocked on the kiosk PC's own intermittent reachability rather than the
+owner — the server-side restart that used to be the obstacle is done. See §4.5 for the
+exact next check.
 - [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named as the
       next concrete step (per `CLAUDE.md` §6) — do this once §4.5's two owner-blocked
       items are actually resolved, not before; until then the phase genuinely isn't done
