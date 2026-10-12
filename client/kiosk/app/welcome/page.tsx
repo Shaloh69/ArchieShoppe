@@ -245,18 +245,28 @@ export default function KioskWelcomePage() {
   }, [slide, slideData]);
 
   return (
-    <div className="relative flex min-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden">
-      <AnimatedBackground intensity="attract" />
+    <motion.div
+      // §5B.2: a one-shot "arrival" on first mount — every real mount, including the
+      // idle-timeout's forced return here, not just the very first load — so the screen
+      // visibly arrives instead of snapping straight to slide 0. DURATION.slow/EASE.outSoft
+      // is the same pairing kiosk's own page-transition variant already uses for
+      // "deliberate emphasis" (packages/design-system/react/variants.ts).
+      animate={{ opacity: 1, scale: 1 }}
+      className="relative flex min-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden"
+      initial={{ opacity: 0, scale: 0.94 }}
+      transition={{ duration: DURATION.slow, ease: EASE.outSoft }}
+    >
+      <AnimatedBackground intensity="cinematic" />
 
       <div className="relative flex-1 overflow-hidden">
         <AnimatePresence mode="wait">
           <motion.div
             key={slide}
-            animate={{ opacity: 1 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
             className="absolute inset-0"
-            exit={{ opacity: 0 }}
-            initial={{ opacity: 0 }}
-            transition={{ duration: 0.6, ease: "easeInOut" }}
+            exit={{ opacity: 0, scale: 0.98, y: -10 }}
+            initial={{ opacity: 0, scale: 1.04, y: 10 }}
+            transition={{ duration: 0.8, ease: EASE.outSoft }}
           >
             {slides[slide]}
           </motion.div>
@@ -278,16 +288,21 @@ export default function KioskWelcomePage() {
       {/* Always-visible primary actions — the "tap to start" affordance. Two, because
           the product has exactly two entry points (buy vs. sell); both pulse gently. */}
       <div className="relative z-10 mx-auto w-full max-w-4xl px-4 pb-6 pt-4">
-        <Mascot className="mx-auto mb-2 h-16 w-16" pose={mascotPose} />
+        <div className="relative mx-auto mb-2 h-24 w-36">
+          <span aria-hidden className="mascot-halo" />
+          <Mascot className="relative mx-auto h-24 w-24" pose={mascotPose} />
+        </div>
         <p className="mb-3 text-center text-base text-text-3">Tap to start</p>
         <div className="grid gap-4 md:grid-cols-2">
           <Button
+            delay={0}
             href="/buy"
             label="BUY"
             onNavigate={() => wake("buy", "/buy")}
             sub="Pick up an order or shop right here"
           />
           <Button
+            delay={0.08}
             href="/sell/code"
             label="SELL"
             onNavigate={() => wake("sell", "/sell/code")}
@@ -316,7 +331,7 @@ export default function KioskWelcomePage() {
           </motion.div>
         )}
       </AnimatePresence>
-    </div>
+    </motion.div>
   );
 }
 
@@ -325,25 +340,34 @@ function Button({
   label,
   sub,
   onNavigate,
+  delay,
 }: {
   href: string;
   label: string;
   sub: string;
   onNavigate: () => void;
+  /** Stagger offset (s) for the shared first-mount reveal — not re-run on re-render. */
+  delay: number;
 }) {
   return (
-    <NextLink
-      className="kiosk-glow-action block h-28 animate-pulse rounded-2xl btn-cta text-center transition-transform active:scale-[0.98] motion-reduce:animate-none"
-      href={href}
-      onClick={(e) => {
-        e.preventDefault();
-        onNavigate();
-      }}
+    <motion.div
+      animate={{ opacity: 1, y: 0 }}
+      initial={{ opacity: 0, y: 14 }}
+      transition={{ duration: DURATION.base, delay: DURATION.slow + delay, ease: EASE.outSoft }}
     >
-      <div className="flex h-full flex-col items-center justify-center gap-1">
-        <span className="text-3xl font-bold">{label}</span>
-        <span className="text-sm font-normal opacity-90">{sub}</span>
-      </div>
-    </NextLink>
+      <NextLink
+        className="kiosk-glow-action sale-shimmer block h-28 animate-pulse rounded-2xl text-center text-white transition-transform active:scale-[0.98] motion-reduce:animate-none"
+        href={href}
+        onClick={(e) => {
+          e.preventDefault();
+          onNavigate();
+        }}
+      >
+        <div className="flex h-full flex-col items-center justify-center gap-1">
+          <span className="text-3xl font-bold">{label}</span>
+          <span className="text-sm font-normal opacity-90">{sub}</span>
+        </div>
+      </NextLink>
+    </motion.div>
   );
 }

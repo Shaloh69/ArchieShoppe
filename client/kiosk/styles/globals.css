@@ -81,3 +81,50 @@ body {
 .panel-surface {
   @apply border border-border-subtle bg-surface-bg-2;
 }
+
+/* ── Cinematic idle screen (Phase 5B §5B.2) ──────────────────────────────── */
+/* Same gradient-sweep technique as shop's .sale-shimmer (client/shop/styles/globals.css)
+   — reused value-for-value, not reinvented, scoped locally per this project's existing
+   per-app CSS duplication convention. */
+.sale-shimmer {
+  background: linear-gradient(135deg, var(--color-terracotta-700) 0%, var(--color-amber-600) 100%);
+  background-size: 200% 200%;
+  animation: badge-shimmer 3s ease infinite;
+}
+@keyframes badge-shimmer {
+  0%, 100% { background-position: 0% 50%; }
+  50%       { background-position: 100% 50%; }
+}
+
+/* Soft "stage light" behind the idle-screen mascot — plain CSS, same freeze mechanism as
+   <Mascot/>'s own idle motion (packages/design-system/react/mascot.tsx) and
+   <AnimatedBackground/>'s glow layer, so a QA-mode/reduced-motion capture always lands on
+   the same deterministic frame as every other continuous animation in this app. */
+.mascot-halo {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: 9rem;
+  height: 9rem;
+  border-radius: 9999px;
+  background: radial-gradient(circle, var(--color-terracotta-500) 0%, transparent 72%);
+  animation: mascot-halo-breathe 3.4s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes mascot-halo-breathe {
+  0%, 100% { opacity: 0.35; transform: scale(0.94); }
+  50%      { opacity: 0.6; transform: scale(1.04); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sale-shimmer,
+  .mascot-halo {
+    animation-play-state: paused !important;
+    animation-delay: -1s !important;
+  }
+}
+html[data-qa-mode="1"] .sale-shimmer,
+html[data-qa-mode="1"] .mascot-halo {
+  animation-play-state: paused !important;
+  animation-delay: -1s !important;
+}
