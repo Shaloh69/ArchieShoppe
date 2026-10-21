@@ -7,25 +7,98 @@
 
 ## Current phase
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
-§5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), and now
-**§5B.2 (kiosk `/welcome` cinematic revamp) + §5B.3 (new `cinematic` background tier) are
-ALL done** — see this file's own newest entry below for the detail. §5B.4-5B.7 are still
-`[ ]`: the in-system tutorial, animated loading states, richer page transitions, then the
-full page-by-page revamp pass are the real remaining body of this phase. Full brief:
-`phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply project-wide: (1) every page
-AND every reusable component needs a saved template reference (`design/templates/` /
-`design/templates/components/`) before being built, and (2) no page is `[x]` done without a
-passing `qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md` §1.1/§1.3. **Read "Next concrete
-step"** (near the end of this file) before doing anything else.
+§5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2
+(kiosk `/welcome` cinematic revamp), §5B.3 (new `cinematic` background tier), and now
+**§5B.4 (in-system tutorial) is ALSO done** — see this file's own newest entry below for
+the detail. §5B.5-5B.7 are still `[ ]`: animated loading states, richer page transitions,
+then the full page-by-page revamp pass are the real remaining body of this phase. Full
+brief: `phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply project-wide: (1)
+every page AND every reusable component needs a saved template reference
+(`design/templates/` / `design/templates/components/`) before being built, and (2) no page
+is `[x]` done without a passing `qa/tests/visual/*.spec.ts` entry — see `CLAUDE.md`
+§1.1/§1.3. **Read "Next concrete step"** (near the end of this file) before doing anything
+else.
 
 **Phase 5 — Playwright Visual QA is functionally complete as of 2026-10-12, 15/16**, one
 item genuinely open (kiosk screen resolution, needs the kiosk PC reachable, not owner-
 blocked). **Phase 4 — Kiosk Experience Redesign remains functionally complete as of
 2026-10-04**, two owner-only mechanical steps from a clean checklist (§4.5, both `[!]`,
-unchanged). Phases 1-3 are also complete — but note Phase 5B's whole premise is that
-Phases 1-3's visual output, despite being checklist-complete, isn't at the bar the owner
-actually wants. Run `npm run phases` for the real current count — **71% (198/279) total**
-as of this write-up (Phase 5B itself: 20/40).
+re-checked 2026-10-22, both still genuinely open — see that session's entry below).
+Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
+visual output, despite being checklist-complete, isn't at the bar the owner actually
+wants. Run `npm run phases` for the real current count.
+
+## 2026-10-22: §5B.4 — in-system tutorial built for both apps, two real bugs found and fixed, kiosk-PC reachability re-checked (still down)
+
+Continued exactly per the prior session's own continuation prompt: `CLAUDE.md` →
+`docs/PROGRESS.md` → `phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.4. Also
+did the prompt's own first-thing check: `ssh -o ConnectTimeout=10 unithrift-kiosk
+'hostname'` → still `Connection timed out` on port 22, same intermittent-reachability
+class already on record for `desktop-plnv8vd` — not escalated further, not this
+session's blocker (see `phases/PHASE-4-kiosk-experience.md` §4.5's own new entry).
+Re-derived the dev environment per `CLAUDE.md` §8/G8 (Docker Desktop wasn't running,
+all four dev servers were down) before starting any real work. Full reasoning, every
+bug, and exact verification steps are in `docs/decisions/phase-5b-tutorial.md` now;
+summary of what mattered:
+
+- **Investigated before designing anything**: grepped both apps for any existing
+  onboarding — zero hits. `register()` redirects straight to `/auth/login` with no
+  welcome step; `/welcome`'s existing 3-step explainer is a passive attract-loop slide,
+  gone the instant BUY/SELL is tapped and never reachable again inside either flow. The
+  real gap both point at: neither app ever explains the web<->kiosk handoff (list/pay on
+  your phone, then physically go to a kiosk to get/drop off the item).
+- **Built two halves, not one shared component, because the two apps need genuinely
+  different persistence models**: shop's `<TutorialModal/>` (personal device —
+  `localStorage`-persisted, auto-opens once, permanently reachable via a new "?" button
+  in `<ShopNav/>`) and kiosk's `<HowItWorksOverlay/>` (shared public device — can't
+  safely persist "seen it" per visitor, so purely opt-in via a "How it works"/"What's
+  this?" affordance on `/welcome`, `/buy/login`, `/sell/code`, never auto-opens).
+  Content on both sides is the real flow (pickup/seller codes, "Photographed on
+  drop-off"), not invented copy. Two real reference templates captured live via a
+  scratch Playwright script (MCP's browser tool was down again this session, same
+  already-documented workaround): `design/templates/components/tutorial-ref-dribbble-
+  {onboarding-walkthrough,kiosk-tutorial}.png`.
+- **Real bug #1, found live**: a Framer `layoutId` shared-transition pill (the
+  Buying/Selling toggle) nested inside HeroUI's own `<Modal>` AnimatePresence
+  permanently blocked the modal's exit animation after the first track switch —
+  `finish()`/`onClose()` genuinely fired (confirmed via a console breadcrumb) but the
+  dialog never unmounted, for as long as a scratch script kept watching (3s+). Fixed by
+  replacing it with a plain CSS `left`/`transition` pill (no Framer layout-projection
+  node at all).
+- **Real bug #2, found by capturing real browser console output, not assumed clean from
+  a passing screenshot**: `<Mascot/>`'s `Mouth` sub-component threw a transient
+  `d="undefined"` SVG error on every single mount (self-corrects before any settled
+  screenshot would catch it — why it went unnoticed through every prior §5B.1
+  verification). Root cause: its `motion.path` animates `d` with no `initial` prop, so
+  Framer computes a transient initial value instead of starting from the static prop
+  already given — the exact same class of bug the SAME file's own `Eyes` component
+  already guards against with `initial={false}`. Fixed with that one line; separately
+  re-verified the (unrelated, CSS-driven) idle-freeze mechanism still holds afterward.
+- **A real determinism gap found and fixed before it could corrupt the whole shop visual
+  suite**: the auto-open fires on any fresh browser context, which describes every
+  visual-regression test (`qa/tests/visual/_visual-helpers.ts` logs in fresh per test,
+  no shared storage). Confirmed live — the first full suite run after wiring the
+  auto-open showed shop baselines failing at 70-86% pixel difference, the modal visibly
+  centered over the page in the diff screenshot. Fixed by gating the auto-open on the
+  same `QA_MODE` flag `<AnimatedBackground/>` already uses to freeze itself for the
+  suite, reusing the established mechanism rather than inventing a parallel one.
+- **Full `npm run test:visual` re-run** (36 tests, all three projects, servers rebooted
+  so `playwright.config.ts`'s own `webServer` entries actually applied
+  `NEXT_PUBLIC_QA_MODE=1` — the plain dev servers already running from this session's
+  own environment re-derivation did NOT have it set, which is exactly the gap that
+  surfaced the determinism bug above) — 31 passed, 5 failed, every failure read by eye
+  (not assumed) and confirmed to be the same already-documented pre-existing data-drift
+  class from prior sessions (`shop item-detail`, admin `/users`/`/reports`/`/analytics/
+  orders`, kiosk `buy/browse`). Zero baseline updates needed — every route this
+  session's work touches stayed within the existing 2% tolerance.
+
+Two commits this session (tutorial build + the two bug fixes, then this docs/decisions
++ PROGRESS.md/phase-file pass), on `redesign/phase-5b-design-motion-revamp` (the branch
+this session started on already). Dev environment: Docker Desktop and all four dev
+servers were cold-started this session (a session gap, per `CLAUDE.md` §8/G8); shop/
+admin/kiosk were briefly swapped to `NEXT_PUBLIC_QA_MODE=1` instances for the full
+visual-suite re-run, then restarted in normal (non-QA) dev mode afterward — all four
+confirmed reachable (`curl` 200) before trusting anything, both times.
 
 ## 2026-10-12, later same day (fourth session): §5B.2 + §5B.3 — kiosk `/welcome` made cinematic, a new `cinematic` background tier, a hung MCP browser tool worked around again
 
@@ -2167,20 +2240,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2 (kiosk
-`/welcome` made cinematic), and §5B.3 (new `cinematic` background tier) are now ALL done.
-**Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are the
-honest current state) before continuing, same discipline as always.
+`/welcome` made cinematic), §5B.3 (new `cinematic` background tier), and now **§5B.4 (the
+in-system tutorial) are ALL done** — see the 2026-10-22 session entry near the top of this
+file for the detail (two real bugs found and fixed: a `layoutId` nested in a HeroUI
+`<Modal>` blocking its own exit animation, and a transient `d="undefined"` SVG error in
+`<Mascot/>`'s `Mouth` sub-component). **Read `phases/PHASE-5B-design-motion-revamp.md` in
+full** (its own checkboxes are the honest current state) before continuing, same
+discipline as always.
 
-**Real next concrete step: §5B.4, the in-system tutorial ("how to use UniThrift").** Per
-the phase file's own instruction, decide placement via real investigation, not a guess —
-check what onboarding exists today (the 3-step "How UniThrift Works" slide now already on
-`/welcome` per §5B.2 is a starting reference, not a replacement for a fuller walkthrough)
-before deciding whether this belongs on the kiosk (first-time BUY/SELL guidance), on shop
-(first-time web user), or both. Content: the real BUY flow (browse → pay → pickup code →
-unlock) and real SELL flow (list → locker slot → drop off → seller code), in plain
-language. Must be skippable/dismissible — a tutorial that can't be gotten past is worse
-than none. §5B.1's mascot is a natural fit here per its own "committed placements" note in
-`docs/decisions/phase-5b-mascot-concept.md`.
+**Real next concrete step: §5B.5, animated loading screens.** Phase 3 §3.1 built ~21
+route-level `loading.tsx` files, all skeleton-shape-only (deliberately matching each
+destination page's real layout) — the owner's ask is for actual ANIMATED loading states.
+Lottie (`lottie-react`) is installed in every app but used in exactly one place
+(`<BootLoader/>`) — decide deliberately which skeletons get replaced vs. augmented with
+real motion, keeping Phase 3's own content-shape-matching insight (a KPI-tile loading
+state shouldn't use a product-card skeleton). Template rule applies as always: a
+component-level reference saved to `design/templates/components/` before building
+anything new.
 
 **A real, still-open finding, root cause not yet fixed**:
 `docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`
@@ -2220,11 +2296,12 @@ waiting on. Re-check both before assuming either state still holds:
 2. **`CAPTURE_SLOT` — the restart is DONE, confirmation is not.** `CAMERA_WS_SECRET` is
    confirmed present in the server's `.env` (64 hex chars, value not read/printed) and
    `UniThriftAPI` has been restarted since. What's still unconfirmed: the kiosk PC
-   (`desktop-plnv8vd`) timed out on SSH this session (port 22 connection timeout, its own
-   known intermittent-reachability class, not new) so `camera_server`'s own log — and
-   whether its next 5s reconnect actually got past `4001 Unauthorized` — couldn't be
-   read. **Next session: `ssh unithrift-kiosk 'hostname'` first**; if it answers, check
-   that log (or click `CAPTURE_SLOT` on `/monitor` for real) to close this out.
+   (`desktop-plnv8vd`) has now timed out on SSH port 22 in every session that's checked
+   it, including 2026-10-22's re-check (`ssh -o ConnectTimeout=10 unithrift-kiosk
+   'hostname'` → `Connection timed out`) — same intermittent-reachability class, not new,
+   not escalated further. **Next session with the kiosk PC reachable: read
+   `camera_server`'s own log** for `Connected to server` with no `Unauthorized` (or click
+   `CAPTURE_SLOT` on `/monitor` for real) to close this out.
 
 Once both are genuinely resolved, tick `phases/PHASE-4-kiosk-experience.md` §4.5
 accordingly and merge `redesign/phase-4-kiosk-experience` into `redesign/integration`

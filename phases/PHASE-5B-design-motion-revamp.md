@@ -324,16 +324,35 @@ floor, not the ceiling:
 
 ## 5B.4 — In-system tutorial ("how to use UniThrift")
 
-- [ ] Decide placement via real investigation, not a guess: most natural fit is the kiosk
-      (first-time flow guidance before BUY/SELL), but shop's own first-time user
-      experience may also need one — look at what exists today (is there any onboarding
-      at all right now?) before deciding scope.
-- [ ] Content: the real BUY flow (browse → pay → pickup code → unlock) and real SELL flow
-      (list → locker slot → drop off → seller code), in plain language — reuse the
-      3-step "How UniThrift works" explainer slide already built for `/welcome` (Phase 4
-      §4.2) as a starting reference, not a replacement for a fuller walkthrough.
-- [ ] Should be skippable/dismissible and not block a returning user who already knows the
-      system — a tutorial that can't be gotten past is a worse UX than no tutorial.
+- [x] **Placement decided via real investigation** (grepped both apps first — zero
+      `onboard`/`tutorial`/`walkthrough` hits anywhere before this work; register()
+      redirects straight to login with no welcome step; `/welcome`'s own 3-step explainer
+      is a passive attract-loop slide, invisible the instant BUY/SELL is tapped). Real gap
+      found: neither app ever explains the web<->kiosk handoff. Built BOTH halves, not
+      one — shop's `<TutorialModal/>` (personal device, `localStorage`-persisted,
+      auto-opens once) and kiosk's `<HowItWorksOverlay/>` (shared public device, purely
+      opt-in, never auto-opens). Full reasoning: `docs/decisions/phase-5b-tutorial.md`.
+- [x] **Content is the real flow, not invented**: Buy (browse → pay from wallet → 6-char
+      pickup code → unlock at a kiosk) and Sell (list → rent a slot → 6-char seller code
+      → drop off at a kiosk, photographed on drop-off → paid when it sells), phrased from
+      "on your phone" (shop) vs. "standing at the kiosk" (kiosk) — copy grounded in the
+      actual pages (`app/buy/confirm`, `app/sell/code`), not a generic tour.
+- [x] **Skippable/dismissible, never blocks a returning user**: shop's Skip (or finishing
+      the last step) persists a `localStorage` flag so it never auto-opens again on that
+      browser, with a permanent manual "?" reopen in `<ShopNav/>`; kiosk's version is
+      purely opt-in (a "How it works"/"What's this?" affordance on `/welcome`, `/buy/
+      login`, `/sell/code`) since a shared device can't safely persist "seen it" per
+      visitor — trivially satisfies "don't block a returning user" by never auto-showing
+      at all. Two real bugs found and fixed building this (a `layoutId` nested inside a
+      HeroUI `<Modal>` permanently blocked its own exit animation; `<Mascot/>`'s `Mouth`
+      threw a transient `d="undefined"` console error on every mount) — both in
+      `docs/decisions/phase-5b-tutorial.md`, along with why the shop auto-open needed a
+      `QA_MODE` gate to avoid popping up over every existing visual-suite baseline.
+      Verified: `tsc --noEmit` clean (shop, kiosk); full `npm run test:visual` (36 tests)
+      — 31 passed, 5 failed, every failure confirmed (by reading the actual diff, not
+      assumed) to be the same already-documented pre-existing data-drift class from
+      prior sessions (`shop item-detail`, admin `/users`/`/reports`/`/analytics/orders`,
+      kiosk `buy/browse`) — zero baseline updates needed for this work.
 
 ## 5B.5 — Animated loading screens (replace skeleton-only with real motion)
 
@@ -389,7 +408,8 @@ floor, not the ceiling:
       pipeline unchanged
 - [ ] Animated background has visibly more presence than the pre-revamp 6%/10% ceiling,
       QA-mode freeze re-verified
-- [ ] A real, skippable in-system tutorial exists and covers both buy and sell flows
+- [x] A real, skippable in-system tutorial exists and covers both buy and sell flows
+      (§5B.4 — shop `<TutorialModal/>` + kiosk `<HowItWorksOverlay/>`)
 - [ ] Loading states use real animation (Lottie or equivalent), not skeleton-only, where
       it was deliberately chosen to replace or augment the skeleton
 - [ ] Page transitions are visibly richer, the rapid-tap-through non-blocking guarantee

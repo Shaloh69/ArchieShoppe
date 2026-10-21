@@ -326,6 +326,13 @@ Phase 3 §3.4.
       real — that single check is now the entire remaining gap, previous attempts never
       got this close.
 
+      **2026-10-22: re-checked first thing this session, per the prior session's own
+      instruction — still unreachable.** `ssh -o ConnectTimeout=10 unithrift-kiosk
+      'hostname'` → `Connection timed out` on port 22, same signature as every prior
+      attempt. Not a new problem, not escalated further this session (the rest of the
+      session's work — Phase 5B §5B.4 — doesn't depend on this machine). Still the exact
+      same single remaining check for whenever the kiosk PC is next reachable.
+
 ## Definition of done
 **Phase 4 as a whole is still open — one item left, and it's blocked on the owner, not
 more work.** Every item below that doesn't require a second physical kiosk PC (which
