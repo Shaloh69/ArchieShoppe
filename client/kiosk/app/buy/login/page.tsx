@@ -8,6 +8,7 @@ import { Input } from "@heroui/input";
 
 import { useAuth } from "@/contexts/auth-context";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
+import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
 
 export default function KioskBuyLoginPage() {
   const router = useRouter();
@@ -15,6 +16,7 @@ export default function KioskBuyLoginPage() {
   const [identity, setIdentity] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const onLogin = async () => {
     if (!identity.trim() || password.length < 6) {
@@ -49,7 +51,14 @@ export default function KioskBuyLoginPage() {
         <CardBody className="gap-4 p-8">
           <h1 className="text-3xl font-semibold text-text-1">Buy Something Now</h1>
           <p className="text-base text-text-3">
-            Log in to browse and buy right here at the kiosk.
+            Log in to browse and buy right here at the kiosk.{" "}
+            <button
+              className="focus-ring font-semibold text-brand-primary-600 underline-offset-2 hover:underline"
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+            >
+              What's this?
+            </button>
           </p>
           <Input
             classNames={{
@@ -93,6 +102,8 @@ export default function KioskBuyLoginPage() {
           </div>
         </CardBody>
       </Card>
+
+      <HowItWorksOverlay initialTrack="buy" isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }

@@ -28,6 +28,8 @@ import { motion, useScroll, useTransform } from "framer-motion";
 
 import { useAuth } from "@/contexts/auth-context";
 import { shopNav } from "@/config/navigation";
+import { hasTutorialBeenSeen, TutorialModal } from "@/components/unithrift/tutorial-modal";
+import { QA_MODE } from "@/lib/qa-mode";
 
 const EASE_OUT_SOFT = [0.22, 1, 0.36, 1] as const;
 
@@ -197,6 +199,20 @@ export function ShopNav() {
   const pathname = usePathname();
   const { user } = useAuth();
   const { scrollY } = useScroll();
+  const [tutorialOpen, setTutorialOpen] = React.useState(false);
+
+  // §5B.4: a real gap found by investigation (docs/decisions/phase-5b-tutorial.md) — this
+  // app never explained the web<->kiosk handoff anywhere. Auto-opens once per browser (not
+  // per account — a shared library computer shouldn't nag a second student who already saw
+  // it logged in as someone else, and a student who clears storage just sees it again,
+  // which is the acceptable failure mode for a dismissible, non-blocking tutorial).
+  // Gated on QA_MODE the same way <AnimatedBackground/>'s freeze is: every visual-suite
+  // route boots with NEXT_PUBLIC_QA_MODE=1 and a fresh, flag-less browser context, so
+  // without this every one of this app's existing baselines would suddenly show this modal
+  // overlaying the page, not just a dedicated test for it.
+  React.useEffect(() => {
+    if (!QA_MODE && !hasTutorialBeenSeen()) setTutorialOpen(true);
+  }, []);
   // A real, if restrained, scroll response -- the header gains presence (a deeper border,
   // a soft shadow) once there's something to scroll past, instead of sitting at the same
   // flat elevation on every page regardless of content. Clamped to a short 0-40px range so
@@ -235,6 +251,17 @@ export function ShopNav() {
           <DesktopNav pathname={pathname} visibleNav={visibleNav} />
 
           <div className="flex items-center gap-3 text-sm text-text-2">
+            <button
+              aria-label="How UniThrift works"
+              className="focus-ring flex h-7 w-7 items-center justify-center rounded-full border border-border-subtle text-text-3 transition-colors hover:border-brand-primary-300 hover:text-brand-primary-600"
+              onClick={() => setTutorialOpen(true)}
+            >
+              <svg fill="none" height="14" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="14">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 1.9-2.4 3.5" strokeLinecap="round" />
+                <path d="M12 17h.01" strokeLinecap="round" />
+              </svg>
+            </button>
             {user ? (
               <>
                 <span className="hidden font-medium text-text-1 sm:block">{user.fullName}</span>
@@ -262,6 +289,12 @@ export function ShopNav() {
       </motion.header>
 
       <BottomNav pathname={pathname} visibleNav={visibleNav} />
+
+      <TutorialModal
+        initialTrack={pathname.startsWith("/sell") ? "sell" : "buy"}
+        isOpen={tutorialOpen}
+        onClose={() => setTutorialOpen(false)}
+      />
     </>
   );
 }

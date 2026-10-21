@@ -17,6 +17,7 @@ import {
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { QrCode } from "@/components/unithrift/qr-code";
+import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
 
 const SHOP_URL = process.env.NEXT_PUBLIC_SHOP_URL ?? "http://localhost:3000";
 const DEFAULT_SLIDE_MS = 16_000;
@@ -186,6 +187,9 @@ export default function KioskWelcomePage() {
   // <Mascot/> itself (it never owns one — see its own file comment), same division of
   // responsibility this page already uses for <LockerUnlockAnimation/>-style primitives.
   const [mascotPose, setMascotPose] = useState<"idle" | "wave">("idle");
+  // §5B.4: on-demand only — a shared public device can't track "seen it" per device, so
+  // this never auto-opens, which is also what keeps it from blocking a returning user.
+  const [tutorialOpen, setTutorialOpen] = useState(false);
   useEffect(() => {
     setMascotPose("wave");
     const timer = window.setTimeout(() => setMascotPose("idle"), 800);
@@ -257,6 +261,18 @@ export default function KioskWelcomePage() {
       transition={{ duration: DURATION.slow, ease: EASE.outSoft }}
     >
       <AnimatedBackground intensity="cinematic" />
+
+      <button
+        className="focus-ring absolute left-4 top-4 z-10 flex h-11 items-center gap-1.5 rounded-full border border-border-subtle bg-surface-bg-2/80 px-4 text-sm font-medium text-text-2 backdrop-blur-sm hover:bg-surface-bg-3"
+        onClick={() => setTutorialOpen(true)}
+      >
+        <svg fill="none" height="16" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24" width="16">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.7-2.4 1.9-2.4 3.5" strokeLinecap="round" />
+          <path d="M12 17h.01" strokeLinecap="round" />
+        </svg>
+        How it works
+      </button>
 
       <div className="relative flex-1 overflow-hidden">
         <AnimatePresence mode="wait">
@@ -331,6 +347,8 @@ export default function KioskWelcomePage() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      <HowItWorksOverlay isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </motion.div>
   );
 }

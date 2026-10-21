@@ -9,11 +9,13 @@ import { Spinner } from "@heroui/spinner";
 import { itemsApi } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { AlphaKeypad } from "@/components/unithrift/alpha-keypad";
+import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
 
 export default function KioskSellCodePage() {
   const router = useRouter();
   const [code, setCode] = useState("");
   const [loading, setLoading] = useState(false);
+  const [tutorialOpen, setTutorialOpen] = useState(false);
 
   const verifyCode = async () => {
     if (code.length !== 6) {
@@ -61,7 +63,14 @@ export default function KioskSellCodePage() {
             Enter Seller Code
           </h1>
           <p className="text-sm text-text-3">
-            Find your 6-character code in the UniThrift app under My Listings.
+            Find your 6-character code in the UniThrift app under My Listings.{" "}
+            <button
+              className="focus-ring font-semibold text-brand-primary-600 underline-offset-2 hover:underline"
+              type="button"
+              onClick={() => setTutorialOpen(true)}
+            >
+              What's this?
+            </button>
           </p>
 
           <div className="flex h-20 items-center justify-center rounded-xl border border-border-subtle bg-surface-bg-3 text-4xl font-bold tracking-[0.6em] text-text-1">
@@ -89,6 +98,8 @@ export default function KioskSellCodePage() {
           </div>
         </CardBody>
       </Card>
+
+      <HowItWorksOverlay initialTrack="sell" isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>
   );
 }

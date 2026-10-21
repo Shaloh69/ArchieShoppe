@@ -156,6 +156,14 @@ function Eyes({ happy }: { happy: boolean }) {
 function Mouth({ happy }: { happy: boolean }) {
   return (
     <motion.path
+      // initial={false}: same fix as this file's own <Eyes/>, same reason. Without it,
+      // Framer Motion animates `d` FROM its own default initial state on first mount rather
+      // than from the static `d` prop below, which for a path string briefly resolves to
+      // nothing valid -- a real, found-not-assumed bug (a transient `d="undefined"` on
+      // every <Mascot/> mount, confirmed via a live console listener, self-corrects before
+      // any screenshot-level check would catch it, which is why it went unnoticed through
+      // every prior §5B.1 verification pass).
+      initial={false}
       d={happy ? 'M46 84 Q60 98 74 84' : 'M48 86 Q60 93 72 86'}
       fill="none"
       stroke="#2E2A24"
