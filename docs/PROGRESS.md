@@ -8,10 +8,10 @@
 ## Current phase
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
 §5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2
-(kiosk `/welcome` cinematic revamp), §5B.3 (new `cinematic` background tier), and now
-**§5B.4 (in-system tutorial) is ALSO done** — see this file's own newest entry below for
-the detail. §5B.5-5B.7 are still `[ ]`: animated loading states, richer page transitions,
-then the full page-by-page revamp pass are the real remaining body of this phase. Full
+(kiosk `/welcome` cinematic revamp), §5B.3 (new `cinematic` background tier), §5B.4
+(in-system tutorial), and now **§5B.5 (animated loading states) are ALL done**. See this
+file's newest entry below for the detail. §5B.6 (richer page transitions) and §5B.7 (the
+full page-by-page revamp pass) are the real remaining body of this phase. Full
 brief: `phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply project-wide: (1)
 every page AND every reusable component needs a saved template reference
 (`design/templates/` / `design/templates/components/`) before being built, and (2) no page
@@ -27,6 +27,77 @@ re-checked 2026-10-22, both still genuinely open — see that session's entry be
 Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
+
+## 2026-10-22, later same day: §5B.5 — animated loading states across all three apps, two real bugs found by measuring
+
+Continued per the prior session's continuation prompt: `CLAUDE.md` → this file →
+`phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.5. The environment was already
+up (Docker + all four dev servers, verified listening) — no cold start needed. Full
+reasoning, every measurement, and the replace-vs-augment table are in
+`docs/decisions/phase-5b-animated-loading.md`. Summary of what mattered:
+
+- **Measured first, which changed the plan.** Phase 3 §3.1 had already proved route-level
+  `loading.tsx` almost never shows in dev and only on specific prod navigations, so the
+  loading state people actually see is each page's **in-component** fetch skeleton.
+  Working only on the ~21 `loading.tsx` files (the phase file's literal wording) would
+  have animated something rarely seen. Both halves got the treatment, with the same label
+  on each so the hand-over never pops. Also found: shop `/wallet`'s ledger showed a stock
+  spinner while its own `loading.tsx` showed rows (a pre-existing shape swap, fixed); the
+  kiosk had 3 stock `<Spinner size="lg"/>`s + 2 bare-text Suspense fallbacks (replaced).
+- **Built**: one hand-authored Lottie (a tote drop: three palette-token items fall into
+  the mascot's canvas tote), `<LoadingMark/>` + `<LoadingStage/>` in
+  `packages/design-system/react/loading-mark.tsx`, kiosk `<KioskLoading/>`,
+  `<BootLoader/>` re-animated with the same mark, and a warm, staggered skeleton sweep in
+  `theme.css` replacing HeroUI's stock grey shimmer everywhere. Templates captured live
+  first: `design/templates/components/loading-ref-dribbble-*.png` (MCP Playwright failed
+  to connect again, same scratch-script workaround).
+- **Real bug #1, an empty SVG with no error anywhere.** The first live check sampled
+  **1 distinct frame of 6**. A bare `lottie-web` render of the same data worked, which
+  hid the bug. Patching `AnimationItem.prototype.checkLoaded` surfaced the swallowed
+  `Cannot read properties of undefined (reading 'transform')`: `lottie-web` tracks shape
+  items **by object identity**, and one shared `tr` constant reused across groups broke
+  it. `lottie-react` never listens for the `config_error` event this lands in. Fixed with
+  factories, and a walker now asserts 0 shared sub-objects. **Rule: no shared
+  sub-objects in hand-authored Lottie data.**
+- **Real bug #2, a whole class of latent issue.** The chip rendered *below* the skeleton:
+  a `getComputedStyle` probe read `top: 684px` and `box-shadow: none`. **No app's
+  Tailwind build scans `packages/design-system`**, so a utility used only there is never
+  generated. Fixed locally (the component's own `STYLES` block, like `<Mascot/>`). **Open
+  follow-up**: whether to `@source` the package in all three apps. That's the general fix,
+  but it could wake dormant classes in every other design-system component, so it
+  deserves its own pass plus a full suite run (same category as the framer-motion
+  duplicate-instance follow-up).
+- **Accessibility, a real improvement**: `loop={1}` (exactly 5s, inside WCAG 2.2.2's
+  threshold; `lottie-react`'s dev check flagged the first draft, and the original
+  BootLoader too). Reduced motion and QA mode both hold a fixed still frame. Every loading
+  region is now `role="status"` + `aria-busy`, which no skeleton had before.
+- **`<BootLoader/>` verified for real on a kiosk production build**, which was also the
+  only way to confirm the Lottie survives a minified bundle. It took four measured
+  attempts, each documented: dev never prefetches; the root boundary is keyed on the
+  top-level segment; `router.prefetch()` defaults to a full prefetch; with no prefetch
+  Next holds the old page. A partial prefetch (`kind: 'auto'`) + stalled RSC on
+  `/welcome` → `/buy/item/[id]` gave 6/6 distinct frames live and 1/6 under reduced
+  motion. The kiosk dev server was stopped by exact PID for this and restored afterwards
+  (local machine, not the shared server).
+- **Visual suite**: 3 new loading-state baselines (`expectLoadingStateScreenshot()`, which
+  holds the page's data request open): shop `/browse`, admin `/overview`, kiosk
+  `/buy/browse`. All written on the first run and passing on independent re-runs. **Final
+  full suite at `--workers=4`: 34 passed, 4 failed (the documented drift set: shop
+  item-detail, admin `/reports`/`/analytics/orders`, kiosk buy flow, each read by eye),
+  1 did not run.** **New operational finding**: at the default ~20 workers, admin routes
+  time out intermittently against Turbopack dev servers (a different set each run, never
+  a pixel diff). At `--workers=4` they're clean. Use `--workers=4` for this suite on this
+  machine.
+
+**Tooling gotcha worth keeping**: to check whether a server is in QA mode, read the
+`<html …>` tag. Grepping the page for `data-qa-mode="1"` always matches, because
+`<Mascot/>`/`<AnimatedBackground/>` inline `<style>` blocks containing that selector. This
+session's first QA-mode check made exactly that mistake; it's corrected in the decision
+doc with the real evidence.
+
+Dev environment at session end: shop/admin/kiosk were swapped to QA-mode instances for
+the suite, then restarted in **normal** dev mode (verified: no `data-qa-mode` on any
+`<html>` tag, all three 200). API 3001 and MySQL 3309 untouched throughout.
 
 ## 2026-10-22: §5B.4 — in-system tutorial built for both apps, two real bugs found and fixed, kiosk-PC reachability re-checked (still down)
 
@@ -2240,23 +2311,32 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2 (kiosk
-`/welcome` made cinematic), §5B.3 (new `cinematic` background tier), and now **§5B.4 (the
-in-system tutorial) are ALL done** — see the 2026-10-22 session entry near the top of this
-file for the detail (two real bugs found and fixed: a `layoutId` nested in a HeroUI
-`<Modal>` blocking its own exit animation, and a transient `d="undefined"` SVG error in
-`<Mascot/>`'s `Mouth` sub-component). **Read `phases/PHASE-5B-design-motion-revamp.md` in
-full** (its own checkboxes are the honest current state) before continuing, same
-discipline as always.
+`/welcome` made cinematic), §5B.3 (new `cinematic` background tier), §5B.4 (the in-system
+tutorial), and now **§5B.5 (animated loading states) are ALL done**. See the newest
+2026-10-22 session entry near the top of this file for the detail. **Read
+`phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are the honest
+current state) before continuing, same discipline as always.
 
-**Real next concrete step: §5B.5, animated loading screens.** Phase 3 §3.1 built ~21
-route-level `loading.tsx` files, all skeleton-shape-only (deliberately matching each
-destination page's real layout) — the owner's ask is for actual ANIMATED loading states.
-Lottie (`lottie-react`) is installed in every app but used in exactly one place
-(`<BootLoader/>`) — decide deliberately which skeletons get replaced vs. augmented with
-real motion, keeping Phase 3's own content-shape-matching insight (a KPI-tile loading
-state shouldn't use a product-card skeleton). Template rule applies as always: a
-component-level reference saved to `design/templates/components/` before building
-anything new.
+**Real next concrete step: §5B.6, page-to-page transitions, genuinely elevated.**
+`<PageTransition/>` (`packages/design-system/react/page-transition.tsx` +
+`variants.ts`) is a 180ms-in/140ms-out fade+rise (`web`) and a 420ms/220ms fade+scale
+(`kiosk`), scoped per route group since §5B.1a's remount fix (chrome is a persistent
+sibling outside it, don't regress that). Make it richer while keeping Phase 3's
+non-blocking guarantee, and **re-run the rapid-tap-through check** (two real clicks inside
+the exit window: the second wins, nothing stuck at partial opacity, the page stays
+interactive). Don't assume it still holds. Then make §5B.6's second call deliberately
+and document it in `docs/decisions/`: is `web`/`kiosk` still the right split, or do
+route TYPES (a drill-down like `/item/[id]`, `/buy/item/[id]` vs. a top-level tab change)
+deserve their own transition language? Template rule as always: save a component-level
+reference to `design/templates/components/` first. **Run the visual suite with
+`--workers=4`** (see the §5B.5 entry for why). If shop/admin/kiosk were left in QA mode,
+restart them in normal dev mode before any manual look.
+
+**Two open follow-ups, real but deliberately not bundled into feature work:** (1) the
+framer-motion duplicate-instance root cause (below); (2) no app's Tailwind build scans
+`packages/design-system`, so utilities used only there are never generated
+(`docs/decisions/phase-5b-animated-loading.md`, bug #2). That's worth its own pass with a
+full suite run.
 
 **A real, still-open finding, root cause not yet fixed**:
 `docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`

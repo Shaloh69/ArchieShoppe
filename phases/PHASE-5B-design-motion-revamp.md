@@ -356,17 +356,32 @@ floor, not the ceiling:
 
 ## 5B.5 — Animated loading screens (replace skeleton-only with real motion)
 
-- [ ] Phase 3 §3.1 built ~21 route-level `loading.tsx` files, all skeleton-shape-only
-      (deliberately matching each destination page's real layout, per that phase's own
-      reasoning) — the owner's ask is for actual ANIMATED loading states, which Lottie was
-      originally stocked for (`CLAUDE.md` §2) and is currently used in exactly one place
-      (`<BootLoader/>`). Build/source a real Lottie animation (or a Framer-driven one) that
-      fits the palette and use it consistently across loading states, replacing or
-      augmenting the skeleton approach — don't just add a spinner on top of the skeletons,
-      decide deliberately which replaces which and why.
-- [ ] Keep the real content-shape-matching insight from Phase 3 §3.1 (a KPI-tile loading
-      state shouldn't use a product-card skeleton) — animated doesn't mean "one generic
-      spinner everywhere."
+- [x] **One real Lottie, used consistently, with a deliberate replace-vs-augment call per
+      surface.** `packages/design-system/react/loading-mark.tsx`: a hand-authored tote
+      drop (three palette-token items fall into a terracotta canvas tote, which squashes on
+      each landing): `<LoadingMark/>` + `<LoadingStage/>`. Templates first:
+      `design/templates/components/loading-ref-dribbble-{skeleton-loading,loading-
+      animation}.png`. **Replaced**: `<BootLoader/>`'s locker pulse (root boundary, can't
+      know a shape), kiosk's 3 stock `<Spinner size="lg"/>`s + 2 bare-text Suspense
+      fallbacks (new `<KioskLoading/>`, arm's-length scale), shop `/wallet`'s ledger
+      spinner (it already swapped shape against its own `loading.tsx`). **Augmented**:
+      all 21 nested `loading.tsx` AND each page's matching in-component fetch state keep
+      their skeleton, with a zero-layout-space `<LoadingStage/>` chip using the same
+      label on both halves, so the hand-over never pops. **Left bare, on purpose**:
+      one-line inline placeholders, which a chip would only clutter. Every HeroUI skeleton's
+      shimmer restyled globally in `theme.css` (warm, rest beat, staggered wave). Two real
+      bugs found by measuring: shared sub-objects silently broke `lottie-web` (empty
+      SVG, error swallowed), and Tailwind never scans `packages/design-system` (the chip
+      rendered below the skeleton). Full reasoning, every measurement, and the open
+      `@source` follow-up: `docs/decisions/phase-5b-animated-loading.md`.
+- [x] **Content-shape matching kept.** Skeletons were not replaced by a generic loader.
+      `/overview` keeps KPI tiles, tables keep rows, `/browse` keeps product cards, with
+      the chip floating over each. Verified with three new visual baselines on three
+      different shapes (`shop-browse-loading`, `admin-overview-loading`,
+      `kiosk-buy-browse-loading`), each passing on independent re-runs. `<BootLoader/>`
+      was seen live through the real root boundary on a kiosk **production** build
+      (animating, frozen under reduced motion). Final full suite at `--workers=4`: 34
+      passed, 4 failed (the documented drift set, each read by eye), 1 did not run.
 
 ## 5B.6 — Page-to-page transitions, genuinely elevated
 
@@ -402,22 +417,23 @@ floor, not the ceiling:
 ## Definition of done
 
 - [ ] `docs/PROGRESS.md` updated: this phase marked complete, next phase named
-- [ ] Mascot exists, is used somewhere real (not just a design file), respects
-      reduced-motion
-- [ ] `/welcome` (kiosk idle/promo screen) visibly elevated, admin-configurable content
-      pipeline unchanged
-- [ ] Animated background has visibly more presence than the pre-revamp 6%/10% ceiling,
-      QA-mode freeze re-verified
+- [x] Mascot exists, is used somewhere real (not just a design file), respects
+      reduced-motion (§5B.1)
+- [x] `/welcome` (kiosk idle/promo screen) visibly elevated, admin-configurable content
+      pipeline unchanged (§5B.2)
+- [x] Animated background has visibly more presence than the pre-revamp 6%/10% ceiling,
+      QA-mode freeze re-verified (§5B.3 — `cinematic` tier, 24%)
 - [x] A real, skippable in-system tutorial exists and covers both buy and sell flows
       (§5B.4 — shop `<TutorialModal/>` + kiosk `<HowItWorksOverlay/>`)
-- [ ] Loading states use real animation (Lottie or equivalent), not skeleton-only, where
-      it was deliberately chosen to replace or augment the skeleton
+- [x] Loading states use real animation (Lottie or equivalent), not skeleton-only, where
+      it was deliberately chosen to replace or augment the skeleton (§5B.5 —
+      `<LoadingMark/>`/`<LoadingStage/>`/`<KioskLoading/>`, `<BootLoader/>` re-animated)
 - [ ] Page transitions are visibly richer, the rapid-tap-through non-blocking guarantee
       re-verified
-- [ ] Every shared component from §5B.0's real inventory (nav bar(s), sidebar(s), every
+- [x] Every shared component from §5B.0's real inventory (nav bar(s), sidebar(s), every
       modal, and the rest) has a saved template in `design/templates/components/` AND a
       deliberate revamp decision (elevated, or confirmed already at-bar and left alone)
-      — not silently skipped
+      — not silently skipped (§5B.1a; the §5B.5 loaders added under the same rule)
 - [ ] Every page touched has a saved template reference AND a passing visual-suite entry
       — no exceptions, per the two reaffirmed `CLAUDE.md` rules
 - [ ] `npm run test:visual` passes clean across the whole suite, not just the newly
