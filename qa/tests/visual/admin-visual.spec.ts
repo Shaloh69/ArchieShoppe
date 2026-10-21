@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { expectRouteScreenshot, loginAs } from './_visual-helpers';
+import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs } from './_visual-helpers';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every admin route (Phase 2's own
@@ -56,4 +56,9 @@ test.describe('admin — authenticated routes', () => {
       await expectRouteScreenshot(page, path, name, { maskTableBody, fullPage });
     });
   }
+
+  // Phase 5B §5B.5: a KPI-tile-shaped skeleton (not a product card) + the tote-drop chip.
+  test('/overview — loading state', async ({ page }) => {
+    await expectLoadingStateScreenshot(page, '/overview', '**/api/reports/overview', 'admin-overview-loading.png');
+  });
 });

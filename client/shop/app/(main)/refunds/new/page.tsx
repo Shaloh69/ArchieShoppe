@@ -7,6 +7,7 @@ import { motion } from "framer-motion";
 import { Button } from "@heroui/button";
 import { Textarea } from "@heroui/input";
 import { Skeleton } from "@heroui/skeleton";
+import { LoadingStage } from "@unithrift/design-system/react";
 
 import { ordersApi, refundsApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
@@ -91,11 +92,13 @@ function RefundsNewContent() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-8 w-48 rounded-lg" />
-        <Skeleton className="h-40 w-full rounded-2xl" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
-      </div>
+      <LoadingStage label="Loading your order…">
+        <div className="space-y-4">
+          <Skeleton className="h-8 w-48 rounded-lg" />
+          <Skeleton className="h-40 w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+        </div>
+      </LoadingStage>
     );
   }
 
@@ -216,7 +219,13 @@ function RefundsNewContent() {
 
 export default function RefundsNewPage() {
   return (
-    <Suspense fallback={<Skeleton className="h-64 w-full rounded-2xl" />}>
+    <Suspense
+      fallback={
+        <LoadingStage label="Loading your order…">
+          <Skeleton className="h-64 w-full rounded-2xl" />
+        </LoadingStage>
+      }
+    >
       <RefundsNewContent />
     </Suspense>
   );

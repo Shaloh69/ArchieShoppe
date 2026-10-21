@@ -14,7 +14,7 @@ import {
   TableRow,
 } from "@heroui/table";
 
-import { ResponsiveTable } from "@unithrift/design-system/react";
+import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import { StatusChip } from "@/components/unithrift/status-chip";
 import {
   lockersApi,
@@ -128,25 +128,27 @@ export default function AdminOverviewPage() {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <div className="space-y-1">
-          <Skeleton className="h-7 w-40 rounded-lg" />
-          <Skeleton className="h-4 w-72 rounded-lg" />
+      <LoadingStage label="Loading overview…">
+        <div className="space-y-5">
+          <div className="space-y-1">
+            <Skeleton className="h-7 w-40 rounded-lg" />
+            <Skeleton className="h-4 w-72 rounded-lg" />
+          </div>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Card
+                key={i}
+                className="border border-border-subtle bg-surface-bg-2"
+              >
+                <CardBody className="gap-2 p-4">
+                  <Skeleton className="h-3 w-20 rounded" />
+                  <Skeleton className="h-8 w-24 rounded" />
+                </CardBody>
+              </Card>
+            ))}
+          </div>
         </div>
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Card
-              key={i}
-              className="border border-border-subtle bg-surface-bg-2"
-            >
-              <CardBody className="gap-2 p-4">
-                <Skeleton className="h-3 w-20 rounded" />
-                <Skeleton className="h-8 w-24 rounded" />
-              </CardBody>
-            </Card>
-          ))}
-        </div>
-      </div>
+      </LoadingStage>
     );
   }
 

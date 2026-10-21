@@ -86,6 +86,24 @@ export async function expectRouteScreenshot(
   await expect(page).toHaveScreenshot(name, { fullPage: opts.fullPage ?? true, mask });
 }
 
+/**
+ * Phase 5B §5B.5 — a baseline for a page's in-component LOADING state, not its loaded one.
+ * Holds the page's own data request open (never fulfilled) so the state stays up instead
+ * of flashing past, waits for its `role="status"` region, then settles and diffs like any
+ * other route. Deterministic under QA mode by construction: <LoadingMark/> holds its
+ * Lottie on a fixed still frame there, and theme.css pauses the skeleton sweep and the
+ * chip entrance — the same freeze every other animation in this suite already relies on.
+ */
+export async function expectLoadingStateScreenshot(page: Page, path: string, holdGlob: string, name: string) {
+  await page.route(holdGlob, () => {
+    /* never fulfilled: keeps the loading state on screen */
+  });
+  await page.goto(path, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[role="status"][aria-busy="true"]').first().waitFor({ state: 'visible', timeout: 20_000 });
+  await settle(page);
+  await expect(page).toHaveScreenshot(name, { fullPage: true });
+}
+
 async function apiJson(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,

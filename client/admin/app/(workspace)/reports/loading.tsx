@@ -1,6 +1,6 @@
 import { Card, CardBody } from "@heroui/card";
 import { Skeleton as HeroSkeleton } from "@heroui/skeleton";
-import { Skeleton } from "@unithrift/design-system/react";
+import { LoadingStage, Skeleton } from "@unithrift/design-system/react";
 
 // Phase 3 §3.1: mirrors the per-tab KPI-card skeleton each `/reports` tab already builds
 // for its own fetch state (3-tile row, same label-bar + number-bar card as `/overview`).
@@ -18,7 +18,9 @@ export default function Loading() {
           </Card>
         ))}
       </div>
-      <Skeleton variant="table-row" count={6} />
+      <LoadingStage label="Loading reports…">
+        <Skeleton variant="table-row" count={6} />
+      </LoadingStage>
     </div>
   );
 }

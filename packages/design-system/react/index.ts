@@ -4,6 +4,8 @@ export { StatusPill, LOCKER_STATUS_TOKENS } from './status-pill';
 export type { StatusPillProps, LockerStatus } from './status-pill';
 export { BootLoader } from './boot-loader';
 export type { BootLoaderProps } from './boot-loader';
+export { LoadingMark, LoadingStage } from './loading-mark';
+export type { LoadingMarkProps, LoadingStageProps } from './loading-mark';
 export { Skeleton } from './skeleton';
 export type { SkeletonProps, SkeletonVariant } from './skeleton';
 export { PageTransition } from './page-transition';

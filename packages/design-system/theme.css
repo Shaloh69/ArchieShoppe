@@ -434,3 +434,43 @@ button:not(:disabled):active,
 .status-chip-flash {
   animation: status-chip-flash 0.5s ease-out;
 }
+
+/* ===========================================================================
+   Skeleton sweep — Phase 5B §5B.5. Restyles HeroUI's own <Skeleton> shimmer
+   everywhere (every route-level loading.tsx AND every page's in-component
+   fetch skeleton, ~40 call sites across shop/admin), so the two can never
+   look different and swap when one hands over to the other. Stock HeroUI is
+   a grey conveyor belt (`translateX(-100%)` → `200%` every 2s, no rest);
+   this is a warm terracotta-tinted band with a rest beat between passes, and
+   sibling blocks start a beat apart, so a list of rows reads as one wave
+   travelling down the page instead of every bar flashing in unison.
+   Selector: `before:animate-shimmer` is a class token HeroUI's skeleton
+   slot always carries (@heroui/theme's skeleton.ts, `disableAnimation`
+   false — the default). This rule is unlayered, so it wins over Tailwind's
+   own `@layer utilities` output regardless of order. The QA-mode and
+   reduced-motion blocks above still apply on top (`!important`): QA mode
+   pauses it at a fixed frame; reduced motion collapses it to its final
+   keyframe, where the band is parked off the block — a still skeleton.
+   =========================================================================== */
+[class~="before:animate-shimmer"]::before {
+  border-top-width: 0;
+  background-image: linear-gradient(
+    100deg,
+    transparent 15%,
+    color-mix(in srgb, var(--color-terracotta-200) 55%, transparent) 42%,
+    color-mix(in srgb, var(--color-surface) 75%, transparent) 50%,
+    color-mix(in srgb, var(--color-terracotta-200) 55%, transparent) 58%,
+    transparent 85%
+  );
+  animation: ut-skeleton-sweep 2.2s cubic-bezier(0.45, 0.05, 0.35, 1) infinite;
+}
+[class~="before:animate-shimmer"]:nth-child(2)::before { animation-delay: 0.09s; }
+[class~="before:animate-shimmer"]:nth-child(3)::before { animation-delay: 0.18s; }
+[class~="before:animate-shimmer"]:nth-child(4)::before { animation-delay: 0.27s; }
+[class~="before:animate-shimmer"]:nth-child(5)::before { animation-delay: 0.36s; }
+[class~="before:animate-shimmer"]:nth-child(6)::before { animation-delay: 0.45s; }
+[class~="before:animate-shimmer"]:nth-child(n+7)::before { animation-delay: 0.54s; }
+@keyframes ut-skeleton-sweep {
+  0%        { transform: translateX(-100%); }
+  65%, 100% { transform: translateX(100%); }
+}

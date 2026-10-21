@@ -4,12 +4,12 @@ import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
-import { Spinner } from "@heroui/spinner";
 
 import { itemsApi, ordersApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 
 function KioskBuyConfirmContent() {
   const router = useRouter();
@@ -83,7 +83,7 @@ function KioskBuyConfirmContent() {
   if (loading) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-3xl items-center justify-center">
-        <Spinner size="lg" />
+        <KioskLoading label="Getting your order ready…" />
       </div>
     );
   }
@@ -142,7 +142,12 @@ function KioskBuyConfirmContent() {
 export default function KioskBuyConfirmPage() {
   return (
     <Suspense
-      fallback={<div className="text-text-2">Loading confirmation...</div>}
+      fallback={
+        <KioskLoading
+          label="Getting your order ready…"
+          className="min-h-[calc(100vh-3rem)]"
+        />
+      }
     >
       <KioskBuyConfirmContent />
     </Suspense>

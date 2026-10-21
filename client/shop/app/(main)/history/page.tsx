@@ -16,7 +16,7 @@ import {
 } from "@heroui/modal";
 
 import NextLink from "next/link";
-import { overlayMotionProps } from "@unithrift/design-system/react";
+import { LoadingStage, overlayMotionProps } from "@unithrift/design-system/react";
 
 import { ordersApi, reviewsApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
@@ -435,11 +435,13 @@ export default function HistoryPage() {
       </Tabs>
 
       {loading ? (
-        <div className="space-y-3">
-          {Array.from({ length: 3 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 w-full rounded-2xl" />
-          ))}
-        </div>
+        <LoadingStage label="Loading your orders…">
+          <div className="space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 w-full rounded-2xl" />
+            ))}
+          </div>
+        </LoadingStage>
       ) : orders.length === 0 ? (
         <motion.div
           initial={{ opacity: 0 }}

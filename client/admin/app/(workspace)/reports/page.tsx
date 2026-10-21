@@ -24,7 +24,7 @@ import {
   ResponsiveContainer,
 } from "recharts";
 
-import { ResponsiveTable } from "@unithrift/design-system/react";
+import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import {
   reportsApi,
   type ApiDailyRow,
@@ -320,7 +320,9 @@ function DailyMetricTabs({
             Daily {currentMetric.label} — Amount ({days}d)
           </p>
           {loading ? (
-            <Skeleton className="h-52 w-full rounded-lg" />
+            <LoadingStage label="Loading reports…">
+              <Skeleton className="h-52 w-full rounded-lg" />
+            </LoadingStage>
           ) : chartData.length === 0 ? (
             <div className="flex h-52 items-center justify-center text-sm text-text-3">
               No data for this period.

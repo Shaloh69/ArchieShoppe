@@ -10,6 +10,7 @@ import {
   DrawerHeader,
 } from "@heroui/drawer";
 import { Skeleton } from "@heroui/skeleton";
+import { LoadingStage } from "@unithrift/design-system/react";
 
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { useAdminWs } from "@/hooks/use-ws";
@@ -131,11 +132,13 @@ export default function AdminLockersPage() {
       </div>
 
       {loading ? (
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <Skeleton key={i} className="h-44 rounded-xl" />
-          ))}
-        </div>
+        <LoadingStage label="Loading lockers…">
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <Skeleton key={i} className="h-44 rounded-xl" />
+            ))}
+          </div>
+        </LoadingStage>
       ) : error ? (
         <div className="mx-auto max-w-md rounded-xl border border-border-subtle bg-surface-bg-2 px-6 py-10 text-center">
           <p className="font-semibold text-text-1">Couldn&apos;t load the fleet</p>

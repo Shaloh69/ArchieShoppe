@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { settle } from './_visual-helpers';
+import { expectLoadingStateScreenshot, settle } from './_visual-helpers';
 import { cleanupKioskBuyItem, cleanupKioskBuyOrder, createKioskBuyFixture, createKioskSellFixture } from './_kiosk-fixture';
 
 /**
@@ -53,6 +53,12 @@ test.describe('kiosk — entry screens (directly reachable)', () => {
       await expect(page).toHaveScreenshot(name, { fullPage: true });
     });
   }
+});
+
+// Phase 5B §5B.5: the kiosk-scale <KioskLoading/> that replaced HeroUI's stock spinner.
+// /buy/browse renders its own loading state before any auth check resolves, so no fixture.
+test('buy/browse — loading state', async ({ page }) => {
+  await expectLoadingStateScreenshot(page, '/buy/browse', '**/api/items**', 'kiosk-buy-browse-loading.png');
 });
 
 test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {

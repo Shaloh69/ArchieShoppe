@@ -106,7 +106,7 @@ export default function AdminAuditPage() {
       </div>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading audit log…" />
       ) : (
         <ResponsiveTable>
           <Table

@@ -4,11 +4,11 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
-import { Spinner } from "@heroui/spinner";
 
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 
 export default function KioskBuyItemPage() {
   const params = useParams<{ id: string }>();
@@ -38,7 +38,7 @@ export default function KioskBuyItemPage() {
   if (loading) {
     return (
       <div className="mx-auto flex min-h-[calc(100vh-3rem)] max-w-2xl items-center justify-center">
-        <Spinner size="lg" />
+        <KioskLoading label="Loading item…" />
       </div>
     );
   }

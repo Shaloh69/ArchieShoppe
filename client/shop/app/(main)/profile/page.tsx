@@ -17,7 +17,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
-import { overlayMotionProps } from "@unithrift/design-system/react";
+import { LoadingStage, overlayMotionProps } from "@unithrift/design-system/react";
 import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, usersApi } from "@/lib/api-client";
@@ -184,15 +184,17 @@ export default function ProfilePage() {
 
   if (authLoading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="h-36 w-full rounded-2xl" />
-        <div className="grid grid-cols-3 gap-3">
-          <Skeleton className="h-20 rounded-xl" />
-          <Skeleton className="h-20 rounded-xl" />
-          <Skeleton className="h-20 rounded-xl" />
+      <LoadingStage label="Loading your profile…">
+        <div className="space-y-4">
+          <Skeleton className="h-36 w-full rounded-2xl" />
+          <div className="grid grid-cols-3 gap-3">
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+          </div>
+          <Skeleton className="h-48 w-full rounded-2xl" />
         </div>
-        <Skeleton className="h-48 w-full rounded-2xl" />
-      </div>
+      </LoadingStage>
     );
   }
 

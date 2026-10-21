@@ -9,6 +9,7 @@ import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 import { ordersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
 import { useLockerUnlock } from "@/hooks/use-locker-unlock";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 
 const RETURN_DELAY_S = 15;
 
@@ -174,7 +175,12 @@ function KioskBuySuccessContent() {
 export default function KioskBuySuccessPage() {
   return (
     <Suspense
-      fallback={<div className="text-text-2">Loading success state...</div>}
+      fallback={
+        <KioskLoading
+          label="Opening your locker…"
+          className="min-h-[calc(100vh-3rem)]"
+        />
+      }
     >
       <KioskBuySuccessContent />
     </Suspense>

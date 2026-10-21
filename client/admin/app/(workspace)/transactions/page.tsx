@@ -205,7 +205,7 @@ export default function AdminTransactionsPage() {
       </div>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading transactions…" />
       ) : (
         <ResponsiveTable>
           <Table

@@ -16,7 +16,7 @@ import {
   ModalHeader,
 } from "@heroui/modal";
 
-import { EASE, overlayMotionProps } from "@unithrift/design-system/react";
+import { EASE, LoadingStage, overlayMotionProps } from "@unithrift/design-system/react";
 import { ConfirmModal } from "@/components/unithrift/confirm-modal";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -252,11 +252,13 @@ export default function ItemDetailPage() {
 
   if (loading) {
     return (
-      <div className="space-y-4">
-        <Skeleton className="aspect-square w-full rounded-2xl" />
-        <Skeleton className="h-32 w-full rounded-2xl" />
-        <Skeleton className="h-24 w-full rounded-2xl" />
-      </div>
+      <LoadingStage label="Loading item…">
+        <div className="space-y-4">
+          <Skeleton className="aspect-square w-full rounded-2xl" />
+          <Skeleton className="h-32 w-full rounded-2xl" />
+          <Skeleton className="h-24 w-full rounded-2xl" />
+        </div>
+      </LoadingStage>
     );
   }
 

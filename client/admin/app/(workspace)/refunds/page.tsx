@@ -98,7 +98,7 @@ export default function AdminRefundsPage() {
       </Tabs>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading refund requests…" />
       ) : (
         <ResponsiveTable>
           <Table

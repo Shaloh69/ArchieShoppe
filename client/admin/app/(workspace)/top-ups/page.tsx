@@ -30,7 +30,7 @@ import {
   TableRow,
 } from "@heroui/table";
 
-import { ResponsiveTable } from "@unithrift/design-system/react";
+import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import { topUpsApi, type ApiManualTopUp } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { topUpStatusClass } from "@/lib/unithrift-status";
@@ -176,11 +176,13 @@ export default function TopUpsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-14 w-full rounded-lg" />
-          ))}
-        </div>
+        <LoadingStage label="Loading top-up requests…">
+          <div className="space-y-2">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-14 w-full rounded-lg" />
+            ))}
+          </div>
+        </LoadingStage>
       ) : error ? (
         <div className="mx-auto max-w-md rounded-xl border border-border-subtle bg-surface-bg-2 px-6 py-10 text-center">
           <p className="font-semibold text-text-1">Couldn&apos;t load top-ups</p>

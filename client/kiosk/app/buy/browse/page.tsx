@@ -5,12 +5,12 @@ import NextLink from "next/link";
 import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
 import { Chip } from "@heroui/chip";
-import { Spinner } from "@heroui/spinner";
 
 import { useAuth } from "@/contexts/auth-context";
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { categories, conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 
 export default function KioskBuyBrowsePage() {
   const { user } = useAuth();
@@ -83,9 +83,7 @@ export default function KioskBuyBrowsePage() {
       </div>
 
       {loading ? (
-        <div className="flex justify-center py-16">
-          <Spinner size="lg" />
-        </div>
+        <KioskLoading label="Finding items…" className="py-16" />
       ) : error ? (
         <Card className="border border-status-danger-600/50 bg-surface-bg-2">
           <CardBody className="items-center gap-3 p-10 text-center">

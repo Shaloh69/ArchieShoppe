@@ -146,7 +146,7 @@ export default function AdminListingsPage() {
       </div>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading listings…" />
       ) : (
         <ResponsiveTable>
           <Table

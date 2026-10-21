@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Button } from "@heroui/button";
 import { Skeleton } from "@heroui/skeleton";
+import { LoadingStage } from "@unithrift/design-system/react";
 import {
   Bar,
   BarChart,
@@ -60,15 +61,17 @@ export default function InventoryAnalyticsPage() {
 
   if (loading) {
     return (
-      <div className="space-y-5">
-        <Skeleton className="h-16 w-80 rounded-lg" />
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <Skeleton key={i} className="h-24 rounded-xl" />
-          ))}
+      <LoadingStage label="Loading inventory analytics…">
+        <div className="space-y-5">
+          <Skeleton className="h-16 w-80 rounded-lg" />
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Skeleton key={i} className="h-24 rounded-xl" />
+            ))}
+          </div>
+          <Skeleton className="h-72 rounded-xl" />
         </div>
-        <Skeleton className="h-72 rounded-xl" />
-      </div>
+      </LoadingStage>
     );
   }
 

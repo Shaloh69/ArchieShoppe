@@ -1,4 +1,4 @@
-import { Skeleton } from "@unithrift/design-system/react";
+import { LoadingStage, Skeleton } from "@unithrift/design-system/react";
 import { Skeleton as HeroSkeleton } from "@heroui/skeleton";
 
 // Phase 3 §3.1: balance card (one-off shape, HeroUI's own primitive per the design
@@ -11,7 +11,9 @@ export default function Loading() {
       <HeroSkeleton className="h-40 w-full rounded-2xl bg-surface-bg-3" />
       <div className="space-y-3">
         <Skeleton variant="text" count={1} className="max-w-[160px]" />
-        <Skeleton variant="table-row" count={5} />
+        <LoadingStage label="Loading transactions…">
+          <Skeleton variant="table-row" count={5} />
+        </LoadingStage>
       </div>
     </div>
   );

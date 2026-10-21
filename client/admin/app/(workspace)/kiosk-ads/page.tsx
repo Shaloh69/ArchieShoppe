@@ -8,6 +8,7 @@ import { Chip } from "@heroui/chip";
 import { Input, Textarea } from "@heroui/input";
 import { Select, SelectItem } from "@heroui/select";
 import { Skeleton } from "@heroui/skeleton";
+import { LoadingStage } from "@unithrift/design-system/react";
 import { Switch } from "@heroui/switch";
 
 import {
@@ -232,10 +233,12 @@ export default function KioskAdsPage() {
       </div>
 
       {loading ? (
-        <div className="space-y-4">
-          <Skeleton className="h-40 w-full rounded-xl" />
-          <Skeleton className="h-40 w-full rounded-xl" />
-        </div>
+        <LoadingStage label="Loading slides…">
+          <div className="space-y-4">
+            <Skeleton className="h-40 w-full rounded-xl" />
+            <Skeleton className="h-40 w-full rounded-xl" />
+          </div>
+        </LoadingStage>
       ) : sorted.length === 0 ? (
         <p className="text-sm text-text-3">No slides configured — the kiosk will fall back to its built-in defaults.</p>
       ) : (

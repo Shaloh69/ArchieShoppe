@@ -19,7 +19,7 @@ import {
 import { Textarea } from "@heroui/input";
 
 import { ConfirmModal } from "@/components/unithrift/confirm-modal";
-import { ResponsiveTable } from "@unithrift/design-system/react";
+import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import { cashoutsApi, type ApiCashoutRequest } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
@@ -156,11 +156,13 @@ export default function CashoutsPage() {
 
       {/* Table */}
       {loading ? (
-        <div className="space-y-2">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <Skeleton key={i} className="h-12 w-full rounded-lg" />
-          ))}
-        </div>
+        <LoadingStage label="Loading cashout requests…">
+          <div className="space-y-2">
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Skeleton key={i} className="h-12 w-full rounded-lg" />
+            ))}
+          </div>
+        </LoadingStage>
       ) : requests.length === 0 ? (
         <p className="py-16 text-center text-sm text-text-3">No cashout requests found.</p>
       ) : (

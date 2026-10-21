@@ -123,7 +123,7 @@ export default function SellerListingsPage() {
       </div>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading your listings…" />
       ) : filtered.length === 0 ? (
         <EmptyBlock
           description="No listings match current filters."

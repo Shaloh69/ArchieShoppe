@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { expectRouteScreenshot, loginAs, realActiveItemId, realHistoryOrderId } from './_visual-helpers';
+import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realActiveItemId, realHistoryOrderId } from './_visual-helpers';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every shop route (Phase 2's own
@@ -34,6 +34,11 @@ test.describe('shop — buyer routes', () => {
 
   test('browse', async ({ page }) => {
     await expectRouteScreenshot(page, '/browse', 'shop-browse.png');
+  });
+
+  // Phase 5B §5B.5: the card-grid skeleton + tote-drop <LoadingStage/> chip.
+  test('browse — loading state', async ({ page }) => {
+    await expectLoadingStateScreenshot(page, '/browse', '**/api/items?**', 'shop-browse-loading.png');
   });
 
   test('item detail', async ({ page }) => {

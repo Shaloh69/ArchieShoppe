@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import NextLink from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
 import { Input } from "@heroui/input";
-import { Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
+import { LoadingStage, Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
@@ -347,12 +347,14 @@ export default function BrowsePage() {
 
       {/* Product grid */}
       {loading ? (
-        <DesignSystemSkeleton
-          variant="card-grid"
-          count={6}
-          gridColsClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
-          className="gap-3 xl:gap-4"
-        />
+        <LoadingStage label="Finding listings…">
+          <DesignSystemSkeleton
+            variant="card-grid"
+            count={6}
+            gridColsClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"
+            className="gap-3 xl:gap-4"
+          />
+        </LoadingStage>
       ) : error ? (
         /*
          * Error state — Phase 2 §2.2. Distinct from the empty state below, because

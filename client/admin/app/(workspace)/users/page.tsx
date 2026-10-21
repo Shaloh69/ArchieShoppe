@@ -124,7 +124,7 @@ export default function AdminUsersPage() {
       </div>
 
       {loading ? (
-        <LoadingRows rows={5} />
+        <LoadingRows rows={5} label="Loading users…" />
       ) : (
         <ResponsiveTable>
           <Table

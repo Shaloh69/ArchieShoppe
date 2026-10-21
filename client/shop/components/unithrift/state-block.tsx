@@ -3,7 +3,7 @@
 import { ReactNode } from "react";
 import { Button } from "@heroui/button";
 import { Card, CardBody } from "@heroui/card";
-import { Mascot, Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
+import { LoadingStage, Mascot, Skeleton as DesignSystemSkeleton } from "@unithrift/design-system/react";
 
 /**
  * Deliberately duplicated per-app (admin + shop), not moved into `packages/design-system`
@@ -93,8 +93,14 @@ export function ErrorBlock({
   );
 }
 
-export function LoadingRows({ rows = 5 }: { rows?: number }) {
-  return <DesignSystemSkeleton variant="table-row" count={rows} />;
+/**
+ * `label` (Phase 5B §5B.5) floats the shared tote-drop chip over the rows via
+ * <LoadingStage/> — pass the same words the page's route-level loading.tsx uses, so the
+ * two loading states hand over without the chip popping in or out.
+ */
+export function LoadingRows({ rows = 5, label }: { rows?: number; label?: string }) {
+  const skeleton = <DesignSystemSkeleton variant="table-row" count={rows} />;
+  return label ? <LoadingStage label={label}>{skeleton}</LoadingStage> : skeleton;
 }
 
 export function CardFrame({

@@ -22,7 +22,7 @@ import {
 
 import { ManualTopUpSection } from "@/components/unithrift/manual-top-up";
 import { TopUpSuccessBurst } from "@/components/unithrift/topup-success-burst";
-import { EmptyBlock } from "@/components/unithrift/state-block";
+import { EmptyBlock, LoadingRows } from "@/components/unithrift/state-block";
 import { ResponsiveTable } from "@unithrift/design-system/react";
 import { useAuth } from "@/contexts/auth-context";
 import {
@@ -556,7 +556,7 @@ export default function WalletPage() {
       <div>
         <p className="mb-3 text-base font-semibold text-text-1">Transaction history</p>
         {loading ? (
-          <div className="flex justify-center py-10"><Spinner size="lg" /></div>
+          <LoadingRows rows={5} label="Loading transactions…" />
         ) : txns.length === 0 ? (
           <EmptyBlock
             title="No transactions yet"
