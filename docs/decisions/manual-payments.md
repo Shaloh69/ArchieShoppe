@@ -112,6 +112,12 @@ for this one path, and the change is kept as small as it can be:
 
 ## Switching back to PayMongo
 
+> **Superseded 2026-10-22.** The owner directed that PayMongo follow EngiRent's design: a
+> shared, stateless gateway on Render, confirmation by polling, and this manual flow kept as
+> the fallback. See `paymongo-shared-gateway.md`. The steps below describe the old direct
+> path, which no longer exists once that work lands.
+
+
 1. Set `PAYMENT_MODE=PAYMONGO`, `PAYMONGO_SECRET_KEY` and `PAYMONGO_WEBHOOK_SECRET` in the
    server's `.env`. The server refuses to start without real values.
 2. Register the webhook. Under Quick Tunnels this is Phase 6 §6.4's dormant item: re-register

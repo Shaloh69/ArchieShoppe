@@ -13,6 +13,8 @@ import { runMigrations, runSeed, warmPythonServer } from './startup';
 import { initWebSocketServer } from './ws/wsServer';
 import { startHoldReleaseCron } from './cron/holdRelease';
 import { startSubscriptionExpiryCron } from './cron/subscriptionExpiry';
+import { describeGatewayAtBoot } from './services/paymentGateway';
+import { startPaymentPoller } from './services/paymentPoller';
 import { MEDIA_URL_PREFIX } from './utils/storage';
 
 import authRoutes from './routes/auth';
@@ -215,6 +217,8 @@ async function bootstrap() {
     await warmPythonServer(env.PYTHON_SERVER_URL);
     startHoldReleaseCron();
     startSubscriptionExpiryCron();
+    describeGatewayAtBoot();
+    startPaymentPoller();
 
     server.listen(env.PORT, () => {
       log.sys.ok(`UniThrift API listening on port ${env.PORT}  env=${env.NODE_ENV}`);

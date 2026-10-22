@@ -96,6 +96,13 @@ response fields and admin queue that ruling needed are a deliberate, owner-direc
 not drift. Full record: `docs/decisions/manual-payments.md`. PayMongo is dormant, not
 deleted, and `PAYMENT_MODE=PAYMONGO` brings it back.
 
+**Owner ruling, 2026-10-22: PayMongo works "the way we do in EngiRent".** Top-ups go through
+EngiRent's shared, stateless gateway on Render (`engirent-pay-live`, live only), confirmed by
+polling it, with the manual GCash flow kept as the fallback. The direct PayMongo key and
+webhook path are removed. Additive contract changes only, no schema change. Full record:
+`docs/decisions/paymongo-shared-gateway.md`, steps: `phases/PHASE-5C-paymongo-gateway.md`.
+Going live (`PAYMENT_MODE=PAYMONGO`) moves real money and always waits for the owner's yes.
+
 **Phases 0–5 run against a local/staging database, never production.** Real customer
 data, real wallet balances, real pending refunds live in the Aiven MySQL instance behind
 the current Render deployment — redesign and template work has no reason to touch it.
@@ -171,6 +178,7 @@ phases/
   PHASE-4-kiosk-experience.md
   PHASE-5-playwright-visual-qa.md
   PHASE-5B-design-motion-revamp.md  ← added 2026-10-12, owner-directed, runs before Phase 6
+  PHASE-5C-paymongo-gateway.md      ← added 2026-10-22, owner-directed, runs before §5B.7
   PHASE-6-infrastructure-selfhost.md
   PHASE-7-final-audit-signoff.md
 ```

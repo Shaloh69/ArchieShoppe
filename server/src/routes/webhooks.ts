@@ -1,31 +1,23 @@
 import { Router, Request, Response } from 'express';
-import { env } from '../config/env';
-import * as paymongoService from '../services/paymongoService';
 
 const router = Router();
 
-// Raw body required for signature verification — mounted before express.json()
-router.post('/paymongo', async (req: Request, res: Response) => {
-  // PAYMENT_MODE=MANUAL (the default since 2026-09-19): nothing is registered with PayMongo,
-  // so refuse before reading anything. Checked ahead of the signature so a forged payload
-  // never reaches the HMAC code at all. The service repeats this check (fail closed twice).
-  if (env.PAYMENT_MODE !== 'PAYMONGO') {
-    res.status(503).json({ message: 'PayMongo webhooks are disabled: payments are confirmed manually.' });
-    return;
-  }
-  const signature = req.headers['paymongo-signature'] as string;
-  if (!signature) {
-    res.status(400).json({ message: 'Missing PayMongo signature header' });
-    return;
-  }
-  const rawBody = req.body as Buffer;
-  try {
-    const result = await paymongoService.handleWebhook(rawBody, signature);
-    res.json(result);
-  } catch (err) {
-    const error = err as Error & { status?: number };
-    res.status(error.status ?? 400).json({ message: error.message });
-  }
+/**
+ * PayMongo never calls UniThrift (owner ruling 2026-10-22, docs/decisions/
+ * paymongo-shared-gateway.md). The shared gateway on Render receives PayMongo's webhooks
+ * and forwards them to EngiRent's API; UniThrift confirms top-ups by polling the gateway
+ * (services/paymentPoller.ts). So this route refuses everything, before reading a byte.
+ *
+ * Kept as a route rather than deleted so an old registration, a stray retry, or a forgery
+ * gets an explicit refusal instead of the generic 404, and so qa/tests/api-audit/
+ * webhooks.spec.ts can keep pinning that no payload can credit a wallet here. Nothing here
+ * verifies a signature any more, because there is no secret to verify with: that removes
+ * the whole forged-webhook class fixed on 2026-09-19 rather than guarding it.
+ */
+router.post('/paymongo', (_req: Request, res: Response) => {
+  res.status(503).json({
+    message: 'PayMongo webhooks are not accepted here: top-ups are confirmed through the payment gateway.',
+  });
 });
 
 export default router;

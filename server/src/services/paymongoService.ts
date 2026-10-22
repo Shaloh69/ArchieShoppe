@@ -1,328 +1,211 @@
-import crypto from 'crypto';
-import axios from 'axios';
 import { z } from 'zod';
 import { prisma } from '../config/db';
 import { env } from '../config/env';
-import { creditWallet } from './walletService';
 import { createAuditLog } from '../utils/audit';
 import { log } from '../utils/logger';
+import {
+  assertGatewayMode,
+  createCheckout,
+  GatewayWaking,
+  getCheckout,
+  wakingTooLong,
+} from './paymentGateway';
 
-const PAYMONGO_BASE = 'https://api.paymongo.com/v1';
+/**
+ * Wallet top-ups through EngiRent's shared PayMongo gateway (owner ruling 2026-10-22,
+ * docs/decisions/paymongo-shared-gateway.md). This file used to call api.paymongo.com
+ * directly with its own key and confirm by webhook; that path could never work behind a
+ * rotating quick tunnel, and it is gone. No PayMongo key lives in this API any more.
+ *
+ * Rows: the existing paymongo_payments table, paymentMethod 'gateway', the PayMongo
+ * checkout id in checkoutSessionId (no schema change). Statuses: pending → paid (credited),
+ * failed (the checkout expired unpaid), or review (PayMongo says paid but the amount does not
+ * match: never credited, a person decides).
+ */
 
-const paymongoClient = axios.create({
-  baseURL: PAYMONGO_BASE,
-  headers: {
-    Authorization: `Basic ${Buffer.from(env.PAYMONGO_SECRET_KEY + ':').toString('base64')}`,
-    'Content-Type': 'application/json',
-  },
-});
+export const GATEWAY_METHOD = 'gateway';
 
-// Unwrap PayMongo's nested error array into a readable message and re-throw
-// so the Express error handler forwards the real reason to the client.
-paymongoClient.interceptors.response.use(
-  (r) => r,
-  (err) => {
-    if (axios.isAxiosError(err) && err.response) {
-      const errors = err.response.data?.errors as Array<{ detail: string; code: string }> | undefined;
-      const detail = errors?.[0]?.detail ?? err.response.data?.message ?? err.message;
-      const status = err.response.status;
-      log.sys.error(`PayMongo API error ${status}`, detail);
-      throw Object.assign(new Error(`PayMongo: ${detail}`), { status });
-    }
-    throw err;
-  },
-);
-
-// ─── Checkout Session (GCash / Card / Maya) ────────────────────────────────────
-
+/** Same amount rules as the manual request (₱100–₱10,000, in centavos). */
 export const topUpSchema = z.object({
-  amount: z.number().int().min(10000).max(1000000, 'Max ₱10,000 per top-up'),
+  amount: z.number().int().min(10000, 'Minimum top-up is ₱100').max(1000000, 'Max ₱10,000 per top-up'),
   successUrl: z.string().url(),
   cancelUrl: z.string().url(),
 });
 
-export async function createTopUpSession(userId: string, data: z.infer<typeof topUpSchema>) {
-  const amountInCentavos = data.amount;
-  const amountInPesos = amountInCentavos / 100;
+/** At most this many checkouts per user per hour: each one is a real PayMongo session. */
+const MAX_CHECKOUTS_PER_HOUR = 5;
 
-  const response = await paymongoClient.post('/checkout_sessions', {
-    data: {
-      attributes: {
-        amount: amountInCentavos,
-        currency: 'PHP',
-        description: `UniThrift Wallet Top-up ₱${amountInPesos}`,
-        payment_method_types: ['card'],  // gcash/paymaya require PayMongo wallet upgrade
-        success_url: data.successUrl,
-        cancel_url: data.cancelUrl,
-        metadata: { userId },
-      },
-    },
-  });
-
-  const session = response.data.data;
-  await prisma.paymongoPayment.create({
-    data: {
-      userId,
-      checkoutSessionId: session.id,
-      amount: amountInPesos,
-      status: 'pending',
-      paymentMethod: 'checkout',
-    },
-  });
-
-  return {
-    checkoutSessionId: session.id,
-    checkoutUrl: session.attributes.checkout_url,
-    amount: amountInPesos,
-  };
+function httpError(status: number, message: string) {
+  return Object.assign(new Error(message), { status });
 }
-
-// ─── QR Ph (InstaPay / PESONet) ────────────────────────────────────────────────
-// PayMongo QRPh uses Payment Intents + Payment Methods — NOT the Sources API.
-// Flow: create PaymentIntent → create PaymentMethod (type=qrph) → attach → read QR.
-
-export const qrPhSchema = z.object({
-  amount: z.number().int().min(10000, 'Minimum ₱100').max(1000000, 'Max ₱10,000'),
-});
-
-export async function createQrPhSource(userId: string, amountInCentavos: number) {
-  const amountInPesos = amountInCentavos / 100;
-
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { fullName: true, email: true },
-  });
-  if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
-
-  // Step 1 — create a PaymentIntent for the amount
-  const intentRes = await paymongoClient.post('/payment_intents', {
-    data: {
-      attributes: {
-        amount: amountInCentavos,
-        currency: 'PHP',
-        payment_method_allowed: ['qrph'],
-        capture_type: 'automatic',
-        description: `UniThrift Wallet Top-up ₱${amountInPesos}`,
-      },
-    },
-  });
-  const intent = intentRes.data.data;
-  const clientKey: string = intent.attributes.client_key;
-
-  // Step 2 — create a PaymentMethod of type qrph
-  const methodRes = await paymongoClient.post('/payment_methods', {
-    data: {
-      attributes: {
-        type: 'qrph',
-        billing: {
-          name: user.fullName,
-          email: user.email,
-        },
-      },
-    },
-  });
-  const method = methodRes.data.data;
-
-  // Step 3 — attach the PaymentMethod to the PaymentIntent
-  const attachRes = await paymongoClient.post(`/payment_intents/${intent.id}/attach`, {
-    data: {
-      attributes: {
-        payment_method: method.id,
-        client_key: clientKey,
-      },
-    },
-  });
-  const attached = attachRes.data.data;
-  const attrs = attached.attributes;
-  const nextAction = attrs.next_action;
-
-  // PayMongo QRPh: next_action = { type: "consume_qr", code: { image_url: "data:image/png;..." } }
-  const qrImageData: string | null = nextAction?.code?.image_url ?? null;
-  const qrString: string | null = null;
-
-  // Store the PaymentIntent ID in checkoutSessionId for webhook matching
-  await prisma.paymongoPayment.create({
-    data: {
-      userId,
-      checkoutSessionId: intent.id,
-      amount: amountInPesos,
-      status: 'pending',
-      paymentMethod: 'qrph',
-    },
-  });
-
-  return {
-    sourceId: intent.id,
-    qrCode: qrImageData ?? qrString,
-    checkoutUrl: null,
-    amount: amountInPesos,
-    expiresAt: null,
-  };
-}
-
-export async function getQrPhSourceStatus(intentId: string) {
-  const response = await paymongoClient.get(`/payment_intents/${intentId}`);
-  const intent = response.data.data;
-  // PaymentIntent statuses: awaiting_payment_method | awaiting_next_action | processing | succeeded | cancelled
-  const status: string = intent.attributes.status;
-  return {
-    status: status === 'succeeded' ? 'chargeable' : status,
-    amount: (intent.attributes.amount as number) / 100,
-  };
-}
-
-// ─── Webhook ───────────────────────────────────────────────────────────────────
 
 /**
- * PayMongo signature format: "t=<unix_ts>,te=<test_hash>,li=<live_hash>"
- * Message to sign: "<timestamp>.<rawBody>"
+ * The success/cancel URLs come from the shop, so they must point back at one of this API's
+ * own client origins (CLIENT_URL), not anywhere a request body says.
  */
-function verifyPaymongoSignature(rawBody: Buffer, signatureHeader: string): void {
-  const parts = Object.fromEntries(
-    signatureHeader.split(',').map((p) => p.split('=') as [string, string]),
-  );
-
-  const timestamp = parts['t'];
-  // PayMongo always sends both te (test) and li (live) hashes.
-  // Validate against live hash in production, test hash everywhere else.
-  const hash = env.NODE_ENV === 'production' ? parts['li'] : parts['te'];
-
-  if (!timestamp || !hash) {
-    throw Object.assign(new Error('Malformed PayMongo signature header'), { status: 400 });
-  }
-
-  const message = `${timestamp}.${rawBody.toString()}`;
-  const computed = crypto
-    .createHmac('sha256', env.PAYMONGO_WEBHOOK_SECRET!)
-    .update(message)
-    .digest('hex');
-
-  // Constant-time compare. A plain `computed !== hash` leaks, through response timing,
-  // how many leading characters of a guessed signature were correct, which is enough to
-  // forge a signature one nibble at a time. timingSafeEqual needs equal-length buffers,
-  // so a length mismatch is rejected first — that leaks only the length, which is fixed
-  // and public for SHA-256 anyway.
-  const computedBuf = Buffer.from(computed, 'utf8');
-  const providedBuf = Buffer.from(hash, 'utf8');
-
-  if (
-    computedBuf.length !== providedBuf.length ||
-    !crypto.timingSafeEqual(computedBuf, providedBuf)
-  ) {
-    throw Object.assign(new Error('Invalid webhook signature'), { status: 400 });
+function ownOrigin(url: string): boolean {
+  try {
+    const origin = new URL(url).origin;
+    return env.CLIENT_URL.split(',').map((o) => o.trim().replace(/\/+$/, '')).includes(origin);
+  } catch {
+    return false;
   }
 }
 
-export async function handleWebhook(rawBody: Buffer, signatureHeader: string) {
-  // Fail closed. Under PAYMENT_MODE=MANUAL nothing is registered with PayMongo, so any call
-  // here is at best stray and at worst a forgery. The route already refuses in MANUAL mode;
-  // this guard is for any other caller, and for a missing secret, which would otherwise
-  // reach createHmac as `undefined`.
-  if (env.PAYMENT_MODE !== 'PAYMONGO' || !env.PAYMONGO_WEBHOOK_SECRET) {
-    throw Object.assign(new Error('PayMongo webhooks are disabled'), { status: 503 });
-  }
-  verifyPaymongoSignature(rawBody, signatureHeader);
+export type GatewayTopUpOutcome =
+  | { kind: 'checkout'; body: { id: string; checkoutSessionId: string; checkoutUrl: string; amount: number; paymentMode: 'PAYMONGO'; status: 'pending' } }
+  | { kind: 'waking'; message: string }
+  | { kind: 'fallback'; reason: string };
 
-  const event = JSON.parse(rawBody.toString());
-  const eventType: string = event.data?.attributes?.type;
-
-  if (eventType === 'checkout_session.payment.paid') {
-    return handleCheckoutPaid(event);
-  }
-
-  if (eventType === 'payment.paid') {
-    return handlePaymentPaid(event);
+/**
+ * Start a top-up on the gateway, EngiRent's order of checks: gateway health and mode BEFORE
+ * recording anything. Asleep under 90 s → 'waking' (no row). Asleep longer, wrong mode,
+ * unreachable, or PayMongo refusing → 'fallback': the caller takes a manual GCash request
+ * instead, so the user always has a way to pay.
+ */
+export async function startGatewayTopUp(
+  userId: string,
+  data: z.infer<typeof topUpSchema>,
+): Promise<GatewayTopUpOutcome> {
+  if (!ownOrigin(data.successUrl) || !ownOrigin(data.cancelUrl)) {
+    throw httpError(400, 'successUrl and cancelUrl must point back to the UniThrift shop');
   }
 
-  if (eventType === 'payment_intent.payment_failed') {
-    return handlePaymentFailed(event);
+  const recent = await prisma.paymongoPayment.count({
+    where: { userId, paymentMethod: GATEWAY_METHOD, createdAt: { gte: new Date(Date.now() - 60 * 60 * 1000) } },
+  });
+  if (recent >= MAX_CHECKOUTS_PER_HOUR) {
+    throw httpError(429, 'Too many top-up attempts in the last hour. Please finish or wait for the ones you started.');
   }
 
-  return { received: true };
+  try {
+    await assertGatewayMode();
+  } catch (err) {
+    if (err instanceof GatewayWaking && !wakingTooLong()) {
+      return { kind: 'waking', message: err.message };
+    }
+    const reason =
+      err instanceof GatewayWaking ? 'the payment service has not woken for 90 s' : (err as Error).message;
+    log.sys.error(`[PAYMENT] ${reason}. Using the manual fallback.`);
+    return { kind: 'fallback', reason };
+  }
+
+  const amount = data.amount / 100;
+  let checkout: { checkoutUrl: string; checkoutId: string };
+  try {
+    checkout = await createCheckout({
+      amount,
+      name: 'UniThrift wallet top-up',
+      description: `UniThrift wallet top-up ₱${amount}`,
+      successUrl: data.successUrl,
+      cancelUrl: data.cancelUrl,
+      metadata: { app: 'unithrift', userId },
+    });
+  } catch (err) {
+    const reason = `the payment service refused the checkout (${(err as Error).message})`;
+    log.sys.error(`[PAYMENT] ${reason}. Using the manual fallback.`);
+    return { kind: 'fallback', reason };
+  }
+
+  const row = await prisma.paymongoPayment.create({
+    data: {
+      userId,
+      checkoutSessionId: checkout.checkoutId,
+      amount,
+      status: 'pending',
+      paymentMethod: GATEWAY_METHOD,
+    },
+  });
+
+  return {
+    kind: 'checkout',
+    body: {
+      id: row.id,
+      checkoutSessionId: row.checkoutSessionId,
+      checkoutUrl: checkout.checkoutUrl,
+      amount,
+      paymentMode: 'PAYMONGO',
+      status: 'pending',
+    },
+  };
 }
 
-async function handleCheckoutPaid(event: Record<string, unknown>) {
-  const sessionId: string = (event.data as { attributes: { data: { id: string } } })?.attributes
-    ?.data?.id;
-  if (!sessionId) return { received: true };
+export type ConfirmOutcome = 'credited' | 'already' | 'open' | 'expired' | 'amount_mismatch' | 'mode_mismatch';
 
-  // Atomic mark-as-paid guard against double-credits on webhook retries
-  const result = await prisma.paymongoPayment.updateMany({
-    where: { checkoutSessionId: sessionId, status: { not: 'paid' } },
-    data: { status: 'paid', completedAt: new Date() },
+/**
+ * Ask the gateway about one pending gateway top-up and act on PayMongo's answer. The ONLY
+ * place a gateway top-up is credited. EngiRent's one confirm rule: PayMongo says paid, for
+ * the SAME amount, in the expected mode. The claim (pending → paid) and the credit commit
+ * together in one transaction, so racing polls credit exactly once, and a failure between
+ * the two can't leave a "paid" row with no money (the old webhook path could).
+ */
+export async function confirmGatewayTopUp(row: {
+  id: string;
+  userId: string;
+  checkoutSessionId: string;
+  amount: { toNumber(): number };
+}): Promise<ConfirmOutcome> {
+  const cs = await getCheckout(row.checkoutSessionId);
+  const amount = row.amount.toNumber();
+
+  if (cs.livemode !== (env.PAYMENT_GATEWAY_MODE === 'live')) {
+    log.sys.error(`[PAYMENT] checkout ${row.checkoutSessionId}: livemode=${cs.livemode} does not match ${env.PAYMENT_GATEWAY_MODE}; not credited`);
+    return 'mode_mismatch';
+  }
+
+  if (cs.state === 'expired') {
+    await prisma.paymongoPayment.updateMany({
+      where: { id: row.id, paymentMethod: GATEWAY_METHOD, status: 'pending' },
+      data: { status: 'failed', completedAt: new Date() },
+    });
+    return 'expired';
+  }
+  if (cs.state !== 'paid') return 'open';
+
+  // Compare in centavos: Decimal(10,2) vs PayMongo's integer centavos / 100.
+  if (Math.round(cs.amount * 100) !== Math.round(amount * 100)) {
+    const flagged = await prisma.paymongoPayment.updateMany({
+      where: { id: row.id, paymentMethod: GATEWAY_METHOD, status: 'pending' },
+      data: { status: 'review' },
+    });
+    if (flagged.count > 0) {
+      log.sys.error(`[PAYMENT] checkout ${row.checkoutSessionId}: PayMongo says paid ₱${cs.amount}, expected ₱${amount}. NOT credited; marked for review.`);
+      await createAuditLog('ORDER', row.userId, row.checkoutSessionId, 'TOP_UP_AMOUNT_MISMATCH', {
+        expected: amount,
+        paid: cs.amount,
+        paymentId: cs.paymentId ?? null,
+      });
+    }
+    return 'amount_mismatch';
+  }
+
+  const credited = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.paymongoPayment.updateMany({
+      where: { id: row.id, paymentMethod: GATEWAY_METHOD, status: 'pending' },
+      data: { status: 'paid', completedAt: new Date() },
+    });
+    if (claimed.count === 0) return false;
+    await tx.user.update({ where: { id: row.userId }, data: { walletBalance: { increment: amount } } });
+    await tx.walletTransaction.create({
+      data: {
+        userId: row.userId,
+        type: 'TOP_UP',
+        amount,
+        referenceId: row.checkoutSessionId,
+        description: `Wallet top-up ₱${amount} via PayMongo${cs.referenceNo ? ` (ref ${cs.referenceNo})` : ''}`,
+      },
+    });
+    return true;
   });
-  if (result.count === 0) return { received: true };
+  if (!credited) return 'already';
 
-  const payment = await prisma.paymongoPayment.findUnique({
-    where: { checkoutSessionId: sessionId },
+  await createAuditLog('ORDER', row.userId, row.checkoutSessionId, 'WALLET_TOP_UP', {
+    amount,
+    method: GATEWAY_METHOD,
+    paymentId: cs.paymentId ?? null,
+    referenceNo: cs.referenceNo ?? null,
   });
-  if (!payment) return { received: true };
-
-  await creditWallet(
-    payment.userId,
-    payment.amount.toNumber(),
-    'TOP_UP',
-    sessionId,
-    `Wallet top-up ₱${payment.amount.toNumber()} via PayMongo checkout`,
-  );
-
-  await createAuditLog('ORDER', payment.userId, sessionId, 'WALLET_TOP_UP', {
-    amount: payment.amount.toNumber(),
-    method: 'checkout',
-  });
-
-  return { received: true };
-}
-
-// Fires for both QRPh PaymentIntent success and checkout session payments
-async function handlePaymentPaid(event: Record<string, unknown>) {
-  type PaymentPaidEvent = { data: { attributes: { data: { id: string; attributes: { payment_intent_id?: string } } } } };
-  const paymentData = (event as PaymentPaidEvent).data?.attributes?.data;
-  if (!paymentData) return { received: true };
-
-  // For QRPh (Payment Intents flow), match by payment_intent_id; otherwise by payment id
-  const intentId: string | undefined = paymentData.attributes?.payment_intent_id;
-  const matchId = intentId ?? paymentData.id;
-
-  const result = await prisma.paymongoPayment.updateMany({
-    where: { checkoutSessionId: matchId, status: { not: 'paid' } },
-    data: { status: 'paid', completedAt: new Date() },
-  });
-  if (result.count === 0) return { received: true };
-
-  const payment = await prisma.paymongoPayment.findFirst({
-    where: { checkoutSessionId: matchId },
-  });
-  if (!payment) return { received: true };
-
-  await creditWallet(
-    payment.userId,
-    payment.amount.toNumber(),
-    'TOP_UP',
-    matchId,
-    `Wallet top-up ₱${payment.amount.toNumber()} via QR Ph (InstaPay/PESONet)`,
-  );
-
-  await createAuditLog('ORDER', payment.userId, matchId, 'WALLET_TOP_UP', {
-    amount: payment.amount.toNumber(),
-    method: 'qrph',
-  });
-
-  return { received: true };
-}
-
-async function handlePaymentFailed(event: Record<string, unknown>) {
-  type FailedEvent = { data: { attributes: { data: { id: string } } } };
-  const intentId = (event as FailedEvent).data?.attributes?.data?.id;
-  if (!intentId) return { received: true };
-
-  await prisma.paymongoPayment.updateMany({
-    where: { checkoutSessionId: intentId, status: 'pending' },
-    data: { status: 'failed' },
-  });
-
-  log.sys.warn(`QR Ph payment failed for intent: ${intentId}`);
-  return { received: true };
+  return 'credited';
 }
 
 // ─── Payment history ───────────────────────────────────────────────────────────
@@ -339,4 +222,18 @@ export async function getPaymentHistory(userId: string, page = 1, limit = 20) {
     }),
   ]);
   return { total, page, limit, payments };
+}
+
+/** One top-up of the caller's own, for the shop's "Confirming…" screen. */
+export async function getMyTopUp(userId: string, id: string) {
+  const row = await prisma.paymongoPayment.findFirst({ where: { id, userId } });
+  if (!row) throw httpError(404, 'Top-up not found');
+  return {
+    id: row.id,
+    status: row.status,
+    amount: row.amount.toNumber(),
+    paymentMethod: row.paymentMethod,
+    createdAt: row.createdAt,
+    completedAt: row.completedAt,
+  };
 }
