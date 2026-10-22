@@ -10,6 +10,8 @@ export { Skeleton } from './skeleton';
 export type { SkeletonProps, SkeletonVariant } from './skeleton';
 export { PageTransition } from './page-transition';
 export type { PageTransitionProps } from './page-transition';
+export { resolveRouteMotion } from './route-motion';
+export type { RouteMotionKind, RouteMotionEntry, RouteMotionMap } from './route-motion';
 export { LockerUnlockAnimation } from './locker-unlock-animation';
 export type { LockerUnlockAnimationProps, LockerUnlockVisualState } from './locker-unlock-animation';
 export { Mascot } from './mascot';

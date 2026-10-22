@@ -5,6 +5,8 @@ import { PageTransition } from "@unithrift/design-system/react";
 
 import { ShopNav } from "@/components/unithrift/shop-nav";
 import { BecomeSellerBanner } from "@/components/unithrift/become-seller-banner";
+import { shopRouteMotion } from "@/config/navigation";
+import { FrozenRoute } from "../frozen-route";
 
 export default function MainLayout({
   children,
@@ -18,7 +20,7 @@ export default function MainLayout({
       <ShopNav />
 
       <main className="mx-auto max-w-2xl px-4 py-4 lg:max-w-6xl lg:px-6 lg:py-8">
-        <PageTransition routeKey={pathname} variant="web">
+        <PageTransition frame={FrozenRoute} routeKey={pathname} routeMap={shopRouteMotion} variant="web">
           {children}
         </PageTransition>
       </main>

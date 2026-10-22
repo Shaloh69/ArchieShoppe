@@ -3,6 +3,8 @@
 import { usePathname } from "next/navigation";
 import { PageTransition as SharedPageTransition } from "@unithrift/design-system/react";
 
+import { FrozenRoute } from "../frozen-route";
+
 /**
  * Scoped to just the (workspace) route group's own page content -- <AdminWorkspace/> (the
  * sidebar) lives OUTSIDE this, in (workspace)/layout.tsx, so it never remounts here.
@@ -22,11 +24,15 @@ import { PageTransition as SharedPageTransition } from "@unithrift/design-system
  * Fix: the root-level <RouteTransition> is gone (see app/layout.tsx), and THIS is now the
  * only transition for (workspace)/* routes -- correctly keyed, correctly scoped to just
  * the page content. See docs/decisions/phase-5b-page-transition-remount.md.
+ *
+ * No `routeMap` (Phase 5B §5B.6), on purpose: every admin route is a sidebar destination
+ * and none drills into another (order detail is a <Drawer>, not a route), so every
+ * navigation here is a top-level fade-through. See docs/decisions/phase-5b-page-transitions.md.
  */
 export function PageTransition({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   return (
-    <SharedPageTransition routeKey={pathname} variant="web">
+    <SharedPageTransition frame={FrozenRoute} routeKey={pathname} variant="web">
       {children}
     </SharedPageTransition>
   );

@@ -24,47 +24,85 @@ export const DURATION = {
   slow: 0.42,
 } as const;
 
-/** cubic-bezier arrays, byte-identical to theme.css's --ease-out-soft / --ease-in-out-soft. */
+/** cubic-bezier arrays, byte-identical to theme.css's --ease-* tokens of the same names. */
 export const EASE = {
   outSoft: [0.22, 1, 0.36, 1] as const,
   inOutSoft: [0.65, 0, 0.35, 1] as const,
+  /** --ease-enter-emphasized: arrives fast, settles long. */
+  enter: [0.05, 0.7, 0.1, 1] as const,
+  /** --ease-exit-emphasized: leaves by gathering speed. */
+  exit: [0.3, 0, 0.8, 0.15] as const,
 };
 
+/** Mirrors route-motion.ts's RouteMotionKind; restated so this file stays import-free. */
+type RouteKind = 'top' | 'forward' | 'back' | 'reset';
+
 /**
- * Route transitions (Phase 3 §3.2): "a restrained fade+slight-rise (150-200ms), not a
- * full-page wipe" — the general web app needs to feel fast on variable student mobile
- * data, not just pretty. 180ms sits in the middle of that explicit band.
+ * Route transitions, web surface (Phase 5B §5B.6, replacing Phase 3 §3.2's single
+ * fade+rise). Functions of the navigation's kind, passed as AnimatePresence `custom` so
+ * the LEAVING page knows where the next one is coming from.
+ *
+ * Only the enter leg got longer (180ms → 320ms). The exit stays 140ms, exactly what it was:
+ * `mode="wait"` holds the next page for the exit and nothing else, so that is the only
+ * number that bears on Phase 3 §3.5's "never block input", and it did not move. Slides
+ * are 24px, small enough to read as direction on a phone without a full-width wipe.
  */
 export const pageTransitionVariants = {
-  initial: { opacity: 0, y: 8 },
+  initial: (kind: RouteKind) =>
+    kind === 'forward'
+      ? { opacity: 0, x: 24 }
+      : kind === 'back'
+        ? { opacity: 0, x: -24 }
+        : { opacity: 0, y: 6, scale: 0.985 },
   animate: {
     opacity: 1,
+    x: 0,
     y: 0,
-    transition: { duration: 0.18, ease: EASE.outSoft },
+    scale: 1,
+    transition: { duration: 0.32, ease: EASE.enter, opacity: { duration: 0.2, ease: EASE.outSoft } },
   },
-  exit: {
+  exit: (kind: RouteKind) => ({
     opacity: 0,
-    y: -8,
-    transition: { duration: 0.14, ease: EASE.outSoft },
-  },
+    ...(kind === 'forward' ? { x: -16 } : kind === 'back' ? { x: 16 } : { scale: 0.99 }),
+    transition: { duration: 0.14, ease: EASE.exit },
+  }),
 };
 
 /**
- * Kiosk route transitions (Phase 3 §3.4): kiosk is a single controlled device, so it's
- * allowed to be more expressive than the web app's quick fade+rise above.
+ * Kiosk surface: same kinds, arm's-length magnitudes. A 1080px portrait panel read from a
+ * step away needs a bigger, slower move to register as "the next step", and a slight spring
+ * on the slide makes the step feel physical, like the locker doors it leads to. Exit stays
+ * at DURATION.base (220ms), unchanged from Phase 3 §3.4. `reset` is opacity only: /welcome
+ * plays its own scale-in arrival on mount, and two scales stacked read as a stutter.
  */
+const kioskSpring = { type: 'spring' as const, duration: 0.55, bounce: 0.14 };
+
 export const kioskPageTransitionVariants = {
-  initial: { opacity: 0, scale: 0.98 },
+  initial: (kind: RouteKind) =>
+    kind === 'forward'
+      ? { opacity: 0, x: 72, scale: 0.98 }
+      : kind === 'back'
+        ? { opacity: 0, x: -72, scale: 0.98 }
+        : kind === 'reset'
+          ? { opacity: 0 }
+          : { opacity: 0, scale: 0.97 },
   animate: {
     opacity: 1,
+    x: 0,
     scale: 1,
-    transition: { duration: DURATION.slow, ease: EASE.outSoft },
+    transition: { default: kioskSpring, opacity: { duration: 0.3, ease: EASE.outSoft } },
   },
-  exit: {
+  exit: (kind: RouteKind) => ({
     opacity: 0,
-    scale: 1.01,
-    transition: { duration: DURATION.base, ease: EASE.outSoft },
-  },
+    ...(kind === 'forward'
+      ? { x: -40, scale: 0.98 }
+      : kind === 'back'
+        ? { x: 40, scale: 0.98 }
+        : kind === 'reset'
+          ? { scale: 0.97 }
+          : { scale: 1.01 }),
+    transition: { duration: DURATION.base, ease: EASE.exit },
+  }),
 };
 
 /**

@@ -107,7 +107,11 @@
      ========================================================================= */
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-in-out-soft: cubic-bezier(0.65, 0, 0.35, 1);
-  --duration-instant: 90ms;   /* button press */
+  /* Phase 5B §5B.6: Material 3's emphasized pair, for page transitions. A screen arrives
+     fast and settles long (decelerate); it leaves by gathering speed (accelerate). */
+  --ease-enter-emphasized: cubic-bezier(0.05, 0.7, 0.1, 1);
+  --ease-exit-emphasized: cubic-bezier(0.3, 0, 0.8, 0.15);
+  --duration-instant: 90ms;  /* button press */
   --duration-fast: 150ms;     /* hover, colour shifts */
   --duration-base: 220ms;     /* page transitions, modals */
   --duration-slow: 420ms;     /* kiosk, deliberate emphasis */
