@@ -9,9 +9,9 @@
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
 §5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2
 (kiosk `/welcome` cinematic revamp), §5B.3 (new `cinematic` background tier), §5B.4
-(in-system tutorial), and now **§5B.5 (animated loading states) are ALL done**. See this
-file's newest entry below for the detail. §5B.6 (richer page transitions) and §5B.7 (the
-full page-by-page revamp pass) are the real remaining body of this phase. Full
+(in-system tutorial), §5B.5 (animated loading states), and now **§5B.6 (route-aware page
+transitions) are ALL done**. See this file's newest entry below for the detail. §5B.7 (the
+full page-by-page revamp pass) is the real remaining body of this phase. Full
 brief: `phases/PHASE-5B-design-motion-revamp.md`. Two hard rules apply project-wide: (1)
 every page AND every reusable component needs a saved template reference
 (`design/templates/` / `design/templates/components/`) before being built, and (2) no page
@@ -27,6 +27,67 @@ re-checked 2026-10-22, both still genuinely open — see that session's entry be
 Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
+
+## 2026-10-22, evening: §5B.6 — route-aware page transitions, three pre-existing bugs found and fixed, rapid-tap now a real test
+
+Continued per the prior continuation prompt: `CLAUDE.md` → this file →
+`phases/PHASE-5B-design-motion-revamp.md`, resumed at §5B.6. Two session gaps happened
+mid-work (G8): Docker Desktop and all four dev servers were down once and cold-started;
+the second time they had been restarted from outside this session, and were re-verified
+before use. Full reasoning, every measurement, and the route-kind table are in
+`docs/decisions/phase-5b-page-transitions.md`. Summary of what mattered:
+
+- **Template first, and it changed the plan.** Captured Material 3's transition patterns
+  live (`design/templates/components/page-transition-ref-m3-*.png`, plus a Dribbble
+  search). The first plan was lateral slides between shop tabs and admin sidebar items. M3
+  reserves lateral for peer content inside one library and uses a fade-through for
+  nav-bar/rail/drawer destinations, so those became `top`. Horizontal slides went where M3
+  puts them: forward/back through a hierarchy (shop `/browse`→`/item/[id]`,
+  `/history`→`/refunds/new`, and every kiosk wizard step).
+- **The decision**: web/kiosk stays as the *magnitude* axis, and a new *route kind* axis
+  (`top`/`forward`/`back`/`reset`) sets the shape. It is resolved per navigation by
+  `packages/design-system/react/route-motion.ts` from a small per-app route map (shop's in
+  `config/navigation.ts`, kiosk's in `app/route-transition.tsx`, admin needs none: all
+  sidebar destinations). Richness went into the enter leg only. **Exit stays 140ms /
+  220ms**, the only window `mode="wait"` holds, so Phase 3 §3.5 is unchanged by construction.
+- **Real bug #1, pre-existing since Phase 3: every exit faded out the destination page.**
+  Tagging wrapper identity per painted frame showed the leaving wrapper already holding the
+  next route's content, because Next's `LayoutRouterContext` re-renders the element
+  AnimatePresence keeps for the exit. Fixed with a per-app `app/frozen-route.tsx`, passed as
+  `<PageTransition frame={FrozenRoute}/>`. Presence is read inside the package, because
+  `useIsPresent()` from the app's framer-motion copy can't see the package's
+  AnimatePresence. Uses a Next internal module, pinned by a test **shown to fail without
+  the fix** ("Loading your orders…" where "Find a Deal" belonged).
+- **Real bug #2, pre-existing: page transitions ignored `prefers-reduced-motion`.** Measured
+  before touching anything: 8px of motion under emulation. Same duplicate-instance root
+  cause: the apps' `MotionConfig` never reaches the package's motion components. Fixed with
+  a `MotionConfig` inside `<PageTransition/>`. That makes it the **third** symptom of the
+  framer-motion duplication follow-up (after `<Mascot/>` and `<LockerUnlockAnimation/>`),
+  which strengthens the case for fixing the root cause.
+- **Rapid tap is now a committed test**, not a scratch script: `qa/tests/{,admin-,kiosk-}
+  page-transition.spec.ts` + `_page-transition-helpers.ts`. **10/10, then 20/20 at
+  `--repeat-each=2`.** Getting them honest took four measured test-side fixes, each in the
+  decision doc: read frames after paint (rAF-time reads showed blips that never paint); the
+  leaving page looks settled on the commit frame (now `data-route-key` must match the URL);
+  `test.use({ reducedMotion })` is silently ignored (now `contextOptions` plus an assertion
+  that emulation is real); clicks before hydration become full reloads (helpers wait for
+  React's fiber and check a soft-nav marker).
+- **Tooling finding worth keeping: Turbopack sometimes misses `packages/design-system`
+  edits.** Kiosk once served a stale build; later shop and admin served a stale *server*
+  graph against a fresh client (React logged an attribute hydration mismatch). A restart
+  fixed both. If a package change "doesn't apply" in one app, look for that warning first.
+- **Verified**: `tsc --noEmit` clean (shop, admin, kiosk, package). Kiosk filmstrip read by
+  eye at 1080x1920 (the old card slides left and fades; the new one arrives from the right).
+  Full visual suite at `--workers=4`, QA-mode servers: **34 passed, 4 failed, 1 did not
+  run**. That is the §5B.5 set, each diff re-read: shop item-detail and kiosk
+  `/buy/browse` are inventory drift (a different newest item; 2 active items vs 5); admin
+  `/reports` and `/analytics/orders` are the rolling chart window. Zero baseline updates.
+- **Noticed, not fixed (out of scope)**: kiosk `/buy/login`'s "Email"/"Password" labels are
+  nearly invisible, and equally so in the committed baseline. It's a §5B.7 contrast fix.
+
+Dev environment at session end: shop/admin/kiosk swapped to QA-mode instances for the suite,
+then restarted in **normal** dev mode (by exact port PID, local machine). API 3001 and MySQL
+3309 untouched after the cold start.
 
 ## 2026-10-22, later same day: §5B.5 — animated loading states across all three apps, two real bugs found by measuring
 
@@ -2312,31 +2373,37 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2 (kiosk
 `/welcome` made cinematic), §5B.3 (new `cinematic` background tier), §5B.4 (the in-system
-tutorial), and now **§5B.5 (animated loading states) are ALL done**. See the newest
-2026-10-22 session entry near the top of this file for the detail. **Read
-`phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are the honest
-current state) before continuing, same discipline as always.
+tutorial), §5B.5 (animated loading states), and now **§5B.6 (route-aware page transitions)
+are ALL done**. See the newest 2026-10-22 session entry near the top of this file for the
+detail. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
+the honest current state) before continuing, same discipline as always.
 
-**Real next concrete step: §5B.6, page-to-page transitions, genuinely elevated.**
-`<PageTransition/>` (`packages/design-system/react/page-transition.tsx` +
-`variants.ts`) is a 180ms-in/140ms-out fade+rise (`web`) and a 420ms/220ms fade+scale
-(`kiosk`), scoped per route group since §5B.1a's remount fix (chrome is a persistent
-sibling outside it, don't regress that). Make it richer while keeping Phase 3's
-non-blocking guarantee, and **re-run the rapid-tap-through check** (two real clicks inside
-the exit window: the second wins, nothing stuck at partial opacity, the page stays
-interactive). Don't assume it still holds. Then make §5B.6's second call deliberately
-and document it in `docs/decisions/`: is `web`/`kiosk` still the right split, or do
-route TYPES (a drill-down like `/item/[id]`, `/buy/item/[id]` vs. a top-level tab change)
-deserve their own transition language? Template rule as always: save a component-level
-reference to `design/templates/components/` first. **Run the visual suite with
-`--workers=4`** (see the §5B.5 entry for why). If shop/admin/kiosk were left in QA mode,
-restart them in normal dev mode before any manual look.
+**Real next concrete step: §5B.7, the full revamp pass across every existing page.** Walk
+Phase 2's route checklist for all three apps (shop, admin, kiosk) and apply the elevated
+motion language only where it serves the page (`CLAUDE.md` §0: most shop/admin pages stay
+close to their restrained treatment). Per page: a saved template in
+`design/templates/<app>-<route>.png` first (kiosk still has only `kiosk-welcome.png`), then a
+passing `qa/tests/visual/*` entry, with baselines updated deliberately (`--update-snapshots=all`
+for an intended change, read by eye). Start with the known concrete items: kiosk
+`/buy/login`'s near-invisible "Email"/"Password" labels (pre-existing, in the baseline too),
+then the stale-baseline drift set (shop item-detail, kiosk `/buy/browse`, admin `/reports`,
+`/analytics/orders`). Fix the drift by making those tests deterministic, not by
+re-baselining over moving data. §5B.7's last bullet also asks that every §5B.1a component be
+checked on every page that renders it. **Run the visual suite with `--workers=4`** on
+QA-mode servers (check the `<html>` tag, not a grep), and restart in normal mode afterwards.
 
-**Two open follow-ups, real but deliberately not bundled into feature work:** (1) the
-framer-motion duplicate-instance root cause (below); (2) no app's Tailwind build scans
-`packages/design-system`, so utilities used only there are never generated
-(`docs/decisions/phase-5b-animated-loading.md`, bug #2). That's worth its own pass with a
-full suite run.
+**Three open follow-ups, real but deliberately not bundled into feature work:** (1) the
+framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the
+apps' `MotionConfig` never reached `<PageTransition/>`). By the same mechanism it very
+likely also misses the other package components that animate with Framer (e.g.
+`<Mascot/>`'s one-shot wave). That's inferred, not measured, so verify it first. This is now
+the strongest candidate for its own pass.
+(2) No app's Tailwind build scans `packages/design-system`, so utilities used only there are
+never generated (`docs/decisions/phase-5b-animated-loading.md`, bug #2). (3) Turbopack
+sometimes serves a stale `packages/design-system` build after an edit, as a stale bundle or
+a server/client hydration mismatch (`docs/decisions/phase-5b-page-transitions.md`); a
+dev-server restart clears it. All three are about how the package is consumed, so they
+likely belong in one pass with a full suite run.
 
 **A real, still-open finding, root cause not yet fixed**:
 `docs/decisions/phase-5b-framer-motion-duplicate-instance.md` — `packages/design-system`

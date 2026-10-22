@@ -385,17 +385,37 @@ floor, not the ceiling:
 
 ## 5B.6 — Page-to-page transitions, genuinely elevated
 
-- [ ] Current `<PageTransition/>` is a 140ms fade+slight-rise (`variant="web"`) / a
-      heavier kiosk variant (`variant="kiosk"`) — both deliberately restrained per Phase
-      3's own "never block input" rule (§3.5). Elevate the visual richness (more
-      expressive easing, more presence) while keeping that same non-blocking guarantee —
-      re-verify the rapid-tap-through check Phase 3 already built (two real clicks in
-      quick succession, confirm the second one wins and the page stays interactive) still
-      holds after the transition gets richer, don't just assume it does.
-- [ ] Consider whether `web` vs `kiosk` is still the right two-variant split, or whether
-      different route TYPES (e.g. a modal-like drill-down vs. a top-level nav change)
-      deserve their own transition language — a real design judgment call, make it and
-      document the reasoning in `docs/decisions/`.
+- [x] **Richer, and the non-blocking guarantee re-verified as committed tests, not assumed.**
+      Template first: `design/templates/components/page-transition-ref-m3-{transition-
+      patterns,forward-backward,lateral,top-level}.png` + `page-transition-ref-dribbble-page-
+      transition.png`. The enter leg got the richness (180ms → 320ms web, Material's emphasized
+      decelerate/accelerate pair added to `theme.css`'s MOTION block, direction-aware slides,
+      a light spring on kiosk steps). The **exit stayed 140ms web / 220ms kiosk exactly**:
+      `mode="wait"` holds the next page for the exit and nothing else, so that is the only
+      number bearing on Phase 3 §3.5, and it did not move. Rapid tap is now pinned by
+      `qa/tests/{,admin-,kiosk-}page-transition.spec.ts` (second click wins, exactly one fully
+      settled wrapper on the new route, the landed page answers the next click; kiosk also
+      covers a double tap and browser-back inside the 220ms exit): 10/10, then 20/20 at
+      `--repeat-each=2`. **Three real pre-existing bugs found and fixed:** (1) every exit since
+      Phase 3 faded out the *destination* page, because Next's router context re-rendered the
+      leaving element as the new route; fixed with a per-app `<FrozenRoute/>` frame, and the
+      test was shown to fail without it. (2) Page transitions never honored
+      `prefers-reduced-motion` (measured: 8px of motion under emulation), because the apps'
+      `MotionConfig` lives in a different framer-motion copy; fixed inside `<PageTransition/>`.
+      (3) The rapid-tap check had only ever been a scratch script. Full suite at
+      `--workers=4`: 34 passed, 4 failed (the documented drift set, each re-read by eye),
+      1 did not run, zero baseline updates. Full detail: `docs/decisions/phase-5b-page-
+      transitions.md`.
+- [x] **Decided: keep the web/kiosk split for magnitude, and add route kinds for shape.**
+      Kinds: `top` (fade-through between top-level destinations: shop tabs, admin sidebar),
+      `forward`/`back` (horizontal slides through a hierarchy: shop `/browse`→`/item/[id]`,
+      `/history`→`/refunds/new`, every kiosk wizard step), `reset` (kiosk flow → `/welcome`,
+      a crossfade because `/welcome` plays its own arrival). Resolved per navigation by
+      `packages/design-system/react/route-motion.ts` from a small per-app route map. The M3
+      reference changed the first plan: lateral slides between tabs were dropped, since M3
+      reserves lateral for peer content inside one library, and this system's tabs and
+      sidebar items are all top-level destinations. Reasoning:
+      `docs/decisions/phase-5b-page-transitions.md`.
 
 ## 5B.7 — Full revamp pass across every existing page AND component
 
@@ -428,8 +448,9 @@ floor, not the ceiling:
 - [x] Loading states use real animation (Lottie or equivalent), not skeleton-only, where
       it was deliberately chosen to replace or augment the skeleton (§5B.5 —
       `<LoadingMark/>`/`<LoadingStage/>`/`<KioskLoading/>`, `<BootLoader/>` re-animated)
-- [ ] Page transitions are visibly richer, the rapid-tap-through non-blocking guarantee
-      re-verified
+- [x] Page transitions are visibly richer, the rapid-tap-through non-blocking guarantee
+      re-verified (§5B.6 — route-aware kinds, committed rapid-tap specs, three pre-existing
+      bugs fixed)
 - [x] Every shared component from §5B.0's real inventory (nav bar(s), sidebar(s), every
       modal, and the rest) has a saved template in `design/templates/components/` AND a
       deliberate revamp decision (elevated, or confirmed already at-bar and left alone)
