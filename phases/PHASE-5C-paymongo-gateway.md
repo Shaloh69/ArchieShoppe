@@ -41,14 +41,23 @@ Full reasoning: `docs/decisions/manual-money-only.md` (supersedes
       drift pair (shop item-detail, kiosk `/buy` flow). Two leaked pending top-ups from
       throwaway accounts rejected through the admin API, one of them left by this phase's own
       deleted gateway spec.
-- [ ] **M5 — On the live server (`desktop-gklhcri`).** The server already runs
-      `PAYMENT_MODE=MANUAL`, so PayMongo is inactive there today; the removal and `/money` reach
-      it with the next deploy (Phase 6's process, by task name only, G9). Remove the
-      `PAYMENT_MODE`/`PAYMONGO_*` lines from the server `.env` at that deploy (harmless if left:
-      unknown keys are ignored).
+- [x] **M5 — On the live server (`desktop-gklhcri`), 2026-10-26.** Server `.env` backed up
+      (`E:\UniThrift\secrets\server-env-backup-20261026-212259.env`) and its one dead line,
+      `PAYMENT_MODE`, removed (no `PAYMONGO_*` lines were ever there; no BOM, verified).
+      Deployed `23908b3 → c5510be` with `deploy.ps1`, tasks by name only. The first deploy
+      stopped at the shop build: `next build` had never been run since §5B.6, and FrozenRoute
+      broke every production prerender (fixed in `c5510be`, see `docs/PROGRESS.md`). API, shop,
+      admin, kiosk restarted; the two tunnel tasks were left running on purpose (no code in them,
+      and a restart rotates both public URLs). The pending Phase 4 migration
+      (`kiosk_device_registry`, additive) applied on API start. `/api/reports/money` on the live
+      DB matched direct SQL exactly (no approved top-ups or cashouts yet, wallets ₱0, 3 top-ups
+      ₱2,500 awaiting approval, books balanced); admin `/money` serves 200.
 
 ## Definition of done
 
 - [x] M1-M4 done and verified as written above
-- [ ] M5: deployed to the server and `/money` checked there against the live data
-- [ ] `docs/PROGRESS.md` updated; branch merged into `redesign/integration` per §5
+- [x] M5: deployed to the server and `/money` checked there against the live data
+- [~] `docs/PROGRESS.md` updated (done); merge into `redesign/integration` deliberately
+      deferred: this branch is stacked on the unfinished Phase 5B and Phase 6 branches, so
+      merging it now would carry their unchecked work into integration. It merges together
+      with 5B once §5B.7 is done.

@@ -133,3 +133,14 @@ leaves by gathering speed.
 Kiosk `/buy/login`'s "Email"/"Password" field labels are nearly invisible. That is present
 in the committed baseline too, so it predates this work. It is a contrast fix for §5B.7's page
 pass, not a transition change.
+
+## Addendum, 2026-10-26: FrozenRoute is browser-only
+
+Everything above was verified in dev (Turbopack). The first production build after it, at
+the Phase 5C deploy, failed on every page using `FrozenRoute`. On the server, Next's webpack
+externals make `next/dist/shared/lib/app-router-context.shared-runtime` a runtime require.
+That loads a second copy of the context, built with the apps' React 18, whose Provider the
+router's React 19 rejects. Server rendering never has a leaving page, so `FrozenRoute` now
+passes children through there (`c5510be`); in the browser the import is the router's own
+module. Verified against a production build: the shop's page-transition spec, 4/4. Rule
+taken from it: run `next build` for all three apps before a deploy, not just the dev suite.

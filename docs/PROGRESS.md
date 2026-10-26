@@ -7,9 +7,10 @@
 
 ## Current phase
 **Phase 5C — money by admin action only + the admin `/money` page (owner rulings 2026-10-22 →
-reversed 2026-10-26), inserted before §5B.7.** M1-M4 done; M5 (deploy to `desktop-gklhcri`)
-open. `phases/PHASE-5C-paymongo-gateway.md`, `docs/decisions/manual-money-only.md`. PayMongo is
-gone from the code entirely. After M5, back to §5B.7.
+reversed 2026-10-26), inserted before §5B.7.** M1-M5 done; live on `desktop-gklhcri` since
+2026-10-26 (`c5510be`). Only the integration merge is left, deferred on purpose (see the phase
+file). `phases/PHASE-5C-paymongo-gateway.md`, `docs/decisions/manual-money-only.md`. Back to
+§5B.7.
 
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
 §5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2
@@ -32,6 +33,51 @@ re-checked 2026-10-22, both still genuinely open — see that session's entry be
 Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
+
+## 2026-10-26, evening: Phase 5C M5 deployed; a production-only build break, a hardware flood, and missed backups
+
+Owner allowed remote changes on `desktop-gklhcri` for this deploy, and then (mid-session)
+asked for the admin credentials, to have the kiosk ESP32 flashed, and to test the manual
+locker controls. All "yes".
+
+- **Deploy `23908b3 → c5510be`.** Server `.env` backed up to
+  `E:\UniThrift\secrets\server-env-backup-20261026-212259.env`, `PAYMENT_MODE` dropped (the
+  only dead key; no BOM, checked). Additive Phase 4 migration `kiosk_device_registry` applied on
+  API start (a few minutes: the DB is on the `D:` HDD). Tunnels deliberately not restarted.
+- **Outage, ~55 min, shop only.** The first deploy stopped all four app tasks, then the shop
+  build failed, and the script threw before restarting anything. API, admin and kiosk were
+  restarted at once on their builds; the shop had none. Cause: **`next build` had not been run
+  since §5B.6**, and `FrozenRoute` broke every production prerender ("Element type is invalid
+  ... got: object"). On the server, Next's webpack externals turn any `next/dist/shared/...`
+  import into a runtime require (`handle-externals.js` ~line 182). That loads a second copy of
+  the router context, built with the apps' React 18, and the router's React 19 rejects its
+  Provider. Measured, after two wrong guesses about Next's `.shared-runtime` swap: a
+  render-time probe (React 19.2 canary rendering, `Symbol(react.provider)` on the Provider) and
+  the compiled chunk itself. Fix `c5510be`: render it browser-only (SSR never has a leaving
+  page). Shop, admin and kiosk all build. **The shop page-transition spec passes 4/4 against the
+  production build**, including the leaving-page-content check. **Lesson: build for
+  production locally before a deploy.**
+- **Kiosk ESP32.** The board on `desktop-plnv8vd` is now a **CH340 on COM5** (the old one was a
+  CP2102 on COM3). The bridge had found no UniThrift answer on it. Flashed the repo firmware
+  (built in `C:\kiosk-setup\unithrift_kiosk_20261026`; the old `C:\kiosk-setup\unithrift_kiosk`
+  copy differs from the repo, so don't use it). The bridge then found it, and that **flooded the
+  live API**: ~25 `DOOR_STATE`/s from floating door pins (GPIO 34/35/36/39 are input-only with
+  no pull-up), three DB writes each, ~1,500 pool timeouts (`P2024`)/min, the whole API
+  degraded. The bridge was stopped by task name; the API recovered immediately. Fix `da33e93`:
+  a real debounce (200 ms stable, once a second per slot at most). Reflashed: **0 door events,
+  0 pool timeouts in the next 75 s**, heartbeats every 15 s. Still needs external pull-ups.
+- **Backups had stopped after 10-23.** The server shut down unexpectedly and booted at 19:15
+  today (event 6008). `UniThriftBackup` had `StartWhenAvailable` off, so the missed 03:00 runs
+  never happened. Set it on the live task and in `register-backup-task.ps1` (`65fff67`), then
+  ran it: 865,716 bytes, mirrored to `D:`.
+- **`/money` live check:** the API matched direct SQL exactly (wallets ₱0, no approved
+  top-ups or cashouts yet, 3 top-ups for ₱2,500 awaiting approval, books balanced); the admin
+  page serves 200. Not done: a browser screenshot of the logged-in live page.
+- **Local dev environment left broken**: the local `next build` runs overwrote the dev servers'
+  `.next`, so shop 3000, admin 3002 and kiosk 3003 return 500 until restarted. An orphan
+  `next start` from this session holds 3010. Stopping local processes was refused by the
+  harness this session; restart them by port PID next session. (3011 is EngiRent's local
+  admin, not ours.)
 
 ## 2026-10-26: Phase 5C reversed — PayMongo removed completely, admin `/money` page built
 
@@ -2423,13 +2469,13 @@ are ALL done**. See the newest 2026-10-22 session entry near the top of this fil
 detail. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
 the honest current state) before continuing, same discipline as always.
 
-**First, Phase 5C's last item (M5): ship it to `desktop-gklhcri`.** Merge
-`redesign/phase-5c-paymongo-gateway` per §5, deploy with `infra/server/deploy.ps1` (git
-bundle, `--ff-only`, by task name only, G9), drop the dead `PAYMENT_MODE`/`PAYMONGO_*` lines
-from the server `.env` (backup first, no BOM), restart the six UniThrift tasks, then open
-`/money` through the admin tunnel and check its totals against the live DB. Remote state
-changes on that box need the owner's permission in this harness (refused 2026-10-26), so ask
-for it up front. Then:
+**Phase 5C M5 is done (2026-10-26; the server runs `c5510be`).** Keep working on
+`redesign/phase-5c-paymongo-gateway`: it is stacked on the 5B and Phase 6 branches and merges
+into integration together with 5B. **Before any future deploy, run `next build` locally for
+all three apps** (with `NEXT_PUBLIC_API_URL= NEXT_PUBLIC_WS_URL=` set empty, like
+`build.ps1`). Dev mode (Turbopack) hid a production-only failure for two sub-phases. The
+kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'s debounce;
+**it still needs external 10 kΩ pull-ups on GPIO 34/35/36/39** (owner's hands). Then:
 
 **Real next concrete step: §5B.7, the full revamp pass across every existing page.** Walk
 Phase 2's route checklist for all three apps (shop, admin, kiosk) and apply the elevated
