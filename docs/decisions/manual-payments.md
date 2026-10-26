@@ -112,10 +112,9 @@ for this one path, and the change is kept as small as it can be:
 
 ## Switching back to PayMongo
 
-> **Superseded 2026-10-22.** The owner directed that PayMongo follow EngiRent's design: a
-> shared, stateless gateway on Render, confirmation by polling, and this manual flow kept as
-> the fallback. See `paymongo-shared-gateway.md`. The steps below describe the old direct
-> path, which no longer exists once that work lands.
+> **Obsolete 2026-10-26.** There is no switching back: PayMongo was removed entirely and this
+> manual flow is the only one (`manual-money-only.md`). The 2026-10-22 shared-gateway plan in
+> between was also dropped before going live. The steps below are history.
 
 
 1. Set `PAYMENT_MODE=PAYMONGO`, `PAYMONGO_SECRET_KEY` and `PAYMONGO_WEBHOOK_SECRET` in the

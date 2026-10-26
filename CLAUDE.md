@@ -10,7 +10,7 @@
 **UniThrift** is a smart-locker second-hand marketplace built for University of Cebu
 Lapu-Lapu and Mandaue (UCLM) students. A seller lists an item on a web app, rents a
 physical locker slot, and drops the item in. A buyer browses, pays from their wallet
-(topped up by GCash and confirmed by an admin while PayMongo is off — see §2), gets a
+(topped up by GCash and confirmed by an admin — the only way money moves, see §2), gets a
 6-character pickup code, and unlocks the assigned locker at a touchscreen kiosk.
 Six ESP32-controlled solenoid locks, six USB cameras, and a Python CV pipeline (ResNet50 +
 SIFT + SSIM + OCR) verify items on placement and on return-for-refund.
@@ -96,12 +96,12 @@ response fields and admin queue that ruling needed are a deliberate, owner-direc
 not drift. Full record: `docs/decisions/manual-payments.md`. PayMongo is dormant, not
 deleted, and `PAYMENT_MODE=PAYMONGO` brings it back.
 
-**Owner ruling, 2026-10-22: PayMongo works "the way we do in EngiRent".** Top-ups go through
-EngiRent's shared, stateless gateway on Render (`engirent-pay-live`, live only), confirmed by
-polling it, with the manual GCash flow kept as the fallback. The direct PayMongo key and
-webhook path are removed. Additive contract changes only, no schema change. Full record:
-`docs/decisions/paymongo-shared-gateway.md`, steps: `phases/PHASE-5C-paymongo-gateway.md`.
-Going live (`PAYMENT_MODE=PAYMONGO`) moves real money and always waits for the owner's yes.
+**Owner ruling, 2026-10-26: PayMongo is removed completely; money moves only by admin
+action.** Top-ups are approved by an admin (`/top-ups`), cashouts are sent by an admin
+(`/cashouts`), and `/money` shows cash on hand, what is owed, held, refunded and earned, plus a
+books check. No payment provider, no `PAYMENT_MODE`, no webhook. This reverses the 2026-10-22
+shared-gateway ruling, which never went live. Full record: `docs/decisions/manual-money-only.md`,
+steps: `phases/PHASE-5C-paymongo-gateway.md`.
 
 **Phases 0–5 run against a local/staging database, never production.** Real customer
 data, real wallet balances, real pending refunds live in the Aiven MySQL instance behind
@@ -178,7 +178,7 @@ phases/
   PHASE-4-kiosk-experience.md
   PHASE-5-playwright-visual-qa.md
   PHASE-5B-design-motion-revamp.md  ← added 2026-10-12, owner-directed, runs before Phase 6
-  PHASE-5C-paymongo-gateway.md      ← added 2026-10-22, owner-directed, runs before §5B.7
+  PHASE-5C-paymongo-gateway.md      ← 2026-10-22, owner-directed; since 10-26 "manual money + /money"
   PHASE-6-infrastructure-selfhost.md
   PHASE-7-final-audit-signoff.md
 ```

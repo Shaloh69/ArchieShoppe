@@ -1,5 +1,10 @@
 # Decision: PayMongo top-ups go through EngiRent's shared payment gateway
 
+> **SUPERSEDED 2026-10-26, never went live.** The owner reversed this four days later:
+> *"remove paymongo completely … this will now be purely admin approval and send money."*
+> Everything this document describes was removed; see `manual-money-only.md`. Kept as the
+> record of what was built, tested and why it was dropped.
+
 **Date:** 2026-10-22
 **Decided by:** the owner. *"also for the money implementation or paymongo use the way we do
 in engirent project please"*, then three choices answered the same day: **share EngiRent's

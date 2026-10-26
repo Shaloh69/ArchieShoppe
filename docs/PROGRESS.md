@@ -6,6 +6,11 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
+**Phase 5C — money by admin action only + the admin `/money` page (owner rulings 2026-10-22 →
+reversed 2026-10-26), inserted before §5B.7.** M1-M4 done; M5 (deploy to `desktop-gklhcri`)
+open. `phases/PHASE-5C-paymongo-gateway.md`, `docs/decisions/manual-money-only.md`. PayMongo is
+gone from the code entirely. After M5, back to §5B.7.
+
 **Phase 5B — Design & Motion Revamp is in progress, per the 2026-10-12 owner ruling.**
 §5B.0 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2
 (kiosk `/welcome` cinematic revamp), §5B.3 (new `cinematic` background tier), §5B.4
@@ -27,6 +32,46 @@ re-checked 2026-10-22, both still genuinely open — see that session's entry be
 Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
+
+## 2026-10-26: Phase 5C reversed — PayMongo removed completely, admin `/money` page built
+
+**Two owner rulings, four days apart, both recorded.** 2026-10-22: *"for the money
+implementation or paymongo use the way we do in engirent"*, then (asked) share EngiRent's
+gateway, live only, build now. G0-G5 built that (`640ca2a`: a stateless-gateway client, a
+poller, exactly-once confirm, 12 API tests against a contract-faithful fake gateway, 5/5 guard
+mutations killed — the claim mutation first survived and got a 5-way race test that showed
+`credited ×5` without the guard). Nothing went live. 2026-10-26: *"reset the server remove
+paymongo completely. Revise the admin to show current money on hand etc current ballance
+returnee money money people owe etc etc. this will now be purely admin approval and send
+money."* Full record: `docs/decisions/manual-money-only.md`; the 10-22 doc is marked superseded.
+
+- **Removed (M1)**: the gateway code, the webhook route + raw-body mount, QR Ph routes (now
+  404), `PAYMENT_MODE` and all PayMongo/gateway env settings, the shop's QR Ph section, PayMongo
+  checkout tab, and a misleading `?topup=success` handler that told users "Balance has been
+  credited" on return from a checkout before anything was confirmed. `paymongo_payments` keeps
+  its name (no schema change); `payment-options` still returns `mode: "MANUAL"` for clients.
+- **`GET /api/reports/money` + admin `/money` (M2/M3)**: cash on hand (approved top-ups −
+  cashouts paid), owed to users (wallets + cashouts to send), escrow, refunds returned/pending,
+  expected-in top-ups, earned (commission + slot fees), a books check, recent cash movements.
+  Totals matched direct SQL exactly. Dev DB books are −₱42k off, correctly: the seed creates
+  wallet balances with no top-up behind them. Templates: `design/templates/admin-money.png`
+  (first capture was blank, redone) + a component ref. Measured the token list before shipping
+  and caught three non-existent classes (`status-warning-50/700/800`) that would have rendered
+  as nothing.
+- **Tests (M4)**: QR Ph and the old webhook (with the exact 2026-09-19 forgery) pinned as 404;
+  `/reports/money` in the endpoint matrix. API audit at 4 workers: 248 passed, 8 failed while
+  the freshly cold-started MySQL refused connections ("Can't reach database server"; container
+  start time and 0 restarts checked, it did not restart); each failed spec re-run alone passed.
+  **Use `--workers=1` or `2` for the API audit right after a cold start.** Visual: two `/money`
+  baselines from a fixed response; all admin baselines rebaselined deliberately for the new
+  sidebar row after reading the diffs (admin 20/20). Two leaked pending top-ups from throwaway
+  accounts rejected via the admin API, one left by this phase's own (now deleted) gateway spec.
+- **"Reset the server"**: the local stack was cold-started (Docker + MySQL + API + 3 apps) and
+  left in normal mode. On `desktop-gklhcri` (reachable as `transfer@`, all six UniThrift tasks
+  `Running`), the restart-by-task-name was **refused by the session's permission classifier
+  (remote shell writes)**, so nothing was changed there; the owner was given the exact command.
+  The live server already runs `PAYMENT_MODE=MANUAL`, so PayMongo is inactive there today; the
+  code removal and `/money` arrive with the next deploy (M5).
 
 ## 2026-10-22, evening: §5B.6 — route-aware page transitions, three pre-existing bugs found and fixed, rapid-tap now a real test
 
@@ -2377,6 +2422,14 @@ tutorial), §5B.5 (animated loading states), and now **§5B.6 (route-aware page 
 are ALL done**. See the newest 2026-10-22 session entry near the top of this file for the
 detail. **Read `phases/PHASE-5B-design-motion-revamp.md` in full** (its own checkboxes are
 the honest current state) before continuing, same discipline as always.
+
+**First, Phase 5C's last item (M5): ship it to `desktop-gklhcri`.** Merge
+`redesign/phase-5c-paymongo-gateway` per §5, deploy with `infra/server/deploy.ps1` (git
+bundle, `--ff-only`, by task name only, G9), drop the dead `PAYMENT_MODE`/`PAYMONGO_*` lines
+from the server `.env` (backup first, no BOM), restart the six UniThrift tasks, then open
+`/money` through the admin tunnel and check its totals against the live DB. Remote state
+changes on that box need the owner's permission in this harness (refused 2026-10-26), so ask
+for it up front. Then:
 
 **Real next concrete step: §5B.7, the full revamp pass across every existing page.** Walk
 Phase 2's route checklist for all three apps (shop, admin, kiosk) and apply the elevated
