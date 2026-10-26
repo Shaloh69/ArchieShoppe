@@ -6,6 +6,7 @@ import { createAuditLog } from '../utils/audit';
 import { debitWallet, creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
+import { withoutSellerCode } from '../utils/sellerCode';
 
 export const createOrderSchema = z.object({
   itemId: z.string().cuid(),
@@ -202,7 +203,8 @@ export async function getOrderById(orderId: string, userId: string) {
   if (order.buyerId !== userId && order.sellerId !== userId) {
     throw Object.assign(new Error('Access denied'), { status: 403 });
   }
-  return order;
+  // A refund puts the item back to ACTIVE, so the buyer must never see its sellerCode.
+  return userId === order.sellerId ? order : { ...order, item: withoutSellerCode(order.item) };
 }
 
 export async function getAllOrders(page = 1, limit = 20, status?: string) {

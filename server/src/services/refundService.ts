@@ -4,6 +4,7 @@ import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
+import { withoutSellerCode } from '../utils/sellerCode';
 
 export const requestRefundSchema = z.object({
   orderId: z.string().cuid(),
@@ -177,5 +178,7 @@ export async function getRefundById(refundId: string, userId: string, isAdmin: b
   if (!isAdmin && refund.buyerId !== userId && refund.sellerId !== userId) {
     throw Object.assign(new Error('Access denied'), { status: 403 });
   }
-  return refund;
+  // The item is ACTIVE again once a refund is approved; only its seller may see its sellerCode.
+  if (isAdmin || refund.sellerId === userId) return refund;
+  return { ...refund, order: { ...refund.order, item: withoutSellerCode(refund.order.item) } };
 }

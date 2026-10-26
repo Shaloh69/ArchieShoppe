@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma, ItemStatus } from '@prisma/client';
 import { prisma } from '../config/db';
+import { withoutSellerCode } from '../utils/sellerCode';
 import { debitWalletInTx } from './walletService';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
@@ -101,7 +102,7 @@ export async function browseItems(query: z.infer<typeof browseSchema>, userId?: 
     page,
     limit,
     items: raw.map((item) => ({
-      ...withDisplayPrice(item, feeRate),
+      ...withDisplayPrice(withoutSellerCode(item), feeRate),
       savedCount: item._count.wishlist,
       isSaved: savedSet.has(item.id),
     })),
@@ -170,7 +171,7 @@ export async function getItemById(itemId: string, userId?: string) {
     !(capture?.quality_issues ?? []).some((q) => q.passed === false);
 
   return {
-    ...withDisplayPrice(item, feeRate),
+    ...withDisplayPrice(userId === item.sellerId ? item : withoutSellerCode(item), feeRate),
     savedCount: item._count.wishlist,
     isSaved,
     verifiedOnPlacement: gatePassed,

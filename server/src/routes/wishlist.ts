@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { prisma } from '../config/db';
+import { withoutSellerCode } from '../utils/sellerCode';
 
 const router = Router();
 
@@ -43,7 +44,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       },
     },
   });
-  const items = entries.filter((e) => e.item.status === 'ACTIVE').map((e) => e.item);
+  const items = entries.filter((e) => e.item.status === 'ACTIVE').map((e) => withoutSellerCode(e.item));
   res.json({ items });
 });
 
