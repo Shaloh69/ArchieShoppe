@@ -107,7 +107,6 @@ if (Test-Path $EnvFile) {
         ("DATABASE_URL=mysql://unithrift:" + $appPwNow + "@127.0.0.1:31005/unithrift"),
         ("ACCESS_TOKEN_SECRET=" + (New-Secret 32)),
         ("REFRESH_TOKEN_SECRET=" + (New-Secret 32)),
-        "PAYMENT_MODE=MANUAL",
         "PAYMENT_MANUAL_CHANNEL=GCash",
         ("PAYMENT_MANUAL_ACCOUNT_NAME=" + $GcashName),
         ("PAYMENT_MANUAL_ACCOUNT_NUMBER=" + $GcashNumber),

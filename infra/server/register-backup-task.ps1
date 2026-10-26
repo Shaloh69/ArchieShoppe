@@ -13,7 +13,9 @@ $action = New-ScheduledTaskAction -Execute "powershell.exe" `
     -Argument '-NoProfile -ExecutionPolicy Bypass -File "E:\UniThrift\repo\infra\server\backup-mysql.ps1"'
 $trigger = New-ScheduledTaskTrigger -Daily -At 3am
 $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccount -RunLevel Highest
-$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Hours 1)
+# -StartWhenAvailable: a 3 AM run missed because the box was down still happens once it is back.
+# Without it, 2026-10-24..26 produced no backup at all (the server had shut down unexpectedly).
+$settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 1)
 
 Register-ScheduledTask -TaskName "UniThriftBackup" -Action $action -Trigger $trigger `
     -Principal $principal -Settings $settings -Force | Out-Null
