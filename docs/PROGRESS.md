@@ -34,6 +34,47 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
+## 2026-10-26, night: a security fix (seller codes), the kiosk theme bug, and a deterministic visual suite
+
+Resumed at §5B.7. Local dev servers restarted by port PID first (the orphan `next start` on
+3010 included); their `.next` was cleared because the production builds had overwritten it.
+
+- **SECURITY, fixed and committed (`2668297`), NOT yet deployed.** `GET /api/items` and
+  `GET /api/items/:id` (both unauthenticated) and `GET /api/wishlist` returned every ACTIVE
+  item's `sellerCode`. `POST /api/items/verify-seller-code` with that code sends
+  `UNLOCK_SLOT` for the slot holding the item, so anyone could open the locker of any item on
+  sale. A buyer's own order/refund leaked it too, and an approved refund puts the item back
+  to ACTIVE. Found while capturing a visual fixture. Fix: `server/src/utils/sellerCode.ts`,
+  applied on all five reads for anyone but the item's seller (and admin on refunds); the
+  seller still gets it from `my/listings` and the create response, the only client reads.
+  `qa/tests/api-audit/seller-code-exposure.spec.ts` **fails against the old code** (printed
+  the leaked code) and passes now; 59/59 related API specs pass. The live server has 0
+  ACTIVE items right now (read-only check), so nothing is exposed today, but the next
+  listing would be. **Deploy it before real listings resume.** Gotcha: ts-node-dev's
+  watcher missed `git stash` file writes; `touch` triggered the reload.
+- **Kiosk `/buy/login`'s invisible labels: root cause was app-wide** (`17f74b5`). The kiosk
+  layout still passed next-themes `defaultTheme: "dark"` from the pre-redesign kiosk, so
+  every HeroUI component ran its dark palette under the beige tokens. Labels measured
+  `#ECEDEE` on `#EFE6D8` (~1.1:1), now `--color-ink`. Forced light. Toasts, card shadows
+  and HeroUI hover opacity changed with it on every kiosk screen.
+- **Visual suite made deterministic** (`74e2524`): frozen real responses in
+  `qa/fixtures/visual/` (`qa/scripts/capture-visual-fixtures.ts`) for shop item-detail and
+  admin `/reports`, `/analytics/orders`; kiosk `/buy/browse` narrowed to the test's own item;
+  fixed kiosk fixture titles; `settle()` parks the pointer (measured: `/buy/confirm`'s
+  baseline had caught hover opacity, old and new); the fake camera `<video>` masked on
+  `/sell/place`. **Full suite 41/41, twice in a row, no updates in between.**
+- **Finding: the 2% `maxDiffPixelRatio` hides real changes on kiosk pages.** `/welcome` and
+  `/sell` baselines predated §5B.4 (no "How it works" button, no "What's this?" link) and
+  still passed; the theme change (1.4-8.5% per screen) passed most screens silently too.
+  Every changed kiosk baseline was compared to `HEAD` by pixel count and cropped side by
+  side before accepting. Lowering the tolerance is now feasible since the suite is
+  deterministic, but not done: it needs a few repeated runs first (toast progress bars are
+  the remaining moving part).
+- `next build` passes for shop, admin and kiosk; server `tsc` clean.
+- Not done: kiosk `/buy/login` still has no saved template (`design/templates/` has only
+  `kiosk-welcome.png` for the kiosk), so §5B.7 does not count it as revamped; this was a
+  bug fix, not the revamp.
+
 ## 2026-10-26, evening: Phase 5C M5 deployed; a production-only build break, a hardware flood, and missed backups
 
 Owner allowed remote changes on `desktop-gklhcri` for this deploy, and then (mid-session)
@@ -2476,6 +2517,13 @@ all three apps** (with `NEXT_PUBLIC_API_URL= NEXT_PUBLIC_WS_URL=` set empty, lik
 `build.ps1`). Dev mode (Turbopack) hid a production-only failure for two sub-phases. The
 kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'s debounce;
 **it still needs external 10 kΩ pull-ups on GPIO 34/35/36/39** (owner's hands). Then:
+
+**FIRST, before anything else: deploy `2668297` (the sellerCode security fix) to
+`desktop-gklhcri`**, with the owner's go-ahead for the remote change, after a local `next
+build` of all three apps (passed at `74e2524`). Then verify on the live server that
+`/api/items/<an active id>` has no `sellerCode` once an item is listed. Done on 2026-10-26
+night (see that entry): kiosk theme fix, deterministic visual suite (41/41 twice). The
+drift set and `/buy/login`'s labels below are DONE; skip them.
 
 **Real next concrete step: §5B.7, the full revamp pass across every existing page.** Walk
 Phase 2's route checklist for all three apps (shop, admin, kiosk) and apply the elevated
