@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs } from './_visual-helpers';
+import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, serveFixture } from './_visual-helpers';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every admin route (Phase 2's own
@@ -42,10 +42,8 @@ test.describe('admin — authenticated routes', () => {
     ['/cashouts', 'admin-cashouts.png', true],
     ['/refunds', 'admin-refunds.png', true],
     ['/users', 'admin-users.png', true],
-    ['/reports', 'admin-reports.png', true],
     ['/audit', 'admin-audit.png', true],
     ['/settings', 'admin-settings.png'],
-    ['/analytics/orders', 'admin-analytics-orders.png'],
     ['/analytics/verification', 'admin-analytics-verification.png'],
     ['/analytics/inventory', 'admin-analytics-inventory.png', false, false],
     ['/kiosk-ads', 'admin-kiosk-ads.png'],
@@ -82,6 +80,22 @@ test.describe('admin — authenticated routes', () => {
       await expectRouteScreenshot(page, '/money', name);
     });
   }
+
+  // /reports and /analytics/orders chart a rolling window that ends today, so their live
+  // baselines drifted daily with no app change. Frozen real responses instead
+  // (qa/fixtures/visual/, capture-visual-fixtures.ts); the default 30-day range is what
+  // both pages request on load.
+  test('/reports', async ({ page }) => {
+    await serveFixture(page, '/api/reports/daily?days=30', 'admin-reports-daily.json');
+    await serveFixture(page, '/api/reports/financial-health?days=30', 'admin-reports-financial-health.json');
+    await serveFixture(page, '/api/reports/users?days=30', 'admin-reports-users.json');
+    await expectRouteScreenshot(page, '/reports', 'admin-reports.png');
+  });
+
+  test('/analytics/orders', async ({ page }) => {
+    await serveFixture(page, '/api/reports/orders-funnel?days=30', 'admin-orders-funnel.json');
+    await expectRouteScreenshot(page, '/analytics/orders', 'admin-analytics-orders.png');
+  });
 
   // Phase 5B §5B.5: a KPI-tile-shaped skeleton (not a product card) + the tote-drop chip.
   test('/overview — loading state', async ({ page }) => {

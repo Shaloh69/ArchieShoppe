@@ -1,0 +1,192 @@
+{
+  "days": 30,
+  "totals": {
+    "users": 314,
+    "byRole": [
+      {
+        "role": "ADMIN",
+        "count": 1
+      },
+      {
+        "role": "SELLER",
+        "count": 160
+      },
+      {
+        "role": "BUYER",
+        "count": 153
+      }
+    ],
+    "verified": 17,
+    "unverified": 297,
+    "verifiedPercent": 5
+  },
+  "signups": [
+    {
+      "date": "2026-09-28",
+      "SELLER": 1
+    },
+    {
+      "date": "2026-10-03",
+      "ADMIN": 1,
+      "SELLER": 63,
+      "BUYER": 32
+    },
+    {
+      "date": "2026-10-11",
+      "SELLER": 16,
+      "BUYER": 12
+    },
+    {
+      "date": "2026-10-12",
+      "SELLER": 9,
+      "BUYER": 10
+    },
+    {
+      "date": "2026-10-21",
+      "SELLER": 9,
+      "BUYER": 9
+    },
+    {
+      "date": "2026-10-22",
+      "SELLER": 19,
+      "BUYER": 59
+    },
+    {
+      "date": "2026-10-26",
+      "SELLER": 38,
+      "BUYER": 19
+    }
+  ],
+  "engagement": {
+    "activeBuyers": 43,
+    "repeatBuyers": 10,
+    "repeatBuyerRatePercent": 23,
+    "activeSellers": 37,
+    "repeatSellers": 6,
+    "repeatSellerRatePercent": 16
+  },
+  "topSellers": [
+    {
+      "userId": "cmusqvwbe000912vqeyloidmz",
+      "name": "Nico L.",
+      "sales": 13,
+      "earned": 27540
+    },
+    {
+      "userId": "cmusqvwas000612vqd1sujsat",
+      "name": "Ivy T.",
+      "sales": 11,
+      "earned": 23457
+    },
+    {
+      "userId": "cmusqvwci000f12vq3lctud7p",
+      "name": "Dane R.",
+      "sales": 10,
+      "earned": 16780
+    },
+    {
+      "userId": "cmusqvw9j000012vqlwd4kvh5",
+      "name": "Ana V.",
+      "sales": 9,
+      "earned": 13508
+    },
+    {
+      "userId": "cmusqvwa8000312vqw573shdv",
+      "name": "Karl C.",
+      "sales": 5,
+      "earned": 8234
+    },
+    {
+      "userId": "cmusqvwbw000c12vq5w9qjkyf",
+      "name": "Jhoana C.",
+      "sales": 5,
+      "earned": 4778
+    },
+    {
+      "userId": "cmusuc8do022x14lniytrqejt",
+      "name": "Refund E2E Seller",
+      "sales": 1,
+      "earned": 432
+    },
+    {
+      "userId": "cmusufs1b027514lng28hkb1t",
+      "name": "Refund E2E Seller",
+      "sales": 1,
+      "earned": 432
+    },
+    {
+      "userId": "cmv4ew0g400cuz4lldwj53j58",
+      "name": "Refund E2E Seller",
+      "sales": 1,
+      "earned": 432
+    },
+    {
+      "userId": "cmv4ezh5900f3z4lltx3o440b",
+      "name": "Refund E2E Seller",
+      "sales": 1,
+      "earned": 432
+    }
+  ],
+  "topBuyers": [
+    {
+      "userId": "cmusqvwcq000g12vqfgfz61my",
+      "name": "Ivy M.",
+      "purchases": 8,
+      "spend": 16580
+    },
+    {
+      "userId": "cmusqvwc4000d12vqh4jrzuwf",
+      "name": "Karl D.",
+      "purchases": 8,
+      "spend": 14749
+    },
+    {
+      "userId": "cmusqvwb7000812vq0ic0zqiw",
+      "name": "Trisha T.",
+      "purchases": 5,
+      "spend": 10678
+    },
+    {
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "name": "Miguel C.",
+      "purchases": 6,
+      "spend": 10006
+    },
+    {
+      "userId": "cmusqvwbq000b12vqkicfdvfz",
+      "name": "Miguel R.",
+      "purchases": 4,
+      "spend": 9747
+    },
+    {
+      "userId": "cmusqvwax000712vq059w0vbi",
+      "name": "Paolo C.",
+      "purchases": 6,
+      "spend": 9618
+    },
+    {
+      "userId": "cmusqvwa2000212vqki5hi13q",
+      "name": "Jhoana S.",
+      "purchases": 4,
+      "spend": 8121
+    },
+    {
+      "userId": "cmusqvwca000e12vqtarrqrlu",
+      "name": "Rhea V.",
+      "purchases": 4,
+      "spend": 7333
+    },
+    {
+      "userId": "cmusqvwcy000h12vqjw95gbkk",
+      "name": "Paolo S.",
+      "purchases": 3,
+      "spend": 4443
+    },
+    {
+      "userId": "cmusqvwal000512vqniep45w0",
+      "name": "Dane V.",
+      "purchases": 3,
+      "spend": 2305
+    }
+  ]
+}

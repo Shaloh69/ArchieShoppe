@@ -1,0 +1,76 @@
+{
+  "reviews": [
+    {
+      "id": "cmusqvztg00z712vqzqd6uaio",
+      "orderId": "cmusqvxft00ab12vqpw0sbyaz",
+      "reviewerId": "cmusqvwcq000g12vqfgfz61my",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "rating": 5,
+      "comment": "Fast handover, thanks!",
+      "createdAt": "2026-09-10T22:00:00.000Z",
+      "reviewer": {
+        "id": "cmusqvwcq000g12vqfgfz61my",
+        "fullName": "Ivy M.",
+        "avatarUrl": null
+      }
+    },
+    {
+      "id": "cmusqvzu700zf12vq5irh9opg",
+      "orderId": "cmusqvxug00ed12vqx63a1vss",
+      "reviewerId": "cmusqvwca000e12vqtarrqrlu",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "rating": 5,
+      "comment": null,
+      "createdAt": "2026-08-24T01:00:00.000Z",
+      "reviewer": {
+        "id": "cmusqvwca000e12vqtarrqrlu",
+        "fullName": "Rhea V.",
+        "avatarUrl": null
+      }
+    },
+    {
+      "id": "cmusqvzu100zd12vqanja19gd",
+      "orderId": "cmusqvxo200cl12vqxogp1nmc",
+      "reviewerId": "cmusqvwca000e12vqtarrqrlu",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "rating": 5,
+      "comment": "Condition was a bit worse than the photos but still usable.",
+      "createdAt": "2026-08-17T00:00:00.000Z",
+      "reviewer": {
+        "id": "cmusqvwca000e12vqtarrqrlu",
+        "fullName": "Rhea V.",
+        "avatarUrl": null
+      }
+    },
+    {
+      "id": "cmusqvzs200yt12vq16razcc3",
+      "orderId": "cmusqvwxv005312vqkp3my2ka",
+      "reviewerId": "cmusqvwcq000g12vqfgfz61my",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "rating": 4,
+      "comment": "Condition was a bit worse than the photos but still usable.",
+      "createdAt": "2026-07-17T23:00:00.000Z",
+      "reviewer": {
+        "id": "cmusqvwcq000g12vqfgfz61my",
+        "fullName": "Ivy M.",
+        "avatarUrl": null
+      }
+    },
+    {
+      "id": "cmusqvzsp00yz12vqt2jk6a4a",
+      "orderId": "cmusqvxa6008p12vqdnsm7wq0",
+      "reviewerId": "cmusqvwal000512vqniep45w0",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "rating": 5,
+      "comment": "Fast handover, thanks!",
+      "createdAt": "2026-07-06T20:00:00.000Z",
+      "reviewer": {
+        "id": "cmusqvwal000512vqniep45w0",
+        "fullName": "Dane V.",
+        "avatarUrl": null
+      }
+    }
+  ],
+  "avgRating": 4.8,
+  "totalReviews": 5
+}

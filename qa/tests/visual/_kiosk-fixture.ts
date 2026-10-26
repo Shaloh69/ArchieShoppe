@@ -109,7 +109,7 @@ export async function cleanupKioskBuyOrder(opts: {
  * /buy/success (e.g. the kiosk-buy-browse step, which can fail on unrelated dev-DB content
  * drift) left createKioskBuyFixture()'s own item behind permanently -- no order ever formed
  * to refund-and-delete through. That leaked item then broke an unrelated test too
- * (shop-visual.spec.ts's realActiveItemId() picks the newest ACTIVE item). Call this in the
+ * (shop-visual.spec.ts's item-detail test then picked the newest ACTIVE item; it serves a frozen one now). Call this in the
  * no-order path instead -- same admin delete cleanupKioskBuyOrder already does at the end,
  * just without the refund step an order-less item was never going to need.
  */
@@ -128,7 +128,8 @@ export async function createKioskBuyFixture(): Promise<KioskBuyFixture> {
   form.append(
     'data',
     JSON.stringify({
-      title: `Visual QA Lamp ${seller.rnd}`,
+      // Fixed, not suffixed: the title is drawn on four baselines, and every lookup is by id.
+      title: 'Visual QA Lamp',
       description: 'Created by qa/tests/visual/kiosk-visual.spec.ts.',
       price: 275,
       category: 'Tech',
@@ -172,7 +173,7 @@ export async function createKioskSellFixture(): Promise<KioskSellFixture> {
   const plan = await cheapestPlan();
   await fund(seller.auth, plan.price);
 
-  const title = `Visual QA Chair ${seller.rnd}`;
+  const title = 'Visual QA Chair'; // fixed: drawn on the baselines, never used to look the item up
   const form = new FormData();
   form.append(
     'data',

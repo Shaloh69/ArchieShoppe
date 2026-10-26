@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realActiveItemId, realHistoryOrderId } from './_visual-helpers';
+import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId, serveFixture, visualFixture } from './_visual-helpers';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every shop route (Phase 2's own
@@ -41,9 +41,13 @@ test.describe('shop — buyer routes', () => {
     await expectLoadingStateScreenshot(page, '/browse', '**/api/items?**', 'shop-browse-loading.png');
   });
 
+  // Frozen item + seller reviews (qa/fixtures/visual/). Live, this showed whichever item
+  // was newest (other suites leak items) and a wishlist count other suites toggle.
   test('item detail', async ({ page }) => {
-    const itemId = await realActiveItemId();
-    await expectRouteScreenshot(page, `/item/${itemId}`, 'shop-item-detail.png');
+    const { item } = visualFixture('shop-item.json');
+    await serveFixture(page, `/api/items/${item.id}`, 'shop-item.json');
+    await serveFixture(page, `/api/reviews?sellerId=${item.sellerId}`, 'shop-item-reviews.json');
+    await expectRouteScreenshot(page, `/item/${item.id}`, 'shop-item-detail.png');
   });
 
   test('profile', async ({ page }) => {

@@ -1,0 +1,111 @@
+{
+  "days": 30,
+  "liabilities": {
+    "platformFloat": 74659.84,
+    "walletHolders": 314,
+    "pendingCashouts": {
+      "count": 5,
+      "total": 20533
+    }
+  },
+  "topUps": {
+    "count": 208,
+    "total": 46820,
+    "rows": [
+      {
+        "date": "2026-09-28",
+        "count": 2,
+        "total": 600
+      },
+      {
+        "date": "2026-09-29",
+        "count": 1,
+        "total": 200
+      },
+      {
+        "date": "2026-10-01",
+        "count": 1,
+        "total": 500
+      },
+      {
+        "date": "2026-10-03",
+        "count": 71,
+        "total": 14420
+      },
+      {
+        "date": "2026-10-11",
+        "count": 28,
+        "total": 7821
+      },
+      {
+        "date": "2026-10-12",
+        "count": 18,
+        "total": 4941
+      },
+      {
+        "date": "2026-10-21",
+        "count": 18,
+        "total": 4941
+      },
+      {
+        "date": "2026-10-22",
+        "count": 34,
+        "total": 7026
+      },
+      {
+        "date": "2026-10-26",
+        "count": 35,
+        "total": 6371
+      }
+    ]
+  },
+  "payments": {
+    "attempted": 265,
+    "succeeded": 204,
+    "successRatePercent": 77,
+    "byStatus": [
+      {
+        "status": "paid",
+        "count": 204
+      },
+      {
+        "status": "failed",
+        "count": 15
+      },
+      {
+        "status": "rejected",
+        "count": 43
+      },
+      {
+        "status": "review",
+        "count": 3
+      }
+    ],
+    "byMethod": [
+      {
+        "method": "checkout",
+        "total": 4,
+        "paid": 3,
+        "successRatePercent": 75
+      },
+      {
+        "method": "qrph",
+        "total": 1,
+        "paid": 1,
+        "successRatePercent": 100
+      },
+      {
+        "method": "manual",
+        "total": 234,
+        "paid": 191,
+        "successRatePercent": 82
+      },
+      {
+        "method": "gateway",
+        "total": 26,
+        "paid": 9,
+        "successRatePercent": 35
+      }
+    ]
+  }
+}

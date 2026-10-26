@@ -66,6 +66,15 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
     const fixture = await createKioskBuyFixture();
     let orderId: string | undefined;
 
+    // The live browse list is every ACTIVE item in the shared dev DB (2 one run, 5 the
+    // next). Narrowed to this test's own item: the real response, one known row.
+    await page.route((url) => url.pathname === '/api/items', async (route) => {
+      const res = await route.fetch();
+      const body = await res.json();
+      const items = body.items.filter((i: { id: string }) => i.id === fixture.itemId);
+      await route.fulfill({ response: res, json: { ...body, items, total: items.length } });
+    });
+
     try {
       await page.goto('/buy/login', { waitUntil: 'load' });
       await page.getByLabel('Email').fill(fixture.buyerEmail);
@@ -136,7 +145,9 @@ test.describe('kiosk — /sell deep flow (real throwaway item)', () => {
       );
       await expect(page.getByRole('heading', { name: /Photograph/ })).toBeVisible();
       await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-sell-place.png', { fullPage: true });
+      // The fake camera draws a running timer and a moving shape into the <video>; the
+      // frame and guide around it are what this baseline checks.
+      await expect(page).toHaveScreenshot('kiosk-sell-place.png', { fullPage: true, mask: [page.locator('video')] });
     } finally {
       await fixture.cleanup?.();
     }

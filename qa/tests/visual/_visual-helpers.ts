@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { Page, expect } from '@playwright/test';
 
 export const API_URL = process.env.API_URL ?? 'http://localhost:3001';
@@ -56,6 +58,10 @@ export async function loginAs(page: Page, role: AccountRole, loginPath = '/auth/
  * actually fixed it.
  */
 export async function settle(page: Page) {
+  // Park the pointer off every control. Measured on kiosk /buy/confirm: the previous page's
+  // click left it over the next page's Confirm button, so the baseline caught HeroUI's hover
+  // opacity (0.9 dark, 0.8 light) instead of the resting colour.
+  await page.mouse.move(0, 0);
   await page.getByText(/Checking your session/).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(1000);
@@ -104,24 +110,31 @@ export async function expectLoadingStateScreenshot(page: Page, path: string, hol
   await expect(page).toHaveScreenshot(name, { fullPage: true });
 }
 
+/**
+ * A frozen real API response from qa/fixtures/visual/ (written by
+ * qa/scripts/capture-visual-fixtures.ts). For routes whose live data moves between runs
+ * with no app change: a chart window ending today, a "newest item", a wishlist count.
+ */
+export function visualFixture<T = any>(name: string): T {
+  return JSON.parse(readFileSync(join(__dirname, '..', '..', 'fixtures', 'visual', name), 'utf8'));
+}
+
+/**
+ * Serves `name` for the request whose path + query is exactly `path` (e.g.
+ * '/api/reports/daily?days=30'), the /money pattern in admin-visual.spec.ts. Matched on the
+ * parsed URL, not a glob: a `?` in a Playwright glob is not reliably a literal.
+ */
+export async function serveFixture(page: Page, path: string, name: string) {
+  const body = visualFixture(name);
+  await page.route((url) => url.pathname + url.search === path, (route) => route.fulfill({ json: body }));
+}
+
 async function apiJson(path: string, init?: RequestInit) {
   const res = await fetch(`${API_URL}${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   });
   return { status: res.status, json: await res.json().catch(() => ({})) };
-}
-
-/**
- * A real seeded ACTIVE item id, for the /item/[id] and /buy/item/[id] dynamic routes.
- * GET /api/items (itemService.browseItems) always filters to ItemStatus.ACTIVE server-side
- * — there is no `status` query param to pass, the public browse endpoint can't return
- * anything else.
- */
-export async function realActiveItemId(): Promise<string> {
-  const res = await apiJson('/api/items?limit=1&sortBy=newest');
-  expect(Array.isArray(res.json.items) && res.json.items.length > 0, 'at least one real ACTIVE item should exist in the seeded dev DB').toBeTruthy();
-  return res.json.items[0].id;
 }
 
 /** A real order id the seeded `student02@demo.uclm.edu.ph` account actually bought, for /refunds/new. */
