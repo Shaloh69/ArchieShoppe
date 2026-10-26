@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#040d14",
+  themeColor: "#F5EFE6",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -43,7 +43,9 @@ export default function RootLayout({
           fontMono.variable,
         )}
       >
-        <Providers themeProps={{ attribute: "class", defaultTheme: "dark" }}>
+        {/* Forced light: the beige tokens have no dark variant, and the old "dark" default
+            ran HeroUI's dark palette under them (Input labels #ECEDEE on beige, ~1.1:1). */}
+        <Providers themeProps={{ attribute: "class", defaultTheme: "light", forcedTheme: "light" }}>
           <KioskConnectionGuard>
             <KioskIdleGuard>
               <main className="min-h-screen bg-gradient-to-b from-surface-bg-0 via-surface-bg-1 to-surface-bg-2 px-3 py-4 sm:px-4 md:px-8 md:py-6">
