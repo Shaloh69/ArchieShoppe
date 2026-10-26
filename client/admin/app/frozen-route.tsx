@@ -19,6 +19,16 @@ import { LayoutRouterContext } from "next/dist/shared/lib/app-router-context.sha
  * Uses a Next internal module (the context has no public export). Pinned by
  * qa/tests/{,admin-,kiosk-}page-transition.spec.ts, which fail if an upgrade breaks it.
  * Full reasoning: docs/decisions/phase-5b-page-transitions.md.
+ *
+ * Browser only, on purpose (2026-10-26, found when `next build` failed on every page that
+ * uses this). On the server, Next's webpack externals turn any `next/dist/shared/...`
+ * import into a plain runtime require, which loads a second copy of this module built
+ * with the app's own React 18. Its Provider is not an element type the router's React 19
+ * accepts ("Element type is invalid ... got: object"). In the browser the same import is
+ * the very module Next's router reads. Server rendering never has a leaving page, so
+ * there is nothing to freeze there: pass the children through. No DOM differs, so
+ * hydration matches. Dev (Turbopack) resolved both alike, which is why only a production
+ * build showed it.
  */
 export function FrozenRoute({
   children,
@@ -31,6 +41,8 @@ export function FrozenRoute({
   const [frozen, setFrozen] = useState(context);
 
   if (present && frozen !== context) setFrozen(context);
+
+  if (typeof window === "undefined") return <>{children}</>;
 
   return (
     <LayoutRouterContext.Provider value={present ? context : frozen}>
