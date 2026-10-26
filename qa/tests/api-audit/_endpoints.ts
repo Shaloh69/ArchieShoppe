@@ -56,12 +56,10 @@ export const WALLET_ENDPOINTS: EndpointSpec[] = [
   { method: 'get', path: '/wallet/transactions', auth: 'user', documented: false },
   { method: 'get', path: '/wallet/payments', auth: 'user', documented: false },
   { method: 'get', path: '/wallet/cashouts', auth: 'user', documented: false },
-  { method: 'get', path: '/wallet/qrph/does-not-exist/status', auth: 'user', documented: false,
-    skipHappyPath: true },
   { method: 'post', path: '/wallet/top-up', auth: 'user', documented: true, skipHappyPath: true,
     invalidBody: { amount: -50 },
-    notes: 'Happy path skipped here: under PAYMENT_MODE=MANUAL it queues a request for an admin, '
-      + 'under PAYMONGO it opens a live checkout. Exercised on throwaway accounts in manual-topup.spec.ts.' },
+    notes: 'Happy path skipped here: it queues a request in the admin top-up queue. '
+      + 'Exercised on throwaway accounts in manual-topup.spec.ts.' },
   // Added 2026-09-19 with the manual-payments ruling (docs/decisions/manual-payments.md).
   { method: 'get', path: '/wallet/payment-options', auth: 'user', documented: false },
   { method: 'get', path: '/wallet/admin/top-ups', auth: 'admin', documented: false },
@@ -69,8 +67,8 @@ export const WALLET_ENDPOINTS: EndpointSpec[] = [
     skipHappyPath: true, notes: 'Credits a wallet. Exercised properly in manual-topup.spec.ts.' },
   { method: 'post', path: '/wallet/admin/top-ups/does-not-exist/reject', auth: 'admin', documented: false,
     skipHappyPath: true },
-  { method: 'post', path: '/wallet/qrph', auth: 'user', documented: false, skipHappyPath: true,
-    invalidBody: { amount: 'not-a-number' } },
+  // Owner request 2026-10-26: the admin money page (docs/decisions/manual-money-only.md).
+  { method: 'get', path: '/reports/money', auth: 'admin', documented: false },
   { method: 'post', path: '/wallet/cashout', auth: 'user', documented: false, skipHappyPath: true,
     invalidBody: { amount: -1 } },
 ];
@@ -233,7 +231,7 @@ export const MISSING_FROM_CODE = [
   { path: 'GET /api/items/seller/mine', note: 'Real path is GET /api/items/my/listings.' },
   { path: 'GET /api/wallet', note: 'Split into /wallet/balance and /wallet/transactions.' },
   { path: 'POST /api/wallet/topup', note: 'Real path is /wallet/top-up (hyphenated).' },
-  { path: 'GET /api/wallet/topup/status/:sessionId', note: 'Real path is /wallet/qrph/:sourceId/status.' },
+  { path: 'GET /api/wallet/topup/status/:sessionId', note: 'Never existed; the QR Ph status route it resembled was removed with PayMongo (2026-10-26).' },
   { path: 'GET /api/orders', note: 'Split into /orders/my/purchases and /orders/my/sales.' },
   { path: 'POST /api/orders/:id/validate-code', note: 'Buyer pickup-code validation is NOT REST — it arrives as a PERSONAL_CODE_ENTERED WebSocket message from the ESP32 keypad.' },
   { path: 'POST /api/orders/:id/cancel', note: 'No cancel endpoint exists, though OrderStatus includes CANCELLED.' },

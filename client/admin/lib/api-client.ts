@@ -611,6 +611,9 @@ export interface ApiOrdersFunnelReport {
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),
 
+  /** Money on hand, owed, held, refunded, earned, and the books check. All-time balances. */
+  money: () => apiFetch<ApiMoney>("/api/reports/money"),
+
   lockers: (days = 30) => apiFetch<ApiLockerReport>(`/api/reports/lockers?days=${days}`),
 
   ordersFunnel: (days = 30) =>
@@ -871,4 +874,20 @@ export interface ApiCashoutRequest {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+}
+
+/**
+ * GET /api/reports/money (owner request 2026-10-26, docs/decisions/manual-money-only.md).
+ * Cash crosses the boundary only on an approved top-up (in) or a cashout marked paid (out).
+ */
+export interface ApiMoney {
+  cash: { onHand: number; receivedTotal: number; receivedCount: number; sentTotal: number; sentCount: number };
+  owedToUsers: { walletBalances: number; walletHolders: number; cashoutsToSend: number; cashoutsToSendCount: number; total: number };
+  escrow: { held: number; orders: number };
+  refunds: { returnedToBuyers: number; returnedCount: number; pending: number; pendingCount: number };
+  expectedIn: { topUpsAwaiting: number; count: number };
+  earned: { total: number; commission: number; slotFees: number };
+  /** difference should be 0: cash on hand minus everything it should be covering. */
+  books: { accountedFor: number; difference: number };
+  recentMovements: Array<{ kind: "in" | "out"; id: string; amount: number; at: string | null; who: string; detail: string }>;
 }

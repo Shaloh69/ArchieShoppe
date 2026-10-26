@@ -223,22 +223,21 @@ test.describe('API audit — manual top-ups (PAYMENT_MODE=MANUAL)', () => {
     expect((await requestTopUp(request, headers, 10001)).status()).toBe(400);
   });
 
-  test('QR Ph is refused while payments are manual', async ({ request }) => {
+  test('QR Ph no longer exists: PayMongo was removed (owner ruling 2026-10-26)', async ({ request }) => {
     const headers = await registerThrowaway(request);
     const res = await request.post(`${API_URL}/api/wallet/qrph`, {
       headers,
       data: { amount: 10000 },
       failOnStatusCode: false,
     });
-    expect(res.status()).toBe(409);
-    expect((await res.json()).paymentMode).toBe('MANUAL');
+    expect(res.status()).toBe(404);
   });
 
-  test('the PayMongo webhook is closed, even to a payload signed with the old public default secret', async ({ request }) => {
-    // SECURITY (fixed 2026-09-19). PAYMONGO_WEBHOOK_SECRET used to default to the literal
-    // string 'whsec_placeholder'. On any deployment that never set it, anyone could sign a
-    // "payment.paid" event with that public string and credit a wallet. This is that exact
-    // forgery; it must be refused before signature checking is even reached.
+  test('the PayMongo webhook is gone, even to a payload signed with the old public default secret', async ({ request }) => {
+    // SECURITY (fixed 2026-09-19, route removed 2026-10-26). PAYMONGO_WEBHOOK_SECRET once
+    // defaulted to the literal 'whsec_placeholder', so anyone could sign a "payment.paid"
+    // event and credit a wallet. The route no longer exists at all; this is that exact
+    // forgery, pinned so the side door can't quietly come back.
     const payload = JSON.stringify({
       data: { attributes: { type: 'checkout_session.payment.paid', data: { id: 'cs_forged' } } },
     });
@@ -253,6 +252,6 @@ test.describe('API audit — manual top-ups (PAYMENT_MODE=MANUAL)', () => {
       data: payload,
       failOnStatusCode: false,
     });
-    expect(res.status()).toBe(503);
+    expect(res.status()).toBe(404);
   });
 });

@@ -7,6 +7,14 @@ export const adminNav: NavItem[] = [
     href: "/overview",
     group: "operations",
   },
+  // Owner request 2026-10-26: money on hand, owed, held, refunded, earned. Second in the
+  // list because money now moves only by admin action, so this is what an admin checks first.
+  {
+    label: "Money",
+    shortLabel: "Money",
+    href: "/money",
+    group: "operations",
+  },
   {
     label: "Transactions",
     shortLabel: "Trans",

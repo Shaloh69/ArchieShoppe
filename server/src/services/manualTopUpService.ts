@@ -58,7 +58,8 @@ function httpError(status: number, message: string) {
 /** What the user needs in order to pay. Account details come from the gitignored .env. */
 export function paymentOptions() {
   return {
-    mode: env.PAYMENT_MODE,
+    // Always MANUAL now; kept so existing clients that branch on it still work.
+    mode: 'MANUAL' as const,
     channel: env.PAYMENT_MANUAL_CHANNEL,
     accountName: env.PAYMENT_MANUAL_ACCOUNT_NAME ?? null,
     accountNumber: env.PAYMENT_MANUAL_ACCOUNT_NUMBER ?? null,
@@ -246,4 +247,14 @@ export async function listManualTopUps(params: { status?: string; page?: number;
     counts,
     requests: requests.map((r) => ({ ...r, reference: r.checkoutSessionId })),
   };
+}
+
+/** A user's own top-up requests, newest first (the shop's "Your top-up requests" list). */
+export async function getPaymentHistory(userId: string, page = 1, limit = 20) {
+  const skip = (page - 1) * limit;
+  const [total, payments] = await Promise.all([
+    prisma.paymongoPayment.count({ where: { userId } }),
+    prisma.paymongoPayment.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, skip, take: limit }),
+  ]);
+  return { total, page, limit, payments };
 }

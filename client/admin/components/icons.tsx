@@ -21,6 +21,11 @@ export const IconCreditCard = ({ size = 16, className }: IProps) => (
     <rect x="2" y="5" width="20" height="14" rx="2" /><path d="M2 10h20M6 15h4" />
   </svg>
 );
+export const IconWallet = ({ size = 16, className }: IProps) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3" /><path d="M21 9h-5a3 3 0 0 0 0 6h5z" />
+  </svg>
+);
 export const IconUndo = ({ size = 16, className }: IProps) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" className={className}>
     <path d="M3 7v6h6" /><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />

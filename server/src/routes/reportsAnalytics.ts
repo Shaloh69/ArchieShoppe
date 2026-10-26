@@ -874,4 +874,100 @@ router.get('/users', authenticate, adminOnly, async (req: AuthRequest, res: Resp
   });
 });
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// Money on hand — owner request 2026-10-26: "show current money on hand, current balance,
+// returnee money, money people owe". All-time, not windowed: these are balances.
+//
+// Money moves ONLY by admin action (docs/decisions/manual-money-only.md), so real cash
+// crosses the boundary in exactly two places: an approved top-up (in) and a cashout marked
+// paid (out). Everything else is the platform moving that money between wallets. The books
+// check below says whether every peso of cash on hand is accounted for.
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const sum = (agg: { _sum: { amount: { toNumber(): number } | null } }) => agg._sum.amount?.toNumber() ?? 0;
+
+router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
+  const [
+    topUpsPaid, topUpsPending, cashoutsPaid, cashoutsOpen, wallets, walletHolders,
+    escrow, refundsReturned, refundsOpen, commissionPos, commissionNeg, slotFees,
+    recentTopUps, recentCashouts,
+  ] = await Promise.all([
+    prisma.paymongoPayment.aggregate({ where: { status: 'paid' }, _sum: { amount: true }, _count: true }),
+    prisma.paymongoPayment.aggregate({ where: { status: 'pending', paymentMethod: 'manual' }, _sum: { amount: true }, _count: true }),
+    prisma.cashoutRequest.aggregate({ where: { status: 'PAID' }, _sum: { amount: true }, _count: true }),
+    prisma.cashoutRequest.aggregate({ where: { status: { in: ['PENDING', 'PROCESSING'] } }, _sum: { amount: true }, _count: true }),
+    prisma.user.aggregate({ _sum: { walletBalance: true } }),
+    prisma.user.count({ where: { walletBalance: { gt: 0 } } }),
+    prisma.order.aggregate({ where: { status: { in: ['HELD', 'REFUND_REQUESTED'] } }, _sum: { amount: true }, _count: true }),
+    prisma.refund.aggregate({ where: { status: { in: ['APPROVED', 'PARTIAL_APPROVED'] } }, _sum: { buyerRefundAmount: true }, _count: true }),
+    prisma.refund.aggregate({ where: { status: { in: ['REQUESTED', 'PROCESSING'] } }, _sum: { amount: true }, _count: true }),
+    // COMMISSION rows exist with both signs (older rows negative on the seller's ledger,
+    // completeOrder writes them positive); the platform earned the magnitude either way.
+    prisma.walletTransaction.aggregate({ where: { type: 'COMMISSION', amount: { gt: 0 } }, _sum: { amount: true } }),
+    prisma.walletTransaction.aggregate({ where: { type: 'COMMISSION', amount: { lt: 0 } }, _sum: { amount: true } }),
+    prisma.walletTransaction.aggregate({ where: { type: 'SLOT_RENTAL' }, _sum: { amount: true }, _count: true }),
+    prisma.paymongoPayment.findMany({
+      where: { status: 'paid' },
+      orderBy: { completedAt: 'desc' },
+      take: 10,
+      select: { id: true, amount: true, completedAt: true, checkoutSessionId: true, user: { select: { fullName: true } } },
+    }),
+    prisma.cashoutRequest.findMany({
+      where: { status: 'PAID' },
+      orderBy: { processedAt: 'desc' },
+      take: 10,
+      select: { id: true, amount: true, processedAt: true, method: true, user: { select: { fullName: true } } },
+    }),
+  ]);
+
+  const cashIn = sum(topUpsPaid);
+  const cashOut = sum(cashoutsPaid);
+  const cashOnHand = cashIn - cashOut;
+  const walletTotal = wallets._sum.walletBalance?.toNumber() ?? 0;
+  const toSend = sum(cashoutsOpen);
+  const held = sum(escrow);
+  const commission = sum(commissionPos) - sum(commissionNeg);
+  const slot = sum(slotFees);
+  const earned = commission + slot;
+  const accountedFor = walletTotal + toSend + held + earned;
+
+  const movements = [
+    ...recentTopUps.map((t) => ({
+      kind: 'in' as const, id: t.id, amount: round2(t.amount.toNumber()), at: t.completedAt,
+      who: t.user.fullName, detail: `Top-up ${t.checkoutSessionId}`,
+    })),
+    ...recentCashouts.map((c) => ({
+      kind: 'out' as const, id: c.id, amount: round2(c.amount.toNumber()), at: c.processedAt,
+      who: c.user.fullName, detail: `Cashout via ${c.method}`,
+    })),
+  ]
+    .sort((a, b) => (b.at?.getTime() ?? 0) - (a.at?.getTime() ?? 0))
+    .slice(0, 12);
+
+  res.json({
+    cash: {
+      onHand: round2(cashOnHand),
+      receivedTotal: round2(cashIn), receivedCount: topUpsPaid._count,
+      sentTotal: round2(cashOut), sentCount: cashoutsPaid._count,
+    },
+    owedToUsers: {
+      walletBalances: round2(walletTotal), walletHolders,
+      cashoutsToSend: round2(toSend), cashoutsToSendCount: cashoutsOpen._count,
+      total: round2(walletTotal + toSend),
+    },
+    escrow: { held: round2(held), orders: escrow._count },
+    refunds: {
+      returnedToBuyers: round2(refundsReturned._sum.buyerRefundAmount?.toNumber() ?? 0),
+      returnedCount: refundsReturned._count,
+      pending: round2(sum(refundsOpen)), pendingCount: refundsOpen._count,
+    },
+    expectedIn: { topUpsAwaiting: round2(sum(topUpsPending)), count: topUpsPending._count },
+    earned: { total: round2(earned), commission: round2(commission), slotFees: round2(slot) },
+    // Should be 0. Positive: cash with no matching obligation. Negative: obligations with no
+    // matching cash, e.g. balances created outside an approved top-up (seed or demo accounts).
+    books: { accountedFor: round2(accountedFor), difference: round2(cashOnHand - accountedFor) },
+    recentMovements: movements,
+  });
+});
+
 export default router;

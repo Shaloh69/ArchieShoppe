@@ -231,15 +231,12 @@ export const walletApi = {
     );
   },
 
-  /** Which top-up flow is live, and where to send money under MANUAL. */
+  /** Where to send money for a top-up, and the limits. Top-ups are admin-approved only. */
   paymentOptions: () => apiFetch<ApiPaymentOptions>("/api/wallet/payment-options"),
 
-  /**
-   * MANUAL (default): returns instructions and a reference code, checkoutUrl is null.
-   * PAYMONGO: returns a checkout URL to redirect to. successUrl/cancelUrl are ignored
-   * under MANUAL, so one call shape works for both.
-   */
-  topUp: (body: { amount: number; successUrl?: string; cancelUrl?: string }) =>
+  /** Records a top-up request and returns instructions and a reference code. An admin's
+   *  approval is what credits the wallet (docs/decisions/manual-money-only.md). */
+  topUp: (body: { amount: number }) =>
     apiFetch<ApiTopUpResponse>("/api/wallet/top-up", {
       method: "POST",
       body: JSON.stringify(body),
@@ -251,14 +248,6 @@ export const walletApi = {
     return apiFetch<{ total: number; payments: ApiTopUpPayment[] }>(`/api/wallet/payments${qs}`);
   },
 
-  createQrPh: (amount: number) =>
-    apiFetch<{ sourceId: string; qrCode: string | null; checkoutUrl: string | null; amount: number; expiresAt: string | null }>("/api/wallet/qrph", {
-      method: "POST",
-      body: JSON.stringify({ amount }),
-    }),
-
-  checkQrPhStatus: (sourceId: string) =>
-    apiFetch<{ status: string; amount: number }>(`/api/wallet/qrph/${sourceId}/status`),
 
   requestCashout: (body: { amount: number; method: string; accountNumber: string; accountName: string }) =>
     apiFetch<{ request: ApiCashoutRequest }>("/api/wallet/cashout", {
@@ -548,7 +537,7 @@ export interface ApiWalletTxn {
 }
 
 export interface ApiPaymentOptions {
-  mode: "MANUAL" | "PAYMONGO";
+  mode: "MANUAL";
   channel: string;
   accountName: string | null;
   accountNumber: string | null;
@@ -568,22 +557,16 @@ export interface ApiManualTopUpInstructions {
   reference: string;
 }
 
-export type ApiTopUpResponse =
-  | {
-      paymentMode: "MANUAL";
-      status: "AWAITING_CONFIRMATION";
-      id: string;
-      checkoutSessionId: string;
-      checkoutUrl: null;
-      amount: number;
-      instructions: ApiManualTopUpInstructions;
-    }
-  | {
-      paymentMode?: undefined;
-      checkoutSessionId: string;
-      checkoutUrl: string;
-      amount: number;
-    };
+export interface ApiTopUpResponse {
+  paymentMode: "MANUAL";
+  status: "AWAITING_CONFIRMATION";
+  id: string;
+  /** The reference code the user puts in the GCash note. */
+  checkoutSessionId: string;
+  checkoutUrl: null;
+  amount: number;
+  instructions: ApiManualTopUpInstructions;
+}
 
 export interface ApiTopUpPayment {
   id: string;

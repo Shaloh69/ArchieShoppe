@@ -16,32 +16,16 @@ const envSchema = z.object({
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
   ACCESS_TOKEN_SECRET: z.string().min(16, 'ACCESS_TOKEN_SECRET must be at least 16 chars'),
   REFRESH_TOKEN_SECRET: z.string().min(16, 'REFRESH_TOKEN_SECRET must be at least 16 chars'),
-  // How wallet top-ups are paid. MANUAL (owner ruling 2026-09-19,
-  // docs/decisions/manual-payments.md): the user sends money by GCash, an admin approves, and
-  // only that approval credits the wallet. PAYMONGO (owner ruling 2026-10-22,
-  // docs/decisions/paymongo-shared-gateway.md): a checkout through EngiRent's shared gateway,
-  // with MANUAL as the fallback whenever the gateway can't take the payment. Going live is
-  // this one variable, and it moves real money, so it waits for the owner.
-  //
-  // The default matters. A default of PAYMONGO would send users to real-money checkouts
-  // nobody has switched on.
-  PAYMENT_MODE: z.enum(['MANUAL', 'PAYMONGO']).default('MANUAL'),
-  // Where the user sends the money under MANUAL, and how long a human takes to confirm it.
+  // Money moves ONLY by admin action (owner rulings 2026-09-19 and 2026-10-26,
+  // docs/decisions/manual-money-only.md): a user sends GCash and an admin approves the
+  // top-up; a user requests a cashout and an admin sends the money. There is no PayMongo
+  // and no payment mode to switch. Where the user sends money, and how long a human takes:
   // Shown verbatim to the user, so these are copy, not identifiers. The account name and
   // number live in the gitignored .env, never in the repo.
   PAYMENT_MANUAL_CHANNEL: z.string().default('GCash'),
   PAYMENT_MANUAL_ACCOUNT_NAME: z.string().optional(),
   PAYMENT_MANUAL_ACCOUNT_NUMBER: z.string().optional(),
   PAYMENT_MANUAL_CONFIRM_WINDOW: z.string().default('within 24 hours'),
-  // PAYMONGO goes through EngiRent's shared payment gateway (owner ruling 2026-10-22,
-  // docs/decisions/paymongo-shared-gateway.md). The gateway on Render is the only thing that
-  // holds a PayMongo key; this API holds only the gateway's URL and bearer token. No defaults:
-  // PAYMONGO mode refuses to start without them (see superRefine below).
-  PAYMENT_GATEWAY_URL: z.string().optional(),
-  PAYMENT_GATEWAY_TOKEN: z.string().optional(),
-  // The mode the gateway must report on /health before any checkout. Live only, like EngiRent
-  // (its ruling D5); a gateway reporting anything else is refused, never used.
-  PAYMENT_GATEWAY_MODE: z.enum(['live', 'sandbox']).default('live'),
   PYTHON_SERVER_URL: z.string().url().default('http://localhost:8001'),
   PYTHON_API_KEY: z.string().default(DEFAULT_PYTHON_API_KEY),
   // Comma-separated list of allowed CORS origins (e.g. "https://a.com,https://b.com")
@@ -65,44 +49,6 @@ const envSchema = z.object({
   // (see superRefine). The board itself never holds it — the bridge does, on the PC.
   ESP_WS_SECRET: z.string().min(16, 'ESP_WS_SECRET must be at least 16 chars').optional(),
 }).superRefine((e, ctx) => {
-  // A gateway URL, when set, must be https: the bearer token travels with every request.
-  // Plain http is allowed only for a localhost gateway outside production (the local fake
-  // gateway qa/tests/api-audit/payment-gateway.spec.ts runs against).
-  if (e.PAYMENT_GATEWAY_URL) {
-    let u: URL | null = null;
-    try {
-      u = new URL(e.PAYMENT_GATEWAY_URL);
-    } catch {
-      /* reported below */
-    }
-    const local = u !== null && ['localhost', '127.0.0.1'].includes(u.hostname);
-    if (!u || !(u.protocol === 'https:' || (local && u.protocol === 'http:' && e.NODE_ENV !== 'production'))) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['PAYMENT_GATEWAY_URL'],
-        message: 'PAYMENT_GATEWAY_URL must be an https URL (http only for a localhost gateway outside production)',
-      });
-    }
-  }
-  if (e.PAYMENT_MODE === 'PAYMONGO') {
-    if (!e.PAYMENT_GATEWAY_URL) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['PAYMENT_GATEWAY_URL'],
-        message: 'PAYMENT_GATEWAY_URL is required when PAYMENT_MODE=PAYMONGO',
-      });
-    }
-    // Same floor as the gateway's own check (EngiRent payment_gateway/src/config.ts): the
-    // token is the only thing protecting the gateway's public URL.
-    if (!e.PAYMENT_GATEWAY_TOKEN || e.PAYMENT_GATEWAY_TOKEN.length < 32) {
-      ctx.addIssue({
-        code: z.ZodIssueCode.custom,
-        path: ['PAYMENT_GATEWAY_TOKEN'],
-        message: 'PAYMENT_GATEWAY_TOKEN (at least 32 chars) is required when PAYMENT_MODE=PAYMONGO',
-      });
-    }
-  }
-
   /*
    * Production refuses to boot on a PUBLIC default secret.
    *

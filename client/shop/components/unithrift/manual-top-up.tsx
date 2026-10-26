@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Manual GCash top-up (PAYMENT_MODE=MANUAL, owner ruling 2026-09-19 —
- * docs/decisions/manual-payments.md).
+ * Manual GCash top-up, the only way money enters a wallet (owner rulings 2026-09-19 and
+ * 2026-10-26 — docs/decisions/manual-payments.md, docs/decisions/manual-money-only.md).
  *
- * The honest version of a top-up while PayMongo is off: money moves by GCash, a person
+ * The honest version of a top-up: money moves by GCash, a person
  * confirms it, and only then does the wallet change. The copy says exactly that. It never
  * says "paid" or "added" before an admin has approved, because on a marketplace people use
  * to trust strangers, a balance that appears and then disappears is worse than one that
@@ -197,11 +197,6 @@ export function ManualTopUpSection({
     setSubmitting(true);
     try {
       const res = await walletApi.topUp({ amount: Math.round(value * 100) });
-      if (res.paymentMode !== "MANUAL") {
-        // The server switched back to PayMongo since this page loaded.
-        window.location.assign(res.checkoutUrl);
-        return;
-      }
       setInstructions(res.instructions);
       fetchRequests();
     } catch (e) {

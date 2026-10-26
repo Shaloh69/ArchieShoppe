@@ -57,6 +57,32 @@ test.describe('admin — authenticated routes', () => {
     });
   }
 
+  // /money (owner request 2026-10-26). Its live numbers move on every API test run (each
+  // run approves throwaway top-ups), so a baseline of live data would fail every time.
+  // These serve a fixed GET /api/reports/money response instead: the check is the page's
+  // layout and wording for a balanced and an unbalanced set of books, not today's totals
+  // (the totals themselves are pinned against the DB by the API audit's money checks).
+  const money = (difference: number) => ({
+    cash: { onHand: 48250, receivedTotal: 52300, receivedCount: 61, sentTotal: 4050, sentCount: 7 },
+    owedToUsers: { walletBalances: 31800, walletHolders: 42, cashoutsToSend: 2600, cashoutsToSendCount: 3, total: 34400 },
+    escrow: { held: 1850, orders: 4 },
+    refunds: { returnedToBuyers: 2140, returnedCount: 6, pending: 920, pendingCount: 2 },
+    expectedIn: { topUpsAwaiting: 1500, count: 3 },
+    earned: { total: 12000 - difference, commission: 4300, slotFees: 7700 - difference },
+    books: { accountedFor: 48250 - difference, difference },
+    recentMovements: [
+      { kind: 'in', id: 'm1', amount: 500, at: '2026-10-25T09:12:00.000Z', who: 'Maria Santos', detail: 'Top-up UT-7KQ4MX' },
+      { kind: 'out', id: 'm2', amount: 1200, at: '2026-10-24T16:40:00.000Z', who: 'Juan Dela Cruz', detail: 'Cashout via GCASH' },
+      { kind: 'in', id: 'm3', amount: 300, at: '2026-10-24T08:05:00.000Z', who: 'Ana Reyes', detail: 'Top-up UT-P3RT9Z' },
+    ],
+  });
+  for (const [name, difference] of [['admin-money.png', 0], ['admin-money-books-off.png', -1250]] as const) {
+    test(`/money${difference ? ' — books off' : ''}`, async ({ page }) => {
+      await page.route('**/api/reports/money', (route) => route.fulfill({ json: money(difference) }));
+      await expectRouteScreenshot(page, '/money', name);
+    });
+  }
+
   // Phase 5B §5B.5: a KPI-tile-shaped skeleton (not a product card) + the tote-drop chip.
   test('/overview — loading state', async ({ page }) => {
     await expectLoadingStateScreenshot(page, '/overview', '**/api/reports/overview', 'admin-overview-loading.png');

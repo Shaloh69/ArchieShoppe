@@ -13,8 +13,6 @@ import { runMigrations, runSeed, warmPythonServer } from './startup';
 import { initWebSocketServer } from './ws/wsServer';
 import { startHoldReleaseCron } from './cron/holdRelease';
 import { startSubscriptionExpiryCron } from './cron/subscriptionExpiry';
-import { describeGatewayAtBoot } from './services/paymentGateway';
-import { startPaymentPoller } from './services/paymentPoller';
 import { MEDIA_URL_PREFIX } from './utils/storage';
 
 import authRoutes from './routes/auth';
@@ -25,7 +23,6 @@ import lockerRoutes from './routes/lockers';
 import refundRoutes from './routes/refunds';
 import userRoutes from './routes/users';
 import reportRoutes from './routes/reports';
-import webhookRoutes from './routes/webhooks';
 import configRoutes from './routes/config';
 import wishlistRoutes from './routes/wishlist';
 import reviewRoutes from './routes/reviews';
@@ -68,8 +65,8 @@ app.use(
   }),
 );
 
-// Webhook route needs raw body BEFORE express.json
-app.use('/api/webhooks', express.raw({ type: 'application/json' }), webhookRoutes);
+// No webhook routes: PayMongo was removed entirely (owner ruling 2026-10-26,
+// docs/decisions/manual-money-only.md). Money moves only by admin approval.
 
 // Color-coded HTTP request logger
 app.use((req: Request, res: Response, next: NextFunction) => {
@@ -217,8 +214,6 @@ async function bootstrap() {
     await warmPythonServer(env.PYTHON_SERVER_URL);
     startHoldReleaseCron();
     startSubscriptionExpiryCron();
-    describeGatewayAtBoot();
-    startPaymentPoller();
 
     server.listen(env.PORT, () => {
       log.sys.ok(`UniThrift API listening on port ${env.PORT}  env=${env.NODE_ENV}`);
