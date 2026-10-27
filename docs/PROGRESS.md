@@ -34,6 +34,57 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
+## 2026-10-27: sellerCode fix deployed; §5B.7 started on the kiosk (5 screens), a kiosk-wide border bug fixed
+
+Resumed per the continuation prompt. Cold start (G8): Docker was down, nothing listening.
+
+- **Deployed `9c8ac67` (includes the `2668297` sellerCode fix) to `desktop-gklhcri`**, with the
+  owner's explicit go-ahead this session. Local `next build` of shop, admin and kiosk first (all
+  wrote a `BUILD_ID`), server `tsc` clean. Bundle + `deploy.ps1 -Branch
+  redesign/phase-5c-paymongo-gateway`: `c5510be -> 9c8ac67`, all four builds OK on the server,
+  the four app tasks restarted by task name, tunnels untouched (URLs did not rotate). After:
+  API `/api/health`, shop, admin and kiosk `/welcome` all 200 on their 31000-block ports. The
+  compiled live server contains `withoutSellerCode` at all five call sites (`dist` grep).
+  **Not done: the live check against a real listed item.** The live API lists 0 items, and a
+  read-only production DB query for an item id was refused by the session's permission
+  classifier ("Production Reads"), so it was not attempted another way. Check
+  `/api/items/<id>` the next time an item is listed. Bash -> remote PowerShell quoting: wrap
+  the remote command in single quotes, or bash eats every `$`.
+- **Kiosk bug, app-wide, fixed (`b0edcc7`)**: `client/kiosk/styles/globals.css` had an
+  unlayered `* { border-color }`, which beats every Tailwind utility layer, so no
+  border-color utility in the kiosk ever applied (measured: `border-brand-primary-500`
+  computed to the beige default). The success screens' green borders were affected too. Moved
+  into `@layer base`. Shop and admin do not have the rule.
+- **§5B.7, kiosk, 5 screens revamped, each with a template saved first**:
+  `/buy`, `/sell/code` (and `/sell`, which redirects there), `/return`'s code stage (`04209e3`),
+  and `/buy/login` (`51416f4`). Templates: `design/templates/kiosk-buy.png`,
+  `kiosk-sell-code.png` (Dribbble "kiosk pin entry"), `kiosk-buy-login.png` (Dribbble "kiosk
+  login screen"), captured by `design/screenshots/_scratch-capture-refs.ts` (waits for the
+  lazy shot images; `npm run screenshot` captured Dribbble blank). Each was a small card centred
+  on the 1080x1920 portrait screen. Now: a shared `KioskScreenHeader` (mascot on its halo,
+  eyebrow, 5xl title) and `KioskSteps` (a three-step "what happens next" strip), and for the
+  code screens `CodeEntryScreen`: one box per character with a pop-in and a caret, a shake on a
+  rejected code, a mascot wave when complete, and 80px keypad keys with a pressed edge, placed
+  low. `/buy/login`: 80px fields, 18px labels (`outside-top`), a muted placeholder. Logic,
+  endpoints, toasts and the button names tests click are unchanged.
+- **Measured, then fixed, twice**: the caret froze on its "off" frame under the QA freeze
+  (-1s of 1.1s lands at 91%); the keyframes now put "off" in the first half. And Turbopack
+  served a stylesheet missing the second of two same-file edits made milliseconds apart;
+  `touch` does nothing (it hashes content), a real content change does.
+- **Baselines updated deliberately**: every kiosk baseline compared with `HEAD` by changed
+  pixels and read side by side. Kept: the 5 revamped screens and `/buy/success` (its border,
+  from the layer fix). Restored: everything else. **Remaining noise the 2% tolerance absorbs:**
+  the toast countdown bar (top-right strip on `buy-browse`, `buy-item-detail`, `sell-slot`),
+  `/buy/success`'s pickup code (a fresh fixture order each run), and a 1px Next dev-indicator
+  speck. Freeze or mask those before lowering the tolerance.
+- **Verified**: kiosk `tsc` clean; full visual suite **41/41 at `--workers=4`** on QA-mode
+  servers (`<html ... data-qa-mode="1">` read on all three), before and after; kiosk
+  buy/sell/return/page-transition specs **7/7 at `--workers=1`**. At `--workers=2` the sell
+  flow failed once in fixture setup (`reading 'id'`), the documented slot race; it passed
+  alone and in the serial run.
+- Servers restarted in normal mode afterwards (by port PID, local). API 3001 left running with
+  `RATE_LIMIT_DISABLED=1`.
+
 ## 2026-10-26, night: a security fix (seller codes), the kiosk theme bug, and a deterministic visual suite
 
 Resumed at §5B.7. Local dev servers restarted by port PID first (the orphan `next start` on
@@ -2518,26 +2569,24 @@ all three apps** (with `NEXT_PUBLIC_API_URL= NEXT_PUBLIC_WS_URL=` set empty, lik
 kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'s debounce;
 **it still needs external 10 kΩ pull-ups on GPIO 34/35/36/39** (owner's hands). Then:
 
-**FIRST, before anything else: deploy `2668297` (the sellerCode security fix) to
-`desktop-gklhcri`**, with the owner's go-ahead for the remote change, after a local `next
-build` of all three apps (passed at `74e2524`). Then verify on the live server that
-`/api/items/<an active id>` has no `sellerCode` once an item is listed. Done on 2026-10-26
-night (see that entry): kiosk theme fix, deterministic visual suite (41/41 twice). The
-drift set and `/buy/login`'s labels below are DONE; skip them.
+**The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
+left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: §5B.7, the full revamp pass across every existing page.** Walk
-Phase 2's route checklist for all three apps (shop, admin, kiosk) and apply the elevated
-motion language only where it serves the page (`CLAUDE.md` §0: most shop/admin pages stay
-close to their restrained treatment). Per page: a saved template in
-`design/templates/<app>-<route>.png` first (kiosk still has only `kiosk-welcome.png`), then a
-passing `qa/tests/visual/*` entry, with baselines updated deliberately (`--update-snapshots=all`
-for an intended change, read by eye). Start with the known concrete items: kiosk
-`/buy/login`'s near-invisible "Email"/"Password" labels (pre-existing, in the baseline too),
-then the stale-baseline drift set (shop item-detail, kiosk `/buy/browse`, admin `/reports`,
-`/analytics/orders`). Fix the drift by making those tests deterministic, not by
-re-baselining over moving data. §5B.7's last bullet also asks that every §5B.1a component be
-checked on every page that renders it. **Run the visual suite with `--workers=4`** on
-QA-mode servers (check the `<html>` tag, not a grep), and restart in normal mode afterwards.
+**Real next concrete step: continue §5B.7 on the kiosk, then shop and admin.** Done so far
+(2026-10-27): kiosk `/buy`, `/sell/code` (+ `/sell`), `/return`'s code stage, `/buy/login`.
+Next kiosk screens, none has a template yet: `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`,
+`/buy/success`, `/sell/slot`, `/sell/place`, and `/return`'s later stages. Reuse
+`KioskScreenHeader`/`KioskSteps` (`client/kiosk/components/unithrift/kiosk-screen-header.tsx`)
+so the flow reads as one; `KioskSteps` takes `current`. Then the three non-kiosk routes with no
+template: shop `auth/register`, shop `refunds/new`, admin `/kiosk-ads` (the last has no
+visual-suite entry either). Then revisit shop/admin pages that have templates, with restraint
+(`CLAUDE.md` §0). Per page: template saved to `design/templates/<app>-<route>.png` first, then a
+passing `qa/tests/visual/*` entry, baselines updated deliberately (`--update-snapshots=all`,
+then compare each file with `HEAD` by pixel count, keep only intended changes, restore the
+rest). §5B.7's last bullet also asks that every §5B.1a component be checked on every page that
+renders it. **Run the visual suite with `--workers=4`** on QA-mode servers (start the apps with
+`NEXT_PUBLIC_QA_MODE=1`, read the `<html>` tag), and restart in normal mode afterwards. Run the
+kiosk flow specs at `--workers=1` (slot race).
 
 **Three open follow-ups, real but deliberately not bundled into feature work:** (1) the
 framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the
