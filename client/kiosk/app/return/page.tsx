@@ -8,7 +8,7 @@ import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { ordersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
-import { AlphaKeypad } from "@/components/unithrift/alpha-keypad";
+import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
 import { CameraCapturePanel } from "@/components/unithrift/camera-capture-panel";
 import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
@@ -32,8 +32,6 @@ function KioskReturnContent() {
   const [stage, setStage] = useState<Stage>(
     preUnlocked && preSlot && preCode && preOrderId ? "capture" : "code",
   );
-  const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
   const [slotId, setSlotId] = useState(preSlot ?? "");
   const [activeCode, setActiveCode] = useState(preCode ?? "");
   const [captureSkipped, setCaptureSkipped] = useState(false);
@@ -43,15 +41,7 @@ function KioskReturnContent() {
   const [retrying, setRetrying] = useState(false);
   const pollState = useLockerUnlock(slotId, unlocked);
 
-  const verifyCode = async () => {
-    if (code.length !== 6) {
-      notifyError({
-        title: "Invalid code",
-        description: "Pickup codes are 6 characters.",
-      });
-      return;
-    }
-    setLoading(true);
+  const verifyCode = async (code: string) => {
     try {
       const res = await ordersApi.verifyPersonalCode(code);
       setSlotId(res.order.slotId);
@@ -67,50 +57,22 @@ function KioskReturnContent() {
         title: "Code not accepted",
         description: (e as Error).message ?? "That code doesn't match a return in progress.",
       });
-      setCode("");
-    } finally {
-      setLoading(false);
+      throw e;
     }
   };
 
   if (stage === "code") {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl flex-col items-center justify-center gap-6">
-        <Card className="w-full border border-border-subtle bg-surface-bg-2">
-          <CardBody className="space-y-5 p-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-text-1">
-                Return an Item
-              </h1>
-              <p className="mt-1 text-base text-text-3">
-                Enter the pickup code from your order to unlock the locker
-                and bring the item back.
-              </p>
-            </div>
-            <div className="flex h-20 items-center justify-center rounded-xl border border-border-subtle bg-surface-bg-3 text-4xl font-bold tracking-[0.6em] text-text-1">
-              {code.padEnd(6, "·")}
-            </div>
-            <AlphaKeypad disabled={loading} value={code} onChange={setCode} />
-            <div className="grid gap-3 md:grid-cols-2">
-              <Button
-                className="h-16 bg-surface-bg-3 text-lg text-text-1 hover:bg-surface-bg-4"
-                isDisabled={loading}
-                onPress={() => router.push("/welcome")}
-              >
-                Cancel
-              </Button>
-              <Button
-                className="h-16 btn-cta text-lg"
-                isDisabled={code.length !== 6 || loading}
-                isLoading={loading}
-                onPress={verifyCode}
-              >
-                Unlock
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
-      </div>
+      <CodeEntryScreen
+        cancelLabel="Cancel"
+        description="Enter the pickup code from your order to unlock the locker and bring the item back."
+        eyebrow="Return"
+        submitLabel="Unlock"
+        title="Return an Item"
+        onCancel={() => router.push("/welcome")}
+        onSubmit={verifyCode}
+        steps={["Type your pickup code", "Your locker opens", "Photograph and place the item"]}
+      />
     );
   }
 

@@ -2,31 +2,17 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody } from "@heroui/card";
-import { Button } from "@heroui/button";
-import { Spinner } from "@heroui/spinner";
 
 import { itemsApi } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
-import { AlphaKeypad } from "@/components/unithrift/alpha-keypad";
+import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
 import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
 
 export default function KioskSellCodePage() {
   const router = useRouter();
-  const [code, setCode] = useState("");
-  const [loading, setLoading] = useState(false);
   const [tutorialOpen, setTutorialOpen] = useState(false);
 
-  const verifyCode = async () => {
-    if (code.length !== 6) {
-      notifyError({
-        title: "Invalid code",
-        description: "Seller code must be 6 characters.",
-      });
-      return;
-    }
-
-    setLoading(true);
+  const verifyCode = async (code: string) => {
     try {
       const res = await itemsApi.verifySellerCode(code);
       if (res.unlocked) {
@@ -49,57 +35,35 @@ export default function KioskSellCodePage() {
         description:
           (e as Error).message ?? "Code not found or item not yet approved.",
       });
-      setCode("");
-    } finally {
-      setLoading(false);
+      throw e;
     }
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
-      <Card className="w-full border border-border-subtle bg-surface-bg-2">
-        <CardBody className="space-y-5 p-8">
-          <h1 className="text-3xl font-semibold text-text-1">
-            Enter Seller Code
-          </h1>
-          <p className="text-sm text-text-3">
+    <>
+      <CodeEntryScreen
+        cancelLabel="Cancel"
+        description={
+          <>
             Find your 6-character code in the UniThrift app under My Listings.{" "}
             <button
-              className="focus-ring font-semibold text-brand-primary-600 underline-offset-2 hover:underline"
+              className="focus-ring font-semibold text-brand-primary-700 underline underline-offset-4"
               type="button"
               onClick={() => setTutorialOpen(true)}
             >
               What's this?
             </button>
-          </p>
-
-          <div className="flex h-20 items-center justify-center rounded-xl border border-border-subtle bg-surface-bg-3 text-4xl font-bold tracking-[0.6em] text-text-1">
-            {code.padEnd(6, "·")}
-          </div>
-
-          <AlphaKeypad disabled={loading} value={code} onChange={setCode} />
-
-          <div className="grid gap-3 md:grid-cols-2">
-            <Button
-              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
-              isDisabled={loading}
-              onPress={() => router.push("/welcome")}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="h-16 text-lg btn-cta"
-              isDisabled={code.length !== 6 || loading}
-              isLoading={loading}
-              onPress={verifyCode}
-            >
-              {loading ? <Spinner size="sm" /> : "Verify"}
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
+          </>
+        }
+        eyebrow="Drop off"
+        submitLabel="Verify"
+        title="Enter Seller Code"
+        onCancel={() => router.push("/welcome")}
+        onSubmit={verifyCode}
+        steps={["Type your seller code", "Your locker opens", "Place your item, close the door"]}
+      />
 
       <HowItWorksOverlay initialTrack="sell" isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
-    </div>
+    </>
   );
 }

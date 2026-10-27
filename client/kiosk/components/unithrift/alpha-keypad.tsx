@@ -36,14 +36,16 @@ export function AlphaKeypad({
   const backspace = () => onChange(value.slice(0, -1));
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-3">
       {ROWS.map((row) => (
-        <div key={row} className="grid grid-cols-8 gap-1.5 sm:gap-2">
+        <div key={row} className="grid grid-cols-8 gap-2.5">
           {row.split("").map((ch) => (
+            // Phase 5B §5B.7: 80px keys with a pressed-in bottom edge, so a tap reads as
+            // pressing a physical key (template: design/templates/kiosk-buy.png).
             <Button
               key={ch}
               isDisabled={disabled || value.length >= maxLength}
-              className="h-16 min-w-16 btn-cta text-xl font-semibold"
+              className="keypad-key h-20 min-w-16 btn-cta text-3xl font-semibold"
               onPress={() => append(ch)}
             >
               {ch}
@@ -53,7 +55,7 @@ export function AlphaKeypad({
       ))}
       <Button
         isDisabled={disabled || value.length === 0}
-        className="h-16 w-full bg-surface-bg-3 text-lg text-text-1 hover:bg-surface-bg-4"
+        className="h-20 w-full bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
         onPress={backspace}
       >
         ⌫ Backspace
