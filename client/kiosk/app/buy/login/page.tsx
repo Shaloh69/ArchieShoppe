@@ -2,13 +2,21 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 import { Input } from "@heroui/input";
 
 import { useAuth } from "@/contexts/auth-context";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
+import { KioskScreenHeader, KioskSteps } from "@/components/unithrift/kiosk-screen-header";
+
+// Phase 5B §5B.7: kiosk-sized fields and labels; HeroUI's defaults are ~14px labels.
+// Template: design/templates/kiosk-buy-login.png.
+const FIELD = {
+  label: "text-lg font-semibold text-text-1",
+  inputWrapper: "h-20 bg-surface-bg-1 border border-border-subtle",
+  input: "text-xl placeholder:text-text-4",
+};
 
 export default function KioskBuyLoginPage() {
   const router = useRouter();
@@ -46,62 +54,64 @@ export default function KioskBuyLoginPage() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-2xl items-center">
-      <Card className="w-full border border-border-subtle bg-surface-bg-2">
-        <CardBody className="gap-4 p-8">
-          <h1 className="text-3xl font-semibold text-text-1">Buy Something Now</h1>
-          <p className="text-base text-text-3">
+    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl flex-col justify-center px-2 py-8">
+      <KioskScreenHeader
+        description={
+          <>
             Log in to browse and buy right here at the kiosk.{" "}
             <button
-              className="focus-ring font-semibold text-brand-primary-600 underline-offset-2 hover:underline"
+              className="focus-ring font-semibold text-brand-primary-700 underline underline-offset-4"
               type="button"
               onClick={() => setTutorialOpen(true)}
             >
               What's this?
             </button>
-          </p>
-          <Input
-            classNames={{
-              inputWrapper: "h-16 bg-surface-bg-3 border border-border-subtle",
-            }}
-            label="Email"
-            labelPlacement="outside"
-            placeholder="you@demo.uclm.edu.ph"
-            size="lg"
-            type="email"
-            value={identity}
-            onValueChange={setIdentity}
-          />
-          <Input
-            classNames={{
-              inputWrapper: "h-16 bg-surface-bg-3 border border-border-subtle",
-            }}
-            label="Password"
-            labelPlacement="outside"
-            placeholder="Password"
-            size="lg"
-            type="password"
-            value={password}
-            onValueChange={setPassword}
-          />
-          <div className="mt-2 grid gap-3 md:grid-cols-2">
-            <Button
-              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
-              isDisabled={loading}
-              onPress={() => router.push("/buy")}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="h-16 text-lg btn-cta"
-              isLoading={loading}
-              onPress={onLogin}
-            >
-              Login
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
+          </>
+        }
+        eyebrow="Buy now"
+        title="Buy Something Now"
+      />
+
+      <KioskSteps steps={["Log in", "Pick an item", "Pay from your wallet, locker opens"]} />
+
+      <section className="mx-auto mt-10 w-full max-w-3xl space-y-8 rounded-[2rem] border border-border-subtle bg-surface-bg-2/95 p-8 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
+        <Input
+          classNames={FIELD}
+          label="Email"
+          labelPlacement="outside-top"
+          placeholder="you@demo.uclm.edu.ph"
+          size="lg"
+          type="email"
+          value={identity}
+          onValueChange={setIdentity}
+        />
+        <Input
+          classNames={FIELD}
+          label="Password"
+          labelPlacement="outside-top"
+          placeholder="Password"
+          size="lg"
+          type="password"
+          value={password}
+          onValueChange={setPassword}
+        />
+        <div className="grid grid-cols-2 gap-4 pt-2">
+          <Button
+            className="h-20 bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
+            isDisabled={loading}
+            onPress={() => router.push("/buy")}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="h-20 btn-cta text-xl font-semibold"
+            isLoading={loading}
+            onPress={onLogin}
+          >
+            Login
+          </Button>
+        </div>
+      </section>
 
       <HowItWorksOverlay initialTrack="buy" isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />
     </div>

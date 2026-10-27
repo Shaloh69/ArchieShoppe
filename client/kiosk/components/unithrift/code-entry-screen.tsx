@@ -2,9 +2,9 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { Button } from "@heroui/button";
-import { Mascot } from "@unithrift/design-system/react";
 
 import { AlphaKeypad } from "@/components/unithrift/alpha-keypad";
+import { KioskScreenHeader, KioskSteps } from "@/components/unithrift/kiosk-screen-header";
 
 const CODE_LENGTH = 6;
 
@@ -72,51 +72,16 @@ export function CodeEntryScreen({
   return (
     <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl flex-col px-2 pb-4 pt-6">
       <div className="flex flex-1 flex-col justify-center py-8">
-        <header className="flex flex-col items-center text-center">
-          <div className="relative h-32 w-32">
-            <span aria-hidden className="mascot-halo" />
-            <Mascot className="relative h-32 w-32" pose={mascotPose} />
-          </div>
-          <span className="mt-6 inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-bg-2 px-4 py-1.5 text-base font-semibold uppercase tracking-[0.14em] text-brand-primary-700">
-            <span
-              aria-hidden
-              className="h-2 w-2 rounded-full bg-brand-primary-500"
-            />
-            {eyebrow}
-          </span>
-          <h1 className="mt-4 text-5xl font-semibold tracking-tight text-text-1">
-            {title}
-          </h1>
-          <p className="mt-3 max-w-2xl text-xl leading-relaxed text-text-2">
-            {description}
-          </p>
-        </header>
+        <KioskScreenHeader
+          description={description}
+          eyebrow={eyebrow}
+          mascotPose={mascotPose}
+          title={title}
+        />
 
         <CodeSlots rejections={rejections} value={code} />
 
-        <ol className="mx-auto mt-12 grid w-full max-w-3xl grid-cols-3 gap-4">
-          {steps.map((step, i) => (
-            <li
-              key={step}
-              className={`flex items-center gap-3 rounded-2xl border px-4 py-4 ${
-                i === 0
-                  ? "border-brand-primary-300 bg-surface-bg-1 text-text-1"
-                  : "border-border-subtle bg-surface-bg-2/60 text-text-3"
-              }`}
-            >
-              <span
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
-                  i === 0
-                    ? "bg-brand-primary-700 text-white"
-                    : "bg-surface-bg-3 text-text-2"
-                }`}
-              >
-                {i + 1}
-              </span>
-              <span className="text-lg font-medium leading-snug">{step}</span>
-            </li>
-          ))}
-        </ol>
+        <KioskSteps steps={steps} />
       </div>
 
       <section className="rounded-[2rem] border border-border-subtle bg-surface-bg-2/95 p-6 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
