@@ -426,6 +426,15 @@ floor, not the ceiling:
       pages should stay closer to their current restrained treatment (a dashboard full of
       bouncing characters would undermine "trustworthy," per `CLAUDE.md` §0's own brief)
       — use judgment on where richness serves the page vs. where it would just be noise.
+      **In progress (2026-10-27), kiosk first:** `/buy`, `/sell/code` (+ `/sell`), `/return`'s
+      code stage and `/buy/login` are revamped, each with a saved template and a passing,
+      deliberately updated baseline (`04209e3`, `51416f4`). Shared pieces:
+      `KioskScreenHeader`, `KioskSteps`, `CodeEntryScreen` in
+      `client/kiosk/components/unithrift/`. Found on the way: no border-color utility had ever
+      applied in the kiosk (an unlayered `*` rule), fixed in `b0edcc7`. Remaining kiosk:
+      `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`, `/buy/success`, `/sell/slot`,
+      `/sell/place`, `/return`'s later stages; then shop `auth/register`, `refunds/new`, admin
+      `/kiosk-ads`, then the templated shop/admin pages.
 - [ ] Every page touched here re-runs both new hard rules: a saved template reference and
       a passing `npm run test:visual` entry — update `design/baselines/` deliberately
       (`--update-snapshots`, reviewed by eye, per Phase 5 §5.4) once the new look is
