@@ -15,8 +15,13 @@
    ─────────────────────────────────────────────────────────────────────────── */
 @import "@unithrift/design-system/theme.css";
 
-* {
-  border-color: theme(--color-border-subtle);
+/* In @layer base for the reason the comment below gives for anchors. Found 2026-10-27:
+   unlayered, this beat every border-color utility in the kiosk, so success screens'
+   `border-status-success-600/40` and every other coloured border rendered beige. */
+@layer base {
+  * {
+    border-color: theme(--color-border-subtle);
+  }
 }
 
 html,
