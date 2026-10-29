@@ -85,7 +85,9 @@ async def handle_capture(ws, msg: dict) -> None:
 
     logger.info("Capturing slot %s from camera index %d …", slot_id, camera_index)
 
-    image_data = camera_manager.capture(camera_index) if camera_manager else None
+    # Off the event loop: a capture opens the camera and reads warm-up frames (~1 s), which
+    # would otherwise stall the heartbeat.
+    image_data = await asyncio.to_thread(camera_manager.capture, camera_index) if camera_manager else None
 
     if image_data is None:
         logger.warning("Capture failed for camera %d", camera_index)
@@ -120,6 +122,13 @@ async def run_session() -> None:
         close_timeout=10,
     ) as ws:
         logger.info("Connected to server")
+
+        # Fresh scan per session: a camera plugged in (or freed) since the last one is found
+        # without restarting the service. Off the loop: it takes ~1 s per camera.
+        global _sessions
+        if camera_manager and _sessions > 0:  # startup already scanned for the first one
+            await asyncio.to_thread(camera_manager.rescan)
+        _sessions += 1
 
         # Announce detected cameras
         await ws.send(json.dumps({
@@ -160,6 +169,9 @@ async def run_session() -> None:
 
 
 # ── Main loop with reconnect ──────────────────────────────────────────────────
+
+_sessions = 0
+
 
 async def main() -> None:
     global camera_manager
