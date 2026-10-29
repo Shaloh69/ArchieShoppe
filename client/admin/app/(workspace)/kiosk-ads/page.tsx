@@ -197,6 +197,11 @@ export default function KioskAdsPage() {
   }
 
   const sorted = [...slides].sort((a, b) => a.order - b.order);
+  // Saved state, not unsaved edits: what the kiosk will actually play.
+  const activeCount = slides.filter((s) => s.active).length;
+  const loopSeconds = Math.round(
+    slides.filter((s) => s.active).reduce((sum, s) => sum + s.durationMs, 0) / 1000,
+  );
 
   return (
     <div className="space-y-6">
@@ -230,6 +235,13 @@ export default function KioskAdsPage() {
         <Button className="btn-brand" isLoading={creating} onPress={addSlide}>
           + Add slide
         </Button>
+        {slides.length > 0 ? (
+          <p className="ml-auto rounded-full border border-border-subtle bg-surface-bg-1 px-4 py-2 text-sm text-text-2">
+            <span className="font-semibold text-text-1">{activeCount}</span> of {slides.length} slides
+            active · the loop runs{" "}
+            <span className="font-semibold text-text-1">{loopSeconds}s</span>
+          </p>
+        ) : null}
       </div>
 
       {loading ? (
@@ -279,7 +291,8 @@ export default function KioskAdsPage() {
                       </Button>
                     </div>
                   </CardHeader>
-                  <CardBody className="space-y-4 px-5 pb-5">
+                  <CardBody className="grid gap-5 px-5 pb-5 xl:grid-cols-[minmax(0,1fr)_9rem]">
+                    <div className="min-w-0 space-y-4">
                     <div className="grid gap-3 sm:grid-cols-3">
                       <Input
                         label="Heading"
@@ -312,7 +325,7 @@ export default function KioskAdsPage() {
                       <div className="grid gap-3 md:grid-cols-3">
                         {edit.steps.map((step, idx) => (
                           <div key={idx} className="space-y-2 rounded-lg border border-border-subtle bg-surface-bg-1 p-3">
-                            <p className="text-[10px] font-semibold uppercase tracking-wide text-text-4">Step {step.n}</p>
+                            <p className="text-xs font-semibold uppercase tracking-wide text-text-3">Step {step.n}</p>
                             <Input
                               label="Title"
                               size="sm"
@@ -389,6 +402,8 @@ export default function KioskAdsPage() {
                         Save
                       </Button>
                     </div>
+                    </div>
+                    <SlidePreview edit={edit} kind={slide.kind} position={i + 1} />
                   </CardBody>
                 </Card>
               </motion.div>
@@ -397,5 +412,81 @@ export default function KioskAdsPage() {
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * Phase 5B §5B.7. Template: design/templates/admin-kiosk-ads.png (Dribbble "digital
+ * signage cms": the content shown on a portrait screen). A schematic of the kiosk's
+ * portrait idle screen, redrawn from the unsaved fields as you type, so an admin sees
+ * roughly what a slide will say before saving. Not a pixel render of /welcome.
+ */
+function SlidePreview({
+  kind,
+  edit,
+  position,
+}: {
+  kind: ApiKioskAdSlide["kind"];
+  edit: SlideEdit;
+  position: number;
+}) {
+  return (
+    <figure className="mx-auto w-36 xl:mx-0">
+      <div
+        aria-hidden
+        className={`relative flex aspect-[9/16] flex-col overflow-hidden rounded-2xl border-4 border-text-1 bg-gradient-to-b from-surface-bg-0 to-surface-bg-3 px-2.5 pb-3 pt-4 shadow-sm ${
+          edit.active ? "" : "opacity-50 grayscale"
+        }`}
+      >
+        <p className="truncate text-center text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-primary-700">
+          {edit.heading || "Heading"}
+        </p>
+        <div className="mt-2 flex flex-1 flex-col justify-center gap-1.5">
+          {kind === "HOW_IT_WORKS" &&
+            edit.steps.map((step) => (
+              <div key={step.n} className="rounded-md border border-border-subtle bg-surface-bg-1 p-1.5 text-center">
+                <span className="mx-auto flex h-3.5 w-3.5 items-center justify-center rounded-full bg-brand-primary-700 text-[7px] font-bold text-white">
+                  {step.n}
+                </span>
+                <p className="mt-0.5 line-clamp-2 text-[8px] font-semibold leading-tight text-text-1">
+                  {step.title || "Step title"}
+                </p>
+              </div>
+            ))}
+          {kind === "RECENT_ITEMS" && (
+            <div className="grid grid-cols-2 gap-1.5">
+              {Array.from({ length: Math.min(Math.max(parseInt(edit.recentLimit, 10) || 0, 1), 8) }, (_, n) => (
+                <div key={n} className="aspect-square rounded-md bg-gradient-to-br from-brand-primary-300 to-brand-primary-500" />
+              ))}
+            </div>
+          )}
+          {kind === "SAFETY" && (
+            <div className="text-center">
+              <p className="line-clamp-3 text-[11px] font-bold leading-tight text-text-1">
+                {edit.safetyTitle || "Headline"}
+              </p>
+              <p className="mt-1 line-clamp-5 text-[8px] leading-snug text-text-2">{edit.safetyBody}</p>
+            </div>
+          )}
+          {kind === "QR" && (
+            <div className="flex flex-col items-center gap-1.5">
+              <div className="grid h-16 w-16 grid-cols-4 gap-0.5 rounded-md bg-surface-bg-1 p-1.5">
+                {[1, 0, 1, 1, 0, 1, 0, 1, 1, 1, 0, 0, 1, 0, 1, 1].map((on, n) => (
+                  <span key={n} className={on ? "rounded-[1px] bg-text-1" : ""} />
+                ))}
+              </div>
+              <p className="line-clamp-3 text-center text-[8px] leading-snug text-text-2">{edit.qrCaption}</p>
+            </div>
+          )}
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-1">
+          <span className="h-3 rounded-sm bg-brand-action-700" />
+          <span className="h-3 rounded-sm bg-brand-action-700" />
+        </div>
+      </div>
+      <figcaption className="mt-2 text-center text-xs text-text-3">
+        Slide {position} · {edit.durationSec || "?"}s{edit.active ? "" : " · hidden"}
+      </figcaption>
+    </figure>
   );
 }
