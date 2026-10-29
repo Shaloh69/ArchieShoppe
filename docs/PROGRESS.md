@@ -34,6 +34,65 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
+## 2026-10-29: §5B.7, the rest of the kiosk flow plus register, refunds/new and /kiosk-ads; four real bugs found
+
+Resumed per the continuation prompt. Cold start (G8): Docker was down. The existing
+`unithrift-mysql-dev` container was started (`docker compose up` refuses: name already in
+use). API with `RATE_LIMIT_DISABLED=1`; shop, admin, kiosk with `NEXT_PUBLIC_QA_MODE=1`.
+
+- **Kiosk, §5B.7 done for the whole flow** (`6b9547e`): `/buy/browse`, `/buy/item/[id]`,
+  `/buy/confirm`, `/buy/success`, `/sell/slot`, `/sell/place`, `/return`'s unlock, capture
+  and done stages. Templates first: `design/templates/kiosk-buy-browse`, `-buy-item`,
+  `-buy-confirm`, `-buy-success`, `-sell-slot`, `-sell-place`, `-return` `.png` (Dribbble
+  searches, via `_scratch-capture-refs.ts`). Shared pieces in
+  `client/kiosk/components/unithrift/kiosk-task-screens.tsx`: `KioskTaskLayout`,
+  `LockerDoor`, `KioskUnlockScreen`, `KioskCaptureScreen`, `KioskDoneScreen`, and one step
+  list per task (`BUY_STEPS`/`SELL_STEPS`/`RETURN_STEPS`). `KioskSteps` marks earlier steps
+  done. `/buy/success`'s pickup code is masked in the visual test (fresh per run).
+- **Shop `/auth/register`, `/refunds/new` (`2e9b8ff`), admin `/kiosk-ads` (`51416db`)**, with
+  templates (`shop-auth-register`, `shop-refunds-new`, `admin-kiosk-ads` `.png`). Register:
+  labels in the flow, a real radio group. Refunds/new: the order as a receipt beside the
+  request, the three real steps after it. Its baseline shows the not-eligible state; the form
+  was checked on a real throwaway HELD order, then refunded and deleted. Kiosk-ads: a live
+  portrait preview per slide and the loop length. (Correction: `/kiosk-ads` already had a
+  visual entry; only its template was missing.)
+- **Bug: the kiosk never generated the design-system package's classes** (`9c9d9e1`). No
+  `@source` for `packages/design-system`, so the unlock icon's `w-28`/`h-44`/`w-44` had no
+  rule (measured: a 62px pill, not a 112px circle) and the mascot's body inherited the
+  handle colour. Fixed for the kiosk only. Generating `-z-10` put `<AnimatedBackground/>`
+  behind `<main>` on `/welcome` (outlines and glow gone, measured); the welcome container is
+  now `isolate`. **Shop and admin still don't scan the package** (follow-up 2 below).
+- **Bug: shop and admin had the unlayered `* { border-color }` rule too** (`37cc84d`). The
+  10-27 entry below says they did not; they did (G3). No border-color utility ever applied
+  in either app. Found because `/kiosk-ads`' preview bezel measured `rgb(226,213,192)`.
+- **Bug: shop login/register cards were 235px wide since §5B.6** (`37cc84d`). The page-
+  transition wrappers are the auth layout's centred flex item and shrink-wrap. The old login
+  baseline kept passing: near-white on beige is under Playwright's per-pixel threshold.
+- **Visual suite, admin `/overview` and `/refunds` frozen** (`9864c24`): every kiosk buy run
+  adds an order and a refund, so both drifted past tolerance with no app change. Fixtures
+  via `capture-visual-fixtures.ts <names>` (it now writes only the names given, and blanks
+  `sellerCode`/`personalCode`).
+- **Baselines**: every changed file compared with `HEAD` by changed pixels (a canvas diff in
+  headless Chromium) and read side by side. Two captures of loading states (audit,
+  inventory) from a starved machine were caught that way and not kept. Data-drift baselines
+  (shop browse/listings, admin cashouts/transactions) stay at `HEAD`; they pass. **The 2%
+  tolerance hides real changes, again**: shop browse going from 4 items to 1 still passes.
+- **Verified**: kiosk/shop/admin `tsc` clean; visual **41/41**, each app's project at
+  `--workers=4` in turn, no baseline rewritten by that run; kiosk flow specs **8/8 at
+  `--workers=1`**. **Not met: the single combined `npm run test:visual -- --workers=4`**
+  failed twice (11-20 tests) with `Test timeout ... while setting up "page"`, logins that
+  never navigated, and boot-loader captures: this machine had 0.5-1.9 GB RAM free (VS Code,
+  Chrome, the Docker VM). Environmental, but it is not a pass; re-run with headroom.
+- Turbopack served a stale **server** render of the shop auth layout after an edit (a
+  hydration diff: server `className={null}`, client `w-full max-w-sm`); a shop restart
+  cleared it. Same class as follow-up 3.
+- Local dev DB cleanup: three leaked test items held all free slots (two 10-26 "Concurrent
+  listing" DRAFTs, one SOLD audit item), deleted through the admin API. The first kiosk run
+  timed out (cold compile) and left one "Visual QA Lamp" with a HELD order on S-05.
+- **Live `sellerCode` check: still open.** The live API lists 0 items (checked today via the
+  shop tunnel). Servers left in normal mode (port-PID restarts, local); API 3001 still has
+  `RATE_LIMIT_DISABLED=1`.
+
 ## 2026-10-27: sellerCode fix deployed; §5B.7 started on the kiosk (5 screens), a kiosk-wide border bug fixed
 
 Resumed per the continuation prompt. Cold start (G8): Docker was down, nothing listening.
@@ -2572,15 +2631,16 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: continue §5B.7 on the kiosk, then shop and admin.** Done so far
-(2026-10-27): kiosk `/buy`, `/sell/code` (+ `/sell`), `/return`'s code stage, `/buy/login`.
-Next kiosk screens, none has a template yet: `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`,
-`/buy/success`, `/sell/slot`, `/sell/place`, and `/return`'s later stages. Reuse
-`KioskScreenHeader`/`KioskSteps` (`client/kiosk/components/unithrift/kiosk-screen-header.tsx`)
-so the flow reads as one; `KioskSteps` takes `current`. Then the three non-kiosk routes with no
-template: shop `auth/register`, shop `refunds/new`, admin `/kiosk-ads` (the last has no
-visual-suite entry either). Then revisit shop/admin pages that have templates, with restraint
-(`CLAUDE.md` §0). Per page: template saved to `design/templates/<app>-<route>.png` first, then a
+**Real next concrete step: §5B.7 on the templated shop/admin pages, with restraint
+(`CLAUDE.md` §0).** Done (2026-10-27/29): the whole kiosk flow, shop `/auth/register`,
+`/refunds/new`, admin `/kiosk-ads` (see the 2026-10-29 entry). Start with shop
+`/auth/login` (same cramped `labelPlacement="outside"` labels register had) and the other
+shop forms, then admin. Before or alongside: add `@source
+'../../../packages/design-system/react/**/*.{ts,tsx}'` to shop and admin `globals.css` (the
+kiosk got it in `9c9d9e1`), then check every page rendering a package component with an
+`AnimatedBackground` at `-z-10` inside a non-isolated container (`/welcome` needed
+`isolate`). Then re-run the combined `npm run test:visual -- --workers=4` on a machine
+with memory headroom (it failed twice today on resources, not pixels). Per page: template saved to `design/templates/<app>-<route>.png` first, then a
 passing `qa/tests/visual/*` entry, baselines updated deliberately (`--update-snapshots=all`,
 then compare each file with `HEAD` by pixel count, keep only intended changes, restore the
 rest). §5B.7's last bullet also asks that every §5B.1a component be checked on every page that
@@ -2594,8 +2654,10 @@ apps' `MotionConfig` never reached `<PageTransition/>`). By the same mechanism i
 likely also misses the other package components that animate with Framer (e.g.
 `<Mascot/>`'s one-shot wave). That's inferred, not measured, so verify it first. This is now
 the strongest candidate for its own pass.
-(2) No app's Tailwind build scans `packages/design-system`, so utilities used only there are
-never generated (`docs/decisions/phase-5b-animated-loading.md`, bug #2). (3) Turbopack
+(2) Shop's and admin's Tailwind builds don't scan `packages/design-system`, so utilities used
+only there are never generated (`docs/decisions/phase-5b-animated-loading.md`, bug #2). The
+kiosk's does since `9c9d9e1` (2026-10-29), which is what showed the cost: real classes like
+`-z-10` start applying, so check each page by eye after adding it. (3) Turbopack
 sometimes serves a stale `packages/design-system` build after an edit, as a stale bundle or
 a server/client hydration mismatch (`docs/decisions/phase-5b-page-transitions.md`); a
 dev-server restart clears it. All three are about how the package is consumed, so they

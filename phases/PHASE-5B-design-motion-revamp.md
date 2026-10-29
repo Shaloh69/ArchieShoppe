@@ -431,14 +431,24 @@ floor, not the ceiling:
       deliberately updated baseline (`04209e3`, `51416f4`). Shared pieces:
       `KioskScreenHeader`, `KioskSteps`, `CodeEntryScreen` in
       `client/kiosk/components/unithrift/`. Found on the way: no border-color utility had ever
-      applied in the kiosk (an unlayered `*` rule), fixed in `b0edcc7`. Remaining kiosk:
-      `/buy/browse`, `/buy/item/[id]`, `/buy/confirm`, `/buy/success`, `/sell/slot`,
-      `/sell/place`, `/return`'s later stages; then shop `auth/register`, `refunds/new`, admin
-      `/kiosk-ads`, then the templated shop/admin pages.
-- [ ] Every page touched here re-runs both new hard rules: a saved template reference and
+      applied in the kiosk (an unlayered `*` rule), fixed in `b0edcc7`.
+      **2026-10-29: the whole kiosk flow is done**: `/buy/browse`, `/buy/item/[id]`,
+      `/buy/confirm`, `/buy/success`, `/sell/slot`, `/sell/place` and `/return`'s unlock,
+      capture and done stages (`6b9547e`), each with a template saved first and a passing,
+      deliberately updated baseline; shared pieces in `kiosk-task-screens.tsx`. Also shop
+      `/auth/register`, `/refunds/new` (`2e9b8ff`) and admin `/kiosk-ads` (`51416db`), with
+      templates. Found and fixed on the way: the kiosk's Tailwind never scanned
+      `packages/design-system` (`9c9d9e1`), shop and admin had the same unlayered
+      border-color rule as the kiosk (`37cc84d`), and the shop auth cards had been 235px
+      wide since §5B.6 (`37cc84d`). Remaining: the templated shop/admin pages, with
+      restraint, and the change-radius check below.
+- [~] Every page touched here re-runs both new hard rules: a saved template reference and
       a passing `npm run test:visual` entry — update `design/baselines/` deliberately
       (`--update-snapshots`, reviewed by eye, per Phase 5 §5.4) once the new look is
       correct, never to paper over a layout bug.
+      **Holding so far (2026-10-29):** all 14 routes revamped in §5B.7 so far (11 kiosk, 2 shop, 1 admin) have a saved template
+      and a passing entry; every changed baseline was compared with `HEAD` by changed pixels
+      and read side by side. Open until §5B.7's remaining pages are done.
 - [ ] Confirm every component §5B.1a touched has been checked against every page that
       renders it, not just the one page it was templated/designed against — a shared
       component's change radius is every one of its call sites.
@@ -466,5 +476,9 @@ floor, not the ceiling:
       — not silently skipped (§5B.1a; the §5B.5 loaders added under the same rule)
 - [ ] Every page touched has a saved template reference AND a passing visual-suite entry
       — no exceptions, per the two reaffirmed `CLAUDE.md` rules
-- [ ] `npm run test:visual` passes clean across the whole suite, not just the newly
+- [~] `npm run test:visual` passes clean across the whole suite, not just the newly
       touched routes (a revamp that breaks an untouched page's baseline is not done)
+      **2026-10-29:** 41/41 with each app's project run at `--workers=4` in turn. The single
+      combined run at `--workers=4` failed twice on this machine (0.5-1.9 GB RAM free:
+      `Test timeout ... while setting up "page"`, logins that never navigated, boot-loader
+      captures), not on any pixel diff. Re-run combined on a machine with headroom.
