@@ -42,15 +42,21 @@ export default function LoginPage() {
         <p className="mt-1 text-sm text-text-3">UCLM Student Marketplace</p>
       </div>
 
-      <div className="rounded-2xl border border-border-subtle bg-surface-bg-2 p-6 shadow-sm space-y-4">
-        <h2 className="text-lg font-semibold text-text-1">Sign in</h2>
-        <form className="space-y-3" onSubmit={onSubmit}>
+      {/* Phase 5B §5B.7 (template: design/templates/shop-auth-login.png): a title with one
+          line of context, labels in the flow above their fields, room between groups. Same
+          treatment as /auth/register so the pair reads as one. */}
+      <div className="space-y-5 rounded-2xl border border-border-subtle bg-surface-bg-2 p-6 shadow-sm">
+        <div>
+          <h2 className="text-lg font-semibold text-text-1">Sign in</h2>
+          <p className="mt-0.5 text-sm text-text-3">Use the email you registered with.</p>
+        </div>
+        <form className="space-y-5" onSubmit={onSubmit}>
           <Input
             classNames={{
               inputWrapper: "bg-surface-bg-3 border border-border-strong",
             }}
             label="Email"
-            labelPlacement="outside"
+            labelPlacement="outside-top"
             placeholder="you@uclm.edu"
             type="email"
             value={email}
@@ -61,7 +67,7 @@ export default function LoginPage() {
               inputWrapper: "bg-surface-bg-3 border border-border-strong",
             }}
             label="Password"
-            labelPlacement="outside"
+            labelPlacement="outside-top"
             placeholder="••••••••"
             type="password"
             value={password}
