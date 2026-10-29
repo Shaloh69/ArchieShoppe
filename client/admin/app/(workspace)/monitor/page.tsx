@@ -105,6 +105,8 @@ export default function MonitorPage() {
 
   // ── Solenoid test busy state ───────────────────────────────────────────────
   const [testBusy, setTestBusy] = useState<Record<string, boolean>>({});
+  // Which slot the last solenoid test was for: the server's ACK does not echo it.
+  const lastTestSlot = useRef<string | null>(null);
 
   // ── ESP reboot ────────────────────────────────────────────────────────────
   const [rebootConfirmOpen, setRebootConfirmOpen] = useState(false);
@@ -154,7 +156,24 @@ export default function MonitorPage() {
         );
       } else if (msg.type === "ACK") {
         const ack = msg as unknown as { original: string; success: boolean };
-        if (ack.original === "REBOOT_ESP") {
+        // Solenoid test result (2026-10-29: the server always replied, the page never said).
+        if (ack.original === "TEST_SOLENOID_UNLOCK" || ack.original === "TEST_SOLENOID_LOCK") {
+          const slot = lastTestSlot.current ?? "the slot";
+          const unlock = ack.original === "TEST_SOLENOID_UNLOCK";
+          if (ack.success) {
+            notifySuccess({
+              title: unlock ? `Slot ${slot} unlocked for 5 s` : `Slot ${slot} locked`,
+              description: unlock
+                ? "The lock is released for 5 seconds, then re-engages on its own."
+                : "The lock is engaged.",
+            });
+          } else {
+            notifyError({
+              title: unlock ? "Unlock not sent" : "Lock not sent",
+              description: "The locker board (Kiosk-1) is not connected, so nothing reached the lock.",
+            });
+          }
+        } else if (ack.original === "REBOOT_ESP") {
           setRebooting(false);
           if (ack.success) {
             notifySuccess({
@@ -210,10 +229,12 @@ export default function MonitorPage() {
 
   // ── Solenoid test ──────────────────────────────────────────────────────────
   const testSolenoid = (slotId: string, action: "UNLOCK" | "LOCK") => {
-    setTestBusy((p) => ({ ...p, [slotId]: true }));
+    lastTestSlot.current = slotId;
     send({ type: `TEST_SOLENOID_${action}`, deviceId: "Kiosk-1", slotId });
-    // Clear busy after 1.5 s (relay pulse duration + margin)
-    setTimeout(() => setTestBusy((p) => ({ ...p, [slotId]: false })), 1500);
+    if (action === "LOCK") return;
+    // Busy for the board's 5 s unlock (it ignores another unlock meanwhile), plus margin.
+    setTestBusy((p) => ({ ...p, [slotId]: true }));
+    setTimeout(() => setTestBusy((p) => ({ ...p, [slotId]: false })), 5500);
   };
 
   // ── Camera capture ─────────────────────────────────────────────────────────
@@ -460,11 +481,11 @@ export default function MonitorPage() {
                           size="sm"
                           onPress={() => testSolenoid(slot.slotId, "UNLOCK")}
                         >
-                          Test Unlock
+                          Test Unlock (5 s)
                         </Button>
                         <Button
                           className="flex-1 bg-surface-bg-3 text-text-1 text-xs border border-border-strong"
-                          isDisabled={!espOnline || busy}
+                          isDisabled={!espOnline}
                           size="sm"
                           onPress={() => testSolenoid(slot.slotId, "LOCK")}
                         >

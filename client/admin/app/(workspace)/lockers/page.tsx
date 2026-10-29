@@ -109,7 +109,9 @@ export default function AdminLockersPage() {
         title: `${label} applied`,
         description: wsCommand && !espConnected
           ? `Slot ${slotId} record updated to ${status}. ESP32 is offline — the physical lock was not commanded.`
-          : `Slot ${slotId} updated to ${status}.`,
+          : wsCommand === "UNLOCK_SLOT"
+            ? `Slot ${slotId} updated to ${status}; the lock is released for 5 seconds, then re-engages.`
+            : `Slot ${slotId} updated to ${status}.`,
       });
       fetchSlots();
     } catch (e) {
