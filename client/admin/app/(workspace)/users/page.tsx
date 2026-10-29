@@ -33,6 +33,7 @@ export default function AdminUsersPage() {
   const [loading, setLoading] = useState(true);
   const [query, setQuery] = useState("");
   const [role, setRole] = useState("all");
+  const [verified, setVerified] = useState("all");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const q = useDebouncedValue(query, 300).toLowerCase();
 
@@ -56,16 +57,20 @@ export default function AdminUsersPage() {
     () =>
       users
         .filter((user) => (role === "all" ? true : user.role === role))
+        .filter((user) =>
+          verified === "all" ? true : verified === "yes" ? user.isVerified : !user.isVerified,
+        )
         .filter(
           (user) =>
             user.fullName.toLowerCase().includes(q) ||
             user.email.toLowerCase().includes(q) ||
             user.id.toLowerCase().includes(q),
         ),
-    [users, q, role],
+    [users, q, role, verified],
   );
 
   const selected = filtered.find((entry) => entry.id === selectedId) ?? null;
+  const unverifiedCount = users.filter((u) => !u.isVerified).length;
 
   const handleUpdate = async (
     userId: string,
@@ -90,10 +95,23 @@ export default function AdminUsersPage() {
         <h1 className="text-2xl font-semibold text-text-1">Users</h1>
         <p className="text-sm text-text-2">
           Review user accounts, roles, and account-level controls.
+          {unverifiedCount > 0 ? (
+            <>
+              {" "}
+              <button
+                className="font-semibold text-amber-700 underline underline-offset-2"
+                type="button"
+                onClick={() => setVerified("no")}
+              >
+                {unverifiedCount} account{unverifiedCount === 1 ? "" : "s"} not verified yet
+              </button>
+              .
+            </>
+          ) : null}
         </p>
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-3">
         <Input
           classNames={{
             inputWrapper: "bg-surface-bg-3 border border-border-subtle",
@@ -121,6 +139,21 @@ export default function AdminUsersPage() {
             </SelectItem>
           ))}
         </Select>
+        <Select
+          classNames={{
+            trigger: "bg-surface-bg-3 border border-border-subtle",
+          }}
+          label="Verification"
+          labelPlacement="outside"
+          selectedKeys={[verified]}
+          onSelectionChange={(keys) =>
+            setVerified(Array.from(keys)[0]?.toString() || "all")
+          }
+        >
+          <SelectItem key="all">Everyone</SelectItem>
+          <SelectItem key="no">Not verified</SelectItem>
+          <SelectItem key="yes">Verified</SelectItem>
+        </Select>
       </div>
 
       {loading ? (
@@ -141,6 +174,7 @@ export default function AdminUsersPage() {
               <TableColumn>NAME</TableColumn>
               <TableColumn>EMAIL</TableColumn>
               <TableColumn>ROLE</TableColumn>
+              <TableColumn>STATUS</TableColumn>
               <TableColumn>WALLET</TableColumn>
               <TableColumn>JOINED</TableColumn>
               <TableColumn>ACTION</TableColumn>
@@ -155,6 +189,17 @@ export default function AdminUsersPage() {
                   <TableCell>{entry.fullName}</TableCell>
                   <TableCell>{entry.email}</TableCell>
                   <TableCell>{entry.role}</TableCell>
+                  <TableCell>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+                        entry.isVerified
+                          ? "bg-status-success-100 text-status-success-700"
+                          : "bg-status-warning-100 text-amber-800"
+                      }`}
+                    >
+                      {entry.isVerified ? "Verified" : "Not verified"}
+                    </span>
+                  </TableCell>
                   <TableCell>{peso(Number(entry.walletBalance))}</TableCell>
                   <TableCell>{shortDateTime(entry.createdAt)}</TableCell>
                   <TableCell>
@@ -189,7 +234,12 @@ export default function AdminUsersPage() {
                   <p>Name: {selected.fullName}</p>
                   <p>Email: {selected.email}</p>
                   <p>Role: {selected.role}</p>
-                  <p>Verified: {selected.isVerified ? "Yes" : "No"}</p>
+                  <p>
+                    Verified:{" "}
+                    {selected.isVerified
+                      ? "Yes"
+                      : "Not yet. Check the name and UCLM email, then verify; the user sees the status on their profile."}
+                  </p>
                   <p>Wallet: {peso(Number(selected.walletBalance))}</p>
                   <p>Joined: {shortDateTime(selected.createdAt)}</p>
                 </div>
@@ -201,7 +251,7 @@ export default function AdminUsersPage() {
                         handleUpdate(
                           selected.id,
                           { isVerified: true },
-                          "Account verified.",
+                          `${selected.fullName} is now verified; they will see it on their profile.`,
                         )
                       }
                     >

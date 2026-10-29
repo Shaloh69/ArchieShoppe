@@ -348,9 +348,17 @@ export default function ProfilePage() {
                   onChange={handleAvatarChange}
                 />
               </div>
-              {user.isVerified && (
-                <span className="mb-1 flex items-center gap-1 rounded-full bg-brand-green-100 px-2.5 py-1 text-[11px] font-semibold text-brand-green-700">
+              {/* Always shown (2026-10-29): an unverified account used to see nothing at all. */}
+              {user.isVerified ? (
+                <span className="mb-1 flex items-center gap-1 rounded-full bg-brand-green-100 px-2.5 py-1 text-xs font-semibold text-brand-green-700">
                   ✓ Verified
+                </span>
+              ) : (
+                <span
+                  className="mb-1 flex items-center gap-1 rounded-full bg-status-warning-100 px-2.5 py-1 text-xs font-semibold text-amber-800"
+                  title="An admin checks new accounts against your UCLM details. You can still buy and sell meanwhile."
+                >
+                  Not verified yet
                 </span>
               )}
             </div>
@@ -358,6 +366,11 @@ export default function ProfilePage() {
               {user.fullName}
             </p>
             <p className="text-xs text-text-3">{user.email}</p>
+            {!user.isVerified ? (
+              <p className="mt-1 text-xs text-text-2">
+                An admin checks new accounts against your UCLM details. You can still buy and sell meanwhile.
+              </p>
+            ) : null}
             <div className="mt-2 flex flex-wrap items-center gap-2">
               <Chip
                 className={`text-[11px] font-semibold ${roleMeta.color}`}
