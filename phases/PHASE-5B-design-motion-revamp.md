@@ -440,13 +440,13 @@ floor, not the ceiling:
       templates. Found and fixed on the way: the kiosk's Tailwind never scanned
       `packages/design-system` (`9c9d9e1`), shop and admin had the same unlayered
       border-color rule as the kiosk (`37cc84d`), and the shop auth cards had been 235px
-      wide since §5B.6 (`37cc84d`). Remaining: the templated shop/admin pages, with
-      restraint, and the change-radius check below.
+      wide since §5B.6 (`37cc84d`). Shop `/auth/login` followed (`364ab8d`). Remaining: the other templated shop/admin
+      pages, with restraint, and the change-radius check below.
 - [~] Every page touched here re-runs both new hard rules: a saved template reference and
       a passing `npm run test:visual` entry — update `design/baselines/` deliberately
       (`--update-snapshots`, reviewed by eye, per Phase 5 §5.4) once the new look is
       correct, never to paper over a layout bug.
-      **Holding so far (2026-10-29):** all 14 routes revamped in §5B.7 so far (11 kiosk, 2 shop, 1 admin) have a saved template
+      **Holding so far (2026-10-29):** all 15 routes revamped in §5B.7 so far (11 kiosk, 3 shop, 1 admin) have a saved template
       and a passing entry; every changed baseline was compared with `HEAD` by changed pixels
       and read side by side. Open until §5B.7's remaining pages are done.
 - [ ] Confirm every component §5B.1a touched has been checked against every page that

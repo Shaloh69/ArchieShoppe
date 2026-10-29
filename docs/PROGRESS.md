@@ -92,6 +92,12 @@ use). API with `RATE_LIMIT_DISABLED=1`; shop, admin, kiosk with `NEXT_PUBLIC_QA_
 - **Live `sellerCode` check: still open.** The live API lists 0 items (checked today via the
   shop tunnel). Servers left in normal mode (port-PID restarts, local); API 3001 still has
   `RATE_LIMIT_DISABLED=1`.
+- **Continued, same day:** shop and admin now scan `packages/design-system` too (`977004d`).
+  Measured: no visible change in either app (every baseline re-captured and compared with
+  `HEAD`; only live data and Next's dev indicator differed), all kept at `HEAD`, shop 12/12
+  and admin 20/20 against them. Follow-up 2 is closed. **Shop `/auth/login`** revamped to its
+  saved template and to match register (`364ab8d`): a title with context, labels in the
+  flow; shop 12/12 with every authenticated test logging in through it.
 
 ## 2026-10-27: sellerCode fix deployed; §5B.7 started on the kiosk (5 screens), a kiosk-wide border bug fixed
 
@@ -2631,33 +2637,26 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: §5B.7 on the templated shop/admin pages, with restraint
-(`CLAUDE.md` §0).** Done (2026-10-27/29): the whole kiosk flow, shop `/auth/register`,
-`/refunds/new`, admin `/kiosk-ads` (see the 2026-10-29 entry). Start with shop
-`/auth/login` (same cramped `labelPlacement="outside"` labels register had) and the other
-shop forms, then admin. Before or alongside: add `@source
-'../../../packages/design-system/react/**/*.{ts,tsx}'` to shop and admin `globals.css` (the
-kiosk got it in `9c9d9e1`), then check every page rendering a package component with an
-`AnimatedBackground` at `-z-10` inside a non-isolated container (`/welcome` needed
-`isolate`). Then re-run the combined `npm run test:visual -- --workers=4` on a machine
-with memory headroom (it failed twice today on resources, not pixels). Per page: template saved to `design/templates/<app>-<route>.png` first, then a
-passing `qa/tests/visual/*` entry, baselines updated deliberately (`--update-snapshots=all`,
-then compare each file with `HEAD` by pixel count, keep only intended changes, restore the
-rest). §5B.7's last bullet also asks that every §5B.1a component be checked on every page that
-renders it. **Run the visual suite with `--workers=4`** on QA-mode servers (start the apps with
-`NEXT_PUBLIC_QA_MODE=1`, read the `<html>` tag), and restart in normal mode afterwards. Run the
-kiosk flow specs at `--workers=1` (slot race).
+**Real next concrete step: §5B.7 on the remaining templated shop/admin pages, with
+restraint (`CLAUDE.md` §0).** Done (2026-10-27/29): the whole kiosk flow, shop
+`/auth/login`, `/auth/register`, `/refunds/new`, admin `/kiosk-ads` (see the 2026-10-29
+entry). Next, shop: `/browse`, `/item/[id]`, `/sell`, `/listings`, `/history`, `/wallet`,
+`/profile`, landing (each has `design/templates/shop-*.png`); then admin, starting with the
+forms. Per page: re-read the saved template, change only what it shows is missing, then the
+baseline routine (`--update-snapshots=all`, compare with `HEAD` by changed pixels, keep only
+intended changes; live-data diffs stay at `HEAD`). Then §5B.7's change-radius check, and a
+combined `npm run test:visual -- --workers=4` on a machine with memory headroom (it failed
+twice on 2026-10-29 on resources, not pixels).
 
-**Three open follow-ups, real but deliberately not bundled into feature work:** (1) the
+**Follow-ups (2 is closed; 1 and 3 still open), real but deliberately not bundled into feature work:** (1) the
 framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the
 apps' `MotionConfig` never reached `<PageTransition/>`). By the same mechanism it very
 likely also misses the other package components that animate with Framer (e.g.
 `<Mascot/>`'s one-shot wave). That's inferred, not measured, so verify it first. This is now
 the strongest candidate for its own pass.
-(2) Shop's and admin's Tailwind builds don't scan `packages/design-system`, so utilities used
-only there are never generated (`docs/decisions/phase-5b-animated-loading.md`, bug #2). The
-kiosk's does since `9c9d9e1` (2026-10-29), which is what showed the cost: real classes like
-`-z-10` start applying, so check each page by eye after adding it. (3) Turbopack
+(2) CLOSED 2026-10-29: all three apps' Tailwind builds now scan `packages/design-system`
+(kiosk `9c9d9e1`, shop and admin `977004d`). It mattered only in the kiosk (the unlock icon,
+the mascot body, and `/welcome` needing `isolate` once `-z-10` existed). (3) Turbopack
 sometimes serves a stale `packages/design-system` build after an edit, as a stale bundle or
 a server/client hydration mismatch (`docs/decisions/phase-5b-page-transitions.md`); a
 dev-server restart clears it. All three are about how the package is consumed, so they
