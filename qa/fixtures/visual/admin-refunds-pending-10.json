@@ -1,0 +1,382 @@
+{
+  "total": 5,
+  "page": 1,
+  "limit": 10,
+  "refunds": [
+    {
+      "id": "cmvtismy2001pg2ydcgcculq5",
+      "orderId": "cmvtisjke001gg2yd3yse5tw7",
+      "buyerId": "cmvtis2x9000tg2ydsfsqxuoi",
+      "sellerId": "cmvtis0ke0005g2ydze8n2ya8",
+      "amount": "297",
+      "policy": "FULL",
+      "buyerRefundAmount": "297",
+      "sellerFeeAmount": "0",
+      "status": "REQUESTED",
+      "classificationResult": null,
+      "adminNotes": null,
+      "requestedAt": "2026-10-29T12:29:10.826Z",
+      "processedAt": null,
+      "order": {
+        "id": "cmvtisjke001gg2yd3yse5tw7",
+        "itemId": "cmvtis1vl000og2yd2e9iouak",
+        "buyerId": "cmvtis2x9000tg2ydsfsqxuoi",
+        "sellerId": "cmvtis0ke0005g2ydze8n2ya8",
+        "amount": "297",
+        "status": "REFUND_REQUESTED",
+        "slotId": "S-05",
+        "personalCode": "XXXXXX",
+        "holdEndsAt": "2026-10-30T12:29:06.407Z",
+        "createdAt": "2026-10-29T12:29:06.447Z",
+        "updatedAt": "2026-10-29T12:29:10.850Z",
+        "item": {
+          "id": "cmvtis1vl000og2yd2e9iouak",
+          "title": "Visual QA Lamp",
+          "imageUrl": null
+        }
+      },
+      "buyer": {
+        "id": "cmvtis2x9000tg2ydsfsqxuoi",
+        "fullName": "Visual QA Buyer",
+        "email": "visual-qa-buyer-i30zw1@demo.uclm.edu.ph"
+      },
+      "seller": {
+        "id": "cmvtis0ke0005g2ydze8n2ya8",
+        "fullName": "Visual QA Seller",
+        "email": "visual-qa-buyer-flow-seller-i30zw1@demo.uclm.edu.ph"
+      }
+    },
+    {
+      "id": "cmusqvxd9009j12vqrprpz2bx",
+      "orderId": "cmusqvxcp009d12vqrcycm9gt",
+      "buyerId": "cmusqvwaf000412vqlr745gvp",
+      "sellerId": "cmusqvwci000f12vq3lctud7p",
+      "amount": "122",
+      "policy": "PARTIAL",
+      "buyerRefundAmount": "91.5",
+      "sellerFeeAmount": "30.5",
+      "status": "REQUESTED",
+      "classificationResult": {
+        "ocr": {
+          "match": false,
+          "details": null
+        },
+        "message": "Similarity is inside the manual-review band.",
+        "decision": "PENDING",
+        "verified": false,
+        "confidence": 82.99,
+        "method_scores": {
+          "phash_best": 84.88,
+          "sift_combined": 73.4,
+          "sift_best_match": 83.81,
+          "ssim_aggregated": 87.34,
+          "sift_best_inlier": 81.2,
+          "traditional_best": 81.33,
+          "traditional_aggregated": 74.36,
+          "deep_learning_aggregated": 85.94
+        },
+        "attempt_number": 1,
+        "quality_issues": [
+          {
+            "issues": [],
+            "passed": true,
+            "blur_score": 115.5,
+            "brightness": 111.5,
+            "image_index": 0,
+            "coverage_percent": 80.4
+          }
+        ],
+        "good_pair_count": 4,
+        "sift_all_ratios": [
+          73.03,
+          75.52
+        ],
+        "all_traditional_scores": [
+          74.69,
+          71.37,
+          78.01
+        ]
+      },
+      "adminNotes": null,
+      "requestedAt": "2026-09-23T09:00:00.000Z",
+      "processedAt": null,
+      "order": {
+        "id": "cmusqvxcp009d12vqrcycm9gt",
+        "itemId": "cmusqvwj1001v12vqi8gq9h3z",
+        "buyerId": "cmusqvwaf000412vqlr745gvp",
+        "sellerId": "cmusqvwci000f12vq3lctud7p",
+        "amount": "122",
+        "status": "REFUNDED",
+        "slotId": "S-06",
+        "personalCode": "XXXXXX",
+        "holdEndsAt": "2026-09-23T11:00:00.000Z",
+        "createdAt": "2026-09-22T11:00:00.000Z",
+        "updatedAt": "2026-09-22T11:00:00.000Z",
+        "item": {
+          "id": "cmusqvwj1001v12vqi8gq9h3z",
+          "title": "Mechanical Keyboard, 65%",
+          "imageUrl": null
+        }
+      },
+      "buyer": {
+        "id": "cmusqvwaf000412vqlr745gvp",
+        "fullName": "Rhea L.",
+        "email": "student05@demo.uclm.edu.ph"
+      },
+      "seller": {
+        "id": "cmusqvwci000f12vq3lctud7p",
+        "fullName": "Dane R.",
+        "email": "student16@demo.uclm.edu.ph"
+      }
+    },
+    {
+      "id": "cmusqvylb00mf12vqpvak4pq9",
+      "orderId": "cmusqvykq00m912vqnngoep4w",
+      "buyerId": "cmusqvwal000512vqniep45w0",
+      "sellerId": "cmusqvwci000f12vq3lctud7p",
+      "amount": "1519",
+      "policy": "PARTIAL",
+      "buyerRefundAmount": "1139.25",
+      "sellerFeeAmount": "379.75",
+      "status": "REQUESTED",
+      "classificationResult": {
+        "ocr": {
+          "match": false,
+          "details": null
+        },
+        "message": "Similarity is inside the manual-review band.",
+        "decision": "PENDING",
+        "verified": false,
+        "confidence": 67.83,
+        "method_scores": {
+          "phash_best": 63.55,
+          "sift_combined": 64.9,
+          "sift_best_match": 65.11,
+          "ssim_aggregated": 66.36,
+          "sift_best_inlier": 67.4,
+          "traditional_best": 66.47,
+          "traditional_aggregated": 68.97,
+          "deep_learning_aggregated": 62.58
+        },
+        "attempt_number": 1,
+        "quality_issues": [
+          {
+            "issues": [],
+            "passed": true,
+            "blur_score": 144.4,
+            "brightness": 144.8,
+            "image_index": 0,
+            "coverage_percent": 78
+          }
+        ],
+        "good_pair_count": 5,
+        "sift_all_ratios": [
+          59.69,
+          61.72
+        ],
+        "all_traditional_scores": [
+          61.05,
+          58.33,
+          63.76
+        ]
+      },
+      "adminNotes": null,
+      "requestedAt": "2026-09-07T16:00:00.000Z",
+      "processedAt": null,
+      "order": {
+        "id": "cmusqvykq00m912vqnngoep4w",
+        "itemId": "cmusqvwuy004d12vqpm4jh8ex",
+        "buyerId": "cmusqvwal000512vqniep45w0",
+        "sellerId": "cmusqvwci000f12vq3lctud7p",
+        "amount": "1519",
+        "status": "REFUNDED",
+        "slotId": "S-03",
+        "personalCode": "XXXXXX",
+        "holdEndsAt": "2026-09-07T22:00:00.000Z",
+        "createdAt": "2026-09-06T22:00:00.000Z",
+        "updatedAt": "2026-09-06T22:00:00.000Z",
+        "item": {
+          "id": "cmusqvwuy004d12vqpm4jh8ex",
+          "title": "Vintage Band Tee",
+          "imageUrl": null
+        }
+      },
+      "buyer": {
+        "id": "cmusqvwal000512vqniep45w0",
+        "fullName": "Dane V.",
+        "email": "student06@demo.uclm.edu.ph"
+      },
+      "seller": {
+        "id": "cmusqvwci000f12vq3lctud7p",
+        "fullName": "Dane R.",
+        "email": "student16@demo.uclm.edu.ph"
+      }
+    },
+    {
+      "id": "cmusqvy9000ir12vqysvredna",
+      "orderId": "cmusqvy8h00il12vqwsqq9de7",
+      "buyerId": "cmusqvwcy000h12vqjw95gbkk",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "amount": "3072",
+      "policy": "PARTIAL",
+      "buyerRefundAmount": "2304",
+      "sellerFeeAmount": "768",
+      "status": "REQUESTED",
+      "classificationResult": {
+        "ocr": {
+          "match": false,
+          "details": null
+        },
+        "message": "Similarity is inside the manual-review band.",
+        "decision": "PENDING",
+        "verified": false,
+        "confidence": 72.11,
+        "method_scores": {
+          "phash_best": 70.7,
+          "sift_combined": 69.37,
+          "sift_best_match": 70.23,
+          "ssim_aggregated": 64.36,
+          "sift_best_inlier": 60.74,
+          "traditional_best": 70.67,
+          "traditional_aggregated": 67.81,
+          "deep_learning_aggregated": 72.97
+        },
+        "attempt_number": 1,
+        "quality_issues": [
+          {
+            "issues": [],
+            "passed": true,
+            "blur_score": 176.1,
+            "brightness": 142.4,
+            "image_index": 0,
+            "coverage_percent": 85.2
+          }
+        ],
+        "good_pair_count": 6,
+        "sift_all_ratios": [
+          63.46,
+          65.62
+        ],
+        "all_traditional_scores": [
+          64.9,
+          62.02,
+          67.78
+        ]
+      },
+      "adminNotes": null,
+      "requestedAt": "2026-08-02T03:00:00.000Z",
+      "processedAt": null,
+      "order": {
+        "id": "cmusqvy8h00il12vqwsqq9de7",
+        "itemId": "cmusqvwri003n12vq7xzh5j1a",
+        "buyerId": "cmusqvwcy000h12vqjw95gbkk",
+        "sellerId": "cmusqvwas000612vqd1sujsat",
+        "amount": "3072",
+        "status": "REFUNDED",
+        "slotId": "S-03",
+        "personalCode": "XXXXXX",
+        "holdEndsAt": "2026-08-02T10:00:00.000Z",
+        "createdAt": "2026-08-01T10:00:00.000Z",
+        "updatedAt": "2026-08-01T10:00:00.000Z",
+        "item": {
+          "id": "cmusqvwri003n12vq7xzh5j1a",
+          "title": "Wired Earbuds",
+          "imageUrl": null
+        }
+      },
+      "buyer": {
+        "id": "cmusqvwcy000h12vqjw95gbkk",
+        "fullName": "Paolo S.",
+        "email": "student18@demo.uclm.edu.ph"
+      },
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "email": "student07@demo.uclm.edu.ph"
+      }
+    },
+    {
+      "id": "cmusqvx0u005v12vq9jr4ztwe",
+      "orderId": "cmusqvx06005p12vq2fjvvnw8",
+      "buyerId": "cmusqvwbq000b12vqkicfdvfz",
+      "sellerId": "cmusqvwbw000c12vq5w9qjkyf",
+      "amount": "2278",
+      "policy": "PARTIAL",
+      "buyerRefundAmount": "2050.2",
+      "sellerFeeAmount": "227.8",
+      "status": "REQUESTED",
+      "classificationResult": {
+        "ocr": {
+          "match": true,
+          "details": null
+        },
+        "message": "Similarity is inside the manual-review band.",
+        "decision": "PENDING",
+        "verified": false,
+        "confidence": 67.49,
+        "method_scores": {
+          "phash_best": 70.74,
+          "sift_combined": 67.38,
+          "sift_best_match": 61.6,
+          "ssim_aggregated": 69.49,
+          "sift_best_inlier": 62.23,
+          "traditional_best": 66.14,
+          "traditional_aggregated": 67.39,
+          "deep_learning_aggregated": 70.08
+        },
+        "attempt_number": 1,
+        "quality_issues": [
+          {
+            "issues": [],
+            "passed": true,
+            "blur_score": 162.6,
+            "brightness": 100.2,
+            "image_index": 0,
+            "coverage_percent": 72.9
+          }
+        ],
+        "good_pair_count": 6,
+        "sift_all_ratios": [
+          59.39,
+          61.41
+        ],
+        "all_traditional_scores": [
+          60.74,
+          58.04,
+          63.44
+        ]
+      },
+      "adminNotes": null,
+      "requestedAt": "2026-07-14T04:00:00.000Z",
+      "processedAt": null,
+      "order": {
+        "id": "cmusqvx06005p12vq2fjvvnw8",
+        "itemId": "cmusqvwgk001512vq3a6g7m9d",
+        "buyerId": "cmusqvwbq000b12vqkicfdvfz",
+        "sellerId": "cmusqvwbw000c12vq5w9qjkyf",
+        "amount": "2278",
+        "status": "REFUNDED",
+        "slotId": "S-04",
+        "personalCode": "XXXXXX",
+        "holdEndsAt": "2026-07-14T20:00:00.000Z",
+        "createdAt": "2026-07-13T20:00:00.000Z",
+        "updatedAt": "2026-07-13T20:00:00.000Z",
+        "item": {
+          "id": "cmusqvwgk001512vq3a6g7m9d",
+          "title": "Portable SSD 500GB",
+          "imageUrl": null
+        }
+      },
+      "buyer": {
+        "id": "cmusqvwbq000b12vqkicfdvfz",
+        "fullName": "Miguel R.",
+        "email": "student12@demo.uclm.edu.ph"
+      },
+      "seller": {
+        "id": "cmusqvwbw000c12vq5w9qjkyf",
+        "fullName": "Jhoana C.",
+        "email": "student13@demo.uclm.edu.ph"
+      }
+    }
+  ]
+}

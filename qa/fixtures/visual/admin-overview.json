@@ -1,0 +1,16 @@
+{
+  "overview": {
+    "totalUsers": 381,
+    "totalItems": 204,
+    "activeItems": 1,
+    "totalOrders": 113,
+    "completedOrders": 37,
+    "pendingRefunds": 5,
+    "totalSlots": 6,
+    "occupiedSlots": 1,
+    "outOfServiceSlots": 1,
+    "availableSlots": 4,
+    "platformRevenue": 6419.6,
+    "platformFloat": 84997.84
+  }
+}

@@ -49,8 +49,27 @@ test.describe('admin — authenticated routes', () => {
     ['/kiosk-ads', 'admin-kiosk-ads.png'],
   ];
 
+  // Frozen real responses (qa/scripts/capture-visual-fixtures.ts) for the routes whose data
+  // only ever grows here: every kiosk buy-flow run adds an order and a refund, so /overview's
+  // KPIs and both pages' table heights drifted past the tolerance with no app change
+  // (measured 2026-10-29: orders 90 -> 112, pending refunds 4 -> 5).
+  const frozen: Record<string, Array<[apiPath: string, fixture: string]>> = {
+    '/overview': [
+      ['/api/reports/overview', 'admin-overview.json'],
+      ['/api/orders/admin/all?status=HELD&limit=10', 'admin-orders-held-10.json'],
+      ['/api/refunds/admin/all?status=PENDING&limit=10', 'admin-refunds-pending-10.json'],
+      ['/api/lockers', 'admin-lockers.json'],
+    ],
+    '/refunds': [
+      ['/api/reports/overview', 'admin-overview.json'],
+      ['/api/refunds/admin/all?status=PENDING', 'admin-refunds-pending.json'],
+      ['/api/lockers', 'admin-lockers.json'],
+    ],
+  };
+
   for (const [path, name, maskTableBody, fullPage] of routes) {
     test(path, async ({ page }) => {
+      for (const [apiPath, fixture] of frozen[path] ?? []) await serveFixture(page, apiPath, fixture);
       await expectRouteScreenshot(page, path, name, { maskTableBody, fullPage });
     });
   }

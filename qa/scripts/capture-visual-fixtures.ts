@@ -8,7 +8,8 @@
  * suites toggle. Re-running this script is a deliberate act (then re-baseline, read by eye),
  * never a way to make a failing diff go away.
  *
- *   npx tsx qa/scripts/capture-visual-fixtures.ts
+ *   npx tsx qa/scripts/capture-visual-fixtures.ts                 (all of them)
+ *   npx tsx qa/scripts/capture-visual-fixtures.ts admin-overview.json ...   (only these)
  *
  * Captured from the local dev DB only (CLAUDE.md §2), real responses, nothing invented.
  */
@@ -49,11 +50,26 @@ async function main() {
     'admin-reports-financial-health.json': await get('/api/reports/financial-health?days=30', auth),
     'admin-reports-users.json': await get('/api/reports/users?days=30', auth),
     'admin-orders-funnel.json': await get('/api/reports/orders-funnel?days=30', auth),
+    // Admin /overview and /refunds (2026-10-29): every kiosk buy-flow run adds an order and
+    // a refund to the dev DB, so their KPI counts and table heights only ever grow.
+    'admin-overview.json': await get('/api/reports/overview', auth),
+    'admin-orders-held-10.json': await get('/api/orders/admin/all?status=HELD&limit=10', auth),
+    'admin-refunds-pending-10.json': await get('/api/refunds/admin/all?status=PENDING&limit=10', auth),
+    'admin-refunds-pending.json': await get('/api/refunds/admin/all?status=PENDING', auth),
+    'admin-lockers.json': await get('/api/lockers', auth),
   };
+  const only = process.argv.slice(2);
 
   mkdirSync(OUT, { recursive: true });
   for (const [name, body] of Object.entries(fixtures)) {
-    writeFileSync(join(OUT, name), JSON.stringify(body, null, 2) + '\n');
+    if (only.length && !only.includes(name)) continue;
+    // Locker-opening codes never go into a committed file, dev DB or not; no page shows them.
+    const json = JSON.stringify(
+      body,
+      (k, v) => ((k === 'sellerCode' || k === 'personalCode') && typeof v === 'string' ? 'XXXXXX' : v),
+      2,
+    );
+    writeFileSync(join(OUT, name), json + '\n');
     console.log(`wrote qa/fixtures/visual/${name}`);
   }
 }
