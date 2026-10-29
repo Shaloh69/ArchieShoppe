@@ -256,7 +256,10 @@ export default function KioskWelcomePage() {
       // is the same pairing kiosk's own page-transition variant already uses for
       // "deliberate emphasis" (packages/design-system/react/variants.ts).
       animate={{ opacity: 1, scale: 1 }}
-      className="relative flex min-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden"
+      // `isolate`: <AnimatedBackground/> sits at -z-10; without its own stacking context here
+      // it falls behind <main>'s opaque gradient once the scale settles to `transform: none`
+      // (measured 2026-10-29, the day the kiosk first generated `-z-10` at all).
+      className="relative isolate flex min-h-[calc(100vh-3rem)] w-full flex-col overflow-hidden"
       initial={{ opacity: 0, scale: 0.94 }}
       transition={{ duration: DURATION.slow, ease: EASE.outSoft }}
     >
