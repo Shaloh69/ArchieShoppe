@@ -3,7 +3,7 @@ import { OrderStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { generatePersonalCode } from '../utils/codeGenerator';
 import { createAuditLog } from '../utils/audit';
-import { debitWallet, creditWallet } from './walletService';
+import { debitWalletInTx, creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
 import { withoutSellerCode } from '../utils/sellerCode';
@@ -42,17 +42,29 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
     attempts++;
   } while (attempts < 10);
 
-  // Buyer pays base price + 5% service fee
-  await debitWallet(
-    buyerId,
-    totalAmount,
-    'PURCHASE',
-    undefined,
-    `Purchase: ${item.title} (incl. ₱${serviceFee} service fee)`,
-  );
-
+  // Claim the item, charge the buyer and create the order in ONE transaction (fixed
+  // 2026-10-29). The debit used to run on its own before this, so a failure afterwards
+  // (e.g. a code collision on create) left the buyer charged with no order, and two buyers
+  // tapping the same item at once both passed the ACTIVE check above and were both
+  // charged for it (Order.itemId is not unique). Now the item is claimed only if it is
+  // still ACTIVE, and if anything fails nothing is charged.
   const order = await prisma.$transaction(async (tx) => {
-    await tx.item.update({ where: { id: item.id }, data: { status: 'PENDING' } });
+    const claimed = await tx.item.updateMany({
+      where: { id: item.id, status: 'ACTIVE' },
+      data: { status: 'PENDING' },
+    });
+    if (claimed.count === 0) {
+      throw Object.assign(new Error('Someone else just bought this item'), { status: 409 });
+    }
+    // Buyer pays base price + 5% service fee
+    await debitWalletInTx(
+      tx,
+      buyerId,
+      totalAmount,
+      'PURCHASE',
+      undefined,
+      `Purchase: ${item.title} (incl. ₱${serviceFee} service fee)`,
+    );
     return tx.order.create({
       data: {
         itemId: item.id,
