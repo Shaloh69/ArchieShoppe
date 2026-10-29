@@ -3,6 +3,10 @@
 @plugin '../hero.ts';
 
 @source '../node_modules/@heroui/theme/dist/**/*.{js,ts,jsx,tsx}';
+/* The shared package's components carry their own Tailwind classes, and nothing scanned
+   them, so classes used only there were never generated (the kiosk measured a 62px pill for
+   a 112px circle, 2026-10-29; fixed there in 9c9d9e1). */
+@source '../../../packages/design-system/react/**/*.{ts,tsx}';
 
 @custom-variant dark (&:is(.dark *));
 
