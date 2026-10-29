@@ -15,7 +15,12 @@ export default function AuthLayout({
 }) {
   return (
     <main className="flex min-h-screen items-center justify-center bg-gradient-to-br from-brand-primary-100 via-surface-bg-0 to-brand-teal-100 px-4">
-      <RouteTransition>{children}</RouteTransition>
+      {/* The transition's wrapper divs are this flex container's item, and a centred flex
+          item shrink-wraps: since §5B.6 the pages' `w-full max-w-sm` card resolved to its
+          content (235px, measured 2026-10-29), not 384px. This block gives them the width. */}
+      <div className="w-full max-w-sm">
+        <RouteTransition>{children}</RouteTransition>
+      </div>
     </main>
   );
 }

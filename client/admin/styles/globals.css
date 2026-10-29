@@ -15,7 +15,12 @@
    ─────────────────────────────────────────────────────────────────────────── */
 @import "@unithrift/design-system/theme.css";
 
-* { border-color: theme(--color-border-subtle); }
+/* In @layer base, like the anchors below. Found 2026-10-29 (the kiosk's copy was fixed
+   2026-10-27, b0edcc7): unlayered, this beat every border-color utility in the app, so a
+   box with `border-text-1` measured rgb(226,213,192), the beige default. */
+@layer base {
+  * { border-color: theme(--color-border-subtle); }
+}
 
 html, body {
   background: theme(--color-surface-bg-0);
