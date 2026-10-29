@@ -40,7 +40,10 @@
 #define DOOR_S06  39   // VN (input-only)
 
 // ─── Relay pulse duration ─────────────────────────────────────────────────────
-#define RELAY_UNLOCK_MS 500   // milliseconds relay stays energised to unlock
+// 5 s per press (owner request 2026-10-29: the kiosk's "Open locker" button). Held without
+// blocking (relayTick() in loop), and a press on a locker that is already open is ignored,
+// so the solenoid is never held longer than this. Owner confirmed the locks take 5 s.
+#define RELAY_UNLOCK_MS 5000  // milliseconds relay stays energised to unlock
 
 // ─── Heartbeat interval ───────────────────────────────────────────────────────
 #define HEARTBEAT_INTERVAL_MS 15000

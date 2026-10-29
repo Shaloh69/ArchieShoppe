@@ -45,8 +45,8 @@ static unsigned long _bridgeSeenAt = 0;     // millis() of the last LINK_STATE; 
 static bool          _serverUp     = false; // what that LINK_STATE said
 
 inline void linkBegin() {
-  // Default RX buffer is 256 B. relayUnlock() blocks for RELAY_UNLOCK_MS, and commands that
-  // arrive meanwhile queue here, so leave generous room.
+  // Default RX buffer is 256 B. Commands can arrive in bursts (relayUnlock() no longer
+  // blocks, since 2026-10-29, but the loop still does other work), so leave generous room.
   Serial.setRxBufferSize(1024);
   Serial.begin(LINK_BAUD);
 }

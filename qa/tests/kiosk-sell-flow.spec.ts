@@ -113,6 +113,8 @@ test('kiosk /sell: real seller code on the alphanumeric keypad, real unlock, rea
   // No ESP32 attached to this dev machine (same as kiosk-buy-flow.spec.ts) — the honest
   // outcome is a reported unlock failure with a retry path, not a fabricated success.
   await expect(page).toHaveURL(/\/sell\/slot/, { timeout: 15_000 });
+  // Nothing opens until the seller presses the button (2026-10-29).
+  await page.getByRole('button', { name: /Open locker/ }).click();
   await expect(page.getByText("couldn't reach the locker hardware")).toBeVisible();
   const retryBtn = page.getByRole('button', { name: 'Try unlocking again' });
   await expect(retryBtn).toBeVisible();

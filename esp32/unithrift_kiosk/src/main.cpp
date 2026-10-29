@@ -77,8 +77,9 @@ void onServerMessage(const char* json) {
 
   if (strcmp(type, "UNLOCK_SLOT") == 0) {
     String slotId = doc["slotId"] | "";
-    Serial.printf("[cmd] UNLOCK_SLOT %s\n", slotId.c_str());
-    relayUnlock(slotId);
+    bool started = relayUnlock(slotId);
+    Serial.printf("[cmd] UNLOCK_SLOT %s %s\n", slotId.c_str(),
+                  started ? "open for 5 s" : "ignored: already open or unknown slot");
   } else if (strcmp(type, "LOCK_SLOT") == 0) {
     String slotId = doc["slotId"] | "";
     Serial.printf("[cmd] LOCK_SLOT %s\n", slotId.c_str());
@@ -116,6 +117,7 @@ void setup() {
 // ─── Loop ─────────────────────────────────────────────────────────────────────
 void loop() {
   ledUpdate(); // advance LED state machine — must be first
+  relayTick(); // close any locker whose 5 s is up
 
   linkPoll();
 

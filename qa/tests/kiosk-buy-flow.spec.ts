@@ -157,6 +157,9 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
   // No physical ESP32 on this dev machine — the page must say so honestly, not claim
   // "Locker Unlocked" for a command that never reached any hardware.
   await expect(page.getByRole('heading', { name: 'Order Confirmed' })).toBeVisible();
+  // Nothing opens until the buyer presses the button (2026-10-29); with no board attached
+  // the press must say so, not claim the locker opened.
+  await page.getByRole('button', { name: /Open locker/ }).click();
   await expect(page.getByText(/couldn't reach the locker hardware/)).toBeVisible();
 
   const url = new URL(page.url());
@@ -173,7 +176,7 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
   for (const ch of personalCode) {
     await page.getByRole('button', { name: ch, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByRole('button', { name: 'Check code' }).click();
 
   await expect(page).toHaveURL(/\/buy\/success/, { timeout: 10_000 });
   const url2 = new URL(page.url());

@@ -1,10 +1,10 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { ordersApi } from "@/lib/api-client";
-import { notifyError } from "@/lib/unithrift-toast";
+import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
 import {
   KioskCaptureScreen,
@@ -13,7 +13,6 @@ import {
   RETURN_STEPS,
 } from "@/components/unithrift/kiosk-task-screens";
 import { KioskLoading } from "@/components/unithrift/kiosk-loading";
-import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
 type Stage = "code" | "unlock" | "capture" | "done";
 
@@ -38,26 +37,54 @@ function KioskReturnContent() {
   const [slotId, setSlotId] = useState(preSlot ?? "");
   const [activeCode, setActiveCode] = useState(preCode ?? "");
   const [captureSkipped, setCaptureSkipped] = useState(false);
-  // Only meaningful once stage is "unlock" — preUnlocked entries skip straight to
-  // "capture" (see the comment above) and never read this.
-  const [unlocked, setUnlocked] = useState(false);
-  const [retrying, setRetrying] = useState(false);
-  const pollState = useLockerUnlock(slotId, unlocked);
+
+  // Each press of "Open locker" re-checks the code with open: true (5 s unlock); the check
+  // itself never changes the order, so pressing again is always safe.
+  const sendOpen = useCallback(async () => {
+    if (!activeCode) return false;
+    try {
+      const res = await ordersApi.verifyPersonalCode(activeCode, true);
+      if (res.unlocked) {
+        notifySuccess({
+          title: `Slot ${slotId} unlocked`,
+          description: "Pull the door open within 5 seconds and put the item back inside.",
+        });
+      } else {
+        notifyError({
+          title: "Locker didn't respond",
+          description: "Your code is valid, but the locker board isn't connected. Try again, or ask an attendant.",
+        });
+      }
+      return res.unlocked;
+    } catch (e) {
+      notifyError({ title: "Couldn't open the locker", description: (e as Error).message });
+      return false;
+    }
+  }, [activeCode, slotId]);
 
   const verifyCode = async (code: string) => {
     try {
-      const res = await ordersApi.verifyPersonalCode(code);
+      // Check only; nothing opens until the buyer presses "Open locker" on the next step.
+      const res = await ordersApi.verifyPersonalCode(code, false);
+      if (res.order.status !== "REFUND_REQUESTED") {
+        notifyError({
+          title: "No return in progress for this code",
+          description:
+            "Request the refund first in the UniThrift app (My Purchases, Request refund), then come back with this code.",
+        });
+        throw new Error("not a return");
+      }
       setSlotId(res.order.slotId);
       setActiveCode(res.order.personalCode);
-      setUnlocked(res.unlocked);
-      // Real bug fixed here (found while wiring up the real unlock animation): this used
-      // to go straight to "capture" even when !res.unlocked, sending the buyer to "place
-      // the item back" with a locker that was never actually opened. Route through the
-      // same unlock-confirmation step /sell/slot and /buy/success already use instead.
+      notifySuccess({
+        title: "Return found",
+        description: `Your item goes back in slot ${res.order.slotId}. Press Open locker when you're at it.`,
+      });
       setStage("unlock");
     } catch (e) {
+      if ((e as Error).message === "not a return") throw e;
       notifyError({
-        title: "Code not accepted",
+        title: "That code didn't work",
         description: (e as Error).message ?? "That code doesn't match a return in progress.",
       });
       throw e;
@@ -68,9 +95,9 @@ function KioskReturnContent() {
     return (
       <CodeEntryScreen
         cancelLabel="Cancel"
-        description="Enter the pickup code from your order to unlock the locker and bring the item back."
+        description="Enter the pickup code from your order to bring the item back for your refund."
         eyebrow="Return"
-        submitLabel="Unlock"
+        submitLabel="Check code"
         title="Return an Item"
         onCancel={() => router.push("/welcome")}
         onSubmit={verifyCode}
@@ -80,42 +107,16 @@ function KioskReturnContent() {
   }
 
   if (stage === "unlock") {
-    const retryUnlock = async () => {
-      if (!activeCode) return;
-      setRetrying(true);
-      try {
-        const res = await ordersApi.verifyPersonalCode(activeCode);
-        setUnlocked(res.unlocked);
-        if (!res.unlocked) {
-          notifyError({
-            title: "Still unreachable",
-            description: "Please see an attendant to open the slot manually.",
-          });
-        }
-      } catch (e) {
-        notifyError({ title: "Retry failed", description: (e as Error).message });
-      } finally {
-        setRetrying(false);
-      }
-    };
-
     return (
       <KioskUnlockScreen
         eyebrow="Return"
-        messages={{
-          opening: "Sending the unlock signal to your locker…",
-          confirmed: "The locker is unlocked — bring your item back to this slot.",
-          unconfirmed: "Sent the unlock signal — go ahead and open your slot.",
-        }}
-        pollState={pollState}
-        retrying={retrying}
+        sendOpen={sendOpen}
         slot={slotId}
         slotLine={`Slot ${slotId} is where your item goes back.`}
         steps={RETURN_STEPS}
-        unlocked={unlocked}
+        whatToDo="Put the item back inside, then continue to photograph it."
         onCancel={() => router.push("/welcome")}
         onContinue={() => setStage("capture")}
-        onRetry={retryUnlock}
       />
     );
   }

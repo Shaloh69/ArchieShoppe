@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import NextLink from "next/link";
 
 import { ordersApi } from "@/lib/api-client";
-import { notifyError } from "@/lib/unithrift-toast";
+import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
 
 /**
@@ -19,21 +19,26 @@ export default function KioskBuyPage() {
 
   const verifyCode = async (code: string) => {
     try {
-      const res = await ordersApi.verifyPersonalCode(code);
+      // Check only; the locker opens when the buyer presses "Open locker" on the next screen.
+      const res = await ordersApi.verifyPersonalCode(code, false);
+      notifySuccess({
+        title: "Code accepted",
+        description: `Your order is in slot ${res.order.slotId}. Press Open locker when you're at it.`,
+      });
       const params = new URLSearchParams({
         orderId: res.order.id,
         slot: res.order.slotId,
         code: res.order.personalCode,
         status: res.order.status,
-        unlocked: String(res.unlocked),
         item: res.order.item?.title ?? "",
       });
       router.push(`/buy/success?${params.toString()}`);
     } catch (e) {
       notifyError({
-        title: "Code not accepted",
+        title: "That code didn't work",
         description:
-          (e as Error).message ?? "That code doesn't match a pending order.",
+          (e as Error).message ??
+          "Check the 6 characters in My Purchases. A code works until the item is picked up.",
       });
       throw e;
     }
@@ -52,7 +57,7 @@ export default function KioskBuyPage() {
           New here? Buy something right now instead →
         </NextLink>
       }
-      submitLabel="Unlock"
+      submitLabel="Check code"
       title="Enter Your Pickup Code"
       onSubmit={verifyCode}
       steps={["Type your code", "Your locker opens", "Take your item, close the door"]}

@@ -137,11 +137,13 @@ test('kiosk /return: a refund-pending code routes through the real unlock state,
   for (const ch of personalCode) {
     await page.getByRole('button', { name: ch, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Unlock' }).click();
+  await page.getByRole('button', { name: 'Check code' }).click();
 
-  // The fix: this must land on the unlock-confirmation stage and say so honestly, not
-  // silently jump to "Photograph the Return" with a locker that was never opened.
-  await expect(page.getByText(`Slot ${slotId}`)).toBeVisible({ timeout: 10_000 });
+  // The fix: this must land on the unlock stage and say so honestly, not silently jump to
+  // "Photograph the Return" with a locker that was never opened. Since 2026-10-29 nothing
+  // opens until the buyer presses "Open locker"; with no board attached, the press says so.
+  await expect(page.getByText(`Slot ${slotId} is where your item goes back.`)).toBeVisible({ timeout: 10_000 });
+  await page.getByRole('button', { name: /Open locker/ }).click();
   await expect(page.getByText(/couldn't reach the locker hardware/)).toBeVisible();
   await expect(page.getByRole('button', { name: 'Continue' })).toBeDisabled();
   await expect(page.getByRole('heading', { name: 'Photograph the Return' })).not.toBeVisible();

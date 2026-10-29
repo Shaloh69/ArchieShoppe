@@ -52,31 +52,23 @@ function KioskBuyConfirmContent() {
     try {
       const res = await ordersApi.create(item.id);
       notifySuccess({
-        title: "Order confirmed",
-        description: `Code ${res.order.personalCode} — unlocking slot ${res.order.slotId} now.`,
+        title: "Payment done, order confirmed",
+        description: `${peso(total)} was taken from your wallet. Your item is in slot ${res.order.slotId}; keep pickup code ${res.order.personalCode}.`,
       });
-      // The buyer is standing right here — unlock immediately with the code the order
-      // just returned, rather than sending them back to /buy to re-type it themselves.
-      let unlocked = false;
-      try {
-        const verify = await ordersApi.verifyPersonalCode(res.order.personalCode);
-        unlocked = verify.unlocked;
-      } catch {
-        // The order is real either way; success screen re-checks and shows a manual retry.
-      }
+      // No automatic unlock: the next screen has the "Open locker" button (5 s per press).
       const params = new URLSearchParams({
         orderId: res.order.id,
         slot: res.order.slotId,
         code: res.order.personalCode,
         status: res.order.status,
-        unlocked: String(unlocked),
         item: item.title,
+        new: "1",
       });
       router.push(`/buy/success?${params.toString()}`);
     } catch (e) {
       notifyError({
-        title: "Purchase failed",
-        description: (e as Error).message,
+        title: "Purchase didn't go through",
+        description: `${(e as Error).message} Nothing was taken from your wallet.`,
       });
     } finally {
       setSubmitting(false);

@@ -1,16 +1,22 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@heroui/button";
 import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { ordersApi } from "@/lib/api-client";
-import { notifyError } from "@/lib/unithrift-toast";
-import { useLockerUnlock } from "@/hooks/use-locker-unlock";
+import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
+import { useOpenLocker } from "@/hooks/use-open-locker";
 import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 import { KioskScreenHeader } from "@/components/unithrift/kiosk-screen-header";
-import { BUY_STEPS, KioskTaskLayout, LockerDoor } from "@/components/unithrift/kiosk-task-screens";
+import {
+  BUY_STEPS,
+  KioskTaskLayout,
+  LockerDoor,
+  OpenLockerButton,
+  openLockerCopy,
+} from "@/components/unithrift/kiosk-task-screens";
 
 const RETURN_DELAY_S = 15;
 
@@ -29,21 +35,50 @@ function KioskBuySuccessContent() {
   const code = searchParams.get("code") ?? "";
   const status = searchParams.get("status") ?? "HELD";
   const itemTitle = searchParams.get("item");
-  const [unlocked, setUnlocked] = useState(
-    searchParams.get("unlocked") === "true",
-  );
-  const [retrying, setRetrying] = useState(false);
+  const justBought = searchParams.get("new") === "1";
+  const isReturn = status === "REFUND_REQUESTED";
   const [secondsLeft, setSecondsLeft] = useState(RETURN_DELAY_S);
-  const pollState = useLockerUnlock(slotId, unlocked);
 
-  const pausedForReturn = unlocked && status === "REFUND_REQUESTED";
-  // Don't auto-return to /welcome while still waiting on the real unlock confirmation —
-  // the 15s countdown previously ran regardless, which could yank the buyer away before
-  // they ever saw whether the locker actually opened.
-  const paused = pausedForReturn || pollState === "opening";
+  // Nothing opens until the buyer presses the button (owner request 2026-10-29). Each press
+  // re-checks the pickup code with open: true; that never changes the order.
+  const sendOpen = useCallback(async () => {
+    if (!code) return false;
+    try {
+      const res = await ordersApi.verifyPersonalCode(code, true);
+      if (res.unlocked) {
+        notifySuccess({
+          title: `Slot ${slotId} unlocked`,
+          description: isReturn
+            ? "Pull the door open within 5 seconds and put the item back inside."
+            : "Pull the door open within 5 seconds and take your item.",
+        });
+      } else {
+        notifyError({
+          title: "Locker didn't respond",
+          description: "Your code is valid, but the locker board isn't connected. Try again, or ask an attendant.",
+        });
+      }
+      return res.unlocked;
+    } catch (e) {
+      notifyError({ title: "Couldn't open the locker", description: (e as Error).message });
+      return false;
+    }
+  }, [code, slotId, isReturn]);
+  const locker = useOpenLocker(sendOpen);
+  const copy = openLockerCopy(
+    locker,
+    isReturn ? "Put the item back inside, then continue to photograph it." : "Take your item and close the door.",
+  );
 
+  // Back to /welcome 15 s after the buyer has opened the locker and it has locked again,
+  // never before they have had the chance to open it (or while it is open). Not for a
+  // return, which continues to the photo step.
+  const done = locker.opens > 0 && locker.state === "ready" && !isReturn;
   useEffect(() => {
-    if (paused) return;
+    if (!done) {
+      setSecondsLeft(RETURN_DELAY_S);
+      return;
+    }
     const interval = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -54,30 +89,17 @@ function KioskBuySuccessContent() {
         return prev - 1;
       });
     }, 1000);
-
     return () => window.clearInterval(interval);
-  }, [router, paused]);
+  }, [router, done]);
 
-  const retryUnlock = async () => {
-    if (!code) return;
-    setRetrying(true);
-    try {
-      const res = await ordersApi.verifyPersonalCode(code);
-      setUnlocked(res.unlocked);
-      if (!res.unlocked) {
-        notifyError({
-          title: "Locker hardware unreachable",
-          description: "Your code is valid — please see an attendant.",
-        });
-      }
-    } catch (e) {
-      notifyError({ title: "Retry failed", description: (e as Error).message });
-    } finally {
-      setRetrying(false);
-    }
-  };
-
-  const state = !unlocked ? "failed" : pollState;
+  const title =
+    locker.opens === 0 && locker.state === "ready"
+      ? justBought
+        ? "Order Confirmed"
+        : isReturn
+          ? "Ready for Your Return"
+          : "Your Pickup Is Ready"
+      : copy.title;
 
   // Phase 5B §5B.7. Template: design/templates/kiosk-buy-success.png (Dribbble "kiosk order
   // success"): the code you must keep is the largest thing on the screen, next to the
@@ -86,15 +108,11 @@ function KioskBuySuccessContent() {
     <KioskTaskLayout
       actions={
         <div className="space-y-4">
-          {!unlocked && code && (
-            <Button className="h-20 w-full btn-cta text-xl font-semibold" isLoading={retrying} onPress={retryUnlock}>
-              Try unlocking again
-            </Button>
-          )}
+          {code ? <OpenLockerButton locker={locker} /> : null}
 
-          {unlocked && status === "REFUND_REQUESTED" && (
+          {isReturn && locker.opens > 0 && (
             <Button
-              className="h-20 w-full btn-cta text-xl font-semibold"
+              className="h-20 w-full bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
               onPress={() =>
                 router.push(
                   `/return?orderId=${orderId}&slot=${slotId}&code=${code}&unlocked=true`,
@@ -105,11 +123,11 @@ function KioskBuySuccessContent() {
             </Button>
           )}
 
-          {!paused && (
+          {done ? (
             <div className="flex items-center gap-5">
               <div className="flex-1">
                 <p className="text-lg text-text-2">
-                  Returning to welcome screen in {secondsLeft}s...
+                  All done? Returning to the welcome screen in {secondsLeft}s...
                 </p>
                 <div aria-hidden className="mt-2 h-2 overflow-hidden rounded-full bg-surface-bg-3">
                   <div
@@ -125,30 +143,23 @@ function KioskBuySuccessContent() {
                 Return now
               </Button>
             </div>
+          ) : (
+            <Button
+              className="h-16 w-full bg-transparent text-lg text-text-3 hover:bg-surface-bg-3"
+              onPress={() => router.replace("/welcome")}
+            >
+              Leave without opening
+            </Button>
           )}
         </div>
       }
-      current={state === "failed" ? 2 : 3}
+      current={locker.opens > 0 ? 3 : 2}
       header={
         <KioskScreenHeader
-          description={
-            !unlocked
-              ? "We couldn't reach the locker hardware to unlock it automatically. Please see an attendant, or try again below."
-              : pollState === "opening"
-                ? "Sending the unlock signal to your locker…"
-                : status === "REFUND_REQUESTED"
-                  ? "Place the item back inside, then continue to photograph it for your refund review."
-                  : "Please take your item and close the locker door."
-          }
-          eyebrow="Pickup"
-          mascotPose={state === "confirmed" ? "celebrate" : "idle"}
-          title={
-            !unlocked
-              ? "Order Confirmed"
-              : pollState === "opening"
-                ? "Unlocking Your Locker…"
-                : "Locker Unlocked"
-          }
+          description={copy.message}
+          eyebrow={isReturn ? "Return" : "Pickup"}
+          mascotPose={locker.state === "open" ? "celebrate" : "idle"}
+          title={title}
         />
       }
       steps={BUY_STEPS}
@@ -157,7 +168,7 @@ function KioskBuySuccessContent() {
         <>
           <div className="mx-auto mt-10 flex items-center gap-10">
             <LockerDoor slot={slotId} />
-            <LockerUnlockAnimation state={state} />
+            {copy.animation ? <LockerUnlockAnimation state={copy.animation} /> : null}
           </div>
           <section className="mx-auto mt-8 w-full max-w-3xl rounded-[2rem] border border-border-subtle bg-surface-bg-1 p-8 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
             <div className="space-y-2 text-xl text-text-2">

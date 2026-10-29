@@ -18,15 +18,22 @@ router.get('/plans', async (_req, res: Response) => {
 // Kiosk sell flow: seller enters their 6-char code to access their assigned slot.
 // No authentication required — the code IS the credential at the kiosk.
 router.post('/verify-seller-code', async (req, res: Response) => {
-  const { code } = req.body as { code?: string };
+  // `open` (additive, owner request 2026-10-29): the kiosk checks the code with
+  // `open: false`, then opens the locker only when the person presses its 5 s "Open
+  // locker" button (`open: true`). Omitted = true, the original behaviour, so older
+  // clients and tests are unchanged. Each call is audited, button presses included.
+  const { code, open } = req.body as { code?: string; open?: boolean };
   if (!code || typeof code !== 'string' || code.trim().length === 0) {
     res.status(400).json({ message: 'code is required' });
     return;
   }
   const item = await itemService.verifySellerCode(code.trim().toUpperCase());
   // Unlock the physical slot so the seller can deposit their item
-  const espDeviceId = await lockerService.resolveEspDeviceId(item.slotId!);
-  const unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: item.slotId });
+  let unlocked = false;
+  if (open !== false) {
+    const espDeviceId = await lockerService.resolveEspDeviceId(item.slotId!);
+    unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: item.slotId });
+  }
   res.json({ item, unlocked });
 });
 

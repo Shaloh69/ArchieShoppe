@@ -6,7 +6,7 @@ import { LockerUnlockAnimation, type MascotPose } from "@unithrift/design-system
 
 import { KioskScreenHeader, KioskSteps } from "@/components/unithrift/kiosk-screen-header";
 import { CameraCapturePanel } from "@/components/unithrift/camera-capture-panel";
-import type { LockerUnlockPollState } from "@/hooks/use-locker-unlock";
+import { OPEN_SECONDS, useOpenLocker } from "@/hooks/use-open-locker";
 
 /**
  * Phase 5B §5B.7: the screens after a code is accepted (/sell/slot, /sell/place, /return's
@@ -71,20 +71,96 @@ const ACTION_BUTTON = "h-20 text-xl";
 const SECONDARY = `${ACTION_BUTTON} bg-surface-bg-3 text-text-1 hover:bg-surface-bg-4`;
 const PRIMARY = `${ACTION_BUTTON} btn-cta font-semibold`;
 
+/** The big button and its live label, shared by every screen that opens a locker. */
+export function OpenLockerButton({
+  locker,
+  className = "",
+}: {
+  locker: ReturnType<typeof useOpenLocker>;
+  className?: string;
+}) {
+  const { state, secondsLeft, opens, press } = locker;
+  const label =
+    state === "sending"
+      ? "Opening…"
+      : state === "open"
+        ? `Unlocked: ${secondsLeft} s left`
+        : state === "unreachable"
+          ? "Try unlocking again"
+          : opens > 0
+            ? `Open again (${OPEN_SECONDS} s)`
+            : `Open locker (${OPEN_SECONDS} s)`;
+  return (
+    <Button
+      className={`${PRIMARY} w-full ${className}`}
+      isDisabled={state === "open"}
+      isLoading={state === "sending"}
+      onPress={press}
+    >
+      {label}
+    </Button>
+  );
+}
+
+/** What the screen says for each state of the button, in plain words. */
+export function openLockerCopy(
+  locker: ReturnType<typeof useOpenLocker>,
+  whatToDo: string,
+): { title: string; message: string; tone: string; animation: "opening" | "confirmed" | "failed" | null } {
+  const { state, secondsLeft, opens } = locker;
+  if (state === "unreachable") {
+    return {
+      title: "The Locker Didn't Open",
+      message:
+        "We couldn't reach the locker hardware. Press Try unlocking again, or see an attendant to open it.",
+      tone: "border-status-danger-600/40 bg-status-danger-100 text-status-danger-700",
+      animation: "failed",
+    };
+  }
+  if (state === "sending") {
+    return {
+      title: "Opening Your Locker…",
+      message: "Sending the unlock to your locker.",
+      tone: "border-border-subtle bg-surface-bg-2 text-text-2",
+      animation: "opening",
+    };
+  }
+  if (state === "open") {
+    return {
+      title: "Unlocked: Pull the Door Now",
+      message: `${whatToDo} The lock stays released for ${secondsLeft} more second${secondsLeft === 1 ? "" : "s"}; once the door is open it stays open.`,
+      tone: "border-status-success-600/40 bg-status-success-100 text-status-success-700",
+      animation: "confirmed",
+    };
+  }
+  if (opens > 0) {
+    return {
+      title: "Locked Again",
+      message: `The lock has re-engaged. If the door didn't open in time, press Open again. ${whatToDo}`,
+      tone: "border-border-subtle bg-surface-bg-2 text-text-2",
+      animation: null,
+    };
+  }
+  return {
+    title: "Ready to Open Your Locker",
+    message: `Stand at the locker first. When you press Open, it unlocks for ${OPEN_SECONDS} seconds.`,
+    tone: "border-border-subtle bg-surface-bg-2 text-text-2",
+    animation: null,
+  };
+}
+
 /**
- * The "your locker is opening" step, shared by /sell/slot and /return. The door and the
- * unlock animation side by side; the message under them says which of the four states the
- * hardware is in, in words (the animation alone is not enough for a stranger at a kiosk).
+ * The "open your locker" step, shared by /sell/slot and /return. Nothing opens until the
+ * person presses the button (owner request 2026-10-29); each press releases the lock for
+ * 5 s. The door and the lock state sit side by side, and the message below says in words
+ * what is happening, since the animation alone is not enough for a stranger at a kiosk.
  */
 export function KioskUnlockScreen({
   eyebrow,
   slot,
   slotLine,
-  unlocked,
-  pollState,
-  messages,
-  retrying,
-  onRetry,
+  sendOpen,
+  whatToDo,
   onCancel,
   onContinue,
   steps,
@@ -93,47 +169,27 @@ export function KioskUnlockScreen({
   slot: string;
   /** One line naming the slot in words; the return-flow spec reads "Slot S-0x". */
   slotLine: string;
-  unlocked: boolean;
-  pollState: LockerUnlockPollState;
-  messages: { opening: string; confirmed: string; unconfirmed: string };
-  retrying: boolean;
-  onRetry: () => void;
+  /** Re-checks the code with `open: true`; resolves to whether a locker board took it. */
+  sendOpen: () => Promise<boolean>;
+  /** What to do once it is open, e.g. "Place your item inside and close the door." */
+  whatToDo: string;
   onCancel: () => void;
   onContinue: () => void;
   steps: [string, string, string];
 }) {
-  const state = !unlocked ? "failed" : pollState;
-  const title =
-    state === "failed"
-      ? "The Locker Didn't Open"
-      : state === "opening"
-        ? "Unlocking Your Locker…"
-        : "Your Locker Is Open";
-  const message =
-    state === "failed"
-      ? "We couldn't reach the locker hardware. Try again, or see an attendant to open it."
-      : messages[pollState];
-  const tone =
-    state === "failed"
-      ? "border-status-danger-600/40 bg-status-danger-100 text-status-danger-700"
-      : state === "opening"
-        ? "border-border-subtle bg-surface-bg-2 text-text-2"
-        : "border-status-success-600/40 bg-status-success-100 text-status-success-700";
+  const locker = useOpenLocker(sendOpen);
+  const copy = openLockerCopy(locker, whatToDo);
 
   return (
     <KioskTaskLayout
       actions={
         <div className="space-y-4">
-          {state === "failed" ? (
-            <Button className={`${PRIMARY} w-full`} isLoading={retrying} onPress={onRetry}>
-              Try unlocking again
-            </Button>
-          ) : null}
+          <OpenLockerButton locker={locker} />
           <div className="grid grid-cols-2 gap-4">
             <Button className={SECONDARY} onPress={onCancel}>
               Cancel
             </Button>
-            <Button className={PRIMARY} isDisabled={!unlocked} onPress={onContinue}>
+            <Button className={PRIMARY} isDisabled={locker.opens === 0} onPress={onContinue}>
               Continue
             </Button>
           </div>
@@ -144,18 +200,18 @@ export function KioskUnlockScreen({
         <KioskScreenHeader
           description={slotLine}
           eyebrow={eyebrow}
-          mascotPose={state === "confirmed" ? "celebrate" : "idle"}
-          title={title}
+          mascotPose={locker.state === "open" ? "celebrate" : "idle"}
+          title={copy.title}
         />
       }
       steps={steps}
     >
       <div className="mx-auto mt-10 flex items-center gap-10">
         <LockerDoor slot={slot} />
-        <LockerUnlockAnimation state={state} />
+        {copy.animation ? <LockerUnlockAnimation state={copy.animation} /> : null}
       </div>
-      <p className={`mx-auto mt-8 max-w-2xl rounded-2xl border px-6 py-4 text-center text-xl ${tone}`} role="status">
-        {message}
+      <p className={`mx-auto mt-8 max-w-2xl rounded-2xl border px-6 py-4 text-center text-xl ${copy.tone}`} role="status">
+        {copy.message}
       </p>
     </KioskTaskLayout>
   );

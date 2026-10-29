@@ -15,26 +15,21 @@ export default function KioskSellCodePage() {
 
   const verifyCode = async (code: string) => {
     try {
-      const res = await itemsApi.verifySellerCode(code);
-      if (res.unlocked) {
-        notifySuccess({
-          title: "Code accepted",
-          description: `Slot ${res.item.slotId} is now unlocked. Place your item inside.`,
-        });
-      } else {
-        notifyError({
-          title: "Code accepted, but the locker didn't respond",
-          description: "Please see an attendant to open the slot manually.",
-        });
-      }
+      // Check only; the locker opens when the seller presses "Open locker" on the next screen.
+      const res = await itemsApi.verifySellerCode(code, false);
+      notifySuccess({
+        title: "Code accepted",
+        description: `"${res.item.title}" goes in slot ${res.item.slotId}. Press Open locker when you're at the slot.`,
+      });
       router.push(
-        `/sell/slot?code=${code}&slot=${res.item.slotId}&item=${encodeURIComponent(res.item.title)}&itemId=${res.item.id}&unlocked=${res.unlocked}`,
+        `/sell/slot?code=${code}&slot=${res.item.slotId}&item=${encodeURIComponent(res.item.title)}&itemId=${res.item.id}`,
       );
     } catch (e) {
       notifyError({
-        title: "Invalid code",
+        title: "That code didn't work",
         description:
-          (e as Error).message ?? "Code not found or item not yet approved.",
+          (e as Error).message ??
+          "Check the 6 characters in My Listings. A new listing works only after an admin approves it.",
       });
       throw e;
     }

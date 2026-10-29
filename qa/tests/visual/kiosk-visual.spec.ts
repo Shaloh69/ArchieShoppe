@@ -137,9 +137,9 @@ test.describe('kiosk — /sell deep flow (real throwaway item)', () => {
       }
       await page.getByRole('button', { name: 'Verify' }).click();
 
-      // Honest "couldn't reach the locker hardware" state — no physical ESP32 on this dev
-      // machine, same as kiosk-sell-flow.spec.ts. That IS the real baseline here, not a
-      // fabricated "unlocked" success.
+      // The ready state: the code is checked and nothing has opened yet; the seller opens
+      // the locker with the "Open locker (5 s)" button (2026-10-29). kiosk-sell-flow.spec.ts
+      // covers pressing it with no board attached.
       await expect(page).toHaveURL(/\/sell\/slot/, { timeout: 15_000 });
       await settle(page);
       await expect(page).toHaveScreenshot('kiosk-sell-slot.png', { fullPage: true });

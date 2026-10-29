@@ -182,12 +182,14 @@ export const itemsApi = {
   getById: (id: string) => apiFetch<{ item: ApiItem }>(`/api/items/${id}`),
 
   // Kiosk sell flow — no auth required
-  verifySellerCode: (code: string) =>
+  // `open: false` checks the code without opening the locker; the "Open locker" button
+  // calls it again with `open: true` (5 s per press, 2026-10-29).
+  verifySellerCode: (code: string, open = true) =>
     apiFetch<{ item: ApiItem; unlocked: boolean }>(
       "/api/items/verify-seller-code",
       {
         method: "POST",
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, open }),
         skipAuth: true,
       },
     ),
@@ -276,12 +278,12 @@ export const ordersApi = {
   // Kiosk pickup/return — no auth required, the code is the credential. Matches an order
   // in HELD (pickup) or REFUND_REQUESTED (return); real ESP unlock is a side effect,
   // reported honestly via `unlocked` (false when no ESP32 is attached, e.g. local dev).
-  verifyPersonalCode: (code: string) =>
+  verifyPersonalCode: (code: string, open = true) =>
     apiFetch<{ order: ApiOrder; unlocked: boolean }>(
       "/api/orders/verify-personal-code",
       {
         method: "POST",
-        body: JSON.stringify({ code }),
+        body: JSON.stringify({ code, open }),
         skipAuth: true,
       },
     ),

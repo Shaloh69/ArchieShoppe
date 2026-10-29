@@ -10,14 +10,18 @@ const router = Router();
 // Kiosk pickup/return: buyer enters their personal code, no auth required — the code IS
 // the credential at the kiosk. Mirrors POST /api/items/verify-seller-code.
 router.post('/verify-personal-code', async (req, res: Response) => {
-  const { code } = req.body as { code?: string };
+  // `open`: see verify-seller-code in items.ts (kiosk "Open locker" button, 2026-10-29).
+  const { code, open } = req.body as { code?: string; open?: boolean };
   if (!code || typeof code !== 'string' || code.trim().length === 0) {
     res.status(400).json({ message: 'code is required' });
     return;
   }
   const order = await orderService.verifyPersonalCode(code.trim().toUpperCase());
-  const espDeviceId = await lockerService.resolveEspDeviceId(order.slotId);
-  const unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: order.slotId });
+  let unlocked = false;
+  if (open !== false) {
+    const espDeviceId = await lockerService.resolveEspDeviceId(order.slotId);
+    unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: order.slotId });
+  }
   res.json({ order, unlocked });
 });
 
