@@ -116,7 +116,10 @@ export function CameraCapturePanel({
 
   return (
     <div className="space-y-4">
-      <div className="relative mx-auto aspect-[4/3] w-full max-w-lg overflow-hidden rounded-2xl border border-border-subtle bg-black">
+      {/* Phase 5B §5B.7 (template: design/templates/kiosk-sell-place.png, "kiosk camera scan"):
+          the viewfinder fills the panel instead of a 512px box on a 1080px-wide screen, and
+          corner brackets replace the dashed outline. */}
+      <div className="relative mx-auto aspect-[4/3] w-full overflow-hidden rounded-3xl border border-border-subtle bg-black">
         {/* eslint-disable-next-line jsx-a11y/media-has-caption -- live self-view, no audio track */}
         <video
           autoPlay
@@ -126,7 +129,12 @@ export function CameraCapturePanel({
           ref={videoRef}
         />
         {/* Framing guide */}
-        <div className="pointer-events-none absolute inset-6 rounded-xl border-4 border-dashed border-white/70" />
+        <div aria-hidden className="pointer-events-none absolute inset-8">
+          <span className="absolute left-0 top-0 h-16 w-16 rounded-tl-2xl border-l-[6px] border-t-[6px] border-white/85" />
+          <span className="absolute right-0 top-0 h-16 w-16 rounded-tr-2xl border-r-[6px] border-t-[6px] border-white/85" />
+          <span className="absolute bottom-0 left-0 h-16 w-16 rounded-bl-2xl border-b-[6px] border-l-[6px] border-white/85" />
+          <span className="absolute bottom-0 right-0 h-16 w-16 rounded-br-2xl border-b-[6px] border-r-[6px] border-white/85" />
+        </div>
         <AnimatePresence>
           {countdown !== null && (
             <motion.div
@@ -150,32 +158,32 @@ export function CameraCapturePanel({
           )}
         </AnimatePresence>
         {ready && tooDark && (
-          <div className="absolute inset-x-0 bottom-0 bg-status-warning-600/90 py-2 text-center text-sm font-semibold text-white">
+          <div className="absolute inset-x-0 bottom-0 bg-status-warning-600/90 py-3 text-center text-lg font-semibold text-white">
             Too dark — move to better lighting
           </div>
         )}
         {!ready && !error && (
-          <div className="absolute inset-0 flex items-center justify-center text-sm text-white/80">
+          <div className="absolute inset-0 flex items-center justify-center text-lg text-white/80">
             Starting camera…
           </div>
         )}
         {error && (
-          <div className="absolute inset-0 flex items-center justify-center bg-surface-bg-2 p-4 text-center text-sm text-status-danger-600">
+          <div className="absolute inset-0 flex items-center justify-center bg-surface-bg-2 p-6 text-center text-lg text-status-danger-600">
             Camera unavailable: {error}
           </div>
         )}
       </div>
 
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid grid-cols-2 gap-4">
         <Button
-          className="h-16 bg-surface-bg-3 text-lg text-text-1 hover:bg-surface-bg-4"
+          className="h-20 bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
           isDisabled={submitting || countdown !== null}
           onPress={() => onDone({ skipped: true })}
         >
           Skip photo
         </Button>
         <Button
-          className="h-16 btn-cta text-lg"
+          className="h-20 btn-cta text-xl font-semibold"
           isDisabled={!ready || submitting || countdown !== null}
           isLoading={submitting}
           onPress={startCountdown}

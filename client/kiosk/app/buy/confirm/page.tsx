@@ -2,18 +2,21 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, CardBody } from "@heroui/card";
 import { Button } from "@heroui/button";
 
-import { itemsApi, ordersApi, type ApiItem } from "@/lib/api-client";
+import { useAuth } from "@/contexts/auth-context";
+import { assetUrl, itemsApi, ordersApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { KioskLoading } from "@/components/unithrift/kiosk-loading";
+import { KioskScreenHeader } from "@/components/unithrift/kiosk-screen-header";
+import { BUY_STEPS, KioskTaskLayout } from "@/components/unithrift/kiosk-task-screens";
 
 function KioskBuyConfirmContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { user } = useAuth();
   const [item, setItem] = useState<ApiItem | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
@@ -88,54 +91,92 @@ function KioskBuyConfirmContent() {
     );
   }
 
+  const total = item ? (item.displayPrice ?? Number(item.price)) : 0;
+  const balance = user ? Number(user.walletBalance ?? 0) : null;
+
+  // Phase 5B §5B.7. Template: design/templates/kiosk-buy-confirm.png (Dribbble "kiosk
+  // checkout"): an order summary ending in one large total, then Cancel / Confirm.
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
-      <Card className="w-full border border-border-subtle bg-surface-bg-2">
-        <CardBody className="space-y-5 p-8">
-          <h1 className="text-3xl font-semibold text-text-1">
-            Confirm Purchase
-          </h1>
-          {item ? (
-            <>
-              <div className="rounded-lg border border-border-subtle bg-surface-bg-3 p-4 text-lg text-text-2">
-                <p>Item: {item.title}</p>
-                <p>Condition: {conditionLabel(item.condition)}</p>
-                <p>
-                  Total: {peso(item.displayPrice ?? Number(item.price))}{" "}
-                  <span className="text-sm text-text-3">
-                    (incl. {peso(item.serviceFee ?? 0)} service fee)
-                  </span>
-                </p>
-                <p>Slot: {item.slotId ?? "N/A"}</p>
+    <KioskTaskLayout
+      actions={
+        <div className="grid grid-cols-2 gap-4">
+          <Button
+            className="h-20 bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
+            onPress={() => router.back()}
+          >
+            Cancel
+          </Button>
+          <Button
+            className="h-20 btn-cta text-xl font-semibold"
+            isDisabled={!item}
+            isLoading={submitting}
+            onPress={onConfirm}
+          >
+            Confirm
+          </Button>
+        </div>
+      }
+      current={2}
+      header={
+        <KioskScreenHeader
+          description="Paid from your UniThrift wallet. Your locker opens right after."
+          eyebrow="Checkout"
+          title="Confirm Purchase"
+        />
+      }
+      steps={BUY_STEPS}
+    >
+      <section className="mx-auto mt-10 w-full max-w-3xl rounded-[2rem] border border-border-subtle bg-surface-bg-1 p-8 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
+        {item ? (
+          <>
+            <div className="flex items-center gap-5">
+              {item.imageUrl ? (
+                <img
+                  alt=""
+                  className="h-24 w-24 shrink-0 rounded-2xl object-cover"
+                  src={assetUrl(item.imageUrl)}
+                />
+              ) : (
+                <div className="h-24 w-24 shrink-0 rounded-2xl bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
+              )}
+              <div>
+                <p className="text-2xl font-semibold text-text-1">{item.title}</p>
+                <p className="text-lg text-text-2">{conditionLabel(item.condition)}</p>
               </div>
-              <p className="text-sm text-status-warning-600">
-                Payment held up to 24 hours (refund rules apply).
-              </p>
-            </>
-          ) : (
-            <p className="text-status-danger-600">
-              Item context missing. Return to browse.
+            </div>
+            <dl className="mt-6 space-y-3 border-t border-border-subtle pt-6 text-xl">
+              <div className="flex justify-between">
+                <dt className="text-text-2">Locker slot</dt>
+                <dd className="font-semibold text-text-1">{item.slotId ?? "N/A"}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-text-2">Service fee (included)</dt>
+                <dd className="text-text-1">{peso(item.serviceFee ?? 0)}</dd>
+              </div>
+              <div className="flex items-baseline justify-between border-t border-border-subtle pt-4">
+                <dt className="text-2xl font-semibold text-text-1">Total</dt>
+                <dd className="text-5xl font-bold text-brand-primary-800">{peso(total)}</dd>
+              </div>
+              {balance !== null ? (
+                <div className="flex justify-between text-lg">
+                  <dt className="text-text-3">Wallet after purchase</dt>
+                  <dd className={balance - total < 0 ? "font-semibold text-status-danger-600" : "text-text-2"}>
+                    {peso(balance - total)}
+                  </dd>
+                </div>
+              ) : null}
+            </dl>
+            <p className="mt-6 rounded-2xl border border-status-warning-600/40 bg-status-warning-100 px-5 py-3 text-lg text-text-1">
+              Payment held up to 24 hours (refund rules apply).
             </p>
-          )}
-          <div className="grid gap-3 md:grid-cols-2">
-            <Button
-              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
-              onPress={() => router.back()}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="h-16 text-lg btn-cta"
-              isDisabled={!item}
-              isLoading={submitting}
-              onPress={onConfirm}
-            >
-              Confirm
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    </div>
+          </>
+        ) : (
+          <p className="text-center text-xl text-status-danger-600">
+            Item context missing. Return to browse.
+          </p>
+        )}
+      </section>
+    </KioskTaskLayout>
   );
 }
 

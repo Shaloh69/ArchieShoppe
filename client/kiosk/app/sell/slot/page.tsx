@@ -2,13 +2,12 @@
 
 import { Suspense, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, CardBody } from "@heroui/card";
-import { Button } from "@heroui/button";
-import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { itemsApi } from "@/lib/api-client";
 import { notifyError, notifyInfo } from "@/lib/unithrift-toast";
 import { useLockerUnlock } from "@/hooks/use-locker-unlock";
+import { KioskUnlockScreen, SELL_STEPS } from "@/components/unithrift/kiosk-task-screens";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 
 function KioskSellSlotContent() {
   const router = useRouter();
@@ -50,66 +49,36 @@ function KioskSellSlotContent() {
   };
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
-      <Card className="w-full border border-border-subtle bg-surface-bg-2">
-        <CardBody className="space-y-5 p-8 text-center">
-          <h1 className="text-3xl font-semibold text-text-1">
-            Your slot is #{slot}
-          </h1>
-          <p className="text-lg text-text-2">
-            {!unlocked
-              ? "We couldn't reach the locker hardware. Try again, or see an attendant to open it."
-              : pollState === "opening"
-                ? "Unlocking your slot…"
-                : pollState === "confirmed"
-                  ? "The locker is unlocked — open it and place your item inside."
-                  : "Sent the unlock signal — go ahead and open your slot."}
-          </p>
-          <LockerUnlockAnimation
-            state={!unlocked ? "failed" : pollState}
-          />
-
-          {!unlocked && (
-            <Button
-              className="h-16 w-full text-lg btn-cta"
-              isLoading={retrying}
-              onPress={retryUnlock}
-            >
-              Try unlocking again
-            </Button>
-          )}
-
-          <div className="grid gap-3 md:grid-cols-2">
-            <Button
-              className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-1"
-              onPress={() => {
-                notifyInfo({
-                  title: "Returning",
-                  description: "Sell flow cancelled.",
-                });
-                router.push("/welcome");
-              }}
-            >
-              Cancel
-            </Button>
-            <Button
-              className="h-16 text-lg btn-cta"
-              isDisabled={!unlocked}
-              onPress={onContinue}
-            >
-              Continue
-            </Button>
-          </div>
-        </CardBody>
-      </Card>
-    </div>
+    <KioskUnlockScreen
+      eyebrow="Drop off"
+      messages={{
+        opening: "Sending the unlock signal to your locker…",
+        confirmed: "The locker is unlocked — open it and place your item inside.",
+        unconfirmed: "Sent the unlock signal — go ahead and open your slot.",
+      }}
+      pollState={pollState}
+      retrying={retrying}
+      slot={slot}
+      slotLine={`Your slot is #${slot}, for ${item}.`}
+      steps={SELL_STEPS}
+      unlocked={unlocked}
+      onCancel={() => {
+        notifyInfo({
+          title: "Returning",
+          description: "Sell flow cancelled.",
+        });
+        router.push("/welcome");
+      }}
+      onContinue={onContinue}
+      onRetry={retryUnlock}
+    />
   );
 }
 
 export default function KioskSellSlotPage() {
   return (
     <Suspense
-      fallback={<div className="text-text-2">Loading slot details...</div>}
+      fallback={<KioskLoading className="min-h-[calc(100vh-3rem)]" label="Loading your slot…" />}
     >
       <KioskSellSlotContent />
     </Suspense>

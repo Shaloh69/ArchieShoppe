@@ -7,6 +7,7 @@ import { itemsApi } from "@/lib/api-client";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
 import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
+import { SELL_STEPS } from "@/components/unithrift/kiosk-task-screens";
 
 export default function KioskSellCodePage() {
   const router = useRouter();
@@ -60,7 +61,7 @@ export default function KioskSellCodePage() {
         title="Enter Seller Code"
         onCancel={() => router.push("/welcome")}
         onSubmit={verifyCode}
-        steps={["Type your seller code", "Your locker opens", "Place your item, close the door"]}
+        steps={SELL_STEPS}
       />
 
       <HowItWorksOverlay initialTrack="sell" isOpen={tutorialOpen} onClose={() => setTutorialOpen(false)} />

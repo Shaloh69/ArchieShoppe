@@ -99,7 +99,12 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
       await page.getByRole('button', { name: 'Confirm' }).click();
       await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
       await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-buy-success.png', { fullPage: true });
+      // The pickup code is a fresh order's each run; its boxes are what this checks, not
+      // the characters (§5B.7 made it the screen's largest element).
+      await expect(page).toHaveScreenshot('kiosk-buy-success.png', {
+        fullPage: true,
+        mask: [page.getByTestId('pickup-code')],
+      });
 
       orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
     } finally {

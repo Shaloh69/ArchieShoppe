@@ -2,14 +2,17 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Card, CardBody } from "@heroui/card";
-import { Button } from "@heroui/button";
-import { LockerUnlockAnimation } from "@unithrift/design-system/react";
 
 import { ordersApi } from "@/lib/api-client";
 import { notifyError } from "@/lib/unithrift-toast";
 import { CodeEntryScreen } from "@/components/unithrift/code-entry-screen";
-import { CameraCapturePanel } from "@/components/unithrift/camera-capture-panel";
+import {
+  KioskCaptureScreen,
+  KioskDoneScreen,
+  KioskUnlockScreen,
+  RETURN_STEPS,
+} from "@/components/unithrift/kiosk-task-screens";
+import { KioskLoading } from "@/components/unithrift/kiosk-loading";
 import { useLockerUnlock } from "@/hooks/use-locker-unlock";
 
 type Stage = "code" | "unlock" | "capture" | "done";
@@ -71,7 +74,7 @@ function KioskReturnContent() {
         title="Return an Item"
         onCancel={() => router.push("/welcome")}
         onSubmit={verifyCode}
-        steps={["Type your pickup code", "Your locker opens", "Photograph and place the item"]}
+        steps={RETURN_STEPS}
       />
     );
   }
@@ -97,113 +100,63 @@ function KioskReturnContent() {
     };
 
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
-        <Card className="w-full border border-border-subtle bg-surface-bg-2">
-          <CardBody className="space-y-5 p-8 text-center">
-            <h1 className="text-3xl font-semibold text-text-1">
-              Slot {slotId}
-            </h1>
-            <p className="text-lg text-text-2">
-              {!unlocked
-                ? "We couldn't reach the locker hardware. Try again, or see an attendant to open it."
-                : pollState === "opening"
-                  ? "Unlocking your slot…"
-                  : pollState === "confirmed"
-                    ? "The locker is unlocked — bring your item back to this slot."
-                    : "Sent the unlock signal — go ahead and open your slot."}
-            </p>
-            <LockerUnlockAnimation state={!unlocked ? "failed" : pollState} />
-
-            {!unlocked && (
-              <Button
-                className="h-16 w-full text-lg btn-cta"
-                isLoading={retrying}
-                onPress={retryUnlock}
-              >
-                Try unlocking again
-              </Button>
-            )}
-
-            <div className="grid gap-3 md:grid-cols-2">
-              <Button
-                className="h-16 text-lg bg-surface-bg-3 text-text-1 hover:bg-surface-bg-4"
-                onPress={() => router.push("/welcome")}
-              >
-                Cancel
-              </Button>
-              <Button
-                className="h-16 text-lg btn-cta"
-                isDisabled={!unlocked}
-                onPress={() => setStage("capture")}
-              >
-                Continue
-              </Button>
-            </div>
-          </CardBody>
-        </Card>
-      </div>
+      <KioskUnlockScreen
+        eyebrow="Return"
+        messages={{
+          opening: "Sending the unlock signal to your locker…",
+          confirmed: "The locker is unlocked — bring your item back to this slot.",
+          unconfirmed: "Sent the unlock signal — go ahead and open your slot.",
+        }}
+        pollState={pollState}
+        retrying={retrying}
+        slot={slotId}
+        slotLine={`Slot ${slotId} is where your item goes back.`}
+        steps={RETURN_STEPS}
+        unlocked={unlocked}
+        onCancel={() => router.push("/welcome")}
+        onContinue={() => setStage("capture")}
+        onRetry={retryUnlock}
+      />
     );
   }
 
   if (stage === "capture") {
     return (
-      <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl flex-col items-center justify-center gap-6">
-        <Card className="w-full border border-border-subtle bg-surface-bg-2">
-          <CardBody className="space-y-5 p-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-text-1">
-                Photograph the Return
-              </h1>
-              <p className="mt-1 text-base text-text-3">
-                Place the item back in slot {slotId}, frame it in the guide
-                below, then capture.
-              </p>
-            </div>
-            <CameraCapturePanel
-              captureType="RETURN"
-              code={activeCode}
-              slotId={slotId}
-              onDone={({ skipped }) => {
-                setCaptureSkipped(skipped);
-                setStage("done");
-              }}
-            />
-          </CardBody>
-        </Card>
-      </div>
+      <KioskCaptureScreen
+        captureType="RETURN"
+        code={activeCode}
+        description={`Place the item back in slot ${slotId}, frame it in the guide, then capture.`}
+        eyebrow="Return"
+        slot={slotId}
+        steps={RETURN_STEPS}
+        title="Photograph the Return"
+        onDone={({ skipped }) => {
+          setCaptureSkipped(skipped);
+          setStage("done");
+        }}
+      />
     );
   }
 
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-3xl items-center">
-      <Card className="w-full border border-status-success-600/40 bg-surface-bg-2">
-        <CardBody className="items-center gap-4 p-10 text-center">
-          <div className="kiosk-glow rounded-full border border-status-success-600/40 bg-status-success-100 p-5 text-4xl text-status-success-600">
-            ✓
-          </div>
-          <h1 className="text-4xl font-semibold text-text-1">
-            {captureSkipped ? "Return Started" : "Photo Captured"}
-          </h1>
-          <p className="max-w-md text-lg text-text-2">
-            {captureSkipped
-              ? "Your refund request is on file. An admin will review it — a photo helps but isn't required to continue."
-              : "Photographed for review. An admin will check it against the drop-off photo and process your refund shortly."}
-          </p>
-          <Button
-            className="h-16 min-w-48 text-lg btn-cta"
-            onPress={() => router.replace("/welcome")}
-          >
-            Done
-          </Button>
-        </CardBody>
-      </Card>
-    </div>
+    <KioskDoneScreen
+      eyebrow="Return"
+      message={
+        captureSkipped
+          ? "Your refund request is on file. An admin will review it — a photo helps but isn't required to continue."
+          : "Photographed for review. An admin will check it against the drop-off photo and process your refund shortly."
+      }
+      mascotPose="wave"
+      steps={RETURN_STEPS}
+      title={captureSkipped ? "Return Started" : "Photo Captured"}
+      onDone={() => router.replace("/welcome")}
+    />
   );
 }
 
 export default function KioskReturnPage() {
   return (
-    <Suspense fallback={<div className="text-text-2">Loading…</div>}>
+    <Suspense fallback={<KioskLoading className="min-h-[calc(100vh-3rem)]" label="Loading…" />}>
       <KioskReturnContent />
     </Suspense>
   );

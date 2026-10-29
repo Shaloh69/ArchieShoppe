@@ -39,36 +39,51 @@ export function KioskScreenHeader({
   );
 }
 
-/** Three steps of the task, the current one highlighted: "what happens next" at a glance. */
+/**
+ * Three steps of the task, the current one highlighted: "what happens next" at a glance.
+ * Steps before `current` show a check, so the later screens of a flow read as progress;
+ * `current={3}` marks the whole task done.
+ */
 export function KioskSteps({
   steps,
   current = 0,
+  className = "mt-12 max-w-3xl",
 }: {
   steps: [string, string, string];
   current?: number;
+  className?: string;
 }) {
   return (
-    <ol className="mx-auto mt-12 grid w-full max-w-3xl grid-cols-3 gap-4">
-      {steps.map((step, i) => (
-        <li
-          key={step}
-          aria-current={i === current ? "step" : undefined}
-          className={`flex items-center gap-3 rounded-2xl border px-4 py-4 ${
-            i === current
-              ? "border-brand-primary-300 bg-surface-bg-1 text-text-1"
-              : "border-border-subtle bg-surface-bg-2/60 text-text-3"
-          }`}
-        >
-          <span
-            className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
-              i === current ? "bg-brand-primary-700 text-white" : "bg-surface-bg-3 text-text-2"
+    <ol className={`mx-auto grid w-full grid-cols-3 gap-4 ${className}`}>
+      {steps.map((step, i) => {
+        const done = i < current;
+        return (
+          <li
+            key={step}
+            aria-current={i === current ? "step" : undefined}
+            className={`flex items-center gap-3 rounded-2xl border px-4 py-4 ${
+              i === current
+                ? "border-brand-primary-300 bg-surface-bg-1 text-text-1"
+                : done
+                  ? "border-status-success-600/30 bg-surface-bg-2/60 text-text-2"
+                  : "border-border-subtle bg-surface-bg-2/60 text-text-3"
             }`}
           >
-            {i + 1}
-          </span>
-          <span className="text-lg font-medium leading-snug">{step}</span>
-        </li>
-      ))}
+            <span
+              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-lg font-bold ${
+                i === current
+                  ? "bg-brand-primary-700 text-white"
+                  : done
+                    ? "bg-status-success-600 text-white"
+                    : "bg-surface-bg-3 text-text-2"
+              }`}
+            >
+              {done ? <span aria-label="done">✓</span> : i + 1}
+            </span>
+            <span className="text-lg font-medium leading-snug">{step}</span>
+          </li>
+        );
+      })}
     </ol>
   );
 }

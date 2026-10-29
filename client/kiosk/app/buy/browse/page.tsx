@@ -3,14 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import NextLink from "next/link";
 import { Button } from "@heroui/button";
-import { Card, CardBody } from "@heroui/card";
-import { Chip } from "@heroui/chip";
+import { Mascot } from "@unithrift/design-system/react";
 
 import { useAuth } from "@/contexts/auth-context";
 import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { categories, conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { KioskLoading } from "@/components/unithrift/kiosk-loading";
+import { KioskSteps } from "@/components/unithrift/kiosk-screen-header";
+import { BUY_STEPS } from "@/components/unithrift/kiosk-task-screens";
 
 export default function KioskBuyBrowsePage() {
   const { user } = useAuth();
@@ -44,105 +45,106 @@ export default function KioskBuyBrowsePage() {
 
   const balance = Number(user?.walletBalance ?? 0);
 
+  // Phase 5B §5B.7. Template: design/templates/kiosk-buy-browse.png (Dribbble "kiosk
+  // product catalog"): image-led tiles, categories as pills along the top, the wallet in
+  // view. Was a 3xl heading over HeroUI cards a third of the portrait screen wide.
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-semibold text-text-1">Browse Items</h1>
-        <Chip
-          className="bg-brand-primary-200 px-2 py-1 text-sm text-text-inverse"
-          radius="sm"
-        >
-          Balance {peso(balance)}
-        </Chip>
-      </div>
+    // pt-32 keeps the header clear of the toast column (top right), which shows the login
+    // toast right as this screen arrives and would otherwise sit on the wallet balance.
+    <div className="mx-auto w-full max-w-5xl px-2 pb-8 pt-32">
+      <header className="flex items-end justify-between gap-6">
+        <div>
+          <span className="inline-flex items-center gap-2 rounded-full border border-border-subtle bg-surface-bg-2 px-4 py-1.5 text-base font-semibold uppercase tracking-[0.14em] text-brand-primary-700">
+            <span aria-hidden className="h-2 w-2 rounded-full bg-brand-primary-500" />
+            Buy now
+          </span>
+          <h1 className="mt-3 text-5xl font-semibold tracking-tight text-text-1">Pick an item</h1>
+        </div>
+        <div className="flex shrink-0 items-center gap-4 rounded-2xl border border-border-subtle bg-surface-bg-1 px-5 py-3">
+          <Mascot className="h-14 w-14" />
+          <p className="text-lg text-text-2">
+            Balance{" "}
+            <span className="block text-3xl font-bold text-text-1">{peso(balance)}</span>
+          </p>
+        </div>
+      </header>
 
-      <div className="flex flex-wrap gap-2">
-        <Button
-          className={`h-16 px-6 text-lg ${
-            category === "all"
-              ? "bg-brand-primary-500 text-white"
-              : "bg-surface-bg-2 text-text-2 hover:bg-surface-bg-3"
-          }`}
-          onPress={() => setCategory("all")}
-        >
-          All
-        </Button>
-        {categories.map((entry) => (
+      <KioskSteps className="mt-10" current={1} steps={BUY_STEPS} />
+
+      <div aria-label="Categories" className="mt-8 flex flex-wrap gap-3" role="group">
+        {["all", ...categories].map((entry) => (
           <Button
             key={entry}
-            className={`h-16 px-6 text-lg ${
+            aria-pressed={category === entry}
+            className={`h-16 rounded-full px-8 text-xl ${
               category === entry
-                ? "bg-brand-primary-500 text-white"
-                : "bg-surface-bg-2 text-text-2 hover:bg-surface-bg-3"
+                ? "bg-brand-primary-700 font-semibold text-white"
+                : "border border-border-subtle bg-surface-bg-1 text-text-2 hover:bg-surface-bg-3"
             }`}
             onPress={() => setCategory(entry)}
           >
-            {entry}
+            {entry === "all" ? "All" : entry}
           </Button>
         ))}
       </div>
 
-      {loading ? (
-        <KioskLoading label="Finding items…" className="py-16" />
-      ) : error ? (
-        <Card className="border border-status-danger-600/50 bg-surface-bg-2">
-          <CardBody className="items-center gap-3 p-10 text-center">
-            <p className="text-4xl">🔌</p>
-            <p className="text-xl font-semibold text-text-1">
-              Couldn&apos;t load listings
-            </p>
-            <p className="text-base text-text-2">{error}</p>
-            <Button
-              className="h-16 min-w-48 text-lg btn-cta"
-              onPress={() => fetchItems()}
-            >
+      <div className="mt-8">
+        {loading ? (
+          <KioskLoading label="Finding items…" className="py-24" />
+        ) : error ? (
+          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-status-danger-600/40 bg-surface-bg-2 p-12 text-center">
+            <p aria-hidden className="text-5xl">🔌</p>
+            <p className="text-3xl font-semibold text-text-1">Couldn&apos;t load listings</p>
+            <p className="text-xl text-text-2">{error}</p>
+            <Button className="h-20 min-w-64 btn-cta text-xl font-semibold" onPress={() => fetchItems()}>
               Try again
             </Button>
-          </CardBody>
-        </Card>
-      ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {items.map((item) => (
-            <Card
-              key={item.id}
-              className="border border-border-subtle bg-surface-bg-2"
-            >
-              <CardBody className="gap-3 p-5">
-                {item.imageUrl ? (
-                  <img
-                    alt={item.title}
-                    className="aspect-[16/10] w-full rounded-lg object-cover"
-                    src={assetUrl(item.imageUrl)}
-                  />
-                ) : (
-                  <div className="aspect-[16/10] rounded-lg bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
-                )}
-                <p className="text-xl font-semibold text-text-1">
-                  {item.title}
-                </p>
-                <p className="text-sm text-text-2">
-                  {conditionLabel(item.condition)}
-                </p>
-                <p className="text-2xl font-semibold text-brand-primary-800">
-                  {peso(item.displayPrice ?? Number(item.price))}
-                </p>
-                <Button
-                  as={NextLink}
-                  className="h-16 text-lg btn-cta"
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center gap-4 rounded-[2rem] border border-border-subtle bg-surface-bg-2 p-12 text-center">
+            <Mascot className="h-28 w-28" />
+            <p className="text-3xl font-semibold text-text-1">No items available.</p>
+            <p className="text-xl text-text-2">
+              {category === "all" ? "Nothing is for sale right now. Check back soon." : "Try another category."}
+            </p>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-2 gap-6">
+            {items.map((item, i) => (
+              <li key={item.id} className="kiosk-rise" style={{ animationDelay: `${Math.min(i, 8) * 60}ms` }}>
+                <NextLink
+                  className="focus-ring group flex h-full flex-col overflow-hidden rounded-[1.75rem] border border-border-subtle bg-surface-bg-1 text-text-1 shadow-[0_18px_40px_-28px_rgba(46,42,36,0.45)] hover:text-text-1 active:scale-[0.98]"
                   href={`/buy/item/${item.id}`}
                 >
-                  View
-                </Button>
-              </CardBody>
-            </Card>
-          ))}
-          {items.length === 0 ? (
-            <p className="col-span-full py-10 text-center text-text-2">
-              No items available.
-            </p>
-          ) : null}
-        </div>
-      )}
+                  {item.imageUrl ? (
+                    <img
+                      alt={item.title}
+                      className="aspect-[4/3] w-full object-cover"
+                      src={assetUrl(item.imageUrl)}
+                    />
+                  ) : (
+                    <div className="aspect-[4/3] bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
+                  )}
+                  <div className="flex flex-1 flex-col gap-2 p-6">
+                    <span className="w-fit rounded-full bg-surface-bg-3 px-3 py-1 text-base font-medium text-text-2">
+                      {conditionLabel(item.condition)}
+                    </span>
+                    <p className="text-2xl font-semibold leading-snug">{item.title}</p>
+                    <div className="mt-auto flex items-center justify-between pt-3">
+                      <p className="text-3xl font-bold text-brand-primary-800">
+                        {peso(item.displayPrice ?? Number(item.price))}
+                      </p>
+                      <span className="rounded-full bg-brand-action-700 px-6 py-3 text-lg font-semibold text-white">
+                        View
+                      </span>
+                    </div>
+                  </div>
+                </NextLink>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

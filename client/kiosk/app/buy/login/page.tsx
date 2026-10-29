@@ -9,6 +9,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 import { HowItWorksOverlay } from "@/components/unithrift/how-it-works-overlay";
 import { KioskScreenHeader, KioskSteps } from "@/components/unithrift/kiosk-screen-header";
+import { BUY_STEPS } from "@/components/unithrift/kiosk-task-screens";
 
 // Phase 5B §5B.7: kiosk-sized fields and labels; HeroUI's defaults are ~14px labels.
 // Template: design/templates/kiosk-buy-login.png.
@@ -72,7 +73,7 @@ export default function KioskBuyLoginPage() {
         title="Buy Something Now"
       />
 
-      <KioskSteps steps={["Log in", "Pick an item", "Pay from your wallet, locker opens"]} />
+      <KioskSteps steps={BUY_STEPS} />
 
       <section className="mx-auto mt-10 w-full max-w-3xl space-y-8 rounded-[2rem] border border-border-subtle bg-surface-bg-2/95 p-8 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
         <Input

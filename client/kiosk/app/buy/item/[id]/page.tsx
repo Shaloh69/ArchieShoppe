@@ -9,6 +9,7 @@ import { assetUrl, itemsApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { peso } from "@/lib/unithrift-format";
 import { KioskLoading } from "@/components/unithrift/kiosk-loading";
+import { BUY_STEPS, KioskTaskLayout } from "@/components/unithrift/kiosk-task-screens";
 
 export default function KioskBuyItemPage() {
   const params = useParams<{ id: string }>();
@@ -63,40 +64,65 @@ export default function KioskBuyItemPage() {
     );
   }
 
+  // Phase 5B §5B.7. Template: design/templates/kiosk-buy-item.png (Dribbble "kiosk
+  // product detail"): the photo large, then the facts a buyer decides on, the action low.
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-3rem)] w-full max-w-4xl items-center">
-      <Card className="w-full border border-border-subtle bg-surface-bg-2">
-        <CardBody className="grid gap-5 p-8 md:grid-cols-2">
-          {item.imageUrl ? (
-            <img
-              alt={item.title}
-              className="aspect-[4/3] w-full rounded-xl object-cover"
-              src={assetUrl(item.imageUrl)}
-            />
-          ) : (
-            <div className="aspect-[4/3] rounded-xl bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
-          )}
-          <div className="space-y-4">
-            <h1 className="text-3xl font-semibold text-text-1">{item.title}</h1>
-            <p className="text-lg text-text-2">{conditionLabel(item.condition)}</p>
-            <div>
-              <p className="text-4xl font-semibold text-brand-primary-800">
-                {peso(item.displayPrice ?? Number(item.price))}
-              </p>
-              <p className="text-sm text-text-3">
-                Includes {peso(item.serviceFee ?? 0)} service fee
-              </p>
-            </div>
-            <p className="text-base text-text-2">{item.description}</p>
-            <Button
-              className="kiosk-glow h-16 w-full text-xl btn-cta"
-              onPress={() => router.push(`/buy/confirm?itemId=${item.id}`)}
-            >
-              Confirm purchase
-            </Button>
+    <KioskTaskLayout
+      actions={
+        <div className="grid grid-cols-[1fr_2fr] gap-4">
+          <Button
+            className="h-20 bg-surface-bg-3 text-xl text-text-1 hover:bg-surface-bg-4"
+            onPress={() => router.push("/buy/browse")}
+          >
+            Back
+          </Button>
+          <Button
+            className="h-20 btn-cta text-xl font-semibold"
+            onPress={() => router.push(`/buy/confirm?itemId=${item.id}`)}
+          >
+            Confirm purchase
+          </Button>
+        </div>
+      }
+      current={1}
+      header={null}
+      steps={BUY_STEPS}
+    >
+      <article className="overflow-hidden rounded-[2rem] border border-border-subtle bg-surface-bg-1 shadow-[0_24px_60px_-28px_rgba(46,42,36,0.35)]">
+        {item.imageUrl ? (
+          <img
+            alt={item.title}
+            className="aspect-[4/3] w-full object-cover"
+            src={assetUrl(item.imageUrl)}
+          />
+        ) : (
+          <div className="aspect-[4/3] bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
+        )}
+        <div className="space-y-5 p-8">
+          <div className="flex flex-wrap gap-3">
+            <span className="rounded-full bg-surface-bg-3 px-4 py-1.5 text-lg font-medium text-text-2">
+              {conditionLabel(item.condition)}
+            </span>
+            {item.category ? (
+              <span className="rounded-full border border-border-subtle px-4 py-1.5 text-lg font-medium text-text-2">
+                {item.category}
+              </span>
+            ) : null}
           </div>
-        </CardBody>
-      </Card>
-    </div>
+          <h1 className="text-5xl font-semibold tracking-tight text-text-1">{item.title}</h1>
+          <div className="flex items-baseline gap-4">
+            <p className="text-6xl font-bold text-brand-primary-800">
+              {peso(item.displayPrice ?? Number(item.price))}
+            </p>
+            <p className="text-lg text-text-3">
+              Includes {peso(item.serviceFee ?? 0)} service fee
+            </p>
+          </div>
+          {item.description ? (
+            <p className="text-xl leading-relaxed text-text-2">{item.description}</p>
+          ) : null}
+        </div>
+      </article>
+    </KioskTaskLayout>
   );
 }
