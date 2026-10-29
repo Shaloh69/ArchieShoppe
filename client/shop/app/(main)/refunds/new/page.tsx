@@ -9,9 +9,10 @@ import { Textarea } from "@heroui/input";
 import { Skeleton } from "@heroui/skeleton";
 import { LoadingStage } from "@unithrift/design-system/react";
 
-import { ordersApi, refundsApi, type ApiOrder } from "@/lib/api-client";
+import { assetUrl, ordersApi, refundsApi, type ApiOrder } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
+import { StatusChip } from "@/components/unithrift/status-chip";
 
 /**
  * Mirrors `determineRefundPolicy()` in server/src/services/refundService.ts exactly —
@@ -33,6 +34,13 @@ const POLICY_COPY: Record<string, { label: string; tone: string }> = {
   PARTIAL: { label: "75% refund — between 12 and 24 hours", tone: "text-status-warning-600" },
   DENY: { label: "No refund — more than 24 hours have passed", tone: "text-status-danger-600" },
 };
+
+/** What happens after a request, in the order it really happens. */
+const REFUND_STEPS = [
+  { title: "Request it here", body: "Tell us what went wrong. The amount depends on how long ago you bought it." },
+  { title: "Return it at the kiosk", body: "Enter your pickup code, put the item back in its locker and photograph it there." },
+  { title: "An admin reviews it", body: "They compare it with the drop-off photo and decide; an approved refund goes to your wallet." },
+];
 
 function RefundsNewContent() {
   const router = useRouter();
@@ -143,8 +151,11 @@ function RefundsNewContent() {
     );
   }
 
+  // Phase 5B §5B.7. Template: design/templates/shop-refunds-new.png (Dribbble "refund
+  // request"): the order as a receipt beside the request, and what happens after you
+  // submit, in the order it really happens (the kiosk /return flow, then admin review).
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-extrabold text-text-1">Request a Refund</h1>
         <p className="text-sm text-text-3">
@@ -153,66 +164,119 @@ function RefundsNewContent() {
         </p>
       </div>
 
-      {!eligible ? (
-        <div className="rounded-2xl border border-border-subtle bg-surface-bg-1 p-5 text-center">
-          <p className="text-3xl">⚠️</p>
-          <p className="mt-2 font-semibold text-text-2">
-            {order.refund
-              ? "A refund has already been requested for this order."
-              : "This order is no longer eligible for a refund request."}
-          </p>
-          <p className="mt-1 text-sm text-text-4">
-            Only orders still waiting in the locker (not yet picked up or completed) can
-            request one.
-          </p>
-          <Button as={NextLink} className="mt-4" href="/history" variant="flat">
-            Back to History
-          </Button>
-        </div>
-      ) : (
-        <>
-          <div className="rounded-2xl border border-border-subtle bg-surface-bg-1 p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-text-4">
-              Refund policy — based on time since purchase
-            </p>
-            <p className={`mt-1 font-semibold ${POLICY_COPY[preview!.policy].tone}`}>
-              {POLICY_COPY[preview!.policy].label}
-            </p>
-            <p className="mt-2 text-2xl font-bold text-text-1">
-              {peso(previewAmount)}{" "}
-              <span className="text-sm font-normal text-text-4">
-                estimated — recalculated when you submit
-              </span>
-            </p>
-          </div>
+      <ol className="grid gap-3 sm:grid-cols-3">
+        {REFUND_STEPS.map((step, i) => (
+          <li
+            key={step.title}
+            className="flex gap-3 rounded-2xl border border-border-subtle bg-surface-bg-1 p-4"
+          >
+            <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-primary-100 text-sm font-bold text-brand-primary-700">
+              {i + 1}
+            </span>
+            <span>
+              <span className="block text-sm font-semibold text-text-1">{step.title}</span>
+              <span className="block text-xs leading-relaxed text-text-3">{step.body}</span>
+            </span>
+          </li>
+        ))}
+      </ol>
 
-          <Textarea
-            classNames={{ inputWrapper: "bg-surface-bg-1 border border-border-subtle" }}
-            label="Reason for refund"
-            labelPlacement="outside"
-            maxRows={6}
-            minRows={3}
-            placeholder="What went wrong? (minimum 10 characters)"
-            value={reason}
-            onValueChange={setReason}
-          />
-          <p className="text-right text-xs text-text-4">{reason.trim().length}/500</p>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+        <aside className="h-fit overflow-hidden rounded-2xl border border-border-subtle bg-surface-bg-1">
+          {order.item?.imageUrl ? (
+            <img
+              alt={order.item.title}
+              className="aspect-[16/10] w-full object-cover"
+              src={assetUrl(order.item.imageUrl)}
+            />
+          ) : (
+            <div className="aspect-[16/10] bg-gradient-to-br from-brand-primary-900 to-brand-primary-700" />
+          )}
+          <div className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-semibold text-text-1">{order.item?.title ?? "Your order"}</p>
+              <StatusChip kind="order" value={order.status} />
+            </div>
+            <dl className="mt-4 space-y-2 border-t border-dashed border-border-subtle pt-4 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-3">Paid</dt>
+                <dd className="font-semibold text-text-1">{peso(amount)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-text-3">Purchased</dt>
+                <dd className="text-text-1">{shortDateTime(order.createdAt)}</dd>
+              </div>
+              {order.slotId ? (
+                <div className="flex justify-between gap-4">
+                  <dt className="text-text-3">Locker</dt>
+                  <dd className="text-text-1">{order.slotId}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </div>
+        </aside>
 
-          <div className="grid grid-cols-2 gap-3">
-            <Button variant="flat" onPress={() => router.back()}>
-              Cancel
-            </Button>
-            <Button
-              className="btn-cta"
-              isDisabled={reason.trim().length < 10}
-              isLoading={submitting}
-              onPress={onSubmit}
-            >
-              Submit Request
+        {!eligible ? (
+          <div className="flex h-fit flex-col items-center rounded-2xl border border-border-subtle bg-surface-bg-1 p-8 text-center">
+            <p aria-hidden className="text-3xl">⚠️</p>
+            <p className="mt-2 font-semibold text-text-1">
+              {order.refund
+                ? "A refund has already been requested for this order."
+                : "This order is no longer eligible for a refund request."}
+            </p>
+            <p className="mt-1 max-w-md text-sm text-text-3">
+              Only orders still waiting in the locker (not yet picked up or completed) can
+              request one.
+            </p>
+            <Button as={NextLink} className="mt-5" href="/history" variant="flat">
+              Back to History
             </Button>
           </div>
-        </>
-      )}
+        ) : (
+          <div className="h-fit space-y-4 rounded-2xl border border-border-subtle bg-surface-bg-1 p-5">
+            <div className="rounded-xl bg-surface-bg-3 p-4">
+              <p className="text-xs font-semibold uppercase tracking-wide text-text-3">
+                Refund policy — based on time since purchase
+              </p>
+              <p className={`mt-1 font-semibold ${POLICY_COPY[preview!.policy].tone}`}>
+                {POLICY_COPY[preview!.policy].label}
+              </p>
+              <p className="mt-2 text-2xl font-bold text-text-1">
+                {peso(previewAmount)}{" "}
+                <span className="text-sm font-normal text-text-3">
+                  estimated — recalculated when you submit
+                </span>
+              </p>
+            </div>
+
+            <Textarea
+              classNames={{ inputWrapper: "bg-surface-bg-1 border border-border-subtle" }}
+              label="Reason for refund"
+              labelPlacement="outside-top"
+              maxRows={6}
+              minRows={3}
+              placeholder="What went wrong? (minimum 10 characters)"
+              value={reason}
+              onValueChange={setReason}
+            />
+            <p className="text-right text-xs text-text-3">{reason.trim().length}/500</p>
+
+            <div className="grid grid-cols-2 gap-3">
+              <Button variant="flat" onPress={() => router.back()}>
+                Cancel
+              </Button>
+              <Button
+                className="btn-cta"
+                isDisabled={reason.trim().length < 10}
+                isLoading={submitting}
+                onPress={onSubmit}
+              >
+                Submit Request
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

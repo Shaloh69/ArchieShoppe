@@ -105,12 +105,15 @@ export default function RegisterPage() {
 
       {/* Form card */}
       <div className="rounded-2xl border border-border-subtle bg-surface-bg-1 p-6 shadow-sm">
-        <form className="space-y-4" onSubmit={onSubmit}>
+        {/* Phase 5B §5B.7 (template: design/templates/shop-auth-register.png): labels sit in
+            the flow above their field ("outside" floated them into the 7px gap under the
+            previous field), and the role choice reads as a radio group. */}
+        <form className="space-y-5" onSubmit={onSubmit}>
           {/* Full name */}
           <Input
             classNames={{ inputWrapper: INPUT_WRAP }}
             label="Full name"
-            labelPlacement="outside"
+            labelPlacement="outside-top"
             placeholder="Juan dela Cruz"
             value={fullName}
             onValueChange={setFullName}
@@ -120,7 +123,7 @@ export default function RegisterPage() {
           <Input
             classNames={{ inputWrapper: INPUT_WRAP }}
             label="Email"
-            labelPlacement="outside"
+            labelPlacement="outside-top"
             placeholder="you@uclm.edu"
             type="email"
             value={email}
@@ -132,7 +135,7 @@ export default function RegisterPage() {
             <Input
               classNames={{ inputWrapper: INPUT_WRAP }}
               label="Password"
-              labelPlacement="outside"
+              labelPlacement="outside-top"
               placeholder="Min. 8 characters"
               type={showPass ? "text" : "password"}
               value={password}
@@ -167,7 +170,7 @@ export default function RegisterPage() {
                   ))}
                 </div>
                 <span
-                  className={`text-[10px] font-medium ${
+                  className={`text-xs font-medium ${
                     password.length >= 12
                       ? "text-brand-green-600"
                       : password.length >= 8
@@ -194,43 +197,56 @@ export default function RegisterPage() {
                 }`,
               }}
               label="Confirm password"
-              labelPlacement="outside"
+              labelPlacement="outside-top"
               placeholder="Repeat your password"
               type="password"
               value={confirm}
               onValueChange={setConfirm}
             />
             {!passwordsMatch && (
-              <p className="text-[11px] text-status-danger-600">
+              <p className="text-xs text-status-danger-600">
                 Passwords don't match
               </p>
             )}
           </div>
 
           {/* Role picker */}
-          <div className="space-y-1.5">
-            <p className="text-sm font-medium text-text-2">I want to…</p>
-            <div className="grid grid-cols-2 gap-2">
-              {ROLES.map((r) => (
-                <button
-                  key={r.value}
-                  type="button"
-                  onClick={() => setRole(r.value)}
-                  className={`rounded-xl border p-3 text-left transition-all duration-150 ${
-                    role === r.value
-                      ? "border-brand-primary-500 bg-brand-primary-50 ring-2 ring-brand-primary-200/60"
-                      : "border-border-subtle bg-surface-bg-3 hover:border-brand-primary-300"
-                  }`}
-                >
-                  <span className="text-xl">{r.emoji}</span>
-                  <p
-                    className={`mt-1 text-sm font-semibold ${role === r.value ? "text-brand-primary-700" : "text-text-1"}`}
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-text-1" id="role-label">I want to…</p>
+            <div aria-labelledby="role-label" className="grid grid-cols-2 gap-3" role="radiogroup">
+              {ROLES.map((r) => {
+                const selected = role === r.value;
+                return (
+                  <button
+                    key={r.value}
+                    aria-checked={selected}
+                    role="radio"
+                    type="button"
+                    onClick={() => setRole(r.value)}
+                    className={`focus-ring relative flex flex-col items-start justify-start rounded-xl border p-3.5 pr-8 text-left transition-all duration-150 ${
+                      selected
+                        ? "border-brand-primary-500 bg-brand-primary-50 ring-2 ring-brand-primary-200/60"
+                        : "border-border-subtle bg-surface-bg-3 hover:border-brand-primary-300"
+                    }`}
                   >
-                    {r.label}
-                  </p>
-                  <p className="text-[11px] text-text-4">{r.desc}</p>
-                </button>
-              ))}
+                    <span
+                      aria-hidden
+                      className={`absolute right-3 top-3 flex h-4 w-4 items-center justify-center rounded-full border-2 ${
+                        selected ? "border-brand-primary-600" : "border-border-strong"
+                      }`}
+                    >
+                      {selected ? <span className="h-2 w-2 rounded-full bg-brand-primary-600" /> : null}
+                    </span>
+                    <span className="text-xl">{r.emoji}</span>
+                    <p
+                      className={`mt-1 text-sm font-semibold ${selected ? "text-brand-primary-700" : "text-text-1"}`}
+                    >
+                      {r.label}
+                    </p>
+                    <p className="text-xs text-text-3">{r.desc}</p>
+                  </button>
+                );
+              })}
             </div>
           </div>
 
@@ -256,7 +272,7 @@ export default function RegisterPage() {
       </div>
 
       {/* Terms note */}
-      <p className="text-center text-[11px] text-text-4 px-2">
+      <p className="px-2 text-center text-xs text-text-3">
         By creating an account you agree to the UniThrift Terms of Service and
         Privacy Policy.
       </p>
