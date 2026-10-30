@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import ButtonHarness from "./elements/button";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
@@ -48,5 +49,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Imagery",
     reference: "design/references/shop/theming/imagery/",
     component: ImageryHarness,
+  },
+  "elements/button": {
+    title: "Button",
+    reference: "design/references/shop/elements/button/",
+    component: ButtonHarness,
   },
 };

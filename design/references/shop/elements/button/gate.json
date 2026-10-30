@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/button",
+  "waitFor": "[data-harness-ready]"
+}

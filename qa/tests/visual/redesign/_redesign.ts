@@ -96,19 +96,31 @@ export async function tabTo(page: Page, el: Locator, max = 60) {
  * The interaction states of one control (CLAUDE.md §1.2: hover, focus-visible, active).
  * Disabled and the variants are separate elements in the harness, captured with shot().
  */
-export async function elementStates(page: Page, el: Locator, name: string) {
+export async function elementStates(page: Page, el: Locator, name: string, margin = 6) {
   await settle(page);
-  await expect(el).toHaveScreenshot(`${name}-default.png`, { animations: 'disabled' });
+  // A clip around the element, measured once at rest: a focus ring drawn outside the box and a
+  // pressed control that moves stay in the same frame (an element screenshot would cut both off).
+  await el.scrollIntoViewIfNeeded();
+  const b = (await el.boundingBox())!;
+  const clip = { x: Math.max(0, b.x - margin), y: Math.max(0, b.y - margin), width: b.width + 2 * margin, height: b.height + 2 * margin };
+  // Tabbing to the element can scroll the page; the clip is in viewport terms, so put the
+  // scroll back where it was measured before every capture (focus stays where it is).
+  const scroll = await page.evaluate(() => [window.scrollX, window.scrollY]);
+  const capture = async (state: string) => {
+    await page.evaluate(([x, y]) => window.scrollTo(x, y), scroll);
+    await expect(page).toHaveScreenshot(`${name}-${state}.png`, { clip, animations: 'disabled' });
+  };
+  await capture('default');
   await el.hover();
-  await expect(el).toHaveScreenshot(`${name}-hover.png`, { animations: 'disabled' });
+  await capture('hover');
   await page.mouse.move(0, 0);
   await tabTo(page, el);
-  await expect(el).toHaveScreenshot(`${name}-focus-visible.png`, { animations: 'disabled' });
-  const box = await el.boundingBox();
-  if (box) {
-    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
-    await page.mouse.down();
-    await expect(el).toHaveScreenshot(`${name}-active.png`, { animations: 'disabled' });
-    await page.mouse.up();
-  }
+  await capture('focus-visible');
+  // Active is a mouse press on its own, not a press on top of keyboard focus.
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+  await page.evaluate(([x, y]) => window.scrollTo(x, y), scroll);
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2);
+  await page.mouse.down();
+  await capture('active');
+  await page.mouse.up();
 }
