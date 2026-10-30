@@ -30,6 +30,11 @@
    New names only (font-title, font-text, type-*, tnum); shop only. */
 @import "@unithrift/design-system/themes/shop-type.css";
 
+/* Phase 5D: the shop's spacing, radius and elevation (Reference:
+   design/references/shop/theming/spacing-radius-shadow/). New names only (sp-0..9, rounded-
+   square..pill, shadow-raised/lifted/overlay, surface-*); shop only. */
+@import "@unithrift/design-system/themes/shop-space.css";
+
 /* ── Base reset ──────────────────────────────────────────────────────────── */
 /* In @layer base, like the anchors below. Found 2026-10-29 (the kiosk's copy was fixed
    2026-10-27, b0edcc7): unlayered, this beat every border-color utility in the app, so a

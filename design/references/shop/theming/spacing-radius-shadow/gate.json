@@ -1,0 +1,4 @@
+{
+  "target": "/harness/theming/spacing-radius-shadow",
+  "waitFor": "[data-harness-ready]"
+}

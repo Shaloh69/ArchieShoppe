@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import PaletteHarness from "./theming/palette";
+import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
 
 /**
@@ -30,5 +31,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Palette",
     reference: "design/references/shop/theming/palette/",
     component: PaletteHarness,
+  },
+  "theming/spacing-radius-shadow": {
+    title: "Spacing, radius, elevation",
+    reference: "design/references/shop/theming/spacing-radius-shadow/",
+    component: SpacingRadiusShadowHarness,
   },
 };

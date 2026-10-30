@@ -112,3 +112,26 @@ Elevation, surfaces by role (Atlassian) drawn with layered, tinted shadows (Come
 - Additive: the scrapped layer still computes its own `shadow-md`, `rounded-lg` and
   `--space-base` unchanged, and the old visual suite passes.
 - Shop-only: admin and kiosk do not define `--radius-card` or `--shadow-raised`.
+
+## Reference comparison
+
+Read 2026-10-30, `review/side-by-side-ref-0N-*.png` at 1440x900 (390 and 768 captures beside them).
+
+- **ref-01 GOV.UK, matches the structure.** Same numbered 0-9 scale whose small steps are fixed
+  and large steps grow on large screens; the harness prints both columns and the bars measure
+  the live one (at 390 sp-9 is 48 px, at 1440 it is 96). Differs on purpose: a 4 px grid, not
+  5 px, and a steeper top (96 against their 60) for page and hero spacing.
+- **ref-02 M3, matches the intent.** One progression from square to fully round, each step tied
+  to the components that use it (printed under each tile). Differs on purpose: seven steps, not
+  ten; named by use; marigold outline on tag-3 rather than lavender.
+- **ref-03 Atlassian, matches the roles.** The sunken well is a darker paper with no shadow, the
+  page is the default surface, raised tiles have the hairline edge plus a light shadow as in
+  the figure, and overlay is the only surface that clearly floats. Differs on purpose: a flat
+  front view instead of the isometric illustration, and warm paper instead of blue-grey.
+- **ref-04 Comeau, matches the method, quieter on purpose.** Layered shadows (3 / 4 / 7, measured
+  in the works spec) in the background's own hue: on the beige page they read brown, never
+  grey, the same way his read purple on purple. Honest differences: our overlay is much
+  smaller and lighter than his high elevation (0.20 against 0.34, 35 px against 50 px at the
+  last layer), and raised against lifted is a subtle step at a glance; it is meant as a hover
+  change on the same card, not a separate level. Light comes from straight above, not the top
+  left.
