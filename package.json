@@ -12,7 +12,14 @@
     "test:smoke": "playwright test qa/tests/smoke.spec.ts",
     "test:api:ratelimit": "playwright test --project=api-ratelimit",
     "find-overflow": "tsx qa/scripts/find-overflow.ts",
-    "phases": "tsx qa/scripts/phase-status.ts"
+    "phases": "tsx qa/scripts/phase-status.ts",
+    "ref": "tsx qa/scripts/capture-reference.ts",
+    "compare": "tsx qa/scripts/compare.ts",
+    "fixtures": "tsx qa/scripts/capture-state-fixtures.ts",
+    "stable": "tsx qa/scripts/stable.ts",
+    "gate": "tsx qa/scripts/gate.ts",
+    "test:works": "playwright test --project=works-shop --project=works-admin --project=works-kiosk",
+    "test:redesign": "playwright test --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --project=rd-admin-390 --project=rd-admin-768 --project=rd-admin-1440 --project=rd-kiosk-1080"
   },
   "devDependencies": {
     "@playwright/test": "^1.56.0",

@@ -2,6 +2,10 @@ const path = require("path");
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Phase 5D gate (qa/scripts/gate.ts) builds into .next-gate/ so `next build` can run beside a
+  // dev server that owns .next/. Unset, everything builds where it always has.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
+
   eslint: {
     ignoreDuringBuilds: true,
   },

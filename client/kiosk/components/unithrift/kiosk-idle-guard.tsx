@@ -11,7 +11,8 @@ export function KioskIdleGuard({ children }: { children: React.ReactNode }) {
   const { user, logout } = useAuth();
 
   useIdleTimeout(() => {
-    if (pathname === "/welcome") return;
+    // The Phase 5D harness renders one item for its gate; nobody is at the kiosk.
+    if (pathname === "/welcome" || pathname.startsWith("/harness")) return;
     // Shared public device: an idle timeout that only navigates, without ending the
     // session, would leave the next person in line able to browse and buy on the
     // previous buyer's still-logged-in account and wallet — the refresh-token cookie

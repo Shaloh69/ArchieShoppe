@@ -23,6 +23,62 @@ const qaEnv = { NEXT_PUBLIC_QA_MODE: '1' };
 /** Turbopack cold-starts are slow; a Next dev server needs real headroom here. */
 const WEB_SERVER_TIMEOUT = 180_000;
 
+/**
+ * Phase 5D §5D.1: the redesign's visual projects, one per app per viewport (CLAUDE.md §1.2).
+ * Specs live in qa/tests/visual/redesign/<app>/<kind>-<item>.visual.spec.ts and run at every
+ * viewport their app ships at. The 2% tolerance of the projects above hid real changes three
+ * times in October (shop browse going from 4 items to 1 passed), so these use 0.005.
+ * Baselines: design/baselines/redesign/<app>/<spec file>/<name>-<project>.png.
+ */
+const REDESIGN_VIEWPORTS = {
+  shop: [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ],
+  admin: [
+    { width: 390, height: 844 },
+    { width: 768, height: 1024 },
+    { width: 1440, height: 900 },
+  ],
+  kiosk: [{ width: 1080, height: 1920 }],
+} as const;
+
+const APP_URLS = { shop: SHOP_URL, admin: ADMIN_URL, kiosk: KIOSK_URL } as const;
+
+const REDESIGN_MAX_DIFF_PIXEL_RATIO = 0.005;
+
+const redesignVisualProjects = (Object.keys(REDESIGN_VIEWPORTS) as (keyof typeof REDESIGN_VIEWPORTS)[]).flatMap((app) =>
+  REDESIGN_VIEWPORTS[app].map((viewport) => ({
+    name: `rd-${app}-${viewport.width}`,
+    testDir: `./qa/tests/visual/redesign/${app}`,
+    testMatch: ['**/*.visual.spec.ts'],
+    snapshotPathTemplate: `{snapshotDir}/redesign/${app}/{testFileName}/{arg}-{projectName}{ext}`,
+    expect: { toHaveScreenshot: { maxDiffPixelRatio: REDESIGN_MAX_DIFF_PIXEL_RATIO } },
+    use: {
+      ...devices['Desktop Chrome'],
+      viewport,
+      // The kiosk is a touch panel; phones are touch too, but Desktop Chrome with a narrow
+      // viewport keeps hover states capturable for the element harnesses.
+      hasTouch: app === 'kiosk',
+      baseURL: APP_URLS[app],
+    },
+  })),
+);
+
+/** Phase 5D: every item's "works" spec, end to end against the real local API and DB. */
+const worksProjects = (Object.keys(APP_URLS) as (keyof typeof APP_URLS)[]).map((app) => ({
+  name: `works-${app}`,
+  testDir: `./qa/tests/works/${app}`,
+  testMatch: ['**/*.works.spec.ts'],
+  use: {
+    ...devices['Desktop Chrome'],
+    viewport: app === 'kiosk' ? { width: 1080, height: 1920 } : { width: 1440, height: 900 },
+    hasTouch: app === 'kiosk',
+    baseURL: APP_URLS[app],
+  },
+}));
+
 export default defineConfig({
   testDir: './qa/tests',
 
@@ -55,19 +111,19 @@ export default defineConfig({
   projects: [
     {
       name: 'shop-desktop',
-      testIgnore: ['**/api-audit/**', '**/admin-*.spec.ts', '**/kiosk-*.spec.ts', '**/visual/**'],
+      testIgnore: ['**/api-audit/**', '**/admin-*.spec.ts', '**/kiosk-*.spec.ts', '**/visual/**', '**/works/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: SHOP_URL },
     },
     {
       name: 'admin-desktop',
       testMatch: ['**/admin-*.spec.ts'],
-      testIgnore: ['**/visual/**'],
+      testIgnore: ['**/visual/**', '**/works/**'],
       use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 }, baseURL: ADMIN_URL },
     },
     {
       name: 'kiosk',
       testMatch: ['**/kiosk-*.spec.ts'],
-      testIgnore: ['**/visual/**'],
+      testIgnore: ['**/visual/**', '**/works/**'],
       use: {
         ...devices['Desktop Chrome'],
         // Still a placeholder (Phase 5 §5.1): the real kiosk panel's native resolution was
@@ -117,6 +173,8 @@ export default defineConfig({
         baseURL: KIOSK_URL,
       },
     },
+    ...redesignVisualProjects,
+    ...worksProjects,
     {
       name: 'api-audit',
       testMatch: ['**/api-audit/**/*.spec.ts'],

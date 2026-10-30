@@ -48,6 +48,7 @@ pnpm-debug.log*
 # Next.js
 
 .next/
+.next-gate/
 out/
 build/
 dist/
