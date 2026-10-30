@@ -69,7 +69,9 @@ G11/G12 in `.claude/hooks/unithrift-gates.sh`.
   which existing endpoints no screen calls (order and refund detail, wishlist page, admin
   user/order/refund/locker detail, locker event history and captures, sales/commissions/
   refunds/payouts reports, kiosk login-based pickup and drop-off) plus features that need
-  new backend; (3) **"tested working, not just designed"**: a works spec per item is part
+  new backend; (2b) **every existing page is rebuilt, not improved**: "Refining all pages,
+  NOT improving it: different layout, adding new content too" (`CLAUDE.md` §1.2, G13; a
+  "Rebuilt, not restyled" section in each of the 46 existing pages' `NOTES.md`); (3) **"tested working, not just designed"**: a works spec per item is part
   of the gate (`CLAUDE.md` §1.2, G12); (4) **"if something needs a new endpoint, create them
   and test it also"**: `CLAUDE.md` §2 and G5 now allow additive endpoints and tables,
   API-tested before their page (Phase 5D §5D.2 lists the five).

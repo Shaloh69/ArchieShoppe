@@ -44,7 +44,8 @@ gallery/search pages, unusable as references. Plan, order and checklist:
 
 **Same day, extending it:** each app (shop, admin, kiosk) has its own references, tied only
 to that app and its pages; the redesign also **adds the pages and features each app is
-missing** (23 NEW pages in `INDEX.md`); everything is **tested working, not just designed**
+missing** (23 NEW pages in `INDEX.md`); every existing page is **rebuilt with a different
+layout and new content, not improved**; everything is **tested working, not just designed**
 (§1.2); and **"if something needs a new endpoint, create them and test it also"**: a NEW
 page that needs an endpoint or a table gets it, additively (§2).
 
@@ -86,6 +87,13 @@ No deadline, shortcut, phase file or other instruction overrides them.**
      on the hardware when it is reachable, and says so when it is not. A new endpoint is
      API-tested first (happy path, auth, validation, the money/state invariant it touches)
      before its page is built.
+   - **Rebuilt, not restyled** (owner, 2026-10-30: "Refining all pages, NOT improving it:
+     different layout, adding new content too"): every existing page gets a **different
+     layout** (structure, hierarchy, navigation, grouping; the old layout in new colours
+     fails) **and new content** it did not have (at least one section or piece of real
+     information, from data the API serves or a new endpoint). Proven by
+     `review/before-<viewport>.png` (captured before any code) beside the new page, with the
+     layout change and the new content written in the page's `NOTES.md`.
    - **Reference comparison**: a Playwright capture of the item placed side by side with
      each of its references (`review/side-by-side-<ref>.png`), read, and a short verdict in
      `NOTES.md` on what matches the references' intent and what deliberately differs.

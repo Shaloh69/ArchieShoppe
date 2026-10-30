@@ -59,6 +59,8 @@ shop/pages/browse/
 - loading, empty, error, populated; [component] hover, focus-visible, active, disabled
 ## Works check
 - the real actions it must be proven to do, e.g. "Save -> appears on /saved, survives reload"
+## Rebuilt, not restyled (existing pages only)
+- Layout change from today's page, and the new content added; before/after captures in review/
 ```
 
 ## What counts as a reference

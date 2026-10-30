@@ -8,7 +8,10 @@ current one is **Gated** (`CLAUDE.md` §1.2).
 **Refs** = at least two real references saved, `NOTES.md` filled in. **Built** = implemented,
 citing its folder. **Works** = its real actions proven end to end against the real API (and
 the hardware where it drives hardware). **Gated** = the full §1.2 gate passed, evidence in
-`review/`. Rows marked **NEW** are pages the system does not have today. Where a NEW page says
+`review/`. Every existing page (46: the rows not marked NEW) is **rebuilt with a different layout and new
+content, not improved** (owner, 2026-10-30; `CLAUDE.md` §1.2, G13); its `NOTES.md` records
+the layout change and the new content, with before/after captures. Rows marked **NEW** are
+pages the system does not have today. Where a NEW page says
 **NEW ENDPOINT**, the endpoint is built and API-tested first (owner, 2026-10-30: "if something
 needs a new endpoint, create them and test it also"), additive only, existing responses unchanged.
 

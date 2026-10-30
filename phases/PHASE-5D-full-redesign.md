@@ -13,8 +13,10 @@ owner said must be obeyed regardless:
 
 The same day the owner added three more, also binding: references are **per app** (shop,
 admin and kiosk each have their own complete set, tied only to that app and its pages); the
-redesign **adds every missing page and feature** each app can have; everything is **tested
-working, not just designed**; and **"if something needs a new endpoint, create them and test
+redesign **adds every missing page and feature** each app can have; every existing page is
+**rebuilt with a different layout and new content, not improved** ("Refining all pages, NOT
+improving it: different layout, adding new content too"); everything is **tested working,
+not just designed**; and **"if something needs a new endpoint, create them and test
 it also"** (`CLAUDE.md` §2: additive only, API-tested before the page).
 
 This phase supersedes the unfinished parts of Phase 5B (§5B.7's page-by-page revamp): that
@@ -84,24 +86,30 @@ after a backup.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
-- [ ] `shop/pages`: every page, existing and NEW, works and gated.
+- [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
+      with a different layout and new content, before/after captured.
 
 ## 5D.4 — Admin, same order
 
 - [ ] `admin/theming`, `admin/elements`, `admin/components`: each works and gated.
 - [ ] `admin/sprites`, `admin/loading`, `admin/motion`: each gated.
-- [ ] `admin/pages`: every page, existing and NEW, works and gated.
+- [ ] `admin/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
+      with a different layout and new content, before/after captured.
 
 ## 5D.5 — Kiosk, same order (portrait 1080x1920 only)
 
 - [ ] `kiosk/theming`, `kiosk/elements`, `kiosk/components`: each works and gated.
 - [ ] `kiosk/sprites`, `kiosk/loading`, `kiosk/motion`: each gated.
-- [ ] `kiosk/pages`: every page, existing and NEW, works and gated, including the
+- [ ] `kiosk/pages`: every page, existing and NEW, works and gated (existing pages rebuilt
+      with a different layout and new content, before/after captured), including the
       open-locker button and its 5 s countdown on the real board when it is reachable.
 
 ## Definition of done
 
 - [ ] Every row in `design/references/INDEX.md` is Refs, Built, Works and Gated.
+- [ ] All 46 existing pages are rebuilt, not restyled: each has `review/before-*` and
+      `review/before-after-*` captures and a `NOTES.md` naming its layout change and its new
+      content (`CLAUDE.md` §1.2, G13).
 - [ ] Nothing from the scrapped design remains in the apps (old classes, components,
       baselines); the full visual suite passes clean three runs in a row.
 - [ ] Functional specs (API audit, kiosk flows, shop flows) pass; `next build` for all apps.
