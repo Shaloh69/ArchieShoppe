@@ -6,6 +6,13 @@
 > meaningful unit of work, not just at phase boundaries.
 
 ## Current phase
+**Phase 5D — Full redesign of every page, component and element (owner ruling 2026-10-30).**
+The current design is scrapped; everything is rebuilt from per-item references under two
+owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
+behind an extensive Playwright gate). §5D.0 (clean slate, structure, rules) is done; §5D.1
+(gate tooling) is next. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
+Everything below about Phase 5B's §5B.7 is history.
+
 **Phase 5C — money by admin action only + the admin `/money` page (owner rulings 2026-10-22 →
 reversed 2026-10-26), inserted before §5B.7.** M1-M5 done; live on `desktop-gklhcri` since
 2026-10-26 (`c5510be`). Only the integration merge is left, deferred on purpose (see the phase
@@ -33,6 +40,55 @@ re-checked 2026-10-22, both still genuinely open — see that session's entry be
 Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phases 1-3's
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
+
+## 2026-10-30: the design is scrapped; Phase 5D set up (rules, references structure, clean slate)
+
+Owner, verbatim: *"Lets do a next session Purely Redesigning the whole System. Each Page from
+admin to Shop to Kiosk. All of the templates you got are just images from the main page
+Practically Unusable. The Design we have today will be scrapped All together and will need a
+new Design."* Plus two rules "YOU MUST OBEY regardless", now `CLAUDE.md` §1.1/§1.2 and gates
+G11/G12 in `.claude/hooks/unithrift-gates.sh`.
+
+- **Deleted**: `design/templates/` (65 committed files, 43 MB: Dribbble search-result
+  screenshots, the "images from the main page" the owner means) and the gitignored
+  `design/screenshots/` (283 scratch files incl. the `_scratch-capture-*.ts` scripts that
+  produced them) and `design/qa-report/`. **Kept** `design/baselines/`: they guard what is
+  live today and get replaced page by page by the redesign; delete on request.
+- **New structure**: `design/references/` with `README.md` (what counts as a reference: one
+  design at full resolution, never a gallery/search page; at least two per item; a
+  `NOTES.md` each), `INDEX.md` (105 items in work order: theming, elements, components,
+  sprites, loading, motion, then shop, admin, kiosk pages) and a folder + `NOTES.md` stub
+  per item. `FOLDER-STRUCTURE.md`, `CLAUDE.md` §0/§3/§4, the playbook recipe and
+  `TEMPLATE-LINKS.md` (superseded banner) updated. The colour tokens are no longer fixed.
+- **Phase 5D** created; Phase 5B §5B.7 marked superseded.
+- Live system check before this: `3fc519f` is live (deployed 2026-10-29 23:26), healthy, no
+  P2024, no door flood. The 5 s firmware is on the board: it ran 10 h 15 m and took three real
+  5 s unlocks in the owner's test (S-04/05/06). At 01:40 UTC the board and camera server both
+  disconnected and the kiosk PC stopped answering SSH: it is off or asleep (owner's hands).
+  **`a9da472` (admin Test Unlock feedback, 5 s wording) is committed but not deployed.**
+
+## 2026-10-29, night: physical test with the owner; camera fix, open-locker button, a money bug
+
+The owner ran the system physically while I followed the live logs (API on the server,
+bridge and camera server on the kiosk PC).
+
+- **Cameras** (`9904dee`, live on the kiosk PC): `camera_server` kept every camera streaming
+  from startup; the six USB 2.0 cameras each open alone, but with one stream running
+  DirectShow refuses the rest (measured), so it only ever found 1, and the camera it held was
+  unavailable to the kiosk browser ("Camera unavailable" with it plugged in). Now opens a
+  camera only to capture, 0.5 s between opens (back to back, 5 of 6 answered), a retry pass,
+  a rescan per reconnect: "Detected 6 camera(s)". Camera index 1 gives all-black frames
+  (mean 0.0 over 60 frames): a covered or blocked lens, physical.
+- **Open-locker button, 5 s** (`55532e3`, owner's choice "button only", "5 s is fine"):
+  codes are checked with an additive `open:false`; each press sends `open:true`; firmware
+  holds the lock 5 s without blocking and ignores a press while open. Flashed and verified.
+- **SECURITY/MONEY** (`f147b9f`): `createOrder` debited outside the order transaction and
+  checked ACTIVE before it; 5 simultaneous buyers of one item got 201 x5 (measured with the
+  new `order-purchase-race.spec.ts` against the old code). Now one transaction with a
+  conditional claim. That run left 5 throwaway orders in the LOCAL dev DB only.
+- **Verification visible** (`3fc519f`): shop profile always shows the status; admin users
+  table has a status column and filter. **Admin solenoid feedback** (`a9da472`, not deployed).
+- Deployed `3fc519f` with the owner's go-ahead (local `next build` of all three first).
 
 ## 2026-10-29: §5B.7, the rest of the kiosk flow plus register, refunds/new and /kiosk-ads; four real bugs found
 
@@ -2637,16 +2693,16 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: §5B.7 on the remaining templated shop/admin pages, with
-restraint (`CLAUDE.md` §0).** Done (2026-10-27/29): the whole kiosk flow, shop
-`/auth/login`, `/auth/register`, `/refunds/new`, admin `/kiosk-ads` (see the 2026-10-29
-entry). Next, shop: `/browse`, `/item/[id]`, `/sell`, `/listings`, `/history`, `/wallet`,
-`/profile`, landing (each has `design/templates/shop-*.png`); then admin, starting with the
-forms. Per page: re-read the saved template, change only what it shows is missing, then the
-baseline routine (`--update-snapshots=all`, compare with `HEAD` by changed pixels, keep only
-intended changes; live-data diffs stay at `HEAD`). Then §5B.7's change-radius check, and a
-combined `npm run test:visual -- --workers=4` on a machine with memory headroom (it failed
-twice on 2026-10-29 on resources, not pixels).
+**Real next concrete step: Phase 5D §5D.1, the gate tooling, then theming.** Read
+`phases/PHASE-5D-full-redesign.md` and `design/references/README.md` first. Build, in order:
+the reference capture script (single design URL only, refuses search/gallery URLs, writes the
+item's `NOTES.md` row), `npm run compare -- <item>` (side-by-sides into `review/`), the
+per-viewport visual projects (390/768/1440, kiosk 1080x1920) at `maxDiffPixelRatio: 0.005`,
+a harness route per app, frozen fixtures for every page state, and a 3-run stability runner.
+Then the first `INDEX.md` row, `theming/palette`: two or more real references, `NOTES.md`,
+tokens, gate. One item at a time; nothing new starts until the current item is gated.
+Also open: deploy `a9da472` with the next deploy; the kiosk PC is off (owner); the
+`sellerCode` live check once an item is listed.
 
 **Follow-ups (2 is closed; 1 and 3 still open), real but deliberately not bundled into feature work:** (1) the
 framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the

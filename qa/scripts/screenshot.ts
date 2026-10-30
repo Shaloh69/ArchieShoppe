@@ -8,7 +8,7 @@
  * Examples:
  *   npm run screenshot -- http://localhost:3000/browse
  *   npm run screenshot -- http://localhost:3003/welcome --kiosk
- *   npm run screenshot -- http://localhost:3002/lockers design/templates/admin-lockers.png
+ *   npm run screenshot -- http://localhost:3002/lockers design/references/pages/admin/lockers/review/current.png
  *   npm run screenshot -- http://localhost:3000/ --viewport=390x844 --full
  *   npm run screenshot -- http://localhost:3002/overview --login=admin
  *
@@ -18,7 +18,7 @@
  *
  * With no output path it writes design/screenshots/<YYYY-MM-DD>/<route-slug>-<HHmmss>.png,
  * per FOLDER-STRUCTURE.md — that folder is gitignored scratch space, so this is safe to
- * spam. Pass an explicit path when the capture is a keeper (a design/templates/ reference).
+ * spam. Pass an explicit path when the capture is a keeper (e.g. an item's design/references/.../review/ capture).
  */
 
 import { chromium, devices } from '@playwright/test';

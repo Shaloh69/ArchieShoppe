@@ -41,23 +41,21 @@ ArchieShoppe/
 │       └── phase-7-final-report.md
 │
 ├── design/                          ← ALL visual reference + captured screenshots
-│   ├── templates/                   ← COMMITTED. One reference screenshot per route,
-│   │   │                              pulled from the external template named in
-│   │   │                              TEMPLATE-LINKS.md. Naming: `<route-slug>.png`
-│   │   │                              e.g. `app-browse.png`, `admin-lockers.png`,
-│   │   │                              `kiosk-idle.png`. These never change once captured
-│   │   │                              — a template updating upstream doesn't retroactively
-│   │   │                              change what you built against.
-│   │   ├── components/              ← COMMITTED, added 2026-10-12 (owner-directed).
-│   │   │   │                          Template references for cross-cutting, reused-
-│   │   │   │                          across-many-pages UI — modals, the nav bar,
-│   │   │   │                          sidebars, buttons, cards, toasts, form fields, the
-│   │   │   │                          kiosk keypad, etc. Named by COMPONENT, not by
-│   │   │   │                          whichever page it was captured on — one template
-│   │   │   │                          per component, not one per page it appears on.
-│   │   │   └── <component-name>.png   e.g. `nav-bar.png`, `confirm-modal.png`,
-│   │   │                              `admin-sidebar.png`, `kiosk-keypad.png`
-│   │   └── <route-slug>.png
+│   ├── references/                  ← COMMITTED. Since 2026-10-30 (owner ruling, Phase 5D):
+│   │   │                              the ONLY home for design references, one folder per
+│   │   │                              item. Rules: design/references/README.md; every item
+│   │   │                              and its status: design/references/INDEX.md;
+│   │   │                              CLAUDE.md §1.1/§1.2. Replaces design/templates/
+│   │   │                              (deleted: it held gallery/search page screenshots).
+│   │   ├── theming/<topic>/         palette, typography, spacing-radius-shadow, ...
+│   │   ├── elements/<name>/         button, text-input, chip-badge, status-pill, ...
+│   │   ├── components/<name>/       shop-nav, admin-sidebar, modal, toast, data-table, ...
+│   │   ├── sprites/<name>/          mascot, icon-set, empty-state-art, ...
+│   │   ├── loading/<name>/          boot-loader, page-loading, skeletons, ...
+│   │   ├── motion/<name>/           page-transitions, topup-success, unlock-countdown, ...
+│   │   └── pages/{shop,admin,kiosk}/<route>/   e.g. pages/kiosk/buy-item-id/
+│   │       Each item folder: ref-01-<source>.png, ref-02-..., (motion: .mp4/.gif/frames/),
+│   │       NOTES.md (sources, what is taken), review/ (side-by-sides from the §1.2 gate).
 │   ├── baselines/                   ← COMMITTED. This is Playwright's OWN snapshot
 │   │   │                              directory — set as `snapshotDir` in
 │   │   │                              playwright.config.ts (see Phase 5). Playwright
@@ -152,31 +150,22 @@ ArchieShoppe/
 
 - [ ] `docs/` is the ONLY place documentation lives. Never write a `NOTES.md` or a
       `README-redesign.md` off to the side — if it's project documentation, it goes in
-      `docs/`, in the right subfolder above.
-- [ ] `design/templates/` and `design/baselines/` are **committed to git** — they're
-      small PNGs and they ARE the visual contract this project is built against; losing
-      them means losing the ability to verify anything.
+      `docs/`, in the right subfolder above. **One exception:** `design/references/**/`
+      holds a `README.md`, an `INDEX.md` and a `NOTES.md` per item, because they describe
+      the reference images sitting next to them (sources, what is taken), not the project.
+- [ ] `design/references/` and `design/baselines/` are **committed to git** — they ARE the
+      visual contract this project is built against.
 - [ ] `design/screenshots/` and `design/qa-report/` are **gitignored** — they're
-      high-volume, disposable, regenerated constantly. Add both to `.gitignore` as part
-      of Phase 0 §0.0.
+      high-volume, disposable, regenerated constantly.
 - [ ] Never let Playwright's *default* output locations (`test-results/`,
       `playwright-report/`) silently coexist with this structure — `playwright.config.ts`
       must explicitly redirect `outputDir` to `design/screenshots/test-runs/` and
       `reporter` HTML output to `design/qa-report/`, so there is exactly one place
       screenshots live, not two competing default-vs-custom locations.
-- [ ] Route-slug naming is consistent everywhere it appears (`design/templates/`,
-      `design/baselines/`, test file names): lowercase, hyphenated, mirrors the URL path
-      — `/admin/lockers` → `admin-lockers`, `/app/item/[id]` → `app-item-detail` (not the
-      literal bracket syntax).
-- [ ] `design/templates/components/` (added 2026-10-12, owner-directed) holds template
-      references for cross-cutting, reused-across-many-pages UI — modals, the nav bar,
-      sidebars, and every other shared component (buttons, cards, toasts, form fields,
-      the kiosk keypad, etc.) — kept separate from the route-level files directly in
-      `design/templates/`. Name by component, not by the page it happened to be captured
-      on: `nav-bar.png`, `confirm-modal.png`, `admin-sidebar.png`, `kiosk-keypad.png`.
-      One good template per component, not one per page it appears on. Same commit-to-git
-      rule as the route-level templates above — this is still part of the visual
-      contract, just scoped to a component instead of a page.
+- [ ] Naming is consistent everywhere (`design/references/`, `design/baselines/`, test
+      names): lowercase, hyphenated, mirrors the URL path; `/buy/item/[id]` →
+      `buy-item-id`, `/` → `home`. References are grouped by item, never by the page a
+      shared thing happened to appear on: a modal has ONE `components/modal/` folder.
 
 ## 2. `docs/PROGRESS.md` — the file that makes "one prompt, runs to completion" possible
 
@@ -210,8 +199,8 @@ until that's clicked through")
 - ...
 
 ## Next concrete step
-Implement /app/item/[id] per its template, then screenshot and self-check against
-design/templates/app-item-detail.png
+Gate pages/shop/item-id (CLAUDE.md §1.2): side-by-sides against
+design/references/pages/shop/item-id/ref-01..., then the 3-run visual set
 ```
 
 Rule: **any time Claude Code is about to `/clear` or a session is about to end without

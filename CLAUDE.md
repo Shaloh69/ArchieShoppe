@@ -33,34 +33,63 @@ revamp decision — see `CLAUDE.md` §1.1 and `phases/PHASE-5B-design-motion-rev
 §5B.1a). The `--color-*` tokens in §3 below are NOT part of this revamp's scope; this is a
 motion and richness pass layered on the existing palette, not a re-palette.
 
+**Owner ruling, 2026-10-30 — SUPERSEDES the two above on design: the current design is
+scrapped altogether and the whole system gets a new one.** Every page in admin, shop and
+kiosk, and every component, element, sprite, loading screen, animation and the theming
+itself, is redesigned from scratch. The colour tokens are no longer held fixed: theming is
+re-derived from its own references (`design/references/theming/`), still WCAG AA. All
+templates captured before this date were deleted: they were screenshots of gallery/search
+pages, unusable as references. Plan, order and checklist:
+`phases/PHASE-5D-full-redesign.md`; every item and its status: `design/references/INDEX.md`.
+Business logic, API contracts, the DB schema and WebSocket shapes are still out of scope
+(§2); this is a front-end redesign.
+
 ## 1. Non-negotiables
 
-1. **Every page AND every reusable component has an owning template file, saved, not
-   just open.** Before writing a single line of a page's UI, find a real reference
-   template for it (see `phases/PHASE-2-page-templates.md` and `TEMPLATE-LINKS.md` for the
-   existing page-level ones) and save a real captured image of it into
-   `design/templates/<app>-<route>.png` — the per-page home `FOLDER-STRUCTURE.md` already
-   defines — before building anything. Name it in your plan AND leave the file on disk;
-   "I looked at a template" with nothing saved does not count.
+**Rules 1 and 2 are owner rules (2026-10-30): "These are RULES YOU MUST OBEY regardless."
+No deadline, shortcut, phase file or other instruction overrides them.**
 
-   **This is not page-only.** Cross-cutting UI that appears across many pages — modals,
-   the nav bar, sidebars, and every other reusable component (buttons, cards, toasts,
-   form fields, the kiosk keypad, etc.) — gets its own template reference too, saved to
-   `design/templates/components/<component-name>.png`, same rule, same rigor. A component
-   reused on 20 pages gets ONE good template, not 20 page-level ones that happen to
-   include it incidentally.
+1. **Everything has its own set of real references, and you build from them.** Every
+   page, component, element, sprite, loading screen, animation (a top-up landing, a moving
+   element, a transition) and the theming itself has its own folder under
+   `design/references/` (`design/references/README.md` defines the layout; `INDEX.md` lists
+   every item), holding:
+   - **at least two references, each ONE specific design at full resolution**, cropped to
+     that design: a single shot's image, a real product's screen, a UI kit frame, a design
+     system's own docs page; for motion, a recording or a numbered frame strip with timing.
+     **A search results page, gallery, collection or thumbnail grid never counts** (the
+     deleted `design/templates/` was exactly that, and was unusable). Our own current UI
+     never counts.
+   - **a `NOTES.md`** with each file's source URL and author, what is taken from each, what
+     is deliberately not taken, and the states the item must cover.
 
-   **Reaffirmed and extended as a hard rule, owner, 2026-10-12: "Always find templates on
-   every aspect of the system and save them on a proper folder with the page associated"
-   — then, same session, explicitly broadened: "I want a refind of templates not just the
-   page but for the Modals, the Nav bar, Side bars and every component too."** Applies to
-   everything touched from here forward, including pages/components already marked done
-   in earlier phases if they're revisited.
-2. **Take a real Playwright screenshot of anything you build, as you build it — not just
-   at phase-end.** Playwright is live from Phase 0 onward (§0.0 of that phase file).
-   Use it constantly: after wiring a new page, a new animation, a new component variant —
-   screenshot it, actually look at the result, then keep going. Waiting until Phase 5 to
-   look at your own work for the first time is a mistake, not a shortcut.
+   Saved before a line of the item's code is written; the code names its folder in a
+   comment (`// Reference: design/references/pages/shop/browse/`). Shared things get their
+   own folder, not an incidental appearance in a page's references: a modal used on 20
+   pages has ONE `components/modal/` set. "I looked at something" with nothing on disk does
+   not count.
+2. **Never start a new page or component until the current one passes extensive
+   Playwright comparison testing.** One item at a time, in `INDEX.md` order. "Passes" means
+   all of these, with the evidence saved in the item's `review/` folder:
+   - **Reference comparison**: a Playwright capture of the item placed side by side with
+     each of its references (`review/side-by-side-<ref>.png`), read, and a short verdict in
+     `NOTES.md` on what matches the references' intent and what deliberately differs.
+   - **Visual regression at every viewport it ships at** (shop and admin: 390x844,
+     768x1024, 1440x900; kiosk: 1080x1920 portrait only) **and every state** (pages:
+     loading, empty, error, populated, plus any flow states; components and elements: each
+     variant plus hover, focus-visible, active, disabled), against deterministic data
+     (frozen fixtures, QA mode), at a tolerance no looser than `maxDiffPixelRatio: 0.005`.
+   - **Stable**: the item's whole visual set passes **3 consecutive runs** with no
+     baseline update in between; any baseline change is compared with `HEAD` by changed
+     pixels and read before it is kept.
+   - **Motion and access**: reduced-motion and QA-freeze captures pass; animations are
+     checked frame by frame against their motion reference; keyboard focus order works.
+   - **Nothing else broke**: the full visual suite and the functional specs touching the
+     item pass, typecheck is clean, and `next build` succeeds for its app.
+
+   Components and elements are gated in isolation (a harness page per app showing every
+   variant and state) before any page uses them. If the gate fails, the next item does not
+   start; fix this one.
 3. **A page is never marked `[x]` done in any phase file unless it has a passing
    Playwright visual-regression check**, not just a screenshot you eyeballed. Phase 5
    built the real mechanism for this (`qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts`,
@@ -132,6 +161,11 @@ Add:
 
 ## 3. Design tokens (starting point — refine visually in Phase 1, don't skip the token step)
 
+> **Superseded for the redesign, owner ruling 2026-10-30:** the palette below is what is
+> live today, not a constraint. Phase 5D derives new tokens from
+> `design/references/theming/` (still one token layer, still WCAG AA, still defined in
+> `packages/design-system/`). Until then the values below describe the current code.
+
 ```css
 /* Base neutrals — beige family */
 --color-canvas:      #F5EFE6; /* page background */
@@ -170,6 +204,7 @@ KICKOFF_PROMPT.md                 ← the literal first prompt to paste into Cla
 FOLDER-STRUCTURE.md               ← canonical folder/doc/screenshot organization
 CLAUDE.md                         ← this file
 docs/PROGRESS.md                  ← live state tracker — read this every session, see §6
+design/references/                ← every redesign reference, one folder per item (README.md, INDEX.md)
 phases/
   PHASE-0-audit.md
   PHASE-1-design-system.md
@@ -179,6 +214,7 @@ phases/
   PHASE-5-playwright-visual-qa.md
   PHASE-5B-design-motion-revamp.md  ← added 2026-10-12, owner-directed, runs before Phase 6
   PHASE-5C-paymongo-gateway.md      ← 2026-10-22, owner-directed; since 10-26 "manual money + /money"
+  PHASE-5D-full-redesign.md         ← 2026-10-30, owner-directed: the whole design rebuilt from references
   PHASE-6-infrastructure-selfhost.md
   PHASE-7-final-audit-signoff.md
 ```

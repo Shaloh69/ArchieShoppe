@@ -1,5 +1,9 @@
 # TEMPLATE-LINKS.md — Real Reference Templates, Mapped to Routes
 
+> **Superseded 2026-10-30.** The design built from these links is scrapped (owner ruling,
+> `CLAUDE.md` §0). New references live per item in `design/references/` under the rules in
+> `design/references/README.md`. Kept as a list of starting sources only.
+
 Rule from `CLAUDE.md`: **every page needs a named template before implementation starts.**
 These are real, currently-live sources (checked August 2026). None of them are beige by
 default — that's expected. The job in Phase 1/2 is: pull the *layout and component

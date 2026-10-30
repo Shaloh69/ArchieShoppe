@@ -219,14 +219,15 @@ Re-derive the dev environment (Docker, local MySQL on 3309, API on 3001, apps on
 changed since the last session, and the next concrete step before doing anything else.
 ```
 
-### Rebuilding a Phase 2 route
+### Redesigning an item (Phase 5D, CLAUDE.md §1.1/§1.2)
 ```
-Route: <app> <path>. Before writing UI:
-1. Open its TEMPLATE-LINKS.md entry and confirm the URL actually loads.
-2. Save the reference to design/templates/<app>-<route>.png.
-3. Screenshot the CURRENT page and list what is wrong with it.
-Then rebuild with Phase 1 tokens against real API data, screenshot at 1440 and 390, run
-find-overflow at both, and tick the phase-file box as [x] only if all of that is true.
+Item: <kind>/<name> (the next un-gated row in design/references/INDEX.md). Before writing UI:
+1. Save at least two references to design/references/<kind>/<name>/, each ONE design at
+   full resolution (never a search or gallery page), and fill in its NOTES.md.
+2. Build it, citing the folder in a comment.
+3. Run the gate: side-by-sides in review/, every viewport and state, maxDiffPixelRatio
+   <= 0.005 on frozen data, 3 clean runs, reduced motion, full suite, typecheck, build.
+Only then tick INDEX.md and start the next item.
 ```
 
 ### A visual or layout bug

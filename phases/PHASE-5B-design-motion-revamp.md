@@ -419,6 +419,10 @@ floor, not the ceiling:
 
 ## 5B.7 — Full revamp pass across every existing page AND component
 
+> **Superseded 2026-10-30 by `phases/PHASE-5D-full-redesign.md`** (owner: the current design
+> is scrapped altogether). The work below restyled the current design and stays as history;
+> its open items are not continued here.
+
 - [~] Once 5B.1-5B.6's primitives (and 5B.1a's revamped shared components) exist,
       systematically revisit every route in Phase 2's checklist (all three apps) and
       apply the elevated motion language where it's actually warranted — this does NOT
