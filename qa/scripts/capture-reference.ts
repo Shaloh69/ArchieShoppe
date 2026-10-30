@@ -29,6 +29,9 @@
  *   --wait=<ms>             extra settle time after load (default 1500)
  *   --settle=<ms>           wait after scrolling the element into view (default 2500)
  *   --min=<px>              minimum long side (default 1000)
+ *   --click=<css>           click this first (a state that exists only when open: a select's list)
+ *   --with=<css>            capture the box around --selector AND this (a trigger and its portalled list)
+ *   --pad=<px>              margin around a --with capture (default 16)
  */
 
 import { chromium, devices, type Page } from '@playwright/test';
@@ -227,7 +230,27 @@ async function main() {
         // Sections that animate in on scroll were captured mid-animation (2026-10-30, a
         // specimen's price column half drawn): give them time to finish first.
         await page.waitForTimeout(Number(flags.get('settle') ?? 2500));
-        bytes = await el.screenshot({ animations: 'disabled' });
+        const click = flags.get('click');
+        if (click) {
+          await page.locator(click).first().click();
+          await page.waitForTimeout(800);
+        }
+        const withSel = flags.get('with');
+        if (withSel) {
+          // The open list is portalled to the body, outside --selector: clip to both boxes.
+          const a = await el.boundingBox();
+          const b = await page.locator(withSel).first().boundingBox();
+          if (!a || !b) throw new Error(`--selector or --with "${withSel}" has no box`);
+          const pad = Number(flags.get('pad') ?? 16);
+          const x = Math.max(0, Math.min(a.x, b.x) - pad);
+          const y = Math.max(0, Math.min(a.y, b.y) - pad);
+          bytes = await page.screenshot({
+            animations: 'disabled',
+            clip: { x, y, width: Math.max(a.x + a.width, b.x + b.width) + pad - x, height: Math.max(a.y + a.height, b.y + b.height) + pad - y },
+          });
+        } else {
+          bytes = await el.screenshot({ animations: 'disabled' });
+        }
         ext = 'png';
       } else if (flags.has('full')) {
         bytes = await page.screenshot({ fullPage: true, animations: 'disabled' });
