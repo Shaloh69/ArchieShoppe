@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button` and `text-input` are GATED. Next: `shop/elements/select`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input` and `select` are GATED. Next: `shop/elements/checkbox-radio-switch`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,36 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/text-input GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/select GATED (gate PASS 9/9)
+
+- Environment: Docker Desktop and every dev server had died mid-session (the machine slept);
+  Docker restarted, then API (`RATE_LIMIT_DISABLED=1`), shop, admin and kiosk
+  (`NEXT_PUBLIC_QA_MODE=1`) relaunched and probed by HTTP.
+- References (Opus), each opened, design only: GOV.UK select default and error (example page
+  bodies, 640 px, scale 3), Chrome's "A customizable select" triggers figure (direct image), shadcn
+  select demo opened (its `/view/new-york-v4/select-demo` page renders the component alone), Radix
+  Themes Position example opened (code block, pager and the rest of the page hidden). Two Radix
+  crops deleted (code block, then pager showing). `capture-reference.ts` gained `--click` (open a
+  list first) and `--with` (clip a trigger plus its portalled list).
+- Direction: a real `<select>`, not a JS listbox: the OS picker on phones; where
+  `appearance: base-select` exists (Chromium 135+; Playwright's 151 probed) the open list is a paper
+  card. `components/select/select.tsx` + `select.css`, on the text field's `Field` shell and
+  `fieldBox()` (now exported). Icon map gains `expand` (CaretDown); the iconography baselines were
+  forced to re-make at all three widths (within tolerance only 768 failed) and diffed with `HEAD`:
+  only the map grid changed.
+- Found: the list anchors to the select, 1 px inside the box's edge (fixed: `margin-inline: -1px`,
+  2 px wider); opening on a hidden "Choose…" puts the keyboard on the first real row; every closed
+  select exposes its options, so spec lookups are scoped to their select; the local DB has only two
+  listable slots (S-01 held by an old SOLD "Race item", S-05 by "Visual QA Lamp"), so the real
+  browse check lists one item and the sell check one.
+- Works 8/8 (a seller's sell form refuses "Choose…" with no POST and focus on the first refusal,
+  then one POST whose `items` row has category `Shoes` and condition `LIKE_NEW`; sort `price_asc`
+  shows the DB's ACTIVE prices in order and category Shoes the DB's count; throwaways purged, 0
+  left), stable 3/3 (21 captures), shop suite 96 passed, typecheck, next build.
+- Next concrete step: `shop/elements/checkbox-radio-switch` (INDEX, shop / elements, fourth row):
+  references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/text-input GATED (gate PASS 9/9)
 
 - Environment: all up (Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003),
   probed by HTTP.

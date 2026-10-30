@@ -129,7 +129,14 @@ after a backup.
       TextField (₱ prefix, icon), PasswordField (Show/Hide, hidden again on submit), SearchField
       (clear, Escape), TextArea (grows, counts, never cuts); heights equal the button's; works 11/11
       incl. a real register whose 400 and 409 land on their own fields and a search whose count is
-      the DB's; gate PASS 9/9). Next: `shop/elements/select`.
+      the DB's; gate PASS 9/9).
+      **select: GATED 2026-10-31** (5 checked refs: GOV.UK default and error, Chrome customizable
+      select triggers, shadcn and Radix open lists; `components/select/` a real `<select>` in the
+      text field's box (Field shell now shared), the OS picker on phones, and where
+      `appearance: base-select` exists a paper card below the field, chosen row checked, the
+      keyboard's row tinted and ringed; icon map gains `expand`; works 8/8 incl. a real listing
+      whose category and condition land in `items` as the API's values and a sort and category
+      whose results are the DB's; gate PASS 9/9). Next: `shop/elements/checkbox-radio-switch`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
