@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/text-input",
+  "waitFor": "[data-harness-ready]"
+}

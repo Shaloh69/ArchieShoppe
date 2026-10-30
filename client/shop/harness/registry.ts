@@ -4,6 +4,7 @@ import ButtonHarness from "./elements/button";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
+import TextInputHarness from "./elements/text-input";
 import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
 
@@ -54,5 +55,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Button",
     reference: "design/references/shop/elements/button/",
     component: ButtonHarness,
+  },
+  "elements/text-input": {
+    title: "Text fields",
+    reference: "design/references/shop/elements/text-input/",
+    component: TextInputHarness,
   },
 };

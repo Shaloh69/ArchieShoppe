@@ -13,6 +13,8 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
  *   shot(page, name)                  settle + baseline, then the same view under reduced motion
  *   withState(page, item, state, ...) serve the item's frozen fixtures for one page state
  *   elementStates(page, el, name)     default, hover, focus-visible, active baselines of one control
+ *                                     (frame: what the clip is measured from, when the drawn box is
+ *                                     not the focused element, e.g. a text field's box around its input)
  */
 
 export { expect };
@@ -96,13 +98,14 @@ export async function tabTo(page: Page, el: Locator, max = 60) {
  * The interaction states of one control (CLAUDE.md §1.2: hover, focus-visible, active).
  * Disabled and the variants are separate elements in the harness, captured with shot().
  */
-export async function elementStates(page: Page, el: Locator, name: string, margin = 6) {
+export async function elementStates(page: Page, el: Locator, name: string, margin = 6, frame: Locator = el) {
   await settle(page);
   // A clip around the element, measured once at rest: a focus ring drawn outside the box and a
   // pressed control that moves stay in the same frame (an element screenshot would cut both off).
-  await el.scrollIntoViewIfNeeded();
+  await frame.scrollIntoViewIfNeeded();
+  const f = (await frame.boundingBox())!;
   const b = (await el.boundingBox())!;
-  const clip = { x: Math.max(0, b.x - margin), y: Math.max(0, b.y - margin), width: b.width + 2 * margin, height: b.height + 2 * margin };
+  const clip = { x: Math.max(0, f.x - margin), y: Math.max(0, f.y - margin), width: f.width + 2 * margin, height: f.height + 2 * margin };
   // Tabbing to the element can scroll the page; the clip is in viewport terms, so put the
   // scroll back where it was measured before every capture (focus stays where it is).
   const scroll = await page.evaluate(() => [window.scrollX, window.scrollY]);

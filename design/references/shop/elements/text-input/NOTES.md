@@ -94,8 +94,8 @@ with the example page's body as the crop.
 | Hint | under the label, `type-body-sm` `paper-11` |
 | Error | under the hint, before the control: the `error` icon and the message, `type-body-sm` 600 `critical-11`, with a visually hidden "Error:"; the border 2 px `critical-9` |
 | Count | under the control, `type-body-sm` `paper-11`; over the limit `critical-11` 600 |
-| Hover | border `paper-9` |
-| Focus | 2 px `paper-12` edge (inset shadow), plus the button's 2 px ink ring at 2 px offset for keyboard focus only (`:focus-visible` on the input inside), one focus language |
+| Hover | border `paper-10` (paper-9 could not be told from rest in the first captures) |
+| Focus | 2 px `paper-12` edge (inset shadow), plus the button's 2 px ink ring at 2 px offset, one focus language. By click as well as by key: browsers match `:focus-visible` on a text field after a click, since typing follows; selected text is marigold `tag-4` with ink |
 | Disabled | `paper-3` ground, `paper-6` border, `paper-9` text, no hover |
 | Prefix / suffix | a `paper-3` segment, `paper-11` text, joined by a 1 px `paper-8` divider, `aria-hidden` |
 
@@ -119,7 +119,7 @@ Nothing else moves: a field is not the place for flourish.
 - Heights 36 / 44 / 52 equal the button's at each size, measured side by side.
 - Contrast in the browser: label, input text, hint, error and count at least 4.5:1 on paper-1 and
   paper-2; the border at least 3:1.
-- Keyboard focus shows the ring; a mouse click on a field shows the 2 px edge.
+- Focus, by key or by click, shows the 2 px ink edge and the ring; the Show and clear buttons ring themselves, not the field.
 - Amount: `inputmode="numeric"`, the `₱` is not in the value, a wheel over it does not change it.
 - Password: Show reveals the text, the button reads Hide, focus stays on it, the live region
   says so; submitting the form turns it back to `type="password"`.
@@ -134,3 +134,32 @@ Nothing else moves: a field is not the place for flourish.
      email again shows the API's 409 under the email field. The throwaway users are deleted after.
   2. A search cell posting the typed text to `GET /api/items?search=`: the count it shows equals
      the DB's count of items whose title or description contains the term.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+- ref-01 (M3 anatomy): **matches its intent.** The same parts in the same order: container, leading
+  icon (search, email), input text, trailing slot (clear, Show), supporting text under the
+  container (our count), and focus as a heavier, darker edge (ours 1 to 2 px, paper-8 to ink, like
+  M3's 1 to 2 dp indicator). **Differs on purpose:** the label sits above, not floating inside; one
+  outlined container, not M3's filled one with a bottom indicator; ink, not purple.
+- ref-02 (GOV.UK prefix and error): **matches.** The error message sits between the label and the
+  field, bold, in the danger colour, and the field's edge turns that colour; `₱` is an attached,
+  tinted segment outside the value, as GOV.UK's `£` is. **Differs:** no red bar down the form
+  group (the border, colour and icon carry it in a narrow phone column); our 10 px corner and 1 px
+  edge rather than GOV.UK's square 2 px black box; brick `critical`, not GOV.UK red; no suffix used.
+- ref-03 (GOV.UK password): **matches.** A "Show" text button, not an eye, read as "Show password",
+  turning to "Hide", announced, keeping focus, and back to hidden when the form is sent (proven by
+  the works spec). **Differs:** the button sits inside the field's trailing slot, not beside it,
+  so the field keeps one width; quiet text styling rather than GOV.UK's grey button.
+- ref-04 (GOV.UK character count): **matches.** The count is a sentence under the field, "You have
+  500 characters remaining", turning to "too many" in the danger colour with nothing cut off, and
+  the screen reader hears it after a pause. **Differs:** the limit comes from the API (500 for a
+  refund reason), the hint is the help line above, and the text area grows with its text rather
+  than keeping a fixed height with a resize handle.
+- ref-05 (Radix search): **matches.** Search is the same field with a magnifier inside on the left
+  and a quieter placeholder; ours adds the clear button M3's anatomy places in the trailing slot.
+  **Differs:** Radix's grey and blue; our search keeps a label (hidden where the place says it,
+  the `labelHidden` nav case).
+- ref-06 (Radix variants): **matches.** We took the first, `surface`: an edge on the page's own
+  paper, and only that one, everywhere. **Differs:** no `classic` inset shadow and no `soft` tinted
+  field; Radix's 32 px default gives way to the button's 36 / 44 / 52.
