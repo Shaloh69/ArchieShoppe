@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import PaletteHarness from "./theming/palette";
+import TypographyHarness from "./theming/typography";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -20,6 +21,11 @@ export interface HarnessEntry {
 }
 
 export const HARNESS: Record<string, HarnessEntry> = {
+  "theming/typography": {
+    title: "Typography",
+    reference: "design/references/shop/theming/typography/",
+    component: TypographyHarness,
+  },
   "theming/palette": {
     title: "Palette",
     reference: "design/references/shop/theming/palette/",

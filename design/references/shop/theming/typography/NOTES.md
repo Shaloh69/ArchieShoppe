@@ -83,4 +83,24 @@ Token names checked free in the scrapped layer (it has `--text-xs..5xl`, `--font
 
 ## Reference comparison
 
-(filled after `npm run compare`)
+Read 2026-10-30, `review/side-by-side-ref-0N-*.png` at 1440x900 (390 and 768 captures beside them).
+
+- **ref-01 GOV.UK, matches the intent.** Same structure: a short named scale where each point
+  has a use, a size AND a line height, tight on headings and open on body, and a second
+  column for small screens (the harness at 390 shows the stepped-down sizes: display 40,
+  title-1 32, against 64 and 44 at 1440). Differs on purpose: our own families, a 16 px body
+  rather than 19, no 80 px point, nine points rather than their seven.
+- **ref-02 Bricolage, matches the face, differs in weight and width.** The harness display and
+  titles carry the same ink-trapped, slightly quirky grotesque letterforms (the `g`, `y`, `f`
+  and `a` match) and read as a shop sign beside the marigold. Differs on purpose: the specimen
+  is the 800 weight at the extreme condensed width and 200 px; ours stays at `wdth` 100 and
+  64 px at most, so titles stay legible and narrow screens do not wrap every word. `opsz` is
+  on, so the 64 px display is visibly tighter than the 21 px card title.
+- **ref-03 Figtree, matches the intent, honestly subtle.** Body and UI text is Figtree at
+  400 to 700 and the prices are set with `tabular-nums` (measured: `1111` and `8888` advance
+  the same width under `tnum`, and differ by more than 1 px proportionally). Looking at the
+  figures column, Figtree's proportional digits are already close to even, so the visible gain
+  is small; the guarantee is that a column of prices cannot drift if the face is swapped.
+  Differs on purpose: pesos not dollars, light theme not navy, no mono variant here.
+- Nothing is kept from the scrapped trio (Fraunces, Inter, JetBrains Mono); they stay loaded
+  only for the pages not rebuilt yet.

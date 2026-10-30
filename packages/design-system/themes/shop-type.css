@@ -1,0 +1,99 @@
+/* ===========================================================================
+   Shop type scale (Phase 5D). Reference: design/references/shop/theming/typography/
+   Nine named points, each with a use, a family and weight, and TWO sizes: small screens
+   (< 768px, Tailwind's md) and large screens (>= 768px), as GOV.UK's responsive type scale
+   (ref-01). Titles are Bricolage Grotesque (ref-02), text is Figtree (ref-03).
+   Imported by client/shop only. Use `type-<token>` for the whole point (family, weight,
+   size, line height); `tnum` on anything that shows pesos, balances, fees or counts.
+   =========================================================================== */
+
+@theme static {
+  --font-title: var(--font-title-loaded, "Bricolage Grotesque"), ui-sans-serif, system-ui, sans-serif;
+  --font-text: var(--font-text-loaded, "Figtree"), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  --type-display-size: 40px;  --type-display-lh: 42px;
+  --type-title-1-size: 32px;  --type-title-1-lh: 36px;
+  --type-title-2-size: 26px;  --type-title-2-lh: 30px;
+  --type-title-3-size: 21px;  --type-title-3-lh: 26px;
+  --type-title-4-size: 18px;  --type-title-4-lh: 24px;
+  --type-body-lg-size: 18px;  --type-body-lg-lh: 27px;
+  --type-body-size: 16px;     --type-body-lh: 24px;
+  --type-body-sm-size: 14px;  --type-body-sm-lh: 20px;
+  --type-caption-size: 12px;  --type-caption-lh: 16px;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --type-display-size: 64px;  --type-display-lh: 64px;
+    --type-title-1-size: 44px;  --type-title-1-lh: 48px;
+    --type-title-2-size: 32px;  --type-title-2-lh: 36px;
+    --type-title-3-size: 24px;  --type-title-3-lh: 30px;
+    --type-title-4-size: 19px;  --type-title-4-lh: 25px;
+    --type-body-lg-size: 19px;  --type-body-lg-lh: 29px;
+  }
+}
+
+@utility type-display {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: var(--type-display-size);
+  line-height: var(--type-display-lh);
+  letter-spacing: -0.02em;
+}
+@utility type-title-1 {
+  font-family: var(--font-title);
+  font-weight: 800;
+  font-size: var(--type-title-1-size);
+  line-height: var(--type-title-1-lh);
+  letter-spacing: -0.015em;
+}
+@utility type-title-2 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-lh);
+  letter-spacing: -0.01em;
+}
+@utility type-title-3 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-lh);
+}
+@utility type-title-4 {
+  font-family: var(--font-text);
+  font-weight: 700;
+  font-size: var(--type-title-4-size);
+  line-height: var(--type-title-4-lh);
+}
+@utility type-body-lg {
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: var(--type-body-lg-size);
+  line-height: var(--type-body-lg-lh);
+}
+@utility type-body {
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+}
+@utility type-body-sm {
+  font-family: var(--font-text);
+  font-weight: 400;
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+@utility type-caption {
+  font-family: var(--font-text);
+  font-weight: 500;
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-lh);
+}
+
+/* Prices, balances, fees, counts: digits all the same width so columns of pesos line up (ref-03). */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}

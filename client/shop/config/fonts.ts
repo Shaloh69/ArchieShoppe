@@ -15,6 +15,8 @@
  */
 
 import {
+  Bricolage_Grotesque as FontTitle,
+  Figtree as FontText,
   Fraunces as FontDisplay,
   Inter as FontSans,
   JetBrains_Mono as FontMono,
@@ -39,5 +41,24 @@ export const fontDisplay = FontDisplay({
 export const fontMono = FontMono({
   subsets: ["latin"],
   variable: "--font-mono-loaded",
+  display: "swap",
+});
+
+/**
+ * Phase 5D typography (Reference: design/references/shop/theming/typography/): Bricolage
+ * Grotesque for titles, Figtree for text and UI. Additive beside the scrapped trio above,
+ * which keeps serving the pages not yet rebuilt. Both are variable, so no `weight` list.
+ * opsz lets the title face tighten itself as it grows; wdth stays at its 100 default.
+ */
+export const fontTitle = FontTitle({
+  subsets: ["latin"],
+  variable: "--font-title-loaded",
+  display: "swap",
+  axes: ["opsz"],
+});
+
+export const fontText = FontText({
+  subsets: ["latin"],
+  variable: "--font-text-loaded",
   display: "swap",
 });

@@ -1,0 +1,4 @@
+{
+  "target": "/harness/theming/typography",
+  "waitFor": "[data-harness-ready]"
+}
