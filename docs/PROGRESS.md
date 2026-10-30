@@ -2797,6 +2797,13 @@ then build tokens/components, harness, works + visual specs, `npm run compare`, 
 PASS, tick INDEX. **Model: Opus for the reference choice, Sonnet for the build** (CLAUDE.md §10).
 Candidates seen, not yet saved: M3 "designing icons" figures (24 dp grid at 1000 %, 20 dp live
 area; direct firebasestorage image URLs on m3.material.io/styles/icons/designing-icons).
+Already ruled out (2026-10-30), do not repeat: phosphoricons.com (hero is marketing art, the rest
+is an icon grid = gallery), the phosphor-icons/core and homepage READMEs (logo only), the
+allsvgicons Phosphor guide (a text table, no figure). atlassian.design/foundations/iconography
+inlines its figures as data: URIs, so `imgs.ts`-style listing floods the output: capture its
+figures with `npm run ref --selector` instead. Not yet tried: carbondesignsystem.com/elements/icons/design/.
+Library direction under consideration (not decided): Phosphor (`@phosphor-icons/react`, MIT, six
+weights) over the hand-rolled `client/shop/components/icons.tsx`; no icon package is installed today.
 The general loop for every later item: Same loop per item: `npm run ref -- <item> <url> --name=..
 --author=.. --selector=..` for 2+ references, OPEN EACH IMAGE and mark it Checked (design only,
 no page around it) or delete and re-crop; fill NOTES.md before code; build (cite the folder);
