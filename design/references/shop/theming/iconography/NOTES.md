@@ -106,8 +106,12 @@ the same across the shop:
 | account | UserCircle | menu | List |
 | filter | FunnelSimple | sort | SortAscending |
 | close | X | back / next | CaretLeft / CaretRight |
-| success / warning / error / info | CheckCircle / WarningCircle / XCircle / Info | | |
+| success / warning / error / info | CheckCircle / WarningCircle / XCircle / Info | expand (a select's chevron) | CaretDown |
 | books, clothing, shoes, gadgets, supplies, bags | BookOpen, TShirt, Sneaker, DeviceMobile, PencilRuler, Backpack | | |
+
+`expand` was added 2026-10-31 by `shop/elements/select` (the field's chevron); the harness's
+map grid gained its tile, and the iconography baselines were re-made and compared with `HEAD`
+(changed pixels only in the map grid and the reflow below it).
 
 Never a "verified" seal for an item (G5: "Photographed on drop-off", not "Verified"): items get
 `Camera`, not `SealCheck`.

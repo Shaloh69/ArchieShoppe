@@ -91,8 +91,8 @@ Out of scope here: the nav's account menu is a menu of actions, not a value; it 
 | Box | the text field's: `paper-1`, 1 px `paper-8`, `rounded-control`; hover `paper-10`; focus 2 px `paper-12` edge + the 2 px ink ring at 2 px offset; error 2 px `critical-9`; disabled `paper-3` / `paper-6` / `paper-9` |
 | Value | `type-body` `paper-12`; the placeholder option `paper-10` (`:has(option[value=""]:checked)`) |
 | Chevron | `caret-down` from the icon set, `paper-11`, drawn in the field (not the browser's arrow) |
-| List (customizable select only) | `paper-1` card, 1 px `paper-6`, `rounded-card`, `shadow-overlay`, 4 px padding, 4 px below the field, at least the field's width |
-| Row | min-height 40 px (44 at `lg`), `rounded-tight`, `type-body` ink; highlight (hover, keyboard) `paper-4`; the chosen row has a check on the left and weight 600; disabled row `paper-9` |
+| List (customizable select only) | `paper-1` card, 1 px `paper-6`, `rounded-card` 14 px, `shadow-overlay`, 4 px padding, 4 px below the field, its edges on the field's (the list anchors to the select, 1 px inside the box's edge: `margin-inline: -1px` and 2 px wider, found by the works spec) |
+| Row | min-height 40 px (44 at `lg`), `rounded-control` 10 px (the card's 14 less its 4 px padding, so the corners nest), `type-body` ink; hover `paper-4`; the keyboard's row `paper-4` plus a 2 px ink ring inside it; the chosen row has Phosphor's Check on the left (a CSS mask on `option::checkmark`) and weight 600; disabled row `paper-9`, skipped by the arrows |
 
 Motion: the box's border and shadow 120 ms, as the text field; the list fades and drops 4 px in
 120 ms where `@starting-style` is supported, nothing under reduced motion. The chevron does not
@@ -121,3 +121,42 @@ spin: the list's position already says it is open.
   2. A browse cell: choosing sort "Price: low to high" calls `GET /api/items?sortBy=price_asc` and
      the prices it shows are ascending and equal the DB's first page in that order; choosing a
      category shows the API's `total`, equal to the DB's ACTIVE count in that category.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+The harness captures (`current-*.png`) show the closed field; the open list is compared from its
+gated baselines in `side-by-side-ref-04-…-open.png` and `side-by-side-ref-05-…-open.png`.
+
+- ref-01 (GOV.UK default): **matches its intent.** The select is the same box as the text field
+  beside it (heights 36 / 44 / 52 measured equal to the text field and the button), label above,
+  value left, chevron right. **Differs on purpose:** a 1 px `paper-8` edge and 10 px corner, not
+  GOV.UK's square 2 px black box; Figtree, not GDS Transport.
+- ref-02 (GOV.UK error): **matches.** The bold danger-coloured message sits between the label and
+  the field, and the field's edge turns brick; the message starts with a hidden "Error:" and is the
+  select's accessible description (works spec). "Choose the condition", GOV.UK's wording pattern.
+  **Differs:** no red bar down the form group (the edge, colour and icon carry it in a phone column).
+- ref-03 (Chrome customizable triggers): **matches.** The optional leading mark (the wallet on the
+  cashout method, the sort arrows) sits inside the field before the value, and the chevron is calm
+  and on the right. **Differs:** a line `caret-down` from our icon set, not a solid triangle; no
+  label inside the field (ours is always above); no avatar.
+- ref-04 (shadcn open): **matches.** The list is a card with a softer, rounder corner than the
+  field, an overlay shadow and a small inner padding, and its rows carry their own rounded tint on
+  hover (`paper-4`, not a solid colour). **Differs:** ours opens below the field, never over it,
+  and has no scroll arrows (3 to 6 rows); warm paper, not grey; the chosen row is checked.
+- ref-05 (Radix popper open): **matches.** The list opens below with a few pixels' gap, its edges on
+  the field's and at least as wide (measured in the works spec), and the chosen row has a check on
+  the left. **Differs on purpose:** Radix paints the chosen and the highlighted row the same solid
+  blue; ours keeps them apart: the check and weight say chosen, the tint and an ink ring say where
+  the keyboard is, so the two never look alike. No blue anywhere.
+
+## Findings while building (2026-10-31)
+
+- The customizable select's list anchors to the `<select>`, which sits inside the box's 1 px edge:
+  the list started 1 px in from the field. Fixed in `select.css` (`margin-inline: -1px`, 2 px wider).
+- Opening a select still on its hidden "Choose…" puts the keyboard on the first real row, not on
+  the placeholder (measured): two ArrowDowns from there reach the third row.
+- Every closed select on a page exposes its options to the accessibility tree: spec lookups for a
+  row are scoped to their own select (`select.getByRole('option', …)`), or they match all of them.
+- The local DB has only two listable slots: S-01 is held by an old SOLD "Race item" and S-05 by
+  the PENDING "Visual QA Lamp" fixture. The browse works check lists one item, the sell check one.
+- `itemsApi.create` and the API's 503 "No locker slots available" surface in the sell cell's alert.

@@ -58,6 +58,13 @@ function boxState(disabled?: boolean, invalid?: boolean) {
   return disabled ? BOX_STATE.disabled : invalid ? BOX_STATE.invalid : BOX_STATE.live;
 }
 
+/** The field box at a size and state, for other controls that are fields too (the select). */
+export function fieldBox(size: FieldSize, disabled?: boolean, invalid?: boolean) {
+  return `${BOX} ${HEIGHT[size]} ${TEXT[size]} ${boxState(disabled, invalid)}`;
+}
+
+export { ICON_SIZE as FIELD_ICON_SIZE };
+
 // ── Field: label, hint, error, the control, count ──────────────────────────────
 
 export interface FieldProps {
@@ -77,7 +84,7 @@ interface Ids {
   describedBy: string | undefined;
 }
 
-function Field({
+export function Field({
   label,
   hint,
   error,

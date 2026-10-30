@@ -1,0 +1,150 @@
+/* Reference: design/references/shop/elements/select/
+
+   A real <select> filling the field box. Everywhere: no browser arrow (our chevron is drawn
+   in the box), the placeholder option in the quieter ink. Where the customizable select
+   exists (appearance: base-select, Chromium 135+), the open list is a paper card below the
+   field (shadcn ref-04, Radix ref-05): rows with their own rounded tint, the chosen row
+   checked and heavier. Elsewhere the list is the OS's own. */
+
+.select-control {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-paper-12);
+  font: inherit;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  outline: none;
+}
+
+.select-control:disabled {
+  cursor: not-allowed;
+  color: var(--color-paper-9);
+}
+
+/* "Choose…" while nothing is chosen. Rows set their own ink, so the list never inherits it. */
+.select-control:has(option[value=""]:checked) {
+  color: var(--color-paper-10);
+}
+
+.select-control option {
+  color: var(--color-paper-12);
+}
+
+.select-control option:disabled {
+  color: var(--color-paper-9);
+}
+
+@supports (appearance: base-select) {
+  .select-control,
+  .select-control::picker(select) {
+    appearance: base-select;
+  }
+
+  .select-control {
+    display: flex;
+    align-items: center;
+    padding-block: 0;
+  }
+
+  .select-control::picker-icon {
+    display: none;
+  }
+
+  /* Anchored to the select, which sits inside the box's 1 px edge: out by that pixel on both
+     sides, so the card's edges line up with the field's. */
+  .select-control::picker(select) {
+    margin-block: 4px;
+    margin-inline: -1px;
+    min-inline-size: calc(anchor-size(self-inline) + 2px);
+    padding: 4px;
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background: var(--color-paper-1);
+    box-shadow: var(--shadow-overlay);
+    color: var(--color-paper-12);
+    transition:
+      opacity 120ms ease-out,
+      translate 120ms ease-out,
+      display 120ms allow-discrete,
+      overlay 120ms allow-discrete;
+  }
+
+  .select-control:not(:open)::picker(select) {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+
+  @starting-style {
+    .select-control:open::picker(select) {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+  }
+
+  /* The card is 14 px round with 4 px inside it: rows at 10 px nest in it. */
+  .select-control option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 0 12px 0 8px;
+    border-radius: var(--radius-control);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  [data-size="lg"] .select-control option {
+    min-height: 44px;
+  }
+
+  .select-control option:hover {
+    background: var(--color-paper-4);
+  }
+
+  /* Where the keyboard is: the tint and the ink ring, inside the row. */
+  .select-control option:focus-visible {
+    background: var(--color-paper-4);
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: -2px;
+  }
+
+  .select-control option:checked {
+    font-weight: 600;
+  }
+
+  .select-control option:disabled {
+    cursor: not-allowed;
+    background: transparent;
+  }
+
+  /* Phosphor's Check, regular weight (the icon set's glyphs, shop/theming/iconography). */
+  .select-control option::checkmark {
+    content: "";
+    flex: none;
+    width: 16px;
+    height: 16px;
+    background-color: currentColor;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .select-control option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+
+  /* The QA freeze's * selectors never reach the list. */
+  html[data-qa-mode="1"] .select-control::picker(select) {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .select-control::picker(select) {
+      transition: none;
+    }
+  }
+}
