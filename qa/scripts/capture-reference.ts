@@ -27,6 +27,7 @@
  *   --viewport=WxH          default 1440x900          --scale=N     default 2
  *   --hide=<css>,<css>      hide overlays (cookie banners) before capture
  *   --wait=<ms>             extra settle time after load (default 1500)
+ *   --settle=<ms>           wait after scrolling the element into view (default 2500)
  *   --min=<px>              minimum long side (default 1000)
  */
 
@@ -223,6 +224,9 @@ async function main() {
           throw new Error(`REFUSED: "${sel}" holds ${grid} same-sized images, a thumbnail grid, not one design`);
         }
         await el.scrollIntoViewIfNeeded();
+        // Sections that animate in on scroll were captured mid-animation (2026-10-30, a
+        // specimen's price column half drawn): give them time to finish first.
+        await page.waitForTimeout(Number(flags.get('settle') ?? 2500));
         bytes = await el.screenshot({ animations: 'disabled' });
         ext = 'png';
       } else if (flags.has('full')) {

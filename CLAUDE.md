@@ -372,3 +372,29 @@ restates its sharpest points on every turn. This file still wins on any conflict
   JSON. A success message is the script describing itself.
 - **Measure after one failed guess** at a visual or layout bug (`npm run find-overflow`,
   `npm run screenshot`, a `getComputedStyle` probe) instead of guessing again.
+
+## 10. Use the cheapest Claude model that can do the task (owner rule, 2026-10-30)
+
+Owner: "check the Current Task and prompt the user or maybe automatically switch between AI
+models of Claude to Save on Usage only use The Strongest if the Tasks Needs it."
+
+At the start of every task (each `INDEX.md` item, each new owner request) decide which tier
+it needs, and say it in one line ("Model: Sonnet is enough for this").
+
+| Tier | Use it for |
+|---|---|
+| **Haiku** | Mechanical work with no judgment: running `npm run gate` / `phases` / `stable` and reporting the output, lookups, renames, reading logs. |
+| **Sonnet** (the default for most Phase 5D work) | Building an item from its filled `NOTES.md`, writing visual and works specs, fixing a failing test, ordinary edits and docs. |
+| **Opus / the strongest** | Only when the task needs it: choosing references and a design direction (theming, a page's new layout), new backend that touches money, auth or a migration, security findings, debugging that already failed one measured guess, architecture ambiguity, anything going to the live server. |
+
+What can and cannot switch, honestly:
+- **The running session's model cannot be changed by Claude.** Only the owner can, with
+  `/model <name>` in Claude Code. When the current model is stronger than the next stretch of
+  work needs (or weaker than a task needs), say so in one line with the exact command, then
+  keep working (this is a suggestion, not a §7 pause).
+- **Subagents can.** A self-contained mechanical or routine chunk (a capture batch, a gate
+  run, a bulk spec edit) may be delegated to a subagent with `model: "haiku"` or `"sonnet"`
+  without asking (this rule is the owner's request for it). Not worth it for small or
+  context-heavy tasks: a subagent starts cold and re-reads what this session already knows.
+- The rules in §1 never relax with a cheaper model: references are still opened and checked
+  by eye, and the gate still has to pass.
