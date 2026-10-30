@@ -43,6 +43,19 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
+## 2026-10-30, later still: two more owner rules; typography references chosen
+
+- **Keep going while there is context** (`CLAUDE.md` §6.4, G10, `148fc7e`): finishing an item
+  is not a reason to end a session; end only when context or the conversation is getting long.
+- **Cheapest model per task** (`CLAUDE.md` §10, G14, `0beb7df`): name the tier at each task's
+  start; Claude cannot switch its own session model, the owner does with `/model`; cheaper
+  subagents may take self-contained mechanical chunks.
+- `shop/theming/typography`: 3 references saved and checked by eye. Two first crops failed
+  the look-at-it rule and were redone: the Bricolage specimen's floating site buttons
+  (re-cropped with `--hide`), and the Figtree section caught mid scroll-animation
+  (`npm run ref` now waits `--settle`, default 2.5 s, after scrolling). NOTES.md filled with
+  the families, the 9-token responsive scale and the works checks. Build not started.
+
 ## 2026-10-30, later: §5D.1 gate tooling built; shop/theming/palette GATED; a new owner rule
 
 Cold start (G8): Docker was down (started Docker Desktop; `unithrift-mysql-dev` came up), no
@@ -2744,8 +2757,17 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: Phase 5D §5D.3, `shop/theming/typography`** (the next unticked
-`INDEX.md` row; palette is gated). Same loop per item: `npm run ref -- <item> <url> --name=..
+**Real next concrete step: Phase 5D §5D.3, BUILD `shop/theming/typography` from its NOTES.md**
+(palette is gated). Its references are saved and checked (GOV.UK responsive type scale,
+Bricolage Grotesque specimen, Figtree tabular figures) and `NOTES.md` already fixes the
+decisions: `--font-title` Bricolage Grotesque, `--font-text` Figtree via `next/font/google`
+(additive beside the old fonts), nine tokens `display`, `title-1..4`, `body-lg`, `body`,
+`body-sm`, `caption` with small (< 768) and large sizes and line heights in its table,
+tabular figures for every price, and the works check list. Remaining: tokens in
+`packages/design-system/themes/` (shop only), the harness entry, gate.json, visual + works
+specs, baselines read, compare + verdict, `npm run gate` PASS, tick INDEX. **Model: Sonnet is
+enough for this build** (CLAUDE.md §10); Opus again for the next item's reference choice.
+The general loop for every later item: Same loop per item: `npm run ref -- <item> <url> --name=..
 --author=.. --selector=..` for 2+ references, OPEN EACH IMAGE and mark it Checked (design only,
 no page around it) or delete and re-crop; fill NOTES.md before code; build (cite the folder);
 harness entry + `gate.json`; visual spec `qa/tests/visual/redesign/<app>/<kind>-<item>.visual.spec.ts`;
