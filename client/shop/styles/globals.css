@@ -19,6 +19,13 @@
    ─────────────────────────────────────────────────────────────────────────── */
 @import "@unithrift/design-system/theme.css";
 
+/* Phase 5D: the shop's new palette, generated and WCAG-gated by
+   packages/design-system/themes/build_shop_palette.py (Reference:
+   design/references/shop/theming/palette/). New names only (paper, tag, positive, caution,
+   critical, notice, discovery): the scrapped tokens above keep serving the pages not yet
+   rebuilt, and are deleted when the last one is. Shop only; admin and kiosk get their own. */
+@import "@unithrift/design-system/themes/shop.css";
+
 /* ── Base reset ──────────────────────────────────────────────────────────── */
 /* In @layer base, like the anchors below. Found 2026-10-29 (the kiosk's copy was fixed
    2026-10-27, b0edcc7): unlayered, this beat every border-color utility in the app, so a

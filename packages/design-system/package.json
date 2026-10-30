@@ -9,13 +9,15 @@
     "./tokens.css": "./tokens.css",
     "./react": "./react/index.ts",
     "./react/*": "./react/*.tsx",
-    "./heroui-colors": "./heroui-colors.ts"
+    "./heroui-colors": "./heroui-colors.ts",
+    "./themes/*": "./themes/*"
   },
   "files": [
     "theme.css",
     "tokens.css",
     "react",
-    "heroui-colors.ts"
+    "heroui-colors.ts",
+    "themes"
   ],
   "scripts": {
     "palette": "python build-palette.py",

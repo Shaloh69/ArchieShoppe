@@ -1,0 +1,4 @@
+{
+  "target": "/harness/theming/palette",
+  "waitFor": "[data-harness-ready]"
+}
