@@ -43,6 +43,21 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
+## 2026-10-30, latest: shop/theming/typography GATED (gate PASS 9/9)
+
+- Built: Bricolage Grotesque (titles) + Figtree (text) via `next/font` in `client/shop/config/fonts.ts`,
+  wired in `app/layout.tsx`; nine responsive tokens + `tnum` in `packages/design-system/themes/shop-type.css`
+  (shop only); harness `client/shop/harness/theming/typography.tsx`; works spec 7/7; visual baselines.
+- Gate run on :3000 (QA mode, restarted after a stale server was stopped by PID with owner's "Go"):
+  references PASS, works PASS, stable 3/3, suite PASS, typecheck PASS, next build PASS.
+- Committed `1286c62` (build) and the gate-evidence commit that follows it. INDEX row and phase file ticked.
+- Next concrete step: `shop/theming/spacing-radius-shadow` (INDEX row 26). Its references are NOT yet saved:
+  find and check two real references per `design/references/README.md` (one design each, never a gallery),
+  fill its NOTES.md, THEN build. Model tier: Opus for the reference/design-direction choice, Sonnet for the build.
+- Environment gotcha: a stale Next dev server (node PID 29228) held :3000 with old CSS; stopped by PID. The
+  :3000 shop must be the QA-mode instance (`NEXT_PUBLIC_QA_MODE=1 npx next dev --turbopack --port 3000` in
+  `client/shop`), or the gate's CORS-bound login fails (API `CLIENT_URL` allows only 3000-3003).
+
 ## 2026-10-30, later still: two more owner rules; typography references chosen
 
 - **Keep going while there is context** (`CLAUDE.md` §6.4, G10, `148fc7e`): finishing an item

@@ -102,7 +102,9 @@ after a backup.
 - [~] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
       **palette: GATED 2026-10-30** (4 checked refs, `themes/shop.css` from
       `build_shop_palette.py`, 96 AA pairs, `docs/decisions/phase-5d-shop-palette.md`, gate PASS
-      in `review/GATE.md`). Next: typography, spacing-radius-shadow, iconography, imagery.
+      in `review/GATE.md`). **typography: GATED 2026-10-30** (3 checked refs, Bricolage + Figtree
+      via next/font, nine responsive tokens in `themes/shop-type.css`, works 7/7, gate PASS 9/9
+      in `review/GATE.md`). Next: spacing-radius-shadow, iconography, imagery.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
