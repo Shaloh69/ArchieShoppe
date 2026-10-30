@@ -171,12 +171,20 @@ function main() {
   if (args.includes('--no-build')) {
     add({ name: '9 build', ok: null, detail: 'skipped with --no-build: the verdict cannot be PASS' });
   } else {
-    add(
-      run('9 build', 'npx', ['next', 'build'], {
-        cwd: path.join(REPO, 'client', item.app),
-        env: { NEXT_DIST_DIR: '.next-gate', NEXT_PUBLIC_API_URL: '', NEXT_PUBLIC_WS_URL: '' },
-      }),
-    );
+    // `next build` rewrites next-env.d.ts to reference .next-gate/types, which breaks tsc
+    // wherever that folder does not exist (measured 2026-10-30): put it back afterwards.
+    const nextEnv = path.join(REPO, 'client', item.app, 'next-env.d.ts');
+    const saved = existsSync(nextEnv) ? readFileSync(nextEnv) : null;
+    try {
+      add(
+        run('9 build', 'npx', ['next', 'build'], {
+          cwd: path.join(REPO, 'client', item.app),
+          env: { NEXT_DIST_DIR: '.next-gate', NEXT_PUBLIC_API_URL: '', NEXT_PUBLIC_WS_URL: '' },
+        }),
+      );
+    } finally {
+      if (saved) writeFileSync(nextEnv, saved);
+    }
   }
 
   const failed = results.filter((r) => r.ok === false);
