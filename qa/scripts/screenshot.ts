@@ -8,7 +8,7 @@
  * Examples:
  *   npm run screenshot -- http://localhost:3000/browse
  *   npm run screenshot -- http://localhost:3003/welcome --kiosk
- *   npm run screenshot -- http://localhost:3002/lockers design/references/pages/admin/lockers/review/current.png
+ *   npm run screenshot -- http://localhost:3002/lockers design/references/admin/pages/lockers/review/current.png
  *   npm run screenshot -- http://localhost:3000/ --viewport=390x844 --full
  *   npm run screenshot -- http://localhost:3002/overview --login=admin
  *

@@ -11,28 +11,31 @@ built from. Nothing like that goes in here.
 
 ## Layout
 
+Each app has its own complete set, tied only to that app and its own pages (owner,
+2026-10-30). Nothing is shared between shop, admin and kiosk: if two apps both have a
+modal, each has its own `components/modal/` with references chosen for that app.
+
 ```
 design/references/
-  README.md            this file
-  INDEX.md             every item, its folder, and its status (references / built / gated)
-  theming/<topic>/     palette, typography, spacing-radius-shadow, iconography, imagery
-  elements/<name>/     button, input, select, checkbox-radio, chip-badge, avatar, tooltip, ...
-  components/<name>/   nav-bar, sidebar, modal, drawer, toast, card, table, tabs, keypad, ...
-  sprites/<name>/      mascot, icons, empty-state art, illustrations
-  loading/<name>/      boot loader, page loading, skeletons, kiosk loading
-  motion/<name>/       page transitions, top-up success, unlock countdown, list entrances, ...
-  pages/shop/<route>/  one folder per route; [id] routes as item-id
-  pages/admin/<route>/
-  pages/kiosk/<route>/
+  README.md                   this file
+  INDEX.md                    every item per app, status (Refs / Built / Works / Gated), work order
+  shop/  admin/  kiosk/       one tree per app, each with:
+    theming/<topic>/          palette, typography, spacing-radius-shadow, iconography, imagery
+    elements/<name>/          button, text-input, status-pill, code-display, ...
+    components/<name>/        nav or sidebar, modal, toast, data-table, keypad, ...
+    sprites/<name>/           mascot, icon-set, empty-state art, ...
+    loading/<name>/           boot loader, page or screen loading, skeletons, ...
+    motion/<name>/            page or screen transitions, top-up success, unlock countdown, ...
+    pages/<route>/            one folder per route; [id] routes as item-id, / as home
 ```
 
-Folder names are kebab-case; a route's folder is its path with `/` as `-` (`/buy/item/[id]`
--> `pages/kiosk/buy-item-id/`, `/` -> `home/`).
+Folder names are kebab-case; a route's folder is its path with `/` as `-` (kiosk
+`/buy/item/[id]` -> `kiosk/pages/buy-item-id/`, shop `/` -> `shop/pages/home/`).
 
 ## What goes in an item's folder
 
 ```
-pages/shop/browse/
+shop/pages/browse/
   ref-01-<short-source>.png     a reference image (see "What counts" below)
   ref-02-<short-source>.png     at least two, so no single design gets copied whole
   ref-03-....mp4|.gif|frames/   motion: a video, a GIF, or a numbered frame strip
@@ -54,6 +57,8 @@ pages/shop/browse/
 - ref-01: its dark theme, its brand colours
 ## Our states to design (from this app's real behaviour)
 - loading, empty, error, populated; [component] hover, focus-visible, active, disabled
+## Works check
+- the real actions it must be proven to do, e.g. "Save -> appears on /saved, survives reload"
 ```
 
 ## What counts as a reference
@@ -72,7 +77,7 @@ It is **not**:
 
 Every item needs at least **two** references, and its `NOTES.md` must say what is taken
 from each. The code that implements it names its folder in a comment
-(`// Reference: design/references/pages/shop/browse/`).
+(`// Reference: design/references/shop/pages/browse/`).
 
 ## Licensing
 

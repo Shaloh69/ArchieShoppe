@@ -47,15 +47,17 @@ ArchieShoppe/
 │   │   │                              and its status: design/references/INDEX.md;
 │   │   │                              CLAUDE.md §1.1/§1.2. Replaces design/templates/
 │   │   │                              (deleted: it held gallery/search page screenshots).
-│   │   ├── theming/<topic>/         palette, typography, spacing-radius-shadow, ...
-│   │   ├── elements/<name>/         button, text-input, chip-badge, status-pill, ...
-│   │   ├── components/<name>/       shop-nav, admin-sidebar, modal, toast, data-table, ...
-│   │   ├── sprites/<name>/          mascot, icon-set, empty-state-art, ...
-│   │   ├── loading/<name>/          boot-loader, page-loading, skeletons, ...
-│   │   ├── motion/<name>/           page-transitions, topup-success, unlock-countdown, ...
-│   │   └── pages/{shop,admin,kiosk}/<route>/   e.g. pages/kiosk/buy-item-id/
-│   │       Each item folder: ref-01-<source>.png, ref-02-..., (motion: .mp4/.gif/frames/),
-│   │       NOTES.md (sources, what is taken), review/ (side-by-sides from the §1.2 gate).
+│   │   └── shop/  admin/  kiosk/    One complete tree PER APP, nothing shared (owner,
+│   │       │                          2026-10-30), each with:
+│   │       ├── theming/<topic>/       palette, typography, spacing-radius-shadow, ...
+│   │       ├── elements/<name>/       button, text-input, status-pill, code-display, ...
+│   │       ├── components/<name>/     nav or sidebar, modal, toast, data-table, keypad, ...
+│   │       ├── sprites/<name>/        mascot, icon-set, empty-state-art, ...
+│   │       ├── loading/<name>/        boot-loader, page or screen loading, skeletons, ...
+│   │       ├── motion/<name>/         transitions, topup-success, unlock-countdown, ...
+│   │       └── pages/<route>/         e.g. kiosk/pages/buy-item-id/, shop/pages/home/
+│   │           Each item folder: ref-01-<source>.png, ref-02-..., (motion: .mp4/.gif/frames/),
+│   │           NOTES.md (sources, what is taken, the works check), review/ (gate evidence).
 │   ├── baselines/                   ← COMMITTED. This is Playwright's OWN snapshot
 │   │   │                              directory — set as `snapshotDir` in
 │   │   │                              playwright.config.ts (see Phase 5). Playwright
@@ -165,7 +167,7 @@ ArchieShoppe/
 - [ ] Naming is consistent everywhere (`design/references/`, `design/baselines/`, test
       names): lowercase, hyphenated, mirrors the URL path; `/buy/item/[id]` →
       `buy-item-id`, `/` → `home`. References are grouped by item, never by the page a
-      shared thing happened to appear on: a modal has ONE `components/modal/` folder.
+      shared thing happened to appear on: a modal has ONE `<app>/components/modal/` folder per app.
 
 ## 2. `docs/PROGRESS.md` — the file that makes "one prompt, runs to completion" possible
 
@@ -199,8 +201,8 @@ until that's clicked through")
 - ...
 
 ## Next concrete step
-Gate pages/shop/item-id (CLAUDE.md §1.2): side-by-sides against
-design/references/pages/shop/item-id/ref-01..., then the 3-run visual set
+Gate shop/pages/item-id (CLAUDE.md §1.2): functional spec, side-by-sides against
+design/references/shop/pages/item-id/ref-01..., then the 3-run visual set
 ```
 
 Rule: **any time Claude Code is about to `/clear` or a session is about to end without

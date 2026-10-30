@@ -9,8 +9,9 @@
 **Phase 5D — Full redesign of every page, component and element (owner ruling 2026-10-30).**
 The current design is scrapped; everything is rebuilt from per-item references under two
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
-behind an extensive Playwright gate). §5D.0 (clean slate, structure, rules) is done; §5D.1
-(gate tooling) is next. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
+behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
+(gate tooling) is next. References are per app; missing pages are added; every item must be
+proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
 **Phase 5C — money by admin action only + the admin `/money` page (owner rulings 2026-10-22 →
@@ -61,6 +62,17 @@ G11/G12 in `.claude/hooks/unithrift-gates.sh`.
   per item. `FOLDER-STRUCTURE.md`, `CLAUDE.md` §0/§3/§4, the playbook recipe and
   `TEMPLATE-LINKS.md` (superseded banner) updated. The colour tokens are no longer fixed.
 - **Phase 5D** created; Phase 5B §5B.7 marked superseded.
+- **Same day, owner follow-ups, all binding:** (1) references are **per app**: the flat
+  tree was replaced by `design/references/{shop,admin,kiosk}/{theming,elements,components,
+  sprites,loading,motion,pages}/<item>/`, nothing shared (205 items: shop 72, admin 78,
+  kiosk 55); (2) **add the missing pages**: 23 NEW pages in `INDEX.md`, found by checking
+  which existing endpoints no screen calls (order and refund detail, wishlist page, admin
+  user/order/refund/locker detail, locker event history and captures, sales/commissions/
+  refunds/payouts reports, kiosk login-based pickup and drop-off) plus features that need
+  new backend; (3) **"tested working, not just designed"**: a works spec per item is part
+  of the gate (`CLAUDE.md` §1.2, G12); (4) **"if something needs a new endpoint, create them
+  and test it also"**: `CLAUDE.md` §2 and G5 now allow additive endpoints and tables,
+  API-tested before their page (Phase 5D §5D.2 lists the five).
 - Live system check before this: `3fc519f` is live (deployed 2026-10-29 23:26), healthy, no
   P2024, no door flood. The 5 s firmware is on the board: it ran 10 h 15 m and took three real
   5 s unlocks in the owner's test (S-04/05/06). At 01:40 UTC the board and camera server both
@@ -2693,16 +2705,18 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: Phase 5D §5D.1, the gate tooling, then theming.** Read
-`phases/PHASE-5D-full-redesign.md` and `design/references/README.md` first. Build, in order:
-the reference capture script (single design URL only, refuses search/gallery URLs, writes the
-item's `NOTES.md` row), `npm run compare -- <item>` (side-by-sides into `review/`), the
-per-viewport visual projects (390/768/1440, kiosk 1080x1920) at `maxDiffPixelRatio: 0.005`,
-a harness route per app, frozen fixtures for every page state, and a 3-run stability runner.
-Then the first `INDEX.md` row, `theming/palette`: two or more real references, `NOTES.md`,
-tokens, gate. One item at a time; nothing new starts until the current item is gated.
-Also open: deploy `a9da472` with the next deploy; the kiosk PC is off (owner); the
-`sellerCode` live check once an item is listed.
+**Real next concrete step: Phase 5D §5D.1, the gate tooling, then shop theming.** Read
+`phases/PHASE-5D-full-redesign.md`, `design/references/README.md` and `INDEX.md` first.
+Build, in order: the reference capture script (single design URL only, refuses
+search/gallery URLs, writes the item's `NOTES.md` row), `npm run compare -- <app>/<kind>/<item>`
+(side-by-sides into `review/`), the per-viewport visual projects (390/768/1440, kiosk
+1080x1920) at `maxDiffPixelRatio: 0.005`, a harness route per app, frozen fixtures for every
+page state, a 3-run stability runner, and the works-spec scaffolding
+(`qa/tests/works/{shop,admin,kiosk}/`). Then the first `INDEX.md` row, `shop/theming/palette`:
+two or more real references, `NOTES.md`, tokens, works and visual gate. One item at a time;
+nothing new starts until the current item is gated. New endpoints (§5D.2) are built and
+API-tested right before the page that needs them. Also open: deploy `a9da472`; the kiosk PC
+is off (owner); the `sellerCode` live check once an item is listed.
 
 **Follow-ups (2 is closed; 1 and 3 still open), real but deliberately not bundled into feature work:** (1) the
 framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the

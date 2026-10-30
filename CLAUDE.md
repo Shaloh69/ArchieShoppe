@@ -36,13 +36,17 @@ motion and richness pass layered on the existing palette, not a re-palette.
 **Owner ruling, 2026-10-30 — SUPERSEDES the two above on design: the current design is
 scrapped altogether and the whole system gets a new one.** Every page in admin, shop and
 kiosk, and every component, element, sprite, loading screen, animation and the theming
-itself, is redesigned from scratch. The colour tokens are no longer held fixed: theming is
-re-derived from its own references (`design/references/theming/`), still WCAG AA. All
-templates captured before this date were deleted: they were screenshots of gallery/search
-pages, unusable as references. Plan, order and checklist:
+itself, is redesigned from scratch. The colour tokens are no longer held fixed: each app's
+theming is re-derived from its own references (`design/references/<app>/theming/`), still
+WCAG AA. All templates captured before this date were deleted: they were screenshots of
+gallery/search pages, unusable as references. Plan, order and checklist:
 `phases/PHASE-5D-full-redesign.md`; every item and its status: `design/references/INDEX.md`.
-Business logic, API contracts, the DB schema and WebSocket shapes are still out of scope
-(§2); this is a front-end redesign.
+
+**Same day, extending it:** each app (shop, admin, kiosk) has its own references, tied only
+to that app and its pages; the redesign also **adds the pages and features each app is
+missing** (23 NEW pages in `INDEX.md`); everything is **tested working, not just designed**
+(§1.2); and **"if something needs a new endpoint, create them and test it also"**: a NEW
+page that needs an endpoint or a table gets it, additively (§2).
 
 ## 1. Non-negotiables
 
@@ -52,8 +56,9 @@ No deadline, shortcut, phase file or other instruction overrides them.**
 1. **Everything has its own set of real references, and you build from them.** Every
    page, component, element, sprite, loading screen, animation (a top-up landing, a moving
    element, a transition) and the theming itself has its own folder under
-   `design/references/` (`design/references/README.md` defines the layout; `INDEX.md` lists
-   every item), holding:
+   `design/references/<app>/<kind>/<item>/`, **per app: shop, admin and kiosk each have their
+   own set, tied only to that app and its pages, nothing shared**
+   (`design/references/README.md` defines the layout; `INDEX.md` lists every item), holding:
    - **at least two references, each ONE specific design at full resolution**, cropped to
      that design: a single shot's image, a real product's screen, a UI kit frame, a design
      system's own docs page; for motion, a recording or a numbered frame strip with timing.
@@ -64,13 +69,23 @@ No deadline, shortcut, phase file or other instruction overrides them.**
      is deliberately not taken, and the states the item must cover.
 
    Saved before a line of the item's code is written; the code names its folder in a
-   comment (`// Reference: design/references/pages/shop/browse/`). Shared things get their
+   comment (`// Reference: design/references/shop/pages/browse/`). Reused things get their
    own folder, not an incidental appearance in a page's references: a modal used on 20
-   pages has ONE `components/modal/` set. "I looked at something" with nothing on disk does
-   not count.
+   shop pages has ONE `shop/components/modal/` set. "I looked at something" with nothing on
+   disk does not count.
 2. **Never start a new page or component until the current one passes extensive
-   Playwright comparison testing.** One item at a time, in `INDEX.md` order. "Passes" means
-   all of these, with the evidence saved in the item's `review/` folder:
+   Playwright comparison testing, and is proven to actually work.** One item at a time, in
+   `INDEX.md` order. "Passes" means all of these, with the evidence saved in the item's
+   `review/` folder:
+   - **Works, not just looks** (owner, 2026-10-30: "Do tests making sure everything works as
+     intended, not just designing but seeing if it actually works"): every action the item
+     offers is driven end to end by a Playwright functional spec against the real local API
+     and DB, asserting the real outcome (the row in the DB, the balance, the next screen),
+     not just that a button rendered: success paths, validation errors, empty and failure
+     states, permissions. Anything that drives hardware (lockers, cameras) is also checked
+     on the hardware when it is reachable, and says so when it is not. A new endpoint is
+     API-tested first (happy path, auth, validation, the money/state invariant it touches)
+     before its page is built.
    - **Reference comparison**: a Playwright capture of the item placed side by side with
      each of its references (`review/side-by-side-<ref>.png`), read, and a short verdict in
      `NOTES.md` on what matches the references' intent and what deliberately differs.
@@ -113,11 +128,18 @@ No deadline, shortcut, phase file or other instruction overrides them.**
 ## 2. Tech stack for the redesign layer (additive, not a rewrite of business logic)
 
 Keep: Next.js 15 App Router, Prisma, MySQL, Express/WS server, FastAPI CV service, ESP32
-firmware protocol exactly as documented in `Analyzation.md`. **Do not change API contracts,
-DB schema, or WebSocket message shapes** as part of the redesign — this is a front-end and
-infra project, not a backend rewrite. If a redesign need genuinely requires a new endpoint
-(e.g. a kiosk ad-content endpoint), propose it in the relevant phase file, don't add it
-silently.
+firmware protocol exactly as documented in `Analyzation.md`. **Do not change existing API
+contracts, DB schema, or WebSocket message shapes** — what is there keeps its shape, fields
+and meaning, so the live clients and the kiosk never break.
+
+**Owner ruling, 2026-10-30: new pages and features may add backend.** "If something needs
+a new endpoint, create them and test it also." When a Phase 5D page needs an endpoint, a WS
+message or a table that does not exist, build it: **additive only** (new routes, new
+optional fields, new tables or nullable columns through a Prisma migration; never a changed
+or removed field), recorded in the phase file and `docs/decisions/`, and **API-tested before
+its page is built**: happy path, auth/role, validation, and the state or money invariant it
+touches (`qa/tests/api-audit/`, plus the endpoint matrix). A migration is applied to the
+local DB first and reaches the live DB only through a deploy, after a backup (Phase 6 rules).
 
 **Carve-out — payments (owner ruling, 2026-09-19).** Wallet top-ups are paid by GCash and
 approved by an admin in `/top-ups`, not through PayMongo (`PAYMENT_MODE=MANUAL`). The routes,
@@ -162,9 +184,9 @@ Add:
 ## 3. Design tokens (starting point — refine visually in Phase 1, don't skip the token step)
 
 > **Superseded for the redesign, owner ruling 2026-10-30:** the palette below is what is
-> live today, not a constraint. Phase 5D derives new tokens from
-> `design/references/theming/` (still one token layer, still WCAG AA, still defined in
-> `packages/design-system/`). Until then the values below describe the current code.
+> live today, not a constraint. Phase 5D derives each app's tokens from
+> `design/references/<app>/theming/` (one token layer per app, still WCAG AA, still defined
+> in `packages/design-system/`). Until then the values below describe the current code.
 
 ```css
 /* Base neutrals — beige family */

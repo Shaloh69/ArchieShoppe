@@ -221,11 +221,11 @@ changed since the last session, and the next concrete step before doing anything
 
 ### Redesigning an item (Phase 5D, CLAUDE.md §1.1/§1.2)
 ```
-Item: <kind>/<name> (the next un-gated row in design/references/INDEX.md). Before writing UI:
-1. Save at least two references to design/references/<kind>/<name>/, each ONE design at
+Item: <app>/<kind>/<name> (the next un-gated row in design/references/INDEX.md). Before writing UI:
+1. Save at least two references to design/references/<app>/<kind>/<name>/, each ONE design at
    full resolution (never a search or gallery page), and fill in its NOTES.md.
-2. Build it, citing the folder in a comment.
-3. Run the gate: side-by-sides in review/, every viewport and state, maxDiffPixelRatio
+2. Build it, citing the folder in a comment. A missing endpoint is built and API-tested first.
+3. Run the gate: functional specs proving it works, side-by-sides in review/, every viewport and state, maxDiffPixelRatio
    <= 0.005 on frozen data, 3 clean runs, reduced motion, full suite, typecheck, build.
 Only then tick INDEX.md and start the next item.
 ```
