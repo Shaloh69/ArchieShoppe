@@ -32,7 +32,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
 | button | All variants, sizes, states | `shop/elements/button/` | [x] | [x] | [x] | [x] |
-| text-input | Text, password, search, textarea | `shop/elements/text-input/` | [ ] | [ ] | [ ] | [ ] |
+| text-input | Text, password, search, textarea | `shop/elements/text-input/` | [x] | [ ] | [ ] | [ ] |
 | select | Select / dropdown | `shop/elements/select/` | [ ] | [ ] | [ ] | [ ] |
 | checkbox-radio-switch | Checkbox, radio, switch | `shop/elements/checkbox-radio-switch/` | [ ] | [ ] | [ ] | [ ] |
 | chip-badge | Filter chips, count badges | `shop/elements/chip-badge/` | [ ] | [ ] | [ ] | [ ] |
