@@ -50,7 +50,7 @@ Its gaps, drawn by us (below): a single locker door, an open locker door, a stan
   heart, a chosen filter switches its glyph from `regular` to `fill`, never only its colour.
 - ref-05 (M3 consistent style): **one stroke, one corner, one cap across the whole set**,
   including our own glyphs. Our custom glyphs use Phosphor's own stroke (16 units regular, 24
-  bold), round caps and joins, and the 8-unit outer corner Phosphor's rectangles use.
+  bold), round caps and joins, and the corner Phosphor's rectangles use (8 units on the stroke's centre line, 16 on its outer edge).
 
 ## What we deliberately do not take
 
@@ -159,3 +159,29 @@ focus-visible, active and disabled.
 - Additive: `client/shop/components/icons.tsx` still renders the scrapped navbar's icons; the
   scrapped visual suite passes.
 - Shop-only: admin and kiosk do not define `--spacing-icon-md`.
+
+## Reference comparison
+
+Read 2026-10-30, `review/side-by-side-ref-0N-*.png` at 1440x900 (390 and 768 captures beside them).
+
+- **ref-01 + ref-02 M3 grid and live area, match the method.** "Our glyphs" draws each custom
+  glyph at 10x on the 24 grid with the live area shaded, as M3's figures do, and the ink stays
+  inside it (measured in the works spec: every weight's ink box within 24..232 of 256). Differs
+  on purpose: the live area is Phosphor's (195 of 240 px at 10x, 19.5 of 24) rather than M3's 20,
+  and marigold on paper instead of lavender.
+- **ref-03 Apple weights and scales, matches the idea, much narrower on purpose.** Weight is tied
+  to size and to the text beside it (the Sizes rows pair each icon with its type role: xs bold
+  beside a caption, md regular beside a title-4), and the printed stroke stays in 1.25..3 px.
+  We keep two line weights where Apple shows nine; the thin end of Apple's row is exactly what
+  we refuse on paper.
+- **ref-04 Apple variants, matches.** The tab bar shows Browse in its fill twin and the rest in
+  outline, and the saved toggle switches its heart from outline to fill (the works spec proves
+  the path changes, not just the colour). Apple's enclosed variants (heart in a circle or a
+  square) are not taken.
+- **ref-05 M3 consistent style, matches the rule, not the look.** Beside Lockers, Storefront and
+  Camera at 24 px, our LockerDoor, LockerOpen and Kiosk share the stroke, the round caps and the
+  corners and do not stand out; M3's figure does the same with square ends, which we do not take.
+- Honest weak spots: at 16 px LockerOpen's parcel's hole is 1.5 px (bold: 48 - 24 units x 16 / 256) and reads as "a box with a
+  door" rather than "a parcel inside"; use LockerOpen at md or larger, and LockerDoor at xs. The
+  xl Minus probe in Sizes shows Phosphor's duotone back square, which looks odd next to a bare bar;
+  it is there to measure the front stroke, not as a usage example.

@@ -1,0 +1,4 @@
+{
+  "target": "/harness/theming/iconography",
+  "waitFor": "[data-harness-ready]"
+}

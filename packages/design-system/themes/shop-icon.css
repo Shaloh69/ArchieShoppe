@@ -1,0 +1,25 @@
+/* ===========================================================================
+   Shop iconography (Phase 5D).
+   Reference: design/references/shop/theming/iconography/
+   Five icon sizes on the 4px grid, each tied to a type role (Apple SF scales, ref-03):
+   size-icon-xs..xl. The glyphs are Phosphor's (256 grid, live area about 32..224, as M3's
+   grid and live area, ref-01/02) plus three of ours drawn on the same grid with the same
+   stroke (M3 consistent style, ref-05). Weights and the outline-to-fill switch live in
+   client/shop/components/icon/; this file only holds what CSS must.
+   Imported by client/shop only. New names only.
+   =========================================================================== */
+
+@theme static {
+  --spacing-icon-xs: 16px;
+  --spacing-icon-sm: 20px;
+  --spacing-icon-md: 24px;
+  --spacing-icon-lg: 32px;
+  --spacing-icon-xl: 48px;
+}
+
+/* Duotone: the back layer (Phosphor marks it with opacity="0.2", ours too) is a second ink,
+   marigold, like a two-colour print; the front stays in the text colour. */
+.icon-duotone [opacity] {
+  fill: var(--color-tag-9);
+  opacity: 0.45;
+}

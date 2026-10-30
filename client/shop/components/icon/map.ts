@@ -1,0 +1,80 @@
+"use client";
+
+// Reference: design/references/shop/theming/iconography/
+//
+// One meaning, one glyph, so the same idea always looks the same across the shop (M3
+// consistent style, ref-05). Pages ask for a meaning (<Icon name="wallet" />), never a glyph.
+// Items are "photographed on drop-off", never "verified": they get Camera, not a seal.
+import type { Icon } from "@phosphor-icons/react";
+import {
+  ArrowCounterClockwise,
+  Backpack,
+  Bell,
+  BookOpen,
+  Camera,
+  CaretLeft,
+  CaretRight,
+  CheckCircle,
+  Coins,
+  DeviceMobile,
+  FunnelSimple,
+  Heart,
+  Hourglass,
+  Info,
+  Keyhole,
+  List,
+  MagnifyingGlass,
+  PencilRuler,
+  Receipt,
+  Sneaker,
+  SortAscending,
+  Storefront,
+  Tag,
+  Tote,
+  TShirt,
+  UserCircle,
+  Wallet,
+  WarningCircle,
+  X,
+  XCircle,
+} from "@phosphor-icons/react";
+
+import { Kiosk, LockerDoor, LockerOpen } from "./glyphs";
+
+export const ICONS = {
+  browse: Storefront,
+  search: MagnifyingGlass,
+  saved: Heart,
+  bag: Tote,
+  wallet: Wallet,
+  "top-up": Coins,
+  sell: Tag,
+  orders: Receipt,
+  photographed: Camera,
+  refund: ArrowCounterClockwise,
+  hold: Hourglass,
+  notifications: Bell,
+  account: UserCircle,
+  menu: List,
+  filter: FunnelSimple,
+  sort: SortAscending,
+  close: X,
+  back: CaretLeft,
+  next: CaretRight,
+  locker: LockerDoor,
+  "locker-open": LockerOpen,
+  kiosk: Kiosk,
+  "pickup-code": Keyhole,
+  success: CheckCircle,
+  warning: WarningCircle,
+  error: XCircle,
+  info: Info,
+  books: BookOpen,
+  clothing: TShirt,
+  shoes: Sneaker,
+  gadgets: DeviceMobile,
+  supplies: PencilRuler,
+  bags: Backpack,
+} satisfies Record<string, Icon>;
+
+export type IconName = keyof typeof ICONS;

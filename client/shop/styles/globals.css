@@ -35,6 +35,11 @@
    square..pill, shadow-raised/lifted/overlay, surface-*); shop only. */
 @import "@unithrift/design-system/themes/shop-space.css";
 
+/* Phase 5D: the shop's icon sizes and duotone ink (Reference:
+   design/references/shop/theming/iconography/). New names only (size-icon-xs..xl,
+   icon-duotone); shop only. */
+@import "@unithrift/design-system/themes/shop-icon.css";
+
 /* ── Base reset ──────────────────────────────────────────────────────────── */
 /* In @layer base, like the anchors below. Found 2026-10-29 (the kiosk's copy was fixed
    2026-10-27, b0edcc7): unlayered, this beat every border-color utility in the app, so a
