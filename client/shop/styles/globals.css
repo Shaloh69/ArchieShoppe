@@ -40,6 +40,11 @@
    icon-duotone); shop only. */
 @import "@unithrift/design-system/themes/shop-icon.css";
 
+/* Phase 5D: the shop's image frames and illustration inks (Reference:
+   design/references/shop/theming/imagery/). New names only (aspect-item/thumb/capture,
+   size-spot-sm..lg, photo-img, photo-hairline, spot); shop only. */
+@import "@unithrift/design-system/themes/shop-imagery.css";
+
 /* ── Base reset ──────────────────────────────────────────────────────────── */
 /* In @layer base, like the anchors below. Found 2026-10-29 (the kiosk's copy was fixed
    2026-10-27, b0edcc7): unlayered, this beat every border-color utility in the app, so a

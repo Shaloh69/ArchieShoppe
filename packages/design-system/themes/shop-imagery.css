@@ -1,0 +1,58 @@
+/* ===========================================================================
+   Shop imagery (Phase 5D).
+   Reference: design/references/shop/theming/imagery/
+   Three frame ratios, each with one job, from M2's standard list (ref-01): aspect-item 3:4
+   (an item's photo: phones shoot 3:4 portrait), aspect-thumb 1:1 (rows), aspect-capture 4:3
+   (the kiosk camera's own photo). The frame exists before the photo and the photo fades in
+   over it (Wolt BlurHash, ref-02). Spot illustrations in three registers of ink (Atlassian
+   spots, ref-03), composed as M2's empty state (ref-04). A seller's photo is never filtered.
+   Imported by client/shop only. New names only.
+   =========================================================================== */
+
+@theme static {
+  --aspect-item: 3 / 4;
+  --aspect-thumb: 1 / 1;
+  --aspect-capture: 4 / 3;
+
+  --spacing-spot-sm: 112px;
+  --spacing-spot-md: 160px;
+  --spacing-spot-lg: 224px;
+}
+
+/* The photo arrives by fading in over its frame. QA mode (transition: none) and reduced
+   motion (theme.css) both make it instant. */
+.photo-img {
+  transition: opacity 240ms cubic-bezier(0.2, 0, 0, 1);
+}
+.photo-img[data-loaded="false"] {
+  opacity: 0;
+}
+
+/* A 1px inset edge over the photo, so a white product shot keeps its edge on paper. Drawn
+   as an overlay: the photo itself is never touched (no filter, no grade, NOTES.md). */
+.photo-hairline {
+  position: relative;
+}
+.photo-hairline::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-paper-12) 10%, transparent);
+  pointer-events: none;
+}
+
+/* Spot illustrations: line in the icon ink, fills in paper, a marigold accent and a green
+   cheer for the registers that use them. Fills sit slightly out of register with the line,
+   like a two-colour print; accent inks multiply where they overlap (ref-03). */
+.spot {
+  --spot-line: var(--color-paper-12);
+  --spot-body: var(--color-paper-4);
+  --spot-shade: var(--color-paper-6);
+  --spot-accent: var(--color-tag-9);
+  --spot-cheer: var(--color-positive-9);
+}
+.spot [data-ink="accent"],
+.spot [data-ink="cheer"] {
+  mix-blend-mode: multiply;
+}

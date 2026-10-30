@@ -58,6 +58,11 @@ export async function settle(page: Page, waitFor?: string) {
   if (waitFor) await page.locator(waitFor).first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.getByText(/Checking your session/).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);
+  // Loaded is not painted: a full-page capture painted large photos blank until they were decoded
+  // (measured 2026-10-31 on shop/theming/imagery). Images that failed are skipped.
+  await page.evaluate(() =>
+    Promise.all(Array.from(document.images).filter((i) => i.complete && i.naturalWidth).map((i) => i.decode().catch(() => {}))),
+  );
   await page.waitForTimeout(1000);
 }
 

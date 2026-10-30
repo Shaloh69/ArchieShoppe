@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import IconographyHarness from "./theming/iconography";
+import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
 import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
@@ -42,5 +43,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Iconography",
     reference: "design/references/shop/theming/iconography/",
     component: IconographyHarness,
+  },
+  "theming/imagery": {
+    title: "Imagery",
+    reference: "design/references/shop/theming/imagery/",
+    component: ImageryHarness,
   },
 };

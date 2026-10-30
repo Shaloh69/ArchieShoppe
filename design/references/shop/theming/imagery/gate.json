@@ -1,0 +1,4 @@
+{
+  "target": "/harness/theming/imagery",
+  "waitFor": "[data-harness-ready]"
+}

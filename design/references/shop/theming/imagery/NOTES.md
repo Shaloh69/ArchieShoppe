@@ -142,3 +142,26 @@ three registers at sm/md/lg; and an empty-state composition (as ref-04).
   `celebrate` uses both; line stroke 3 at md, round caps.
 - Reduced motion: the photo appears without a transition.
 - Additive: the scrapped shop suite passes. Shop-only: admin and kiosk do not define `--aspect-item`.
+
+## Reference comparison
+
+Read 2026-10-31, `review/side-by-side-ref-0N-*.png` at 1440x900 (390 and 768 captures beside them).
+
+- **ref-01 M2 aspect ratios, matches the method.** "Frames" draws our three ratios as outlined
+  frames with their labels, as M2's figure does, and every photo of every shape (3:4, 4:3, 1:1,
+  9:16) sits in the same 3:4 frame (measured in the works spec). Differs on purpose: three ratios
+  instead of six, marigold on paper instead of pink on grey, and each frame captioned with its job.
+- **ref-02 Wolt BlurHash, matches the intent, not the technique.** The loading cell holds the
+  exact final frame on warm paper (measured: no size change when the photo arrives) and the photo
+  fades in. It is a flat plate, not a per-image colour blur: that needs a stored hash (NOTES above).
+  It is closer to Wolt's "Turn this..." than its "Into this!", and that is the honest gap.
+- **ref-03 Atlassian spots, matches the system.** Clarify is paper inks only, encourage adds one
+  marigold object (the door), celebrate adds green and burst lines like the trophy's; flat fills,
+  no gradients; the works spec reads every fill to prove the registers. Differs on purpose: our
+  spots carry an ink outline with round caps (the icons' family) where Atlassian's are outline-free
+  shapes, and the fills sit out of register for the paper-print note.
+- **ref-04 M2 empty state, matches.** Spot above a short heading, two lines of muted body, one
+  action, centred and no wider than the text. Not taken: the purple, the tinted page, the caps.
+- Honest weak spots: at spot-sm the out-of-register offset (2.8 px) reads more as a blur than a
+  print; spots below md should rarely be used. The specimen is one drawing; whether the style
+  carries a whole set is proven by `shop/sprites/empty-state-art`, not here.

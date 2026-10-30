@@ -144,7 +144,10 @@ export function makeWorld(api: APIRequestContext) {
     },
 
     /** A listing on the cheapest plan, funded, and activated by an admin unless `draft`. Needs a free locker slot. */
-    async listItem(seller: Account, opts: { title?: string; price?: number; draft?: boolean } = {}) {
+    async listItem(
+      seller: Account,
+      opts: { title?: string; price?: number; draft?: boolean; category?: string; image?: { name: string; mimeType: string; buffer: Buffer } } = {},
+    ) {
       const plans = await json(await api.get('/api/lockers/plans'), 'plans', 200);
       const list = Array.isArray(plans) ? plans : plans.plans;
       const plan = [...list].sort((a: any, b: any) => Number(a.price) - Number(b.price))[0];
@@ -157,10 +160,11 @@ export function makeWorld(api: APIRequestContext) {
               title: opts.title ?? 'Works fixture item',
               description: 'Created by a Phase 5D works spec; deleted at teardown.',
               price: opts.price ?? 150,
-              category: 'Tech',
+              category: opts.category ?? 'Tech',
               condition: 'GOOD',
               subscriptionPlanId: plan.id,
             }),
+            ...(opts.image ? { image: opts.image } : {}),
           },
         }),
         'create item (needs a free locker slot)',
@@ -170,7 +174,7 @@ export function makeWorld(api: APIRequestContext) {
       if (!opts.draft) {
         await json(await api.patch(`/api/items/${item.id}/activate`, { headers: await asAdmin() }), 'activate item', 200);
       }
-      return item as { id: string; slotId: string; sellerCode: string; price: string };
+      return item as { id: string; slotId: string; sellerCode: string; price: string; imageUrl: string | null };
     },
 
     async buy(buyer: Account, itemId: string) {
