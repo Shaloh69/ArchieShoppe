@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/checkbox-radio-switch",
+  "waitFor": "[data-harness-ready]"
+}

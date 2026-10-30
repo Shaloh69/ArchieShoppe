@@ -77,7 +77,7 @@ Status: 5 references saved, each opened and checked: design only, no page around
 | Checkbox | 20 px, `rounded-tight` 4 px, 2 px `paper-10` edge on `paper-1`; checked `paper-12` fill with a `paper-1` bold check; indeterminate the same fill with a dash |
 | Radio | 20 px circle, 2 px `paper-10` edge; checked a 2 px `paper-12` edge and a 10 px `paper-12` dot |
 | Card (radio `cards`) | `rounded-control` 10 px, 1 px `paper-8` edge, `paper-1`, 12 px 16 px padding, the radio in the top-right corner; checked a 2 px `paper-12` edge (inset shadow, nothing moves) and `paper-2` ground; title `type-body` 600, meta `type-body-sm` `paper-11`, the price `tnum`; `tag` (a plan's `highlight`) a small marigold `tag-4` label |
-| Switch | track 40 x 24 px, `rounded-pill`; off `paper-5` with a 1 px `paper-10` edge, thumb 18 px `paper-1` with `shadow-xs`; on `paper-12` track, thumb moved 16 px; the label beside it |
+| Switch | track 40 x 24 px, `rounded-pill`; off `paper-5` with a 1 px `paper-10` edge, thumb 18 px `paper-1` with `shadow-raised`; on `paper-12` track, thumb moved 16 px; the label beside it |
 | Hover | the control's edge `paper-12` (the row is the target, so the whole row's hover moves the edge) |
 | Focus | the button's 2 px ink ring at 2 px offset around the control (a card rings the card) |
 | Error | the group's message between legend and options; every box's edge `critical-9` |
@@ -115,3 +115,39 @@ motion or the QA freeze.
      ACTIVE items in those two conditions (one `GET /api/items?condition=` per box, summed).
   4. "Show removed listings": a seller with one ACTIVE and one REMOVED listing sees 1 row with the
      switch off and 2 with it on, equal to the DB's rows for that seller.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+- ref-01 (GOV.UK radios with hint): **matches its intent.** The group is a fieldset whose legend is
+  the question, its hint under it, the options in a column, each with its own hint under its label,
+  and the whole row is the target (measured 44 px or more, clicked by its text in the works spec).
+  **Differs on purpose:** 20 px controls with a 2 px `paper-10` edge rather than GOV.UK's 40 px
+  black rings; the legend at the field-label size, not a heading.
+- ref-02 (GOV.UK checkboxes, error): **matches.** Square boxes for "any of these"; the group's
+  error sits between the hint and the options, bold, in the danger colour, read as "Error: …" in
+  every box's description; the boxes' edges turn brick. **Differs:** no red bar down the group; a
+  disabled option keeps its quiet edge in an error group (it cannot be the fix).
+- ref-03 (Radix RadioCards): **matches.** Choices that need a sentence are cards side by side with a
+  title and a quieter line, the checked one with a heavier edge: the five real plans (days, price,
+  the API's `highlight` as "Recommended") and buy / sell. **Differs:** ink, not blue; the radio
+  itself sits in each card's corner so the choice is never carried by edge weight alone; the card
+  takes `paper-2` when checked; under 640 px the cards stack (current-390x844.png).
+- ref-04 (Radix switch): **matches.** A pill track with a round thumb and the label beside it, for
+  something that takes effect at once ("Show removed listings" filters the seller's real listings
+  without a submit). **Differs:** one size; ink track on, `paper-5` off with a `paper-10` edge.
+- ref-05 (shadcn checkbox): **matches.** Checked is a solid fill with a light check, a description
+  under the label in the quieter ink, disabled rows faded. **Differs:** ink, not black or blue; a
+  20 px box; no "accept terms" (the shop has no such step); the tinted whole-row card is our radio
+  card, not a checkbox variant.
+
+## Findings while building (2026-10-31)
+
+- `choice.css` first sat outside any cascade layer, so its `position: relative` beat Tailwind's
+  `absolute` on the card's corner radio (utilities are layered). It now lives in
+  `@layer components`, where a utility on the element wins, as intended.
+- Keyboard focus enters a radio group on its checked radio (or the first, if none): the visual
+  states capture each group's checked radio.
+- An error-group rule outranked the disabled look (specificity): fixed with `:not(:disabled)`. The
+  change was under the 0.5 % tolerance, so the new baselines were force-rewritten and the crop read.
+- Every live lookup in the works spec is scoped to its live cell: the harness shows the same
+  legends and labels again further down.

@@ -1,0 +1,185 @@
+/* Reference: design/references/shop/elements/checkbox-radio-switch/
+
+   Real inputs with the browser's look removed, so keyboard, forms, :checked, :indeterminate
+   and the accessibility tree stay the browser's own. Square for "any of these", round for "one
+   of these" (GOV.UK, ref-02); checked is a solid ink fill with a light check (shadcn, ref-05);
+   a switch is a pill track with a round thumb (Radix, ref-04). Hover is on the whole row (the
+   label is the target), so .choice-row:hover moves the control's edge. */
+
+/* In the components layer, so a utility on the element (a card radio's `absolute`) wins. */
+@layer components {
+  .choice-box,
+  .choice-radio,
+  .choice-switch {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    flex: none;
+    margin: 0;
+    display: inline-grid;
+    place-content: center;
+    background: var(--color-paper-1);
+    border: 2px solid var(--color-paper-10);
+    cursor: pointer;
+    transition:
+      background-color 120ms ease-out,
+      border-color 120ms ease-out;
+  }
+
+  .choice-box:focus-visible,
+  .choice-radio:focus-visible,
+  .choice-switch:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .choice-row:hover > .choice-box:not(:disabled),
+  .choice-row:hover > .choice-radio:not(:disabled),
+  .choice-row:hover > .choice-switch:not(:disabled),
+  .choice-card:hover .choice-radio:not(:disabled) {
+    border-color: var(--color-paper-12);
+  }
+
+  /* ── Checkbox ── */
+
+  .choice-box {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-tight);
+  }
+
+  .choice-box::before {
+    content: "";
+    width: 14px;
+    height: 14px;
+    background-color: var(--color-paper-1);
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+    /* Phosphor's Check, bold (the icon set's glyphs, shop/theming/iconography) */
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z'/%3E%3C/svg%3E")
+      center / contain no-repeat;
+  }
+
+  .choice-box:indeterminate::before {
+    /* Phosphor's Minus, bold */
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3Cpath d='M228,128a12,12,0,0,1-12,12H40a12,12,0,0,1,0-24H216A12,12,0,0,1,228,128Z'/%3E%3C/svg%3E");
+  }
+
+  .choice-box:checked,
+  .choice-box:indeterminate {
+    background-color: var(--color-paper-12);
+    border-color: var(--color-paper-12);
+  }
+
+  .choice-box:checked::before,
+  .choice-box:indeterminate::before {
+    opacity: 1;
+  }
+
+  /* ── Radio ── */
+
+  .choice-radio {
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-pill);
+  }
+
+  .choice-radio::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-12);
+    opacity: 0;
+    scale: 0.4;
+    transition:
+      opacity 120ms ease-out,
+      scale 120ms ease-out;
+  }
+
+  .choice-radio:checked {
+    border-color: var(--color-paper-12);
+  }
+
+  .choice-radio:checked::before {
+    opacity: 1;
+    scale: 1;
+  }
+
+  /* ── Switch ── */
+
+  .choice-switch {
+    width: 40px;
+    height: 24px;
+    border-width: 1px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-5);
+    place-content: center start;
+    padding-inline: 2px;
+  }
+
+  .choice-switch::before {
+    content: "";
+    width: 18px;
+    height: 18px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-raised);
+    transition: translate 120ms ease-out;
+  }
+
+  .choice-switch:checked {
+    background-color: var(--color-paper-12);
+    border-color: var(--color-paper-12);
+  }
+
+  .choice-switch:checked::before {
+    translate: 16px 0;
+  }
+
+  /* ── Error and disabled ── */
+
+  /* Not a disabled option: it cannot be the fix, so it stays quiet. */
+  [data-invalid] .choice-box:not(:checked):not(:indeterminate):not(:disabled),
+  [data-invalid] .choice-radio:not(:checked):not(:disabled) {
+    border-color: var(--color-critical-9);
+  }
+
+  .choice-box:disabled,
+  .choice-radio:disabled,
+  .choice-switch:disabled {
+    cursor: not-allowed;
+    background-color: var(--color-paper-3);
+    border-color: var(--color-paper-6);
+  }
+
+  .choice-box:disabled:checked,
+  .choice-box:disabled:indeterminate,
+  .choice-switch:disabled:checked {
+    background-color: var(--color-paper-6);
+    border-color: var(--color-paper-6);
+  }
+
+  .choice-radio:disabled::before {
+    background-color: var(--color-paper-6);
+  }
+
+  /* ── Motion off ── */
+
+  html[data-qa-mode="1"] :is(.choice-box, .choice-radio, .choice-switch),
+  html[data-qa-mode="1"] :is(.choice-box, .choice-radio, .choice-switch)::before {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.choice-box, .choice-radio, .choice-switch),
+    :is(.choice-box, .choice-radio, .choice-switch)::before {
+      transition: none;
+    }
+  }
+
+  /* In a card the card carries the ring; the radio in its corner does not ring twice. */
+  .choice-card .choice-radio:focus-visible {
+    outline: none;
+  }
+}

@@ -1,6 +1,7 @@
 import type { ComponentType } from "react";
 
 import ButtonHarness from "./elements/button";
+import CheckboxRadioSwitchHarness from "./elements/checkbox-radio-switch";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
@@ -66,5 +67,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Select",
     reference: "design/references/shop/elements/select/",
     component: SelectHarness,
+  },
+  "elements/checkbox-radio-switch": {
+    title: "Checkbox, radio, switch",
+    reference: "design/references/shop/elements/checkbox-radio-switch/",
+    component: CheckboxRadioSwitchHarness,
   },
 };
