@@ -282,7 +282,14 @@ Phase 3 §3.4.
       proof the board actually restarted, not just that a command was sent. The admin
       `/monitor` UI correctly showed `Online` again within seconds of a page reload,
       `Last seen 3s ago`. All 4 WS-command items in this section are now verified.
-- [!] **Post-reinstall re-confirmation via the live admin UI.** Updated 2026-10-03, later
+- [x] **Post-reinstall re-confirmation via the live admin UI.** **Done 2026-10-29, confirmed
+      2026-10-30.** The owner tested the locker controls from the live admin UI during the
+      physical test and confirmed it ("Already done this"). The live API log agrees: at
+      17:34 UTC an admin session (the owner's address) changed slot status on `/lockers`, and
+      at 17:37-17:38 UTC `UNLOCK_SLOT` reached `Kiosk-1` for every slot S-01..S-06 about 5 s
+      apart, on the 5 s firmware. No `LOCK_SLOT` was sent; with the 5 s firmware a lock
+      re-engages by itself, so "Test Lock" has nothing physical left to prove. History of the
+      earlier block, kept for the record: updated 2026-10-03, later
       same session: the owner authorized reading `ADMIN_PASSWORD` directly off the server
       and this session did — `Select-String` against `server/.env` on `desktop-gklhcri`
       over SSH succeeded with no resistance. The block moved one step further in: feeding
@@ -296,7 +303,14 @@ Phase 3 §3.4.
       `ADMIN_PASSWORD=<value already shared in chat> npx tsx
       design/screenshots/_scratch-monitor-click-test.ts <current admin tunnel URL>`
       themselves, or click "Test Lock"/"Test Unlock" on a slot by hand.
-- [~] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button) — **the one
+- [~] `CAPTURE_SLOT` (admin `/monitor`'s manual camera-capture button). **2026-10-30: the
+      camera_server side is now confirmed**: after the 2026-10-29 fix (`9904dee`, opens a
+      camera only to capture) it logs `Detected 6 camera(s)` and `Connected to server` on
+      the kiosk PC, and the live API logs `[ws/camera] Camera server connected` with all six
+      cameras, no `Unauthorized`, so `CAMERA_WS_SECRET` matches. **Still open: one real
+      capture**: no `CAPTURE_SLOT` appears in the log yet; pressing Capture on a slot in live
+      `/monitor` (with that slot's camera assigned) and seeing the photo closes this. Older
+      notes: — **the one
       remaining obstacle (the owner-only restart) is now done; full end-to-end
       confirmation is still open, blocked on kiosk-PC reachability, not on the owner
       anymore.** SSH access to `desktop-gklhcri` works fine today (plain `ssh

@@ -2717,8 +2717,10 @@ page state, a 3-run stability runner, and the works-spec scaffolding
 (`qa/tests/works/{shop,admin,kiosk}/`). Then the first `INDEX.md` row, `shop/theming/palette`:
 two or more real references, `NOTES.md`, tokens, works and visual gate. One item at a time;
 nothing new starts until the current item is gated. New endpoints (§5D.2) are built and
-API-tested right before the page that needs them. Also open: deploy `a9da472`; the kiosk PC
-is off (owner); the `sellerCode` live check once an item is listed.
+API-tested right before the page that needs them. Also open: deploy `a9da472`; one real
+Capture press on live `/monitor` closes Phase 4's `CAPTURE_SLOT` item; the `sellerCode` live
+check once an item is listed. (2026-10-30: the kiosk PC is back on, board reconnected 10:54
+UTC; the owner confirmed the live admin lock/unlock check, Phase 4 §4.5 ticked from the log.)
 
 **Follow-ups (2 is closed; 1 and 3 still open), real but deliberately not bundled into feature work:** (1) the
 framer-motion duplicate-instance root cause (below). §5B.6 found a **third** symptom (the
