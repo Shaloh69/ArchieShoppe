@@ -104,7 +104,11 @@ after a backup.
       `build_shop_palette.py`, 96 AA pairs, `docs/decisions/phase-5d-shop-palette.md`, gate PASS
       in `review/GATE.md`). **typography: GATED 2026-10-30** (3 checked refs, Bricolage + Figtree
       via next/font, nine responsive tokens in `themes/shop-type.css`, works 7/7, gate PASS 9/9
-      in `review/GATE.md`). Next: spacing-radius-shadow, iconography, imagery.
+      in `review/GATE.md`). **spacing-radius-shadow: GATED 2026-10-30** (4 checked refs: GOV.UK
+      responsive spacing, M3 radius scale, Atlassian elevation, Comeau shadow palette;
+      `themes/shop-space.css`: sp-0..9 growing from 768, seven radii by use, warm layered
+      raised/lifted/overlay shadows and surface-* roles; works 8/8, gate PASS 9/9). Next:
+      iconography, imagery.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.

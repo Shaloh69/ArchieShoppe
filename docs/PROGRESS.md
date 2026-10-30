@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-item, `shop/theming/palette`, is GATED. Next: `shop/theming/typography`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography` and `spacing-radius-shadow` are GATED. Next: `shop/theming/iconography`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,24 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-30, latest: shop/theming/typography GATED (gate PASS 9/9)
+## 2026-10-30, latest: shop/theming/spacing-radius-shadow GATED (gate PASS 9/9)
+
+- Environment: API :3001 was still up with the rate-limit bypass (no `RateLimit` headers); admin
+  :3002 and kiosk :3003 were still running from 19:29; started the shop on :3000 in QA mode
+  (`data-qa-mode="1"` checked). `Get-NetTCPConnection`/netstat missed IPv6 listeners here: probe by HTTP.
+- References (Opus): GOV.UK responsive spacing table, M3 corner radius scale figure, Atlassian
+  elevation layers figure, Comeau shadow palette preview; each opened, design only.
+- Built: `packages/design-system/themes/shop-space.css` (shop only, new names only):
+  `--spacing-sp-0..9` (`p-sp-4`...; sp-4..9 grow at 768: 16/20 ... 48/96), radii `square tight
+  control card panel sheet pill` (0/4/10/14/20/28/9999), `shadow-raised/lifted/overlay` (3/4/7
+  layers, x = 0, tinted `--shadow-tint: 40deg 28% 24%`), `surface-sunken/default/raised/lifted/overlay`.
+  Harness `client/shop/harness/theming/spacing-radius-shadow.tsx`; works 8/8; visual baselines read.
+- Measured: Tailwind's `shadow-*` emits four empty `rgba(0,0,0,0) 0 0 0 0` slots before the
+  theme layers; the works spec drops them when counting layers.
+- Gate PASS 9/9 (stable 3/3, shop suite 21 passed, typecheck, next build). INDEX and phase file ticked.
+- Next concrete step: `shop/theming/iconography` (INDEX row 27): references not saved yet.
+
+## 2026-10-30, earlier: shop/theming/typography GATED (gate PASS 9/9)
 
 - Built: Bricolage Grotesque (titles) + Figtree (text) via `next/font` in `client/shop/config/fonts.ts`,
   wired in `app/layout.tsx`; nine responsive tokens + `tnum` in `packages/design-system/themes/shop-type.css`
@@ -2772,16 +2789,14 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: Phase 5D §5D.3, BUILD `shop/theming/typography` from its NOTES.md**
-(palette is gated). Its references are saved and checked (GOV.UK responsive type scale,
-Bricolage Grotesque specimen, Figtree tabular figures) and `NOTES.md` already fixes the
-decisions: `--font-title` Bricolage Grotesque, `--font-text` Figtree via `next/font/google`
-(additive beside the old fonts), nine tokens `display`, `title-1..4`, `body-lg`, `body`,
-`body-sm`, `caption` with small (< 768) and large sizes and line heights in its table,
-tabular figures for every price, and the works check list. Remaining: tokens in
-`packages/design-system/themes/` (shop only), the harness entry, gate.json, visual + works
-specs, baselines read, compare + verdict, `npm run gate` PASS, tick INDEX. **Model: Sonnet is
-enough for this build** (CLAUDE.md §10); Opus again for the next item's reference choice.
+**Real next concrete step: Phase 5D §5D.3, `shop/theming/iconography`** (palette, typography and
+spacing-radius-shadow are gated). Save and check two or more real references (one design each,
+never a gallery: Phosphor's icon grid and homepage list do not count), fill NOTES.md (family,
+weights, sizes on the spacing scale, stroke, the custom locker/kiosk glyphs, a11y labels),
+then build tokens/components, harness, works + visual specs, `npm run compare`, `npm run gate`
+PASS, tick INDEX. **Model: Opus for the reference choice, Sonnet for the build** (CLAUDE.md §10).
+Candidates seen, not yet saved: M3 "designing icons" figures (24 dp grid at 1000 %, 20 dp live
+area; direct firebasestorage image URLs on m3.material.io/styles/icons/designing-icons).
 The general loop for every later item: Same loop per item: `npm run ref -- <item> <url> --name=..
 --author=.. --selector=..` for 2+ references, OPEN EACH IMAGE and mark it Checked (design only,
 no page around it) or delete and re-crop; fill NOTES.md before code; build (cite the folder);
