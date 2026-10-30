@@ -292,6 +292,14 @@ you do:
 3. This is what makes a single kickoff prompt sufficient to drive the whole project to
    completion (see `KICKOFF_PROMPT.md`) — the continuity lives in `docs/PROGRESS.md`,
    not in one unbroken conversation.
+4. **Keep going while there is context; a new session only when it runs out** (owner,
+   2026-10-30: "if you have enough context continue, only create a new session unless
+   context or conversation is getting too long"). Finishing an item, a sub-phase or a
+   piece of work is not a reason to stop and hand off: commit, update `docs/PROGRESS.md`,
+   and start the next item in the same session. End the session (phase table +
+   continuation prompt, §9) only when the context or the conversation is getting too long
+   to work well, when the whole project is done, or on a §7 condition. Keep
+   `docs/PROGRESS.md` current after every item regardless, so a cut-off never loses work.
 
 ## 7. The ONLY conditions that pause execution and wait for a human
 
@@ -352,7 +360,7 @@ restates its sharpest points on every turn. This file still wins on any conflict
   than more work. Keep it to the table plus a few sentences. (Standing owner instruction,
   reaffirmed 2026-09-25: "Add to the RULES that you will ALWAYS FOLLOW to show a Phase
   Report with percentage In Table Form.")
-- **End every session with a ready-to-paste continuation prompt, always** (standing owner
+- **End every session with a ready-to-paste continuation prompt, always** (a session ends only when context runs short, §6.4; finishing an item is not the end of a session) (standing owner
   instruction, 2026-09-25: "always end a prompt for the continuation in every session").
   After the phase-standings table, give one short prompt the owner can paste as the first
   message of the next session: point it at `CLAUDE.md` → `docs/PROGRESS.md` → the current
