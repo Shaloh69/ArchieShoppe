@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow` and `iconography` are GATED. Next: `shop/theming/imagery`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming). Next: `shop/elements/button`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,36 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-30, latest: shop/theming/iconography GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/theming/imagery GATED (gate PASS 9/9); all shop theming done
+
+- Environment: all up (Docker, API :3001 without RateLimit headers, shop :3000 QA mode, admin
+  :3002, kiosk :3003), probed by HTTP.
+- References (Opus), each opened, design only: M2 aspect-ratio figure, Wolt BlurHash README figure,
+  Atlassian spot illustrations figure, M2 empty-state figure (direct image files). Ruled out:
+  Gestalt Image docs (demos blank headless), M2 square figures (< 1000 px), Polaris imagery
+  (redirects), IBM photography (gone), GitLab illustration (281 px SVGs).
+- Measured first: one nullable `Item.imageUrl`, stored as uploaded; 217/224 local items have no
+  photo, the rest are 1x1 seed pixels; so "no photo" is the main state and the fixture photos are
+  our own (`qa/fixtures/imagery/make_photos.py`).
+- Built: `themes/shop-imagery.css` (aspect-item 3:4, aspect-thumb 1:1, aspect-capture 4:3,
+  spot-sm/md/lg 112/160/224, photo fade, hairline overlay, spot inks); `client/shop/components/
+  imagery/` ItemPhoto + ItemPhotoFrame, CapturePrint ("Photographed on drop-off"), LockerSpot
+  (clarify/encourage/celebrate); harness `harness/theming/imagery.tsx` with a live `?item=` cell.
+  Decision: `docs/decisions/phase-5d-shop-imagery.md`.
+- Found: in dev `assetUrl()` sends photos to :3001, and the API's helmet header
+  `Cross-Origin-Resource-Policy: same-origin` makes the browser block them, so every item photo is
+  broken in dev on the scrapped pages (production loads same-origin and is fine). ItemPhoto uses
+  the relative `/media/...` through the app's own rewrite; the API header is untouched.
+- Found: a full-page capture painted large photos blank until decoded; `qa/scripts/_capture.ts`
+  `settle()` now decodes loaded images, and the imagery visual spec does the same.
+- `/harness/<anything>` answers 200 (the catch-all route), so a "missing" harness file is not a
+  404: the broken cell uses a missing `/media/items/...` instead (a real 404 through the proxy).
+- Works 12/12 (a real upload through `POST /api/items` with the photo, its file deleted after),
+  stable 3/3, shop suite 27 passed, typecheck, next build. Gate PASS 9/9.
+- Next concrete step: `shop/elements/button` (INDEX, shop / elements, first row): references not
+  saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-30, earlier: shop/theming/iconography GATED (gate PASS 9/9)
 
 - Environment: everything was already up (Docker, API :3001 without RateLimit headers, shop :3000
   with `data-qa-mode="1"`, admin :3002, kiosk :3003), probed by HTTP.

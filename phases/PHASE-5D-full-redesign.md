@@ -99,7 +99,7 @@ after a backup.
 
 ## 5D.3 — Shop, in INDEX order, one item at a time
 
-- [~] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
+- [x] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
       **palette: GATED 2026-10-30** (4 checked refs, `themes/shop.css` from
       `build_shop_palette.py`, 96 AA pairs, `docs/decisions/phase-5d-shop-palette.md`, gate PASS
       in `review/GATE.md`). **typography: GATED 2026-10-30** (3 checked refs, Bricolage + Figtree
@@ -111,7 +111,13 @@ after a backup.
       **iconography: GATED 2026-10-30** (5 checked refs: M3 grid, live area, consistent style;
       Apple SF weights/scales and variants; Phosphor 2.1.10, `themes/shop-icon.css` size-icon-xs..xl,
       `components/icon/` Icon, IconButton, meaning map, our LockerDoor/LockerOpen/Kiosk;
-      `docs/decisions/phase-5d-shop-icons.md`; works 10/10, gate PASS 9/9). Next: imagery.
+      `docs/decisions/phase-5d-shop-icons.md`; works 10/10, gate PASS 9/9).
+      **imagery: GATED 2026-10-31** (4 checked refs: M2 aspect ratios, Wolt BlurHash, Atlassian
+      spots, M2 empty state; `themes/shop-imagery.css` aspect-item/thumb/capture 3:4, 1:1, 4:3 and
+      spot sizes; `components/imagery/` ItemPhoto (loading, loaded, none, broken; cover, contain;
+      never filtered; same-origin /media), CapturePrint, the spot style; own fixture photos;
+      `docs/decisions/phase-5d-shop-imagery.md`; works 12/12 incl. a real upload, gate PASS 9/9).
+      All five shop theming items gated. Next: `shop/elements/button`.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.

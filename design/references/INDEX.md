@@ -25,7 +25,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | typography | Type families, scale, weights | `shop/theming/typography/` | [x] | [x] | [x] | [x] |
 | spacing-radius-shadow | Spacing scale, radii, elevation | `shop/theming/spacing-radius-shadow/` | [x] | [x] | [x] | [x] |
 | iconography | Icon style | `shop/theming/iconography/` | [x] | [x] | [x] | [x] |
-| imagery | Photo treatment, placeholders, illustration style | `shop/theming/imagery/` | [ ] | [ ] | [ ] | [ ] |
+| imagery | Photo treatment, placeholders, illustration style | `shop/theming/imagery/` | [x] | [x] | [x] | [x] |
 
 ## shop / elements
 
