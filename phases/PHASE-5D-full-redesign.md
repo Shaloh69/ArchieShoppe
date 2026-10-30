@@ -41,23 +41,40 @@ Branch: `redesign/phase-5d-full-redesign`, stacked on `redesign/phase-5c-paymong
 
 ## 5D.1 — Gate tooling, before any design work (§1.2 cannot be met without it)
 
-- [ ] A reference capture script that saves one design at full resolution from a single
+- [x] A reference capture script that saves one design at full resolution from a single
       URL and refuses search/gallery/collection URLs; writes the row into the item's
       `NOTES.md`. (The old `_scratch-capture-refs.ts` captured whole search pages; deleted.)
-- [ ] `npm run compare -- <app>/<kind>/<item>`: Playwright capture of an item beside each of
-      its references, saved to the item's `review/` folder.
-- [ ] Visual projects per viewport: shop and admin at 390x844, 768x1024, 1440x900; kiosk
+      `npm run ref` (`qa/scripts/capture-reference.ts`): 16/16 URL shapes classified right,
+      a Dribbble search refused with exit 2; thumbnail grids and < 1000 px refused; the row's
+      **Checked** cell starts `NOT YET` (owner rule, 2026-10-30: always look at each image,
+      design only, never the page around it; the gate fails unchecked refs).
+- [x] `npm run compare -- <app>/<kind>/<item>`: Playwright capture of an item beside each of
+      its references, saved to the item's `review/` folder. Also `--before` (existing pages,
+      never overwritten) and `before-after-<vp>.png`.
+- [x] Visual projects per viewport: shop and admin at 390x844, 768x1024, 1440x900; kiosk
       at 1080x1920. Redesign specs use `maxDiffPixelRatio: 0.005` (the current 2% hid real
-      changes three times in October: §5B.7 notes in `docs/PROGRESS.md`).
-- [ ] A component harness route per app (shop already has `/design-system`) that renders
+      changes three times in October: §5B.7 notes in `docs/PROGRESS.md`). `rd-<app>-<width>`
+      in `playwright.config.ts`; `shot()` adds a reduced-motion baseline per capture.
+- [x] A component harness route per app (shop already has `/design-system`) that renders
       every variant and state of each element/component for isolated captures.
-- [ ] Frozen fixtures for every data-driven page state (`qa/fixtures/visual/`), so loading,
-      empty, error and populated are all deterministic.
-- [ ] A `stable` runner: the item's visual set three times in a row, no updates between.
-- [ ] Functional ("works") spec scaffolding per app (`qa/tests/works/{shop,admin,kiosk}/`):
+      `/harness/<kind>/<item>` in shop, admin and kiosk (`client/<app>/harness/registry.ts`);
+      404 in a production build unless QA mode; the kiosk idle guard skips it.
+- [~] Frozen fixtures for every data-driven page state (`qa/fixtures/visual/`), so loading,
+      empty, error and populated are all deterministic. `npm run fixtures` (from gate.json)
+      verified against the real API (a list frozen and emptied, codes blanked); `withState()`
+      serves them, holds (loading) or 500s (error). Not yet exercised by a page: the first
+      data-driven page proves it. A non-list response (wallet balance) is unchanged by
+      "emptying": such a state needs a hand-written fixture.
+- [x] A `stable` runner: the item's visual set three times in a row, no updates between.
+- [x] Functional ("works") spec scaffolding per app (`qa/tests/works/{shop,admin,kiosk}/`):
       throwaway-fixture helpers (buyer, seller, funded wallet, listed item, order, refund),
       DB assertions through the API, cleanup that always runs. Every item's works spec lives
-      here and runs in the gate.
+      here and runs in the gate. `qa/tests/works/_works.ts`; scaffolds 6/6 across the three
+      apps, 0 leftover rows (also after a failing run); cleanup refuses a non-local DB and any
+      account that is not a `works-*` throwaway.
+- [x] `npm run gate -- <item>`: every §1.2 check in order (references incl. Checked, cited,
+      evidence, tolerance, works, 3-run stable, the app's whole visual suite, typecheck,
+      `next build` into `.next-gate/`), written to the item's `review/GATE.md`.
 
 ## 5D.2 — New backend the NEW pages need (built and API-tested before their page)
 
@@ -82,7 +99,10 @@ after a backup.
 
 ## 5D.3 — Shop, in INDEX order, one item at a time
 
-- [ ] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
+- [~] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
+      **palette: GATED 2026-10-30** (4 checked refs, `themes/shop.css` from
+      `build_shop_palette.py`, 96 AA pairs, `docs/decisions/phase-5d-shop-palette.md`, gate PASS
+      in `review/GATE.md`). Next: typography, spacing-radius-shadow, iconography, imagery.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.

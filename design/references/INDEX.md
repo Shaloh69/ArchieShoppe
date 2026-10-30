@@ -21,7 +21,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| palette | Colour palette, semantic colours | `shop/theming/palette/` | [ ] | [ ] | [ ] | [ ] |
+| palette | Colour palette, semantic colours | `shop/theming/palette/` | [x] | [x] | [x] | [x] |
 | typography | Type families, scale, weights | `shop/theming/typography/` | [ ] | [ ] | [ ] | [ ] |
 | spacing-radius-shadow | Spacing scale, radii, elevation | `shop/theming/spacing-radius-shadow/` | [ ] | [ ] | [ ] | [ ] |
 | iconography | Icon style | `shop/theming/iconography/` | [ ] | [ ] | [ ] | [ ] |
