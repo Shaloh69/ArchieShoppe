@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button` is GATED. Next: `shop/elements/text-input`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button` and `text-input` are GATED. Next: `shop/elements/select`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,40 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/button GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/text-input GATED (gate PASS 9/9)
+
+- Environment: all up (Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003),
+  probed by HTTP.
+- References (Opus), each opened, design only: M3 text-field anatomy figure (direct image file);
+  GOV.UK Design System examples, prefix+suffix with error, password input with error, character
+  count, captured with `--selector=body --viewport=640x900 --scale=3` (the example page's body IS the
+  example; `.govuk-form-group` clipped the inputs' bottom edge, and a 1440 viewport stretched the
+  field, both deleted and re-taken); Radix Themes TextField opening example (search slot) and
+  Variant example. Ruled out: GOV.UK's error-message default (a date input).
+- Built: `client/shop/components/text-field/text-field.tsx`: a `Field` shell (label above, hint,
+  error between label and field with a hidden "Error:", `labelHidden` for a nav search) and
+  `TextField` (₱ prefix segment, aria-hidden; leading icon), `PasswordField` (Show/Hide text button
+  in the trailing slot, live region, back to `type=password` on the form's submit), `SearchField`
+  (magnifier, clear and Escape keep focus), `TextArea` (`field-sizing: content` from 3 to 8 lines,
+  GOV.UK count sentence, over the limit invalid but never cut). Heights 36/44/52 = the button's;
+  16 px text at sm and md so iOS never zooms; edge paper-8, hover paper-10 (paper-9 was invisible),
+  focus 2 px ink edge + the button's ring; selection marigold tag-4. Harness
+  `harness/elements/text-input.tsx`, `?live=1` adds a real register form and a real search.
+- Found: browsers match `:focus-visible` on a text field after a mouse click too, so a field cannot
+  have a keyboard-only ring; NOTES records one focus look by key or click.
+- Found (test): `End` in a textarea stops at the wrapped line's end; use `Control+End`.
+  `elementStates`' active capture is a press and release, a real click (it toggled Show).
+- `elementStates(page, el, name, margin, frame)` in `_redesign.ts`: an optional frame locator the
+  clip is measured from (a field's box around its input); defaults to the element, button
+  baselines unchanged (shop suite 75 passed).
+- Works 11/11 (a register whose 400 lands under the password field focused, whose 201 makes one
+  User row, whose 409 lands under email; throwaways purged, 0 `works-ti-%` left; a search whose
+  count equals the DB's ACTIVE title/description match), stable 3/3 (27 captures), typecheck,
+  next build.
+- Next concrete step: `shop/elements/select` (INDEX, shop / elements, third row: select /
+  dropdown): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/button GATED (gate PASS 9/9)
 
 - Environment: all up (Docker, MySQL :3309, API :3001 without RateLimit headers, shop :3000,
   admin :3002, kiosk :3003, all `data-qa-mode="1"`), probed by HTTP.

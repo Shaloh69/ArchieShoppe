@@ -124,7 +124,12 @@ after a backup.
       outline / ghost / danger, sm 36 / md 44 / lg 52, a currentColor state layer 8 % / 14 %, a
       bevel on ink and brick that drops 1 px when pressed, loading by aria-disabled so focus stays;
       works 8/8 incl. a held real top-up double-clicked: one POST, one row; gate PASS 9/9).
-      Next: `shop/elements/text-input`.
+      **text-input: GATED 2026-10-31** (6 checked refs: M3 anatomy, GOV.UK prefix+error, password
+      and character count, Radix search and variants; `components/text-field/` Field shell +
+      TextField (₱ prefix, icon), PasswordField (Show/Hide, hidden again on submit), SearchField
+      (clear, Escape), TextArea (grows, counts, never cuts); heights equal the button's; works 11/11
+      incl. a real register whose 400 and 409 land on their own fields and a search whose count is
+      the DB's; gate PASS 9/9). Next: `shop/elements/select`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
