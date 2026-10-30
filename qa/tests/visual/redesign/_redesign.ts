@@ -37,6 +37,8 @@ export const test = base.extend({
 
 /** Same settle as qa/tests/visual/_visual-helpers.ts: pointer parked, auth gate gone, fonts in, fade-ins done. */
 export async function settle(page: Page) {
+  // Next's dev-mode indicator badge is dev tooling, not the app; it moved between runs in October.
+  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
   await page.mouse.move(0, 0);
   await page.getByText(/Checking your session/).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
   await page.evaluate(() => document.fonts.ready);

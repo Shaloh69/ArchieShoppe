@@ -52,6 +52,8 @@ export async function signIn(page: Page, origin: string, who: string) {
 }
 
 export async function settle(page: Page, waitFor?: string) {
+  // Next's dev-mode indicator badge is dev tooling, not the app.
+  await page.addStyleTag({ content: 'nextjs-portal { display: none !important; }' });
   await page.mouse.move(0, 0);
   if (waitFor) await page.locator(waitFor).first().waitFor({ state: 'visible', timeout: 30_000 });
   await page.getByText(/Checking your session/).waitFor({ state: 'hidden', timeout: 15_000 }).catch(() => {});
