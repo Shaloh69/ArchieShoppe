@@ -107,8 +107,11 @@ after a backup.
       in `review/GATE.md`). **spacing-radius-shadow: GATED 2026-10-30** (4 checked refs: GOV.UK
       responsive spacing, M3 radius scale, Atlassian elevation, Comeau shadow palette;
       `themes/shop-space.css`: sp-0..9 growing from 768, seven radii by use, warm layered
-      raised/lifted/overlay shadows and surface-* roles; works 8/8, gate PASS 9/9). Next:
-      iconography, imagery.
+      raised/lifted/overlay shadows and surface-* roles; works 8/8, gate PASS 9/9).
+      **iconography: GATED 2026-10-30** (5 checked refs: M3 grid, live area, consistent style;
+      Apple SF weights/scales and variants; Phosphor 2.1.10, `themes/shop-icon.css` size-icon-xs..xl,
+      `components/icon/` Icon, IconButton, meaning map, our LockerDoor/LockerOpen/Kiosk;
+      `docs/decisions/phase-5d-shop-icons.md`; works 10/10, gate PASS 9/9). Next: imagery.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.

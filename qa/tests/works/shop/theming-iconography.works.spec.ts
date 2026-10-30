@@ -56,7 +56,7 @@ test("our glyphs: Phosphor's stroke, round caps and joins, ink inside the 24..23
   await open(page);
   const glyphs = await page.locator('[data-ours]').evaluateAll((svgs) =>
     svgs.map((svg) => {
-      const shapes = [...svg.querySelectorAll('path, rect')] as SVGGraphicsElement[];
+      const shapes = Array.from(svg.querySelectorAll('path, rect')) as SVGGraphicsElement[];
       let [x0, y0, x1, y1] = [Infinity, Infinity, -Infinity, -Infinity];
       const strokes = new Set<string>();
       const caps = new Set<string>();
@@ -139,7 +139,7 @@ test('duotone: the back layer is marigold tag-9 at 0.45, the front the text colo
   for (const sel of ['[data-size-cell="xl"] svg', '[data-ours="LockerDoor"][data-ours-weight="duotone"]']) {
     const r = await page.locator(sel).evaluate((svg) => {
       const back = svg.querySelector('[opacity]')!;
-      const front = [...svg.querySelectorAll('path, rect')].find((e) => !e.closest('[opacity]'))!;
+      const front = Array.from(svg.querySelectorAll('path, rect')).find((e) => !e.closest('[opacity]'))!;
       const f = getComputedStyle(front);
       return {
         backFill: getComputedStyle(back).fill,
@@ -166,7 +166,7 @@ test('every tone keeps 3:1 against paper-1, paper-2 and paper-3', async ({ page 
     };
     return papers.flatMap((p) => {
       const bg = lum(getComputedStyle(p).backgroundColor);
-      return [...p.querySelectorAll('[data-tone]')].map((i) => {
+      return Array.from(p.querySelectorAll('[data-tone]')).map((i) => {
         const fg = lum(getComputedStyle(i).color);
         const [hi, lo] = fg > bg ? [fg, bg] : [bg, fg];
         return { paper: p.getAttribute('data-paper'), tone: i.getAttribute('data-tone'), ratio: (hi + 0.05) / (lo + 0.05) };

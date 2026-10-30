@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography` and `spacing-radius-shadow` are GATED. Next: `shop/theming/iconography`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow` and `iconography` are GATED. Next: `shop/theming/imagery`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,29 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-30, latest: shop/theming/spacing-radius-shadow GATED (gate PASS 9/9)
+## 2026-10-30, latest: shop/theming/iconography GATED (gate PASS 9/9)
+
+- Environment: everything was already up (Docker, API :3001 without RateLimit headers, shop :3000
+  with `data-qa-mode="1"`, admin :3002, kiosk :3003), probed by HTTP.
+- References (Opus), each opened, design only: M3 icon grid at 1000 %, M3 20 dp live area, M3
+  consistent style (firebasestorage figure files from m3.material.io/styles/icons/designing-icons),
+  Apple HIG SF Symbols weights x scales and outline/fill variants (developer.apple.com/tutorials/
+  images/com.apple.HIG/*.png). Ruled out: carbondesignsystem.com icons/design and lucide.dev's
+  design guide render nothing headless.
+- Built: `@phosphor-icons/react@2.1.10` in `client/shop` (exact); `themes/shop-icon.css`
+  (`size-icon-xs..xl` 16/20/24/32/48, `.icon-duotone` back layer tag-9 at 0.45);
+  `client/shop/components/icon/` (`Icon` with weight by size and `selected` -> fill, `IconButton`
+  44 px, `map.ts` one meaning one glyph, `glyphs.tsx` LockerDoor/LockerOpen/Kiosk on Phosphor's
+  `IconBase`); harness `harness/theming/iconography.tsx` (a client component: Phosphor's IconBase
+  uses context, so server components use `<Icon name=...>` through the client module).
+  Decision: `docs/decisions/phase-5d-shop-icons.md`.
+- Measured: Phosphor strokes are filled outlines (regular 16, bold 24 of 256), so the works spec
+  reads stroke from `Minus`'s path bbox height; the QA tsconfig has no DOM.Iterable, so specs use
+  `Array.from(nodeList)`, never `[...nodeList]` (first gate run failed typecheck on that alone).
+- Gate PASS 9/9: works 10/10, stable 3/3, shop suite 24 passed, typecheck, next build.
+- Next concrete step: `shop/theming/imagery` (INDEX row 28): references not saved yet.
+
+## 2026-10-30, earlier: shop/theming/spacing-radius-shadow GATED (gate PASS 9/9)
 
 - Environment: API :3001 was still up with the rate-limit bypass (no `RateLimit` headers); admin
   :3002 and kiosk :3003 were still running from 19:29; started the shop on :3000 in QA mode
@@ -2789,21 +2811,15 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: Phase 5D §5D.3, `shop/theming/iconography`** (palette, typography and
-spacing-radius-shadow are gated). Save and check two or more real references (one design each,
-never a gallery: Phosphor's icon grid and homepage list do not count), fill NOTES.md (family,
-weights, sizes on the spacing scale, stroke, the custom locker/kiosk glyphs, a11y labels),
-then build tokens/components, harness, works + visual specs, `npm run compare`, `npm run gate`
-PASS, tick INDEX. **Model: Opus for the reference choice, Sonnet for the build** (CLAUDE.md §10).
-Candidates seen, not yet saved: M3 "designing icons" figures (24 dp grid at 1000 %, 20 dp live
-area; direct firebasestorage image URLs on m3.material.io/styles/icons/designing-icons).
-Already ruled out (2026-10-30), do not repeat: phosphoricons.com (hero is marketing art, the rest
-is an icon grid = gallery), the phosphor-icons/core and homepage READMEs (logo only), the
-allsvgicons Phosphor guide (a text table, no figure). atlassian.design/foundations/iconography
-inlines its figures as data: URIs, so `imgs.ts`-style listing floods the output: capture its
-figures with `npm run ref --selector` instead. Not yet tried: carbondesignsystem.com/elements/icons/design/.
-Library direction under consideration (not decided): Phosphor (`@phosphor-icons/react`, MIT, six
-weights) over the hand-rolled `client/shop/components/icons.tsx`; no icon package is installed today.
+**Real next concrete step: Phase 5D §5D.3, `shop/theming/imagery`** (palette, typography,
+spacing-radius-shadow and iconography are gated). Save and check two or more real references for
+photo treatment (item photos: aspect ratio, crop, corner, the paper frame), placeholders (no photo
+yet, loading, failed) and the illustration style (empty states), one design each, never a gallery;
+fill NOTES.md; then build, harness, works + visual specs, `npm run compare`, `npm run gate` PASS,
+tick INDEX. **Model: Opus for the reference choice, Sonnet for the build** (CLAUDE.md §10).
+Reference sources that worked for theming: design-system figure files downloaded directly (M3's
+firebasestorage URLs, Apple's developer.apple.com/tutorials/images/com.apple.HIG/*.png, Atlassian
+assets); list a page's figures first with a throwaway Playwright `img` listing in the scratchpad.
 The general loop for every later item: Same loop per item: `npm run ref -- <item> <url> --name=..
 --author=.. --selector=..` for 2+ references, OPEN EACH IMAGE and mark it Checked (design only,
 no page around it) or delete and re-crop; fill NOTES.md before code; build (cite the folder);
