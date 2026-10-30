@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input` and `select` are GATED. Next: `shop/elements/checkbox-radio-switch`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select` and `checkbox-radio-switch` are GATED. Next: `shop/elements/chip-badge`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,31 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/select GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/checkbox-radio-switch GATED (gate PASS 9/9)
+
+- References (Opus), each opened, design only: GOV.UK radios with hint and checkboxes in error
+  (example page bodies), Radix Themes RadioCards opening example and Switch alignment example (the
+  docs' example box), shadcn checkbox demo (its view page, cropped to the demo column).
+- Measured: the scrapped shop has no checkbox, radio or switch element; register hand-built a
+  role radiogroup (API enum BUYER / SELLER), sell a list of plan cards; no user boolean exists to
+  back a settings switch, so the switch's real use is "Show removed listings" on My listings.
+- Built: `client/shop/components/choice/` (`choice.tsx` + `choice.css`): Checkbox (indeterminate),
+  CheckboxGroup, RadioGroup (`list` | `cards`, a plan's `highlight` as a marigold tag), Switch
+  (`role="switch"`), all real inputs with `appearance: none`; fieldset + legend + hint + the error
+  in the field's place. Harness `harness/elements/checkbox-radio-switch.tsx` with four live cells.
+- Found: `choice.css` unlayered beat Tailwind's layered `absolute` (moved into
+  `@layer components`); keyboard focus enters a radio group on its checked radio; an error rule
+  outranked the disabled look (`:not(:disabled)`; under tolerance, so baselines force-rewritten
+  and read); the harness repeats legends, so every live lookup is scoped to its cell.
+- Works 8/8 (register by arrow keys makes a SELLER row; the "2 Weeks" card lists an item with that
+  plan id, `subscriptionEndsAt` 14 days on and exactly ₱279 out of the wallet; Like new + Good
+  shows the DB's ACTIVE count; the switch shows 1 then 2 of the seller's rows, as the DB has;
+  real checks serial for the two free slots; 0 throwaways left), stable 3/3 (18 captures), shop
+  suite 114 passed, typecheck, next build.
+- Next concrete step: `shop/elements/chip-badge` (INDEX, shop / elements, fifth row: filter chips,
+  count badges): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/select GATED (gate PASS 9/9)
 
 - Environment: Docker Desktop and every dev server had died mid-session (the machine slept);
   Docker restarted, then API (`RATE_LIMIT_DISABLED=1`), shop, admin and kiosk

@@ -136,7 +136,14 @@ after a backup.
       `appearance: base-select` exists a paper card below the field, chosen row checked, the
       keyboard's row tinted and ringed; icon map gains `expand`; works 8/8 incl. a real listing
       whose category and condition land in `items` as the API's values and a sort and category
-      whose results are the DB's; gate PASS 9/9). Next: `shop/elements/checkbox-radio-switch`.
+      whose results are the DB's; gate PASS 9/9).
+      **checkbox-radio-switch: GATED 2026-10-31** (5 checked refs: GOV.UK radios with hint and
+      checkboxes in error, Radix RadioCards and switch, shadcn checkbox; `components/choice/`
+      Checkbox (+ mixed), CheckboxGroup, RadioGroup as a list or cards, Switch, all real inputs, the
+      whole 44 px row the target; works 8/8 incl. a register whose role radio makes a SELLER row, a
+      plan card whose listing carries that plan, its end date and exactly its price out of the
+      wallet, a condition filter equal to the DB's count and a switch showing removed listings;
+      gate PASS 9/9). Next: `shop/elements/chip-badge`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
