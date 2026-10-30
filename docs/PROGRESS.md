@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming). Next: `shop/elements/button`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button` is GATED. Next: `shop/elements/text-input`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,33 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/theming/imagery GATED (gate PASS 9/9); all shop theming done
+## 2026-10-31, latest: shop/elements/button GATED (gate PASS 9/9)
+
+- Environment: all up (Docker, MySQL :3309, API :3001 without RateLimit headers, shop :3000,
+  admin :3002, kiosk :3003, all `data-qa-mode="1"`), probed by HTTP.
+- References (Opus), each opened, design only: M3 button configurations figure and M3 state-layer
+  opacities figure (direct image files), Radix Themes Variant and Loading live examples (the
+  docs' example box only, `--selector=#variant + p + div > [class*=CodeBlockLivePre]`, scale 3).
+  Ruled out: M3's per-state shots (656 px), M3's hero collage (decoration), Apple HIG (timed out).
+- Built: `client/shop/components/button/button.tsx` (Button, ButtonLink): primary ink (never
+  marigold, per the palette record), secondary, outline, ghost, danger; sm 36 / md 44 / lg 52;
+  `rounded-control`; a `::before` state layer in currentColor (hover 8 %, press 14 %); a bevel on
+  ink and brick that flattens and drops 1 px on press; loading keeps width and name and uses
+  `aria-disabled` + a swallowed click, not `disabled`, so keyboard focus is not thrown to the page.
+  Harness `harness/elements/button.tsx`, with `?live=topup` signing in through the refresh cookie.
+- Found (test, not product): Playwright's `click()` refuses an `aria-disabled` element and keeps
+  retrying; the app's own 20 s `fetchWithTimeout` then aborted the held request, the button went
+  back to ready and the waiting click sent a second, legitimate request. Clicks on a loading
+  button in specs need `force: true`. A raw DOM click on it was swallowed as designed.
+- `elementStates()` in `_redesign.ts` (first user: the button) now captures a page clip with a 6 px
+  margin, measured at rest, restoring the scroll before each capture (tabbing scrolled the page at
+  390 px and the first clips pointed at the wrong buttons), and blurs before `active`.
+- Works 8/8 (a held real top-up, double-clicked plus Enter: one POST, one pending row matching the
+  reference shown), stable 3/3 (21 captures), shop suite 48 passed, typecheck, next build.
+- Next concrete step: `shop/elements/text-input` (INDEX, shop / elements, second row: text,
+  password, search, textarea): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/theming/imagery GATED (gate PASS 9/9); all shop theming done
 
 - Environment: all up (Docker, API :3001 without RateLimit headers, shop :3000 QA mode, admin
   :3002, kiosk :3003), probed by HTTP.

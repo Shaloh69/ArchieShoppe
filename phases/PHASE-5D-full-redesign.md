@@ -119,6 +119,12 @@ after a backup.
       `docs/decisions/phase-5d-shop-imagery.md`; works 12/12 incl. a real upload, gate PASS 9/9).
       All five shop theming items gated. Next: `shop/elements/button`.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
+      **button: GATED 2026-10-31** (4 checked refs: M3 configurations and state layers, Radix
+      variants and loading; `components/button/` Button + ButtonLink, primary ink / secondary /
+      outline / ghost / danger, sm 36 / md 44 / lg 52, a currentColor state layer 8 % / 14 %, a
+      bevel on ink and brick that drops 1 px when pressed, loading by aria-disabled so focus stays;
+      works 8/8 incl. a held real top-up double-clicked: one POST, one row; gate PASS 9/9).
+      Next: `shop/elements/text-input`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
