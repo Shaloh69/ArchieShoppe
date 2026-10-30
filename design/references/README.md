@@ -47,8 +47,8 @@ shop/pages/browse/
 
 ```
 # <item>
-| File | Source URL | Author / product | Captured |
-| ref-01-... | https://... | ... | 2026-10-30 |
+| File | Source URL | Author / product | Captured | Checked |
+| ref-01-... | https://... | ... | 2026-10-30 | yes, design only |
 
 ## What we take
 - ref-01: the two-column layout, the 24 px gutter, the price-first card hierarchy
@@ -75,7 +75,16 @@ It is **not**:
 - a search results page, gallery, collection or "related shots" grid (that is what the
   deleted `design/templates/` held);
 - a thumbnail, or anything under ~1000 px on its long side for a full page;
-- our own current UI.
+- our own current UI;
+- a capture that shows the page AROUND the design: the site header or navigation, a search
+  bar, sidebars, cookie banners, comments, "more by this designer" or related-shots strips.
+
+**Always check every reference by opening the image and looking at it** (owner, 2026-10-30:
+"ALWAYS CHECK THE TEMPLATES if those Template Images ONLY SHOW THE IMAGE EXAMPLES, not the
+Main Page like the earlier renditions"). `npm run ref` saves the file and writes its NOTES.md
+row with `NOT YET` in the **Checked** column; after viewing it, set that cell to `yes, design
+only` or delete the file and capture it again cropped tighter. `npm run gate` fails while any
+reference is not checked.
 
 Every item needs at least **two** references, and its `NOTES.md` must say what is taken
 from each. The code that implements it names its folder in a comment

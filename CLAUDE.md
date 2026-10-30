@@ -69,6 +69,14 @@ No deadline, shortcut, phase file or other instruction overrides them.**
    - **a `NOTES.md`** with each file's source URL and author, what is taken from each, what
      is deliberately not taken, and the states the item must cover.
 
+   **Always check every reference image by opening it and looking at it** (owner,
+   2026-10-30: "ALWAYS CHECK THE TEMPLATES if those Template Images ONLY SHOW THE IMAGE
+   EXAMPLES, not the Main Page like the earlier renditions"). A reference counts only if it
+   shows the design example alone: no site header, navigation, search bar, sidebar, cookie
+   banner, comments, "more shots" strip or other page chrome around it. Its `NOTES.md` row
+   says `yes` in the **Checked** column only after it was viewed; `npm run ref` writes
+   `NOT YET`, and `npm run gate` fails any item with an unchecked reference. A capture that
+   shows the page around the design is deleted and re-cropped, never kept.
    Saved before a line of the item's code is written; the code names its folder in a
    comment (`// Reference: design/references/shop/pages/browse/`). Reused things get their
    own folder, not an incidental appearance in a page's references: a modal used on 20
