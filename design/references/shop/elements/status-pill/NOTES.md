@@ -176,3 +176,33 @@ in over 160 ms from 96 % scale; nothing on first draw, under reduced motion or t
   order REFUND_REQUESTED; refund decisions, completion and refund requests raced. Fixed and
   API-tested before this item's code (`fca101a`, `docs/decisions/refund-deny-settles-sale.md`).
   Without it, works check 2 would show the seller's item "Awaiting pickup" forever.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+- ref-01 (GOV.UK status tags in a table): **matches its intent.** Each status is a short
+  sentence-case word on a tinted ground with dark text of its own hue, in its own column of a list
+  ("In a list": four order rows, the pill at the row's end). Colour is spent where GOV.UK spends it:
+  "Ready for pickup" and "Refund requested" are tinted, "Completed" and "Refunded" are quiet
+  paper. **Differs on purpose:** a glyph before every word (ref-02); 4 px corners, not square; a
+  1 px inset edge so a neutral pill keeps its shape on paper-3; no blue "New" (not a status here).
+- ref-02 (Carbon status glyphs): **matches.** The glyphs carry Carbon's meanings: ••• in progress
+  ("Being checked", "Sending"), the slash for cancelled, removed and expired, × for refused and
+  failed, ? for an unmapped value ("On hold"), the check for done. **Differs:** Phosphor's circled
+  forms (the shop's icon family) instead of Carbon's bare strokes; no + (no status means add); the
+  shop's own meanings (locker, hourglass, return arrow, price tag) where a status is about those.
+- ref-03 (Primer StateLabel): **matches.** Glyph first, then the word, in one shape; a dashed circle
+  for a draft; the same object read in the reader's terms (a held order is "Ready for pickup" to its
+  buyer and "Awaiting pickup" to its seller); a large bold version on a detail title ("Order for the
+  Casio calculator"). **Differs:** tight corners, not Primer's full pills (full pills are pressable
+  chips here); subtle by default, bold only on a title; done is quiet paper, not Primer's purple.
+
+## Findings while building (2026-10-31)
+
+- The Icon's size is a Tailwind utility (`size-icon-xs`), which outranks `@layer components`; the
+  glyph-size rule (12/14/16 px by pill size) is unlayered on purpose. Measured by the works spec
+  (glyph boxes 12, 14, 16).
+- The harness's row links took the old global link colour (brown titles) until given `text-paper-12`;
+  their ring needed `focus-visible:outline-solid` (Tailwind 4's `outline-none` sets
+  `--tw-outline-style: none`, which `outline-2` alone inherits): the works spec caught it ("none").
+- Pills are not controls, so their hover, focus-visible and active states are the row's: captured on
+  the first order row (`shop-elements-status-pill-row-*`).

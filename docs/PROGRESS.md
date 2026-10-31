@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch` and `chip-badge` are GATED. Next: `shop/elements/status-pill`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge` and `status-pill` are GATED. Next: `shop/elements/avatar`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,41 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/chip-badge GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/status-pill GATED (gate PASS 9/9); a refund money bug fixed
+
+- Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
+  (QA mode probed); nothing relaunched.
+- References (Opus), each opened, design only: GOV.UK coloured tags in a status table (example
+  page body), Carbon's status-glyph figure (direct image), Primer StateLabel "Status variants"
+  example box. Ruled out: Polaris badge previews (small, sticky nav), a Carbon dark product mock
+  (captured, deleted), Atlassian lozenges (tiny in wide empty boxes). `npm run ref` refused
+  GOV.UK's `/components/tag/` as a tag listing: the segment after `/components/` is now skipped.
+- **Money bug found while mapping statuses, fixed first (§7.3, owner told):** a denied refund set
+  the order COMPLETED and nothing else: seller never paid, item stuck PENDING (proven through the
+  API: seller balance 0 → 0). A late (policy DENY) refund left the order REFUND_REQUESTED. Refund
+  decisions, `completeOrder` and `requestRefund` read then wrote, so concurrent calls could pay
+  twice. Now each claims its row conditionally and a denial settles through
+  `completeOrder(…, ['REFUND_REQUESTED'])`. `fca101a`, docs/decisions/refund-deny-settles-sale.md,
+  `qa/tests/api-audit/refund-settlement.spec.ts` 5/5 x3; refunds/orders/wallet/purchase-race audits
+  pass. Open for Phase 6: check the live DB for orders completed by a denial with no SELLER_PAYOUT
+  (a person decides any correction). The hold-release audit fails on its hard-coded slot S-05, held
+  by the old "Visual QA Lamp" fixture: pre-existing, unrelated.
+- HELD is a 24 h hold, not a locker state (pickup writes no status), so COMPLETED reads "Completed",
+  never "Picked up".
+- Built: `client/shop/components/status-pill/` (StatusPill, statusMeta, STATUS_MAP), icon map +
+  `in-progress`, `cancelled`, `draft`, `unknown` (iconography baselines re-made, diffed with HEAD:
+  only the map grid changed). Harness `harness/elements/status-pill.tsx`, live `?live=wallet` and
+  `?live=orders`.
+- Found: the Icon's size utility outranks `@layer components` (glyph size rule unlayered);
+  Tailwind 4 `outline-none` needs `outline-solid` back on focus-visible.
+- Works 9/9 (every enum value in schema.prisma and every top-up string in the DB mapped; real
+  top-ups, an order through refund denial as buyer and seller with the seller's payout row, a
+  denied cash-out with the money back; 0 throwaways left), stable 3/3 (18 baselines), shop suite
+  132 passed, typecheck, next build.
+- Next concrete step: `shop/elements/avatar` (INDEX, shop / elements, seventh row: user avatar +
+  fallback): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/chip-badge GATED (gate PASS 9/9)
 
 - Environment (G8): Docker and MySQL :3309 were up; the API was down and relaunched with
   `RATE_LIMIT_DISABLED=1`; shop :3000, admin :3002 and kiosk :3003 were still running in QA mode

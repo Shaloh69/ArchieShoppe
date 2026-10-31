@@ -151,7 +151,16 @@ after a backup.
       CountBadge (ink / tag / outline, 99+ heard as the real count, nothing at 0) and IconCount; the
       old global button:active scale lost presses at a chip's edge, chips opt out; works 7/7 incl.
       category chips whose counts and results are the DB's and a saved count that follows the
-      wishlist; gate PASS 9/9). Next: `shop/elements/status-pill`.
+      wishlist; gate PASS 9/9).
+      **status-pill: GATED 2026-10-31** (3 checked refs: GOV.UK status tags in a table, Carbon
+      status glyphs, Primer StateLabel; `components/status-pill/` StatusPill + `statusMeta`: one
+      map for every OrderStatus, ItemStatus, RefundStatus, CashoutStatus and top-up string, each a
+      word, a role and a glyph, finished-and-fine quiet, a held order read by its buyer and its
+      seller; 4 px corners, never a chip's pill; four status glyphs added to the icon map. Found
+      and fixed first: a denied refund never paid the seller, and refund/complete races
+      (`fca101a`, docs/decisions/refund-deny-settles-sale.md, api-audit 5/5); works 9/9 incl.
+      top-ups approved and rejected, an order through refund denial as buyer and seller, a denied
+      cash-out; gate PASS 9/9). Next: `shop/elements/avatar`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
