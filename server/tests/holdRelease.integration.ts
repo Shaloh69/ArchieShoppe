@@ -80,7 +80,14 @@ async function main(): Promise<void> {
   assertSafeTarget();
   console.log('[hold-release] Setting up an expired hold…');
 
-  const slotId = 'S-05'; // the fixture dataset leaves this one EMPTY
+  // A slot that is EMPTY and that no item points at (items.slotId is unique). This was a
+  // hard-coded S-05 until 2026-10-31, which failed once a fixture item kept that slot.
+  const taken = (await prisma.item.findMany({ where: { slotId: { not: null } }, select: { slotId: true } })).map(
+    (i) => i.slotId as string,
+  );
+  const free = await prisma.lockerSlot.findFirst({ where: { status: 'EMPTY', slotId: { notIn: taken } } });
+  if (!free) throw new Error('no free locker slot in the local DB for the fixture');
+  const slotId = free.slotId;
   const price = 500;
 
   const seller = await prisma.user.findFirstOrThrow({ where: { role: 'SELLER' } });
@@ -164,11 +171,14 @@ async function main(): Promise<void> {
     `slot ${slotId} -> EMPTY after the sale completed (got ${afterSlot.status}) — ` +
       `with only 6 physical slots this leaks capacity on every auto-completed order`,
   );
-  checkKnownGap(auditCountAfter > auditCountBefore, 'AuditLog row written for the auto-completion');
+  // Closed 2026-10-31: the cron settles through completeOrder, which writes it.
+  check(auditCountAfter > auditCountBefore, 'AuditLog row written for the auto-completion');
 
   console.log('[hold-release] Cleaning up…');
   await prisma.orderEvent.deleteMany({ where: { orderId: order.id } });
   await prisma.walletTransaction.deleteMany({ where: { referenceId: order.id } });
+  // The payout credited a real seed seller: put their balance back (it used to stay credited).
+  await prisma.user.update({ where: { id: seller.id }, data: { walletBalance: new Prisma.Decimal(sellerBalanceBefore) } });
   await prisma.order.delete({ where: { id: order.id } });
   await prisma.item.delete({ where: { id: item.id } });
   await prisma.lockerSlot.update({

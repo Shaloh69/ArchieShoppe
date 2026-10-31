@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { OrderStatus } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { generatePersonalCode } from '../utils/codeGenerator';
 import { createAuditLog } from '../utils/audit';
@@ -105,13 +105,44 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
 }
 
 /**
+ * What a sale pays out: the seller gets the item's price as it stood when the buyer paid (the
+ * ORDER_CREATED event's basePrice; for orders from before that was recorded, the item's price,
+ * which no route changes once an order holds the item), and the platform keeps the rest of
+ * what the buyer paid. Fixed 2026-10-31: this was totalAmount / (1 + the fee rate at
+ * completion), so an admin changing the fee between a purchase and its pickup paid the seller
+ * a different price than the one they listed (docs/decisions/sale-payout-at-purchase-price.md).
+ */
+async function saleSplit(order: { id: string; amount: Prisma.Decimal; item: { price: Prisma.Decimal } }) {
+  const total = order.amount.toNumber();
+  const created = await prisma.orderEvent.findFirst({
+    where: { orderId: order.id, event: 'ORDER_CREATED' },
+    select: { metadata: true },
+  });
+  const recorded = Number((created?.metadata as { basePrice?: unknown } | null)?.basePrice);
+  const base = Number.isFinite(recorded) && recorded > 0 ? recorded : order.item.price.toNumber();
+  const sellerPayout = Math.min(base, total);
+  const platformCommission = Math.round((total - sellerPayout) * 100) / 100;
+  return { sellerPayout, platformCommission };
+}
+
+/**
  * Settles a sale: order COMPLETED, item SOLD, the seller paid and the commission recorded.
  * `from` is the statuses it may settle from: HELD for the admin's "complete", and
  * REFUND_REQUESTED when an admin denies a refund (the sale stands, so the seller is paid the
  * same way; refundService.processRefund). The order is claimed with a conditional update, so
  * two concurrent calls (a double click, two admins) settle it once (fixed 2026-10-31).
+ * The hold-release cron settles through here too (`settledBy`), so it claims, pays and
+ * records the commission exactly as an admin's completion does.
  */
-export async function completeOrder(orderId: string, actorId: string, from: OrderStatus[] = ['HELD']) {
+export async function completeOrder(
+  orderId: string,
+  actorId: string,
+  from: OrderStatus[] = ['HELD'],
+  settledBy: { event: string; description: (title: string) => string; source?: string } = {
+    event: 'ORDER_COMPLETED',
+    description: (title) => `Sale: ${title}`,
+  },
+) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { item: true },
@@ -120,12 +151,7 @@ export async function completeOrder(orderId: string, actorId: string, from: Orde
   if (!from.includes(order.status))
     throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
 
-  // Use the same dynamic fee rate as createOrder so payouts are always consistent.
-  // Seller receives base price = totalAmount / (1 + feeRate); platform keeps the rest.
-  const feeRate = await getPlatformFeeRate();
-  const totalAmount = order.amount.toNumber();
-  const sellerPayout = Math.floor((totalAmount / (1 + feeRate)) * 100) / 100;
-  const platformCommission = Math.round((totalAmount - sellerPayout) * 100) / 100;
+  const { sellerPayout, platformCommission } = await saleSplit(order);
 
   await prisma.$transaction(async (tx) => {
     const claimed = await tx.order.updateMany({
@@ -143,7 +169,7 @@ export async function completeOrder(orderId: string, actorId: string, from: Orde
     sellerPayout,
     'SELLER_PAYOUT',
     orderId,
-    `Sale: ${order.item.title}`,
+    settledBy.description(order.item.title),
   );
   await prisma.walletTransaction.create({
     data: {
@@ -156,11 +182,16 @@ export async function completeOrder(orderId: string, actorId: string, from: Orde
   });
 
   await prisma.orderEvent.create({
-    data: { orderId, event: 'ORDER_COMPLETED', actor: actorId },
+    data: { orderId, event: settledBy.event, actor: actorId },
   });
 
   await createAuditLog('ORDER', actorId, orderId, 'ORDER_COMPLETED', null);
-  broadcastToAdmins({ type: 'ORDER_UPDATE', orderId, status: 'COMPLETED' });
+  broadcastToAdmins({
+    type: 'ORDER_UPDATE',
+    orderId,
+    status: 'COMPLETED',
+    ...(settledBy.source ? { source: settledBy.source } : {}),
+  });
 
   return prisma.order.findUnique({
     where: { id: orderId },
@@ -293,31 +324,24 @@ export async function releaseExpiredHolds() {
     include: { item: true },
   });
 
-  const feeRate = await getPlatformFeeRate();
+  // Each expired hold settles through completeOrder (fixed 2026-10-31): it used to update the
+  // order unconditionally (an admin completing it at the same moment paid the seller twice),
+  // paid from the fee rate of the moment, and wrote no COMMISSION row, so /money's books
+  // check lost every auto-released sale's commission. A hold someone else settled first is
+  // skipped, not counted.
+  let released = 0;
   for (const order of expired) {
-    const totalAmount = order.amount.toNumber();
-    const sellerPayout = Math.floor((totalAmount / (1 + feeRate)) * 100) / 100;
-    await prisma.$transaction(async (tx) => {
-      await tx.order.update({ where: { id: order.id }, data: { status: 'COMPLETED' } });
-      await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
-    });
-    await creditWallet(
-      order.sellerId,
-      sellerPayout,
-      'SELLER_PAYOUT',
-      order.id,
-      `Auto-release: ${order.item.title}`,
-    );
-    await prisma.orderEvent.create({
-      data: { orderId: order.id, event: 'HOLD_EXPIRED_AUTO_COMPLETE', actor: 'SYSTEM' },
-    });
-    broadcastToAdmins({
-      type: 'ORDER_UPDATE',
-      orderId: order.id,
-      status: 'COMPLETED',
-      source: 'CRON',
-    });
+    try {
+      await completeOrder(order.id, 'SYSTEM', ['HELD'], {
+        event: 'HOLD_EXPIRED_AUTO_COMPLETE',
+        description: (title) => `Auto-release: ${title}`,
+        source: 'CRON',
+      });
+      released++;
+    } catch (err) {
+      if ((err as { status?: number }).status !== 400) throw err;
+    }
   }
 
-  return expired.length;
+  return released;
 }

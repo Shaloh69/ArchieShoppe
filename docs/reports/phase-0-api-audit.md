@@ -301,6 +301,10 @@ function, and reports the slot still `OCCUPIED`.
 
 Step 6 of §9's chain. Also absent. Same test reports it.
 
+**Closed 2026-10-31:** the hold-release cron now settles through `completeOrder`, which writes
+the AuditLog row (and the COMMISSION row the cron never wrote); the integration script checks it
+as a hard step. `docs/decisions/sale-payout-at-purchase-price.md`.
+
 ### 6.3 `PATCH /api/users/me` field-whitelists instead of validating
 
 Sending `{"email": "not-an-email"}` returns **200** with the field silently ignored, rather
@@ -318,6 +322,12 @@ Measured: a **₱500** order pays the seller **₱462.96**, not ₱450.
 This is a *buyer-pays-fee* model, not a *seller-pays-commission* model — a different
 business arrangement, not a rounding difference. The documentation is wrong; whether the
 intended model is the documented one is a product question for the owner.
+
+**Changed 2026-10-31:** the payout is no longer `amount / (1 + feeRate)` with the rate read at
+settlement: the seller is paid the item's price as recorded at purchase, and the platform keeps
+the rest of what the buyer paid (the same buyer-pays-fee model, now independent of later fee
+changes). The ₱500 fixture above has no fee in its amount, so it now pays ₱500.
+`docs/decisions/sale-payout-at-purchase-price.md`.
 
 ---
 
