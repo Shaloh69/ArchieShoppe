@@ -1,0 +1,92 @@
+/* Reference: design/references/shop/elements/price/
+
+   A price is one bold figure with its centavos, in tabular figures, the ₱ at the figure's size
+   (eBay price variants, ref-02); a muted line under it says what it includes (ref-02's base unit
+   price). The breakdown is rows, label left and amount right, then a rule and the total in bold
+   (Apple summary items, ref-01). */
+
+@layer components {
+  .price {
+    font-family: var(--font-text);
+    font-variant-numeric: tabular-nums;
+    color: var(--color-paper-12);
+    white-space: nowrap;
+  }
+
+  .price[data-size="sm"] {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+  }
+
+  /* A card's price: a step above its 16 px title (eBay tile, ref-03). */
+  .price[data-size="md"] {
+    font-size: var(--type-title-4-size);
+    line-height: var(--type-title-4-lh);
+    font-weight: 700;
+  }
+
+  /* The item page's headline price. */
+  .price[data-size="lg"] {
+    font-size: var(--type-title-3-size);
+    line-height: var(--type-title-3-lh);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  .price[data-tone="muted"] {
+    color: var(--color-paper-11);
+  }
+
+  .price-label {
+    font-weight: 500;
+    color: var(--color-paper-11);
+  }
+
+  .price-tag {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .price-fee {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .price-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .price-row > :last-child {
+    white-space: nowrap;
+  }
+
+  .price-row[data-row="total"] {
+    margin-top: 4px;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-paper-6);
+    font-weight: 600;
+    color: var(--color-paper-12);
+  }
+
+  /* Loading: the same box as the figure it stands for, a still paper bar (as a photo's plate). */
+  .price-skeleton {
+    display: block;
+    border-radius: var(--radius-tight);
+    background-color: var(--color-paper-4);
+  }
+}

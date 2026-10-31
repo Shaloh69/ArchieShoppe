@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar/avatar";
 import { Button } from "@/components/button/button";
+import { PriceBreakdown } from "@/components/price/price";
 import { Toggletip } from "@/components/tooltip/toggletip";
 import { Tooltip, TooltipIconButton } from "@/components/tooltip/tooltip";
 import { configApi, itemsApi, silentRefresh, wishlistApi, type ApiItem } from "@/lib/api-client";
@@ -23,31 +24,9 @@ const peso = (n: number) => PESO.format(n);
 // Frozen, shaped like the local DB's "Desk Lamp with Clamp" (₱750 at 8 %).
 const LAMP = { price: 750, fee: 60, pct: 8, total: 810, seller: "Ivy T." };
 
-/** What a price is made of: the seller's price, the fee and the total, then where each goes. */
+/** The fee card's contents: the price element's breakdown (design/references/shop/elements/price/). */
 function FeeBreakdown({ price, fee, pct, total, seller }: typeof LAMP) {
-  const row = "flex items-baseline justify-between gap-sp-3 tabular-nums";
-  return (
-    <>
-      <span className="mb-sp-3 flex flex-col gap-sp-1 text-paper-12">
-        <span className={row} data-fee-row="price">
-          <span>Item price, to {seller}</span>
-          <span>{peso(price)}</span>
-        </span>
-        <span className={row} data-fee-row="fee">
-          <span>Service fee, {pct} %</span>
-          <span>{peso(fee)}</span>
-        </span>
-        <span className={`${row} mt-sp-1 border-t border-paper-6 pt-sp-2 font-semibold`} data-fee-row="total">
-          <span>You pay</span>
-          <span>{peso(total)}</span>
-        </span>
-      </span>
-      <span className="block">
-        The seller is paid the item price when the sale completes. The fee goes to UniThrift, which runs the lockers
-        and the kiosk.
-      </span>
-    </>
-  );
+  return <PriceBreakdown price={price} serviceFee={fee} total={total} pct={pct} seller={seller} explain />;
 }
 
 // ── live cells ────────────────────────────────────────────────────────────────

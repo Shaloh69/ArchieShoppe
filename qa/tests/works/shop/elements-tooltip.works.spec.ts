@@ -244,7 +244,7 @@ test.describe('real', () => {
       const cell = page.locator('[data-live-fee]');
       await expect(cell).toHaveAttribute('data-live-fee', 'ready', { timeout: 15_000 });
       const tip = cell.locator('[data-live-tip]');
-      const rows = (name: string) => cardOf(tip).locator(`[data-fee-row="${name}"]`);
+      const rows = (name: string) => cardOf(tip).locator(`[data-row="${name}"]`);
 
       await expect(triggerOf(tip)).toHaveText(`incl. ${PESO(16)} service fee`);
       await expect(cell.locator('[data-live-total]')).toHaveText(PESO(216));

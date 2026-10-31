@@ -180,8 +180,16 @@ after a backup.
       and a save button whose tooltip follows the wishlist row; gate PASS 9/9). Found and fixed
       first: a payout that followed the fee at settlement, a hold release that could pay twice and
       wrote no commission, and a shown total a centavo off the charge (`6c4c14c`, `3a53ede`,
-      docs/decisions/sale-payout-at-purchase-price.md, api-audit sale-payout 5/5). Next:
-      `shop/elements/price`.
+      docs/decisions/sale-payout-at-purchase-price.md, api-audit sale-payout 5/5).
+      **price: GATED 2026-10-31** (3 checked refs: Apple Pay summary items, eBay price variants and
+      item-tile anatomy; `components/price/` formatPeso (always the centavos), Price (sm, md, lg,
+      muted, labelled), PriceTag (the total, then "incl. ₱60.00 service fee" as text or a toggletip
+      opening the breakdown, "No service fee" at 0 %), PriceBreakdown (rows, a rule, "You pay"; the
+      tooltip's fee card now uses it), SellerPrice ("You get", then what buyers pay), PriceSkeleton;
+      works 4/4 incl. every listing browse serves equal to its API numbers and adding up, and a real
+      ₱99 listing: ₱106.92 = API = DB, the fee to 0 % and back, the wallet charged exactly the
+      headline; gate PASS 9/9). Found and fixed: the shop's `peso()` rounded money to the whole
+      peso ("₱107" for a ₱106.92 charge). Next: `shop/elements/code-display`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

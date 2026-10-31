@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/price",
+  "waitFor": "[data-harness-ready]"
+}

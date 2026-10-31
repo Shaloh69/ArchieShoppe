@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar` and `tooltip` are GATED. Next: `shop/elements/price`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip` and `price` are GATED. Next: `shop/elements/code-display`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,35 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/tooltip GATED (gate PASS 9/9); three money bugs fixed first
+## 2026-10-31, latest: shop/elements/price GATED (gate PASS 9/9); the shop's money rounding fixed
+
+- Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
+  all up in QA mode (probed by HTTP); nothing relaunched, no server code edited.
+- References (Opus), each opened, design only: Apple HIG's Apple Pay payment-sheet figure (summary
+  rows, a rule, "Pay Food Truck" total, the same total as headline), eBay Playbook's item-tile price
+  variants figure and its tile anatomy (direct prismic images). `npm run ref` refuses the CDN's
+  `q=100` as a search parameter: drop it, the image is the same. Ruled out: Sky UI Price docs
+  (`£XX.XX` placeholders), Airbnb's total-price post (no breakdown figure), Paddle/VTEX (text only).
+- **Found: `lib/unithrift-format.ts peso()` rounded to the whole peso** (₱106.92 read "₱107" while
+  charged ₱106.92; balances too). Fixed to two decimals. The old Phase 5 shop suite (live data,
+  0.02 tolerance) passes 12/12; its re-made baselines diffed mostly from DB churn (browse 4 listings
+  then, 1 now) and were put back to HEAD; those pages are being rebuilt.
+- Built: `client/shop/components/price/` (formatPeso, Price, PriceTag, PriceBreakdown, SellerPrice,
+  PriceSkeleton, partsOf); the tooltip harness's FeeBreakdown now renders PriceBreakdown (rows
+  muted, per ref-01): 9 tooltip baselines re-made with `=all`, only the two rows differ (1,819 px).
+  Harness `harness/elements/price.tsx`, live `?live=item&item=` and `?live=list`.
+- Works 4/4 (formats; the toggletip; every browse listing = its API numbers and adds up; a real ₱99
+  listing at 8 % = ₱106.92 in API, DB, tag, rows and seller view, fee to 0 % and back, the wallet
+  debited exactly ₱106.92; fee restored, 0 throwaways left), tooltip works 10/10 again, stable 3/3
+  (21 baselines, made with `=all` and read), shop suite 159 passed, typecheck, next build.
+- Gotcha: a dev mount runs effects twice, so a live cell's read counter starts at 2; wait for one
+  more read than seen before the click, never a fixed count.
+- Next concrete step: `shop/elements/code-display` (INDEX, shop / elements, tenth row: pickup /
+  seller code): references not saved yet (Opus for the choice, Sonnet for the build). The real codes:
+  the 6-char personalCode (buyer pickup) and sellerCode (seller drop-off, own-listing responses only;
+  never shown to anyone else).
+
+## 2026-10-31, earlier: shop/elements/tooltip GATED (gate PASS 9/9); three money bugs fixed first
 
 - Environment (G8): Docker, MySQL :3309, shop/admin/kiosk up in QA mode. **The API on :3001 was
   serving stale code**: two ts-node-dev trees from earlier sessions (one with no child) and neither

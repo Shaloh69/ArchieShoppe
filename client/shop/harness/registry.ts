@@ -7,6 +7,7 @@ import ChipBadgeHarness from "./elements/chip-badge";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
+import PriceHarness from "./elements/price";
 import SelectHarness from "./elements/select";
 import StatusPillHarness from "./elements/status-pill";
 import TextInputHarness from "./elements/text-input";
@@ -91,6 +92,11 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Avatars",
     reference: "design/references/shop/elements/avatar/",
     component: AvatarHarness,
+  },
+  "elements/price": {
+    title: "Price",
+    reference: "design/references/shop/elements/price/",
+    component: PriceHarness,
   },
   "elements/tooltip": {
     title: "Tooltips and toggletips",
