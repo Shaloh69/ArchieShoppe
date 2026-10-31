@@ -74,7 +74,11 @@ export function refusal(raw: string): string | null {
     return special.allow.test(url.pathname) ? null : `on ${url.hostname} only ${special.what} is one design`;
   }
 
-  if (LISTING_SEGMENTS.test(url.pathname)) {
+  // A design system's component page names the component right after /components/
+  // (GOV.UK's and Carbon's "Tag" live at /components/tag/): that segment is a name, not a
+  // listing, so it is left out of the test. Everything else in the path is still checked.
+  const listingPath = url.pathname.replace(/\/components\/[^/]+/i, '/components/_');
+  if (LISTING_SEGMENTS.test(listingPath)) {
     return `"${url.pathname}" is a search, gallery, collection or listing page, not one design`;
   }
   return null;
