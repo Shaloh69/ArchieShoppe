@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/chip-badge",
+  "waitFor": "[data-harness-ready]"
+}

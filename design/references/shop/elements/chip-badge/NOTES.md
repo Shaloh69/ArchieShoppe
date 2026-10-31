@@ -122,3 +122,44 @@ fade 120 ms. Nothing under reduced motion or the QA freeze.
      badge read 1, equal to the DB's wishlist rows for that buyer on ACTIVE items; removing it in
      the cell sends `DELETE /api/wishlist/:id`, the badge goes and the DB has 0; saving it again
      brings 1 back.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+- ref-01 (M3, shopping categories): **matches its intent.** A plain label over a row of short
+  pill-outlined chips; the pressed one gains a fill and a leading check, so the change is a shape
+  as well as a colour; the category row carries the real four categories and "All".
+  **Differs on purpose:** ink, not lavender; full pills, not 8 dp corners; each chip carries its
+  count after the label, and a category with nothing for sale is drawn disabled at 0.
+- ref-02 (M3, multi-select): **matches.** Several chips pressed at once, each with its own check
+  (Condition: Like new and Good). **Differs:** the results line is the live cell's job and the
+  filter-bar's, not drawn under every row.
+- ref-03 (M3, scrolling row, removable chip): **matches.** "Popular this week" keeps one row and
+  scrolls, the last chip cut by the edge; applied filters are chips with a trailing ×.
+  **Differs:** the whole applied chip is one button named "Remove filter: Shoes"; no swatches.
+- ref-04 (M3, number badges): **matches.** Counts on an icon's top-right corner, pills that widen
+  with the number and cap ("99+"), ringed by the surface they sit on (paper-1, 2 and 3).
+  **Differs:** ink, not red (critical means errors here); the cap is 99+, not 999+.
+- ref-05 (M3, badge after a label): **matches.** "Saved 3" and "New in Tech 5" put the count after
+  the label, never over it; a chip's count sits the same way. **Differs:** ink and marigold, no red.
+- ref-06 (shadcn badges): **matches.** Full pills, a circle for one digit (measured: width equals
+  height), tabular figures, a solid ink default and an outline variant. **Differs:** no blue
+  "Verified" (the shop never says verified) and no red destructive badge; the marigold tone is the
+  palette's "new".
+
+## Findings while building (2026-10-31)
+
+- **A held chip lost presses near its edge.** The old design's unlayered
+  `button:not(:disabled):active { transform: scale(0.97) }` (`packages/design-system/theme.css`,
+  Phase 3) shrank a held chip to 34.92 px (measured with `elementFromPoint` while the mouse was
+  down), so a press 3.5 px below the 36 px chip, inside its 44 px target, went down on the chip
+  and up on the card, and the click went to the card. The chip opts out with an unlayered
+  `.chip:not(:disabled):active { transform: none }`; its press is its 14 % state layer. The works
+  spec presses 3.5 px above and below the chip and failed before the fix. The new Button also
+  inherits that scale; it is not a target-edge problem there (no extended target), and that old
+  rule goes when the last old page does.
+- React warned about `key` after a props spread in `CountBadge` (the JSX transform treats it as a
+  list child): `key` now comes first.
+- The harness repeats labels further down ("Category", "Remove filter: Shoes"): every live lookup
+  in the works spec is scoped to its cell.
+- Real data: the local DB has one ACTIVE item, so Clothing and Accessories count 0 and are drawn
+  disabled in the live row; the works spec asserts disabled exactly when the DB's count is 0.

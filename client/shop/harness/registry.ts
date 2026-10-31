@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 import ButtonHarness from "./elements/button";
 import CheckboxRadioSwitchHarness from "./elements/checkbox-radio-switch";
+import ChipBadgeHarness from "./elements/chip-badge";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
@@ -72,5 +73,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Checkbox, radio, switch",
     reference: "design/references/shop/elements/checkbox-radio-switch/",
     component: CheckboxRadioSwitchHarness,
+  },
+  "elements/chip-badge": {
+    title: "Chips and count badges",
+    reference: "design/references/shop/elements/chip-badge/",
+    component: ChipBadgeHarness,
   },
 };
