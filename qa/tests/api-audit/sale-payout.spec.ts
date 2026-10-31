@@ -132,3 +132,35 @@ test('the cron and an admin settle the same expired hold at once: the seller is 
   expect(s.commissions).toHaveLength(1);
   expect(Number(s.payouts[0].amount) + Number(s.commissions[0].amount)).toBeCloseTo(Number(order.amount), 2);
 });
+
+// The price a buyer is shown is the price they are charged, to the centavo (found the same day by
+// the tooltip's fee card: ₱200 at 10 % was shown as ₱220.01 and charged ₱220.00; ₱150 at 7 % was
+// charged a ₱10.51 fee). utils/money.ts priceWithFee, used by both the item and the order.
+for (const [price, feePct, fee, total] of [
+  [200, 10, 20, 220],
+  [150, 7, 10.5, 160.5],
+] as const) {
+  test(`₱${price} at ${feePct} %: shown ₱${total}, fee ₱${fee}, charged ₱${total}, seller paid ₱${price}`, async ({ api, buyer, seller, world }) => {
+    test.slow();
+    const admin = await world.asAdmin();
+    await withFee(api, admin, async () => {
+      await setFee(api, admin, feePct);
+      const item = await world.listItem(seller, { title: `Shown is charged ${price}`, price });
+      const shown = (await (await api.get(`/api/items/${item.id}`)).json()).item;
+      expect([shown.serviceFee, shown.displayPrice]).toEqual([fee, total]);
+      const listed = (await (await api.get(`/api/items?limit=50`)).json()).items.find((i: any) => i.id === item.id);
+      expect(listed?.displayPrice, 'the list shows the same total').toBe(total);
+
+      await world.fund(buyer, total + 10);
+      const before = await world.balance(buyer);
+      const order = await world.buy(buyer, item.id);
+      expect(Number(order.amount)).toBe(total);
+      expect(await world.balance(buyer)).toBeCloseTo(before - total, 2);
+
+      expect((await api.post(`/api/orders/${order.id}/complete`, { headers: admin })).status()).toBe(200);
+      const s = await settlement(order.id);
+      expect(Number(s.payouts[0].amount)).toBe(price);
+      expect(Number(s.commissions[0].amount)).toBe(fee);
+    });
+  });
+}

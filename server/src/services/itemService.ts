@@ -7,16 +7,18 @@ import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { generatePersonalCode } from '../utils/codeGenerator';
 import { getPlatformFeeRate } from './configService';
+import { priceWithFee } from '../utils/money';
 
 export function withDisplayPrice<T extends { price: { toNumber(): number } }>(
   item: T,
   feeRate: number,
 ) {
-  const base = item.price.toNumber();
+  // The same sum the order charges (utils/money.ts): shown total = charged total.
+  const { serviceFee, totalAmount } = priceWithFee(item.price.toNumber(), feeRate);
   return {
     ...item,
-    displayPrice: Math.ceil(base * (1 + feeRate) * 100) / 100,
-    serviceFee: Math.ceil(base * feeRate * 100) / 100,
+    displayPrice: totalAmount,
+    serviceFee,
   };
 }
 

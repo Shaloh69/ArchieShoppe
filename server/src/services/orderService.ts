@@ -6,6 +6,7 @@ import { createAuditLog } from '../utils/audit';
 import { debitWalletInTx, creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
+import { priceWithFee } from '../utils/money';
 import { withoutSellerCode } from '../utils/sellerCode';
 
 export const createOrderSchema = z.object({
@@ -28,9 +29,8 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
     throw Object.assign(new Error('Item has no locker slot assigned'), { status: 400 });
 
   const feeRate = await getPlatformFeeRate();
-  const basePrice = item.price.toNumber();
-  const serviceFee = Math.ceil(basePrice * feeRate * 100) / 100;
-  const totalAmount = Math.ceil((basePrice + serviceFee) * 100) / 100; // what buyer pays
+  // What the buyer pays: the item's price plus the fee, exactly the displayPrice they were shown.
+  const { basePrice, serviceFee, totalAmount } = priceWithFee(item.price.toNumber(), feeRate);
   const holdEndsAt = new Date(Date.now() + HOLD_HOURS * 60 * 60 * 1000);
 
   let personalCode: string;

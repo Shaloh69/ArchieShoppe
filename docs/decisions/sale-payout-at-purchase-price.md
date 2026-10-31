@@ -22,7 +22,18 @@ says what the seller receives, so the payout path had to be read before writing 
    Phase 0 audit, §6.2). `/money` counts COMMISSION rows as "earned", so the commission of every
    auto-released sale went missing from the books check.
 
+4. **The total shown was not always the total charged** (found the same day by the tooltip's fee
+   card, which reads both). The item endpoints computed `displayPrice = ceil(price × (1 + rate)
+   × 100) / 100` and `createOrder` charged `price + ceil(price × rate × 100) / 100`, both in
+   floating point: ₱200 at 10 % was **shown ₱220.01 and charged ₱220.00**; ₱150 at 7 % was charged
+   a **₱10.51** fee (150 × 0.07 is 10.500000000000002); ₱333 at 8 % shown ₱359.65, charged ₱359.64.
+
 ## What changed (behaviour only; no route, response field, table or WS shape changed)
+
+- `utils/money.ts` `priceWithFee(base, rate)`: the fee in whole centavos, float noise rounded away
+  before it rounds up; total = price + fee. `withDisplayPrice` (every item response's
+  `serviceFee` and `displayPrice`) and `createOrder` (the charge) both use it, so they cannot
+  disagree. Values that were right before are unchanged (₱750 at 8 %: ₱60, ₱810).
 
 - `saleSplit(order)` in `orderService`: the seller's payout is the item's price as recorded at
   purchase (the ORDER_CREATED event's `basePrice`; for older orders without it, the item's
@@ -38,7 +49,7 @@ says what the seller receives, so the payout path had to be read before writing 
 
 ## Tests
 
-- `qa/tests/api-audit/sale-payout.spec.ts` (3 tests, 3 runs green; the first two fail on the old
+- `qa/tests/api-audit/sale-payout.spec.ts` (5 tests, 3 runs green; the first two fail on the old
   code with ₱196.36 and ₱270): fee raised after purchase and completed by an admin; fee lowered
   and released by the cron (one payout at the listed price, one commission row, a second pass
   changes nothing); the cron and three admin completions on one expired hold at once (one payout).
@@ -47,6 +58,9 @@ says what the seller receives, so the payout path had to be read before writing 
 - `server/tests/holdRelease.integration.ts` takes a free slot instead of a hard-coded S-05 (it
   failed once a fixture item kept S-05), puts the seed seller's balance back at cleanup (it used
   to stay credited), and checks the AuditLog row as a hard step.
+- Same spec, two more tests (fail on the old code): ₱200 at 10 % and ₱150 at 7 %: the item and the
+  list show the total, the buyer is charged exactly it, the seller paid the price, the commission
+  is the fee.
 - Related audits still pass: refund-settlement, orders, refunds, wallet, order-purchase-race (51).
 
 ## Open for Phase 6
