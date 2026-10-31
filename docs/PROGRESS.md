@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill` and `avatar` are GATED. Next: `shop/elements/tooltip`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar` and `tooltip` are GATED. Next: `shop/elements/price`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,41 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/avatar GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/tooltip GATED (gate PASS 9/9); three money bugs fixed first
+
+- Environment (G8): Docker, MySQL :3309, shop/admin/kiosk up in QA mode. **The API on :3001 was
+  serving stale code**: two ts-node-dev trees from earlier sessions (one with no child) and neither
+  respawned on edits; stopped by PID and relaunched (`RATE_LIMIT_DISABLED=1 npm run dev`). ts-node-dev
+  on Windows also misses files replaced by `git stash`/`stash pop`: touch the file and read the
+  respawn line in the API log before trusting a run. The shop dev server (3.4 GB after a long day)
+  later stalled the whole machine for a minute at a time (every page timing out, palette and imagery
+  too); restarted by PID with `NEXT_PUBLIC_QA_MODE=1 npx next dev --turbopack --port 3000`, then 5/5
+  clean runs.
+- References (Opus), each opened, design only: M3 tooltip figures (plain and rich, an icon-only
+  label, rich extra info, four dynamic positions; direct image files) and Carbon toggletip overview
+  and anatomy (direct images).
+- **Money, fixed before the element (§7.3, owner told).** Writing what the fee card may say meant
+  reading the payout path: (1) `completeOrder` and the hold release paid `amount / (1 + fee at
+  settlement)`: ₱196.36 for a ₱200 listing after the fee rose, ₱270 for a ₱250 one after it fell;
+  (2) the hold release updated orders unconditionally (could pay twice) and wrote no COMMISSION or
+  AuditLog row (`/money` lost those commissions); (3) the shown total was not always the charge
+  (₱200 at 10 %: shown ₱220.01, charged ₱220.00; ₱150 at 7 %: a ₱10.51 fee). `6c4c14c`, `3a53ede`,
+  docs/decisions/sale-payout-at-purchase-price.md, `qa/tests/api-audit/sale-payout.spec.ts` 5/5 x3
+  (each test fails on the old code). The Phase 0 hold-release script now takes a free slot and puts
+  the seed seller's balance back; its AuditLog gap is closed. Open for Phase 6: check the live DB
+  for payouts after a fee change and auto-completed orders with no COMMISSION row (a person decides).
+- Built: `client/shop/components/tooltip/` (Tooltip, TooltipIconButton, Toggletip, place.ts,
+  tooltip.css) on the native Popover API, positioned in page coordinates; harness
+  `harness/elements/tooltip.tsx` with live `?live=fee&item=` and `?live=save&item=`.
+- Works 10/10 (timing, hoverable, Escape, one at a time, touch long-press, edges and flips at
+  390 px, caret within 1 px; the fee card vs API and DB, an admin fee change, the charge and the
+  payout; save vs the wishlist row; fee restored), stable 3/3 (48 baselines, made with `=all` and
+  read), shop suite 153 passed, typecheck, next build.
+- Next concrete step: `shop/elements/price` (INDEX, shop / elements, ninth row: price + service-fee
+  line): references not saved yet (Opus for the choice, Sonnet for the build). It can reuse the
+  tooltip's fee card (move `FeeBreakdown` out of the harness into the price element).
+
+## 2026-10-31, earlier: shop/elements/avatar GATED (gate PASS 9/9)
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
   (QA mode probed by HTTP); nothing relaunched.

@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/tooltip",
+  "waitFor": "[data-harness-ready]"
+}

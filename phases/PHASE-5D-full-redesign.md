@@ -169,7 +169,19 @@ after a backup.
       bytes served same-origin, a GIF refused before any request), a 404 photo falling back, a
       rename, and a real seller with their reviewers as the DB has them; gate PASS 9/9). Found: the
       visual compare's per-pixel threshold misses near-paper changes, so baselines are made with
-      `--update-snapshots=all` and read. Next: `shop/elements/tooltip`.
+      `--update-snapshots=all` and read.
+      **tooltip: GATED 2026-10-31** (6 checked refs: M3 plain and rich, an icon label, rich extra
+      info and dynamic positions; Carbon toggletip overview and anatomy; `components/tooltip/`
+      Tooltip + TooltipIconButton (an ink one-line label that only repeats an icon-only control's
+      name: 400 ms hover, at once on focus, hoverable, Escape, long-press on touch) and Toggletip
+      (an ⓘ or text trigger opening a paper card with a caret, on the native Popover API: click,
+      Escape, click-away, one open), `place.ts` (flip, slide, caret); works 10/10 incl. the fee card
+      equal to the API and DB, following an admin fee change, and equal to the charge and the payout,
+      and a save button whose tooltip follows the wishlist row; gate PASS 9/9). Found and fixed
+      first: a payout that followed the fee at settlement, a hold release that could pay twice and
+      wrote no commission, and a shown total a centavo off the charge (`6c4c14c`, `3a53ede`,
+      docs/decisions/sale-payout-at-purchase-price.md, api-audit sale-payout 5/5). Next:
+      `shop/elements/price`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
