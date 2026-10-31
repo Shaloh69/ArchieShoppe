@@ -37,6 +37,7 @@ import {
   Tag,
   Tote,
   TShirt,
+  User,
   UserCircle,
   Wallet,
   WarningCircle,
@@ -60,6 +61,9 @@ export const ICONS = {
   hold: Hourglass,
   notifications: Bell,
   account: UserCircle,
+  // Someone with no letters in their name to draw (shop/elements/avatar; Radix's icon fallback):
+  // the bare figure, since the avatar's circle is already the ring UserCircle would add.
+  person: User,
   menu: List,
   filter: FunnelSimple,
   sort: SortAscending,

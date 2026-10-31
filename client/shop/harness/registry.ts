@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import AvatarHarness from "./elements/avatar";
 import ButtonHarness from "./elements/button";
 import CheckboxRadioSwitchHarness from "./elements/checkbox-radio-switch";
 import ChipBadgeHarness from "./elements/chip-badge";
@@ -84,5 +85,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Status pills",
     reference: "design/references/shop/elements/status-pill/",
     component: StatusPillHarness,
+  },
+  "elements/avatar": {
+    title: "Avatars",
+    reference: "design/references/shop/elements/avatar/",
+    component: AvatarHarness,
   },
 };

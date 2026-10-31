@@ -1,0 +1,219 @@
+/* Reference: design/references/shop/elements/avatar/
+
+   A circle on the 4 px grid (Radix sizes, ref-01): 24 / 32 / 40 / 64 / 96. The fallback is the
+   initials in the title face on manila, tag-4 ground and tag-12 letters (Radix soft fallback,
+   ref-02, without its colour per person); yourself is solid ink (Radix solid, ref-03). The photo
+   covers the initials once it has loaded, with a 1 px inset hairline. A group overlaps by a quarter
+   with a ring of the surface colour (shadcn, ref-04); a person line is avatar, bold name, muted
+   detail (Radix card, ref-05). */
+
+@layer components {
+  .avatar {
+    --av: 40px;
+    --av-letters: 16px;
+    --av-ground: var(--color-tag-4);
+    --av-ink: var(--color-tag-12);
+
+    position: relative;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--av);
+    height: var(--av);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background-color: var(--av-ground);
+    color: var(--av-ink);
+    vertical-align: middle;
+    user-select: none;
+  }
+
+  .avatar[data-self] {
+    --av-ground: var(--color-paper-12);
+    --av-ink: var(--color-paper-1);
+  }
+
+  /* ── Sizes: the letters about 0.4 of the circle, one letter a touch larger ── */
+
+  .avatar[data-size="xs"] { --av: 24px; --av-letters: 10px; }
+  .avatar[data-size="sm"] { --av: 32px; --av-letters: 13px; }
+  .avatar[data-size="md"] { --av: 40px; --av-letters: 16px; }
+  .avatar[data-size="lg"] { --av: 64px; --av-letters: 26px; }
+  .avatar[data-size="xl"] { --av: 96px; --av-letters: 40px; }
+
+  .avatar[data-letters="1"] .avatar-initials {
+    font-size: calc(var(--av-letters) * 1.15);
+  }
+
+  .avatar-initials {
+    font-family: var(--font-title);
+    font-size: var(--av-letters);
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .avatar-glyph {
+    display: inline-flex;
+  }
+
+  /* ── The photo: over the initials, faded in once it has arrived ── */
+
+  .avatar-img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+  }
+
+  .avatar[data-state="loaded"] .avatar-img {
+    opacity: 1;
+    transition: opacity 160ms ease-out;
+  }
+
+  .avatar[data-state="loaded"]::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--color-paper-12) 12%, transparent);
+    pointer-events: none;
+  }
+
+  /* ── Busy: an upload is running; the circle dims under a turning ring ── */
+
+  .avatar-busy {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: color-mix(in oklab, var(--color-paper-12) 35%, transparent);
+  }
+
+  .avatar-busy::before {
+    content: "";
+    position: absolute;
+    inset: 22%;
+    border-radius: inherit;
+    border: max(2px, calc(var(--av) * 0.05)) solid color-mix(in oklab, var(--color-paper-1) 35%, transparent);
+    border-top-color: var(--color-paper-1);
+    animation: avatar-turn 800ms linear infinite;
+  }
+
+  @keyframes avatar-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  /* ── A group: overlapping, each ringed in the surface colour. shadcn overlaps a quarter, over
+     photos; here nearly everyone is initials, so 15 %: the ring and the overlap stop short of the
+     next person's letters at every size. ── */
+
+  .avatar-stack {
+    --av-ring: var(--color-paper-1);
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    vertical-align: middle;
+  }
+
+  .avatar-stack[data-ring="paper-2"] { --av-ring: var(--color-paper-2); }
+  .avatar-stack[data-ring="paper-3"] { --av-ring: var(--color-paper-3); }
+
+  .avatar-stack > .avatar {
+    box-shadow: 0 0 0 2px var(--av-ring);
+  }
+
+  .avatar-stack > .avatar + .avatar {
+    margin-inline-start: calc(var(--av) * -0.15);
+  }
+
+  .avatar-more {
+    --av-ground: var(--color-paper-3);
+    --av-ink: var(--color-paper-11);
+  }
+
+  /* Its own edge, so "+N" keeps its circle on paper-3 (the neutral status pill's inset edge). */
+  .avatar-stack > .avatar-more {
+    box-shadow: 0 0 0 2px var(--av-ring), inset 0 0 0 1px var(--color-paper-6);
+  }
+
+  .avatar-more .avatar-initials {
+    font-family: var(--font-text);
+    font-size: calc(var(--av-letters) * 0.92);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── A person line: avatar, then the name over the detail ── */
+
+  .person-line {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-3, 12px);
+    min-width: 0;
+  }
+
+  .person-line[data-size="sm"] {
+    gap: var(--spacing-sp-2, 8px);
+  }
+
+  .person-line-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .person-line-name {
+    font-family: var(--font-text);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+    color: var(--color-paper-12);
+    overflow-wrap: anywhere;
+  }
+
+  .person-line-detail {
+    font-family: var(--font-text);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .person-line[data-size="sm"] .person-line-name {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+  }
+
+  .person-line[data-size="sm"] .person-line-detail {
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-lh);
+  }
+
+  html[data-qa-mode="1"] .avatar-img,
+  html[data-qa-mode="1"] .avatar-busy::before {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .avatar[data-state="loaded"] .avatar-img {
+      transition: none;
+    }
+
+    .avatar-busy::before {
+      animation-duration: 2400ms;
+    }
+  }
+}
+
+/* Unlayered on purpose: the Icon's size is a Tailwind utility (size-icon-md), and the utilities
+   layer outranks components. The figure is half the circle. */
+.avatar-glyph > svg {
+  width: calc(var(--av) * 0.5);
+  height: calc(var(--av) * 0.5);
+}
