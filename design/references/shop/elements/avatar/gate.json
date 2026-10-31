@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/avatar",
+  "waitFor": "[data-harness-ready]"
+}

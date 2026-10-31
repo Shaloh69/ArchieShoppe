@@ -160,7 +160,16 @@ after a backup.
       and fixed first: a denied refund never paid the seller, and refund/complete races
       (`fca101a`, docs/decisions/refund-deny-settles-sale.md, api-audit 5/5); works 9/9 incl.
       top-ups approved and rejected, an order through refund denial as buyer and seller, a denied
-      cash-out; gate PASS 9/9). Next: `shop/elements/avatar`.
+      cash-out; gate PASS 9/9).
+      **avatar: GATED 2026-10-31** (5 checked refs: Radix Themes sizes, fallback, high contrast and
+      card line; shadcn demo with a group; `components/avatar/` Avatar (+ AvatarFrame), `initials`,
+      AvatarStack, PersonLine: circles for people, initials on manila for everyone (no hue per
+      person), solid ink for yourself, photo over the initials, a broken photo keeps them, a person
+      glyph added to the icon map; works 9/9 incl. a photo uploaded through "Change photo" (DB row,
+      bytes served same-origin, a GIF refused before any request), a 404 photo falling back, a
+      rename, and a real seller with their reviewers as the DB has them; gate PASS 9/9). Found: the
+      visual compare's per-pixel threshold misses near-paper changes, so baselines are made with
+      `--update-snapshots=all` and read. Next: `shop/elements/tooltip`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

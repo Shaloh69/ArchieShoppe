@@ -2,7 +2,7 @@
 
 User avatar + fallback
 
-Status: 5 references saved, each opened and checked: design only, no page around it.
+Status: 5 references saved, each opened and checked: design only, no page around it. Built and gated 2026-10-31 (gate PASS 9/9).
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -49,7 +49,8 @@ High-contrast example at 1440 wide was two-thirds empty box (looked at, deleted,
   else is soft (manila), **you are solid (ink)**: your own avatar in the nav and on your own reviews
   reads at a glance as you.
 - ref-04 (shadcn): **people are circles**; **a group overlaps with a ring of the surface colour**
-  so each edge stays clear. Ours: `AvatarStack`, at most three, then a "+N" circle, the whole stack
+  so each edge stays clear. Ours: `AvatarStack`, overlapping 15 % rather than shadcn's quarter (its
+  photos can lose an edge; our initials cannot lose a letter), at most three, then a "+N" circle, the whole stack
   one image to a screen reader ("Reviewed by Ana V., Karl C., Rhea V. and 2 others").
 - ref-05 (Radix card): **avatar, then a bold name over a muted second line**, the avatar's centre
   on the two lines' centre. Ours: `PersonLine`, the seller on an item page ("Karl C." /
@@ -97,8 +98,8 @@ Sizes: initials in the title face (Bricolage) 700, about 0.42 of the circle: 10 
   broken, nameless, busy.
 - A stack of 2, of 3, of 5 (+2), of 12 with a paged list (+9 from `total`); on paper-1, -2, -3
   (the ring takes its surface's colour).
-- `PersonLine` at sm and md, a long name wrapping at 390 px (the avatar stays top-aligned with the
-  first line, never squashed).
+- `PersonLine` at sm and md, a long name wrapping at 390 px (the avatar stays centred on the text
+  block, as Radix's card does, and is never squashed).
 - In a control (the avatar is never a control itself): the nav's account button carrying a `self`
   avatar, and the profile's "Change photo" control: rest, hover, focus-visible, active, disabled
   (while busy).
@@ -126,3 +127,43 @@ Sizes: initials in the title face (Bricolage) 700, about 0.42 of the circle: 10 
      reads `GET /api/items/:id` and `GET /api/reviews?sellerId=`: `PersonLine` shows the seller's
      DB name and initials, "N reviews" equals the DB count, and the stack names the first three
      reviewers (DB, newest first) and counts the rest.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-10-31)
+
+- ref-01 (Radix sizes): **matches its intent.** One avatar on a fixed scale (24 / 32 / 40 / 64 /
+  96), the photo filling the shape and never stretched; every row of the harness (photo, two
+  initials, one initial, the figure, yourself) steps through the same five sizes. **Differs on
+  purpose:** circles, not Radix's rounded squares (every account is a person); five sizes, not
+  nine, each tied to a place in the shop.
+- ref-02 (Radix fallback): **matches.** Initials and the figure are first-class, on a soft ground
+  with dark letters of the same family: "AV", "A", the figure for "🙂 123". **Differs:** manila
+  (`tag-4` / `tag-12`) for everyone instead of Radix's blue; the figure is one person (Phosphor
+  User, filled), not a group; letters in the title face (Bricolage), not the text face.
+- ref-03 (Radix high contrast): **matches.** Soft and solid are two emphases of one avatar: the
+  "yourself" row and the account button are solid ink with paper letters, everyone else soft.
+  **Differs:** no colour per person (ten hues in the reference; the palette keeps hues for meaning).
+- ref-04 (shadcn demo): **matches.** People are circles; a group overlaps with a ring of the
+  surface colour, and on paper-2 and paper-3 the ring takes that paper, so the overlap reads as a
+  cut, not a white halo. **Differs:** 15 % overlap, not a quarter (initials keep both letters);
+  "+N" after three; photos never greyscaled; no rounded-square logo.
+- ref-05 (Radix card): **matches.** Avatar, then a bold name over a muted detail line, the avatar
+  centred on the text block; a long name wraps beside an avatar that stays 40 x 40. **Differs:**
+  no card around it (the page decides), and a smaller name (body 16 / 600) than the docs' heading.
+
+## Findings while building (2026-10-31)
+
+- **The visual comparison is blind to near-paper changes.** Playwright's per-pixel `threshold`
+  (0.2, YIQ) counts a `paper-4` halo on `paper-1`, and white letters turned light grey, as unchanged
+  pixels, so plain `--update-snapshots` (mode "changed") silently kept the old hover and active
+  baselines and the suite passed against them. Found by reading the montage of the state captures;
+  baselines re-made with `--update-snapshots=all` and read again. Rule for every item after this:
+  make baselines with `=all` and look at them; a passing compare is not proof a subtle state changed.
+- The first "Change photo" hover dimmed the whole avatar (`brightness-95`), which on an ink avatar
+  only greys the letters: replaced by a paper halo around the circle (`paper-4`, pressed `paper-5`),
+  the account button's hover circle grown to fit.
+- The shop's TS target predates the regex `u` flag: `\p{L}` is built with `new RegExp` at runtime.
+- An upload's file under `server/uploads/profiles/` is deleted by the works spec after it checks
+  the bytes served; a 9 MB `0f802bcad66b15b7435b2c27.png` there dates from 2026-09-24 (an older
+  test), not from this item, and was left alone.
+- The first works run timed out at page load and account setup (a cold dev compile of the harness
+  with eight workers); the same spec passed 9/9 in 8.7 s straight after, and alone.

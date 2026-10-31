@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge` and `status-pill` are GATED. Next: `shop/elements/avatar`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill` and `avatar` are GATED. Next: `shop/elements/tooltip`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,38 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/status-pill GATED (gate PASS 9/9); a refund money bug fixed
+## 2026-10-31, latest: shop/elements/avatar GATED (gate PASS 9/9)
+
+- Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
+  (QA mode probed by HTTP); nothing relaunched.
+- References (Opus), each opened, design only: Radix Themes Avatar Size, Fallback and
+  High-contrast examples, Radix Themes Card opening example (avatar, name, role), shadcn's avatar
+  demo view page (photo, logo, a ringed group). Example boxes captured at `--viewport=520x900
+  --scale=4` (`>> nth=N` picks the box); a first 1440-wide crop, mostly empty, was deleted.
+  Ruled out: Primer's Avatar page (one photo three times).
+- Measured: all 438 local users have no `avatarUrl`, so initials are the main case; the API
+  serves `{id, fullName, avatarUrl}` on auth/me, item seller, order seller and review reviewer;
+  `POST /api/users/me/avatar` stores under `server/uploads/profiles/`. A wrong file type there
+  answers 500 (multer's fileFilter error has no status): existing, left as is, noted for Phase 7.
+- Direction: people are circles; initials (first and last word, any script) on manila `tag-4` /
+  `tag-12` for everyone, no hue per person (the palette's hues carry meaning); you are solid ink.
+  Built `client/shop/components/avatar/` (Avatar, AvatarFrame, initials, AvatarStack, PersonLine),
+  icon map `person` (Phosphor User; iconography baselines re-made with `=all` and diffed with HEAD:
+  only the map grid changed, 390 one row taller). Fixture portraits are drawn
+  (`qa/fixtures/avatar/make_avatars.py`), never real faces.
+- Found: **plain `--update-snapshots` keeps a baseline whose change is under Playwright's per-pixel
+  threshold** (a paper-4 halo on paper-1, letters dimmed to light grey), so a stale hover baseline
+  passed. Make baselines with `--update-snapshots=all` and read them. The first hover dimmed the
+  whole ink avatar; now a paper halo.
+- Works 9/9 (upload through "Change photo": one request, DB `avatarUrl`, the same bytes served
+  same-origin, file deleted after; a GIF refused with no request; a 404 photo back to "WB"; a
+  rename to "Élise Ñuñez" giving "ÉÑ"; the DB's most-reviewed seller with count, average and first
+  three reviewers; 0 throwaways left), stable 3/3 (30 baselines), shop suite 141 passed,
+  typecheck, next build.
+- Next concrete step: `shop/elements/tooltip` (INDEX, shop / elements, eighth row: tooltip /
+  popover): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/status-pill GATED (gate PASS 9/9); a refund money bug fixed
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
   (QA mode probed); nothing relaunched.

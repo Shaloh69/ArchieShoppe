@@ -37,7 +37,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | checkbox-radio-switch | Checkbox, radio, switch | `shop/elements/checkbox-radio-switch/` | [x] | [x] | [x] | [x] |
 | chip-badge | Filter chips, count badges | `shop/elements/chip-badge/` | [x] | [x] | [x] | [x] |
 | status-pill | Order/item/refund status | `shop/elements/status-pill/` | [x] | [x] | [x] | [x] |
-| avatar | User avatar + fallback | `shop/elements/avatar/` | [ ] | [ ] | [ ] | [ ] |
+| avatar | User avatar + fallback | `shop/elements/avatar/` | [x] | [x] | [x] | [x] |
 | tooltip | Tooltip / popover | `shop/elements/tooltip/` | [ ] | [ ] | [ ] | [ ] |
 | price | Price + service-fee line | `shop/elements/price/` | [ ] | [ ] | [ ] | [ ] |
 | code-display | Pickup / seller code | `shop/elements/code-display/` | [ ] | [ ] | [ ] | [ ] |
