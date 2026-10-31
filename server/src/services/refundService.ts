@@ -3,6 +3,7 @@ import { RefundStatus, OrderStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { creditWallet } from './walletService';
+import { completeOrder } from './orderService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { withoutSellerCode } from '../utils/sellerCode';
 
@@ -37,23 +38,34 @@ export async function requestRefund(buyerId: string, data: z.infer<typeof reques
   const buyerRefundAmount = orderAmount * buyerRefundPct;
   const sellerFeeAmount = orderAmount * sellerFeePct;
 
-  const refund = await prisma.refund.create({
-    data: {
-      orderId: data.orderId,
-      buyerId,
-      sellerId: order.sellerId,
-      amount: orderAmount,
-      policy,
-      buyerRefundAmount,
-      sellerFeeAmount,
-      status: policy === 'DENY' ? 'DENIED' : 'REQUESTED',
-    },
+  // The order is claimed (HELD → REFUND_REQUESTED) in the same transaction as the refund row,
+  // so an admin completing it at the same moment cannot also pay the seller (fixed
+  // 2026-10-31). Past the window (policy DENY) the refund is created already denied and the
+  // sale settles at once; it used to leave the order REFUND_REQUESTED, which nothing settles.
+  const refund = await prisma.$transaction(async (tx) => {
+    if (policy !== 'DENY') {
+      const claimed = await tx.order.updateMany({
+        where: { id: data.orderId, status: 'HELD' },
+        data: { status: 'REFUND_REQUESTED' },
+      });
+      if (claimed.count === 0) {
+        throw Object.assign(new Error('Only HELD orders can be refunded'), { status: 400 });
+      }
+    }
+    return tx.refund.create({
+      data: {
+        orderId: data.orderId,
+        buyerId,
+        sellerId: order.sellerId,
+        amount: orderAmount,
+        policy,
+        buyerRefundAmount,
+        sellerFeeAmount,
+        status: policy === 'DENY' ? 'DENIED' : 'REQUESTED',
+      },
+    });
   });
-
-  await prisma.order.update({
-    where: { id: data.orderId },
-    data: { status: 'REFUND_REQUESTED' },
-  });
+  if (policy === 'DENY') await completeOrder(data.orderId, 'SYSTEM', ['HELD']);
 
   await createAuditLog('ORDER', buyerId, data.orderId, 'REFUND_REQUESTED', {
     policy,
@@ -86,8 +98,12 @@ export async function processRefund(
       : 'PARTIAL_APPROVED'
     : 'DENIED';
 
-  await prisma.refund.update({
-    where: { id: refundId },
+  // Claim the refund with a conditional update (fixed 2026-10-31): it used to be read, then
+  // updated unconditionally, so two concurrent decisions both passed the check above and
+  // approve+approve credited the buyer twice (the cashout queue had the same bug, fixed in
+  // docs/decisions/manual-payments.md).
+  const claimed = await prisma.refund.updateMany({
+    where: { id: refundId, status: { in: ['REQUESTED', 'PROCESSING'] } },
     data: {
       status: newStatus as RefundStatus,
       adminNotes,
@@ -95,6 +111,9 @@ export async function processRefund(
       processedAt: new Date(),
     },
   });
+  if (claimed.count === 0) {
+    throw Object.assign(new Error('Refund already processed'), { status: 400 });
+  }
 
   if (approved && refund.buyerRefundAmount.toNumber() > 0) {
     await creditWallet(
@@ -116,19 +135,18 @@ export async function processRefund(
     );
   }
 
-  const orderStatus = approved
-    ? refund.policy === 'FULL'
-      ? 'REFUNDED'
-      : 'PARTIAL_REFUND'
-    : 'COMPLETED';
-
-  await prisma.order.update({
-    where: { id: refund.orderId },
-    data: { status: orderStatus as OrderStatus },
-  });
-
   if (approved) {
+    await prisma.order.update({
+      where: { id: refund.orderId },
+      data: { status: (refund.policy === 'FULL' ? 'REFUNDED' : 'PARTIAL_REFUND') as OrderStatus },
+    });
     await prisma.item.update({ where: { id: refund.order.itemId }, data: { status: 'ACTIVE' } });
+  } else {
+    // Denied: the sale stands, so it settles exactly as a completed order does: item SOLD, the
+    // seller paid, the commission recorded (fixed 2026-10-31). It used to set the order
+    // COMPLETED and nothing else: the item stayed PENDING and the seller was never paid, since
+    // the hold release only looks at HELD orders. docs/decisions/refund-deny-settles-sale.md.
+    await completeOrder(refund.orderId, adminId, ['REFUND_REQUESTED']);
   }
 
   await createAuditLog('ORDER', adminId, refundId, `REFUND_${newStatus}`, { approved, adminNotes });

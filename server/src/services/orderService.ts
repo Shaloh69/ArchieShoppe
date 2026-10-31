@@ -104,13 +104,20 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
   return { ...order, serviceFee, basePrice };
 }
 
-export async function completeOrder(orderId: string, actorId: string) {
+/**
+ * Settles a sale: order COMPLETED, item SOLD, the seller paid and the commission recorded.
+ * `from` is the statuses it may settle from: HELD for the admin's "complete", and
+ * REFUND_REQUESTED when an admin denies a refund (the sale stands, so the seller is paid the
+ * same way; refundService.processRefund). The order is claimed with a conditional update, so
+ * two concurrent calls (a double click, two admins) settle it once (fixed 2026-10-31).
+ */
+export async function completeOrder(orderId: string, actorId: string, from: OrderStatus[] = ['HELD']) {
   const order = await prisma.order.findUnique({
     where: { id: orderId },
     include: { item: true },
   });
   if (!order) throw Object.assign(new Error('Order not found'), { status: 404 });
-  if (order.status !== 'HELD')
+  if (!from.includes(order.status))
     throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
 
   // Use the same dynamic fee rate as createOrder so payouts are always consistent.
@@ -121,7 +128,13 @@ export async function completeOrder(orderId: string, actorId: string) {
   const platformCommission = Math.round((totalAmount - sellerPayout) * 100) / 100;
 
   await prisma.$transaction(async (tx) => {
-    await tx.order.update({ where: { id: orderId }, data: { status: 'COMPLETED' } });
+    const claimed = await tx.order.updateMany({
+      where: { id: orderId, status: { in: from } },
+      data: { status: 'COMPLETED' },
+    });
+    if (claimed.count === 0) {
+      throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
+    }
     await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
   });
 
