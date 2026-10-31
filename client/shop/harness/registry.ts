@@ -10,6 +10,7 @@ import PaletteHarness from "./theming/palette";
 import SelectHarness from "./elements/select";
 import StatusPillHarness from "./elements/status-pill";
 import TextInputHarness from "./elements/text-input";
+import TooltipHarness from "./elements/tooltip";
 import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
 
@@ -90,5 +91,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Avatars",
     reference: "design/references/shop/elements/avatar/",
     component: AvatarHarness,
+  },
+  "elements/tooltip": {
+    title: "Tooltips and toggletips",
+    reference: "design/references/shop/elements/tooltip/",
+    component: TooltipHarness,
   },
 };
