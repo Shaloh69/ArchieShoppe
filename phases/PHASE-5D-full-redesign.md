@@ -143,7 +143,15 @@ after a backup.
       whole 44 px row the target; works 8/8 incl. a register whose role radio makes a SELLER row, a
       plan card whose listing carries that plan, its end date and exactly its price out of the
       wallet, a condition filter equal to the DB's count and a switch showing removed listings;
-      gate PASS 9/9). Next: `shop/elements/chip-badge`.
+      gate PASS 9/9).
+      **chip-badge: GATED 2026-10-31** (6 checked refs: M3 filter chips for shopping categories,
+      multi-select and a scrolling row with a removable chip, M3 number badges and a count after a
+      tab label, shadcn badges; `components/chip/` Chip (aria-pressed, ink + check when pressed, a
+      count after the label, 36 px drawn in a 44 px target), ChipGroup (wrap or scroll), RemoveChip,
+      CountBadge (ink / tag / outline, 99+ heard as the real count, nothing at 0) and IconCount; the
+      old global button:active scale lost presses at a chip's edge, chips opt out; works 7/7 incl.
+      category chips whose counts and results are the DB's and a saved count that follows the
+      wishlist; gate PASS 9/9). Next: `shop/elements/status-pill`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

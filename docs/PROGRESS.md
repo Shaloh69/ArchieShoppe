@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select` and `checkbox-radio-switch` are GATED. Next: `shop/elements/chip-badge`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch` and `chip-badge` are GATED. Next: `shop/elements/status-pill`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,40 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/checkbox-radio-switch GATED (gate PASS 9/9)
+## 2026-10-31, latest: shop/elements/chip-badge GATED (gate PASS 9/9)
+
+- Environment (G8): Docker and MySQL :3309 were up; the API was down and relaunched with
+  `RATE_LIMIT_DISABLED=1`; shop :3000, admin :3002 and kiosk :3003 were still running in QA mode
+  (`data-qa-mode="1"` probed), so the relaunches failed with EADDRINUSE and the running ones were
+  used. netstat did not list :3000 or :3003 although both answered; trust the HTTP probe.
+- References (Opus), each opened, design only: five M3 figures as direct image files (filter
+  chips for shopping categories; multi-select; a scrolling row with a removable chip; number
+  badges with the cap; a count after a tab label) and shadcn's badge demo (view page, column
+  only: the first crop at 1440 wide was mostly empty and was deleted, re-taken at `--viewport=320x400
+  --scale=4`). M3's chips and badges guidelines scroll an inner container, not the window: scroll
+  that to load every figure.
+- Measured: nothing in the scrapped shop had a shared chip or a count; the API's `total` gives a
+  category's count; `GET /api/wishlist` (ACTIVE saved items) is the one real count to badge. The
+  local DB has 1 ACTIVE item, so most categories count 0 (drawn disabled).
+- Built: `client/shop/components/chip/` (`chip.tsx` + `chip.css`): Chip (aria-pressed, ink + a
+  check when pressed, count after the label, 36 px in a 44 px target), ChipGroup (wrap | scroll),
+  RemoveChip ("Remove filter: Shoes"), CountBadge (ink | tag | outline, `99+` heard as the real
+  count, nothing at 0 unless `showZero`, a pop on change only), IconCount. Ink, never red: the
+  palette keeps `critical` for errors. Harness `harness/elements/chip-badge.tsx`, live cells
+  `?live=categories` and `?live=saved`.
+- Found: the old unlayered `button:not(:disabled):active { transform: scale(0.97) }`
+  (`packages/design-system/theme.css`) shrank a held chip to 34.92 px, so a press inside the
+  extended target went down on the chip and up on the card (lost). Chips opt out with an
+  unlayered rule; the new Button still inherits the scale (no extended target there). React's key
+  warning in CountBadge (`key` after a spread) fixed. Live lookups scoped to their cell again.
+- Works 7/7 (category chips whose counts equal the DB's ACTIVE counts, disabled exactly at 0,
+  Shoes filtering to the DB's Shoes count and × back to all with focus on the Shoes chip; a
+  buyer's saved count 1 → 0 → 1 matching the wishlist rows; 0 throwaways left), stable 3/3 (12
+  tests, 42 baselines), shop suite 126 passed, typecheck, next build.
+- Next concrete step: `shop/elements/status-pill` (INDEX, shop / elements, sixth row: order /
+  item / refund status): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-10-31, earlier: shop/elements/checkbox-radio-switch GATED (gate PASS 9/9)
 
 - References (Opus), each opened, design only: GOV.UK radios with hint and checkboxes in error
   (example page bodies), Radix Themes RadioCards opening example and Switch alignment example (the
