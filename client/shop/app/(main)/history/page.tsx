@@ -246,12 +246,14 @@ function OrderCard({
                     {order.slotId}
                   </span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-text-3">Pickup code</span>
-                  <span className="font-mono font-semibold text-brand-primary-600">
-                    {order.personalCode}
-                  </span>
-                </div>
+                {order.personalCode && (
+                  <div className="flex justify-between">
+                    <span className="text-text-3">Pickup code</span>
+                    <span className="font-mono font-semibold text-brand-primary-600">
+                      {order.personalCode}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span className="text-text-3">Hold ends</span>
                   <span className="font-medium text-text-1">

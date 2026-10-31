@@ -7,6 +7,7 @@ import { debitWalletInTx, creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
 import { priceWithFee } from '../utils/money';
+import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
 
 export const createOrderSchema = z.object({
@@ -241,7 +242,8 @@ export async function getOrdersBySeller(sellerId: string, page = 1, limit = 20) 
       },
     }),
   ]);
-  return { total, page, limit, orders };
+  // The pickup code is the buyer's: a seller holding it could open the locker (utils/personalCode.ts).
+  return { total, page, limit, orders: orders.map(withoutPersonalCode) };
 }
 
 export async function getOrderById(orderId: string, userId: string) {
@@ -259,8 +261,9 @@ export async function getOrderById(orderId: string, userId: string) {
   if (order.buyerId !== userId && order.sellerId !== userId) {
     throw Object.assign(new Error('Access denied'), { status: 403 });
   }
-  // A refund puts the item back to ACTIVE, so the buyer must never see its sellerCode.
-  return userId === order.sellerId ? order : { ...order, item: withoutSellerCode(order.item) };
+  // A refund puts the item back to ACTIVE, so the buyer must never see its sellerCode; the
+  // seller never sees the buyer's pickup code (utils/personalCode.ts).
+  return userId === order.sellerId ? withoutPersonalCode(order) : { ...order, item: withoutSellerCode(order.item) };
 }
 
 export async function getAllOrders(page = 1, limit = 20, status?: string) {

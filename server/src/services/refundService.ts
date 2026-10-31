@@ -5,6 +5,7 @@ import { createAuditLog } from '../utils/audit';
 import { creditWallet } from './walletService';
 import { completeOrder } from './orderService';
 import { broadcastToAdmins } from '../ws/broadcaster';
+import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
 
 export const requestRefundSchema = z.object({
@@ -197,6 +198,8 @@ export async function getRefundById(refundId: string, userId: string, isAdmin: b
     throw Object.assign(new Error('Access denied'), { status: 403 });
   }
   // The item is ACTIVE again once a refund is approved; only its seller may see its sellerCode.
-  if (isAdmin || refund.sellerId === userId) return refund;
+  // The buyer's pickup code opens the locker for the return: never to the seller (utils/personalCode.ts).
+  if (isAdmin) return refund;
+  if (refund.sellerId === userId) return { ...refund, order: withoutPersonalCode(refund.order) };
   return { ...refund, order: { ...refund.order, item: withoutSellerCode(refund.order.item) } };
 }
