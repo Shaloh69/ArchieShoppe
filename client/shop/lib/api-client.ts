@@ -468,8 +468,8 @@ export interface ApiItem {
    * The 6-char code the kiosk's `POST /items/verify-seller-code` actually checks to unlock
    * the assigned slot — a distinct value from `slotId`, already returned by
    * `POST /items` but never declared on this type or shown to the seller. Own-listing
-   * responses only (the create response, and presumably `/my/listings`); never present on
-   * items other users can see.
+   * responses only (the create response, `/my/listings` and the seller's own detail; checked
+   * 2026-11-01); never present on items other users can see.
    */
   sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
@@ -510,7 +510,8 @@ export interface ApiOrder {
   amount: string;
   status: string;
   slotId: string;
-  personalCode: string;
+  /** The buyer's pickup code: in the buyer's (and admins') responses only, never the seller's (2026-11-01). */
+  personalCode?: string;
   holdEndsAt: string;
   createdAt: string;
   refund?: ApiRefund;

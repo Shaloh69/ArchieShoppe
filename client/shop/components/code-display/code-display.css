@@ -1,0 +1,205 @@
+/* Reference: design/references/shop/elements/code-display/
+
+   A locker code as a paper ticket (Apple boarding pass, ref-03): two halves with notches cut at
+   the perforation between them, an outline that follows the notches (a drop-shadow, which traces
+   the mask), the code at the top as the biggest thing on it, small-caps labels over short values
+   below. The code bold on its own line under a plain label (GOV.UK panel, ref-01), left aligned. */
+
+@layer components {
+  .code-chars {
+    display: inline-block;
+    font-family: var(--font-text);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.08em;
+    color: var(--color-paper-12);
+    white-space: nowrap;
+  }
+
+  .code-chars[data-size="lg"] {
+    font-size: 40px;
+    line-height: 44px;
+  }
+
+  .code-chars[data-size="md"] {
+    font-size: 28px;
+    line-height: 32px;
+  }
+
+  .code-chars[data-tone="muted"] {
+    color: var(--color-paper-9);
+  }
+
+  /* Two groups of three: a gap, not a space character, so a copy stays six characters. */
+  .code-group + .code-group {
+    margin-left: 0.32em;
+  }
+
+  .code-inline {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+
+  .code-inline-label {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .code-chars.code-chars-inline {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    letter-spacing: 0.06em;
+  }
+
+  /* ── the ticket ─────────────────────────────────────────────────────────── */
+
+  .code-ticket {
+    --notch: 10px;
+    --ticket-pad: 20px;
+    display: flex;
+    flex-direction: column;
+    max-width: 30rem;
+    /* The outline and the lift follow the notches: a drop-shadow traces the mask, and four 1 px
+       offsets make the raised surface's paper-6 ring (a blurred one fades out at the notches). */
+    --ring: var(--color-paper-6);
+    filter: drop-shadow(1px 0 0 var(--ring)) drop-shadow(-1px 0 0 var(--ring)) drop-shadow(0 1px 0 var(--ring))
+      drop-shadow(0 -1px 0 var(--ring)) drop-shadow(0 2px 3px rgb(40 30 20 / 0.07));
+  }
+
+  .code-ticket-top,
+  .code-ticket-bottom {
+    background-color: var(--color-paper-1);
+    padding: var(--ticket-pad);
+  }
+
+  .code-ticket-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 16px;
+    padding-bottom: calc(var(--ticket-pad) - 2px);
+    border-radius: var(--radius-card) var(--radius-card) 0 0;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) top right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 100%, transparent 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, transparent 98%, #000) top right / 51% 100% no-repeat;
+  }
+
+  .code-ticket-bottom {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: calc(var(--ticket-pad) - 2px);
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 0, transparent 98%, #000) top left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, transparent 98%, #000) top right / 51% 100% no-repeat;
+  }
+
+  /* The perforation, from notch to notch. */
+  .code-ticket-bottom::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(var(--notch) + 6px);
+    right: calc(var(--notch) + 6px);
+    border-top: 1.5px dashed var(--color-paper-7);
+  }
+
+  .code-ticket[data-size="md"] {
+    --notch: 8px;
+    --ticket-pad: 16px;
+  }
+
+  .code-ticket-code {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  /* Small caps over the value (ref-03's GATE / SEAT). */
+  .code-ticket-label,
+  .code-ticket-fields dt {
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-lh);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--color-paper-11);
+  }
+
+  .code-ticket-flag {
+    font-weight: 500;
+  }
+
+  .code-ticket-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 32px;
+    margin: 0;
+  }
+
+  .code-ticket-fields > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .code-ticket-fields dd {
+    margin: 0;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-paper-12);
+  }
+
+  .code-ticket-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .code-ticket[data-state="late"] .code-ticket-note {
+    color: var(--color-caution-11);
+  }
+
+  .code-ticket-note-icon {
+    margin-top: 2px;
+  }
+
+  .code-ticket[data-state="waiting"] .code-chars {
+    color: var(--color-paper-11);
+  }
+
+  /* Loading: the ticket's box with still bars (as a photo's plate). */
+  .code-bar {
+    display: block;
+    border-radius: var(--radius-tight);
+    background-color: var(--color-paper-4);
+  }
+
+  .code-ticket[data-size="lg"] .code-bar-chars {
+    width: 176px;
+    height: 44px;
+  }
+
+  .code-ticket[data-size="md"] .code-bar-chars {
+    width: 128px;
+    height: 32px;
+  }
+}

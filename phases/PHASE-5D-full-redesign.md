@@ -189,7 +189,20 @@ after a backup.
       works 4/4 incl. every listing browse serves equal to its API numbers and adding up, and a real
       ₱99 listing: ₱106.92 = API = DB, the fee to 0 % and back, the wallet charged exactly the
       headline; gate PASS 9/9). Found and fixed: the shop's `peso()` rounded money to the whole
-      peso ("₱107" for a ₱106.92 charge). Next: `shop/elements/code-display`.
+      peso ("₱107" for a ₱106.92 charge).
+      **code-display: GATED 2026-11-01** (4 checked refs: GOV.UK panel reference number, Carbon
+      snippet copied, Apple boarding pass and pickup details; `components/code-display/` CodeTicket
+      (a paper ticket with notches at a perforation, the code in Figtree 700 as 3 + 3, small-caps
+      LOCKER / OPEN UNTIL fields, a note saying what the code does now; pickup, late, return,
+      drop-off, waiting, closed), CopyCodeButton ("Copied" for 2 s; refused: the code selected and a
+      hint), CodeInline, CodeChars, skeleton, and orderTicket / listingTicket mapping every
+      OrderStatus and ItemStatus to what the kiosk really accepts; a `copy` glyph added to the icon
+      map; works 3/3 incl. the buyer's DB code copied and accepted by verify-personal-code, then a
+      return, then refunded and refused; the seller's draft refused, live and accepted, sold and
+      refused; no seller code on the buyer's page, no pickup code on the seller's sales; gate PASS
+      9/9). Found and fixed first (security, owner told): the seller received the buyer's pickup
+      code on three reads (`db878fd`, docs/decisions/personal-code-hidden-from-seller.md, api-audit
+      personal-code-exposure). Next: `shop/elements/rating-stars`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

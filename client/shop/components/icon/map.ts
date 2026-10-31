@@ -18,6 +18,7 @@ import {
   CheckCircle,
   CircleDashed,
   Coins,
+  Copy,
   DeviceMobile,
   DotsThreeCircle,
   FunnelSimple,
@@ -75,6 +76,8 @@ export const ICONS = {
   "locker-open": LockerOpen,
   kiosk: Kiosk,
   "pickup-code": Keyhole,
+  // Copying a code (shop/elements/code-display; Carbon's snippet copy button). Copied is `success`.
+  copy: Copy,
   success: CheckCircle,
   warning: WarningCircle,
   error: XCircle,

@@ -4,6 +4,7 @@ import AvatarHarness from "./elements/avatar";
 import ButtonHarness from "./elements/button";
 import CheckboxRadioSwitchHarness from "./elements/checkbox-radio-switch";
 import ChipBadgeHarness from "./elements/chip-badge";
+import CodeDisplayHarness from "./elements/code-display";
 import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
@@ -102,5 +103,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Tooltips and toggletips",
     reference: "design/references/shop/elements/tooltip/",
     component: TooltipHarness,
+  },
+  "elements/code-display": {
+    title: "Locker codes",
+    reference: "design/references/shop/elements/code-display/",
+    component: CodeDisplayHarness,
   },
 };

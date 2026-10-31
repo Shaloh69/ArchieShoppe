@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/code-display",
+  "waitFor": "[data-harness-ready]"
+}

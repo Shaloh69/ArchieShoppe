@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip` and `price` are GATED. Next: `shop/elements/code-display`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price` and `code-display` are GATED. Next: `shop/elements/rating-stars`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,39 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-10-31, latest: shop/elements/price GATED (gate PASS 9/9); the shop's money rounding fixed
+## 2026-11-01, latest: shop/elements/code-display GATED (gate PASS 9/9); a pickup-code leak fixed first
+
+- Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
+  all up in QA mode (probed by HTTP); nothing relaunched. The API respawned on the server edit
+  (proven by the audit spec flipping from fail to pass).
+- **Security (§7.3, owner told): the seller received the buyer's pickup code.** `GET
+  /orders/my/sales`, `GET /orders/:id` and `GET /refunds/:id` returned the order's `personalCode`
+  to its seller, who could open the locker at the kiosk and take back a paid item. Proven on the
+  local API (a throwaway sale's code in the seller's list), fixed by stripping it on the seller's
+  reads (`server/src/utils/personalCode.ts`), `db878fd`,
+  docs/decisions/personal-code-hidden-from-seller.md, `qa/tests/api-audit/personal-code-exposure`
+  (fails before, passes after); full api-audit 269/269. Nothing to migrate for Phase 6; whether it
+  was ever used cannot be told from the audit rows (they name the buyer, not who stood there).
+- References (Opus), each opened, design only: GOV.UK Panel (reference number), Carbon code
+  snippet "Copied to clipboard" figure, Apple HIG Wallet boarding pass and order "Ready for Pickup"
+  figures (direct image files from the HIG's JSON: `tutorials/data/design/human-interface-
+  guidelines/wallet.json` lists every figure with its alt text). Ruled out: Carbon's inline snippet
+  figure (a mocked product page with a sidebar).
+- Built: `client/shop/components/code-display/` (CodeTicket, CopyCodeButton, CodeInline,
+  CodeChars, CodeTicketSkeleton, orderTicket, listingTicket, formatDeadline in Asia/Manila), icon
+  map `copy`; harness `harness/elements/code-display.tsx` with live `?live=purchases|listings|sales`.
+  The charset has no 0/O or 1/I, so no mono face. A blurred drop-shadow outline vanished at the
+  notches: four 1 px offsets draw the ring.
+- Works 3/3 (buyer: the DB code, copied, accepted by verify-personal-code with `open: false`, a
+  return, refunded and refused; seller: draft refused, live accepted, sold refused, sales without
+  the pickup code; a refused clipboard and the keyboard), stable 3/3 (21 baselines made with `=all`
+  and read; iconography's 6 re-made and diffed with HEAD: only the map grid), shop suite, typecheck,
+  next build: gate PASS 9/9.
+- Next concrete step: `shop/elements/rating-stars` (INDEX, shop / elements, eleventh row: seller
+  rating input and display): references not saved yet (Opus for the choice, Sonnet for the build).
+  Reviews: `POST /api/reviews` (buyer of a COMPLETED order, once), reviewer shown on the seller.
+
+## 2026-10-31, earlier: shop/elements/price GATED (gate PASS 9/9); the shop's money rounding fixed
 
 - Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
   all up in QA mode (probed by HTTP); nothing relaunched, no server code edited.

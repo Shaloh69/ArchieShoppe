@@ -46,7 +46,7 @@ labelled-field row). Our scrapped UI never counts.
   notches at a perforation splitting the code from its details, the code as the biggest thing on
   it, and **small-caps labels over short values in a row** (GATE G9, SEAT 17C). Ours: a paper
   ticket, notches cut out with a mask (any page colour shows through), a dashed perforation, the
-  code at the top, then LOCKER `S-03` and OPEN UNTIL `Sun 2 Nov, 3:00 PM` as labelled fields.
+  code at the top, then LOCKER `S-03` and OPEN UNTIL `Mon 2 Nov, 3:00 PM` as labelled fields.
 - ref-01 (GOV.UK Panel): **the code is bold, on its own line, under a plain label naming it**
   ("Your reference number" / HDJ2123F). Ours: "Pickup code" (or "Return code", "Drop-off code")
   as the label, then the six characters in Figtree 700, tabular, letter-spaced, in two groups of
@@ -58,7 +58,7 @@ labelled-field row). Our scrapped UI never counts.
   says "Press Ctrl+C to copy".
 - ref-04 (Apple pickup details): **"ready for pickup" goes with when and where**. Ours: the line
   under the ticket says what the code does now, in words: "Opens locker S-03 at the kiosk until
-  Sun 2 Nov, 3:00 PM."
+  Mon 2 Nov, 3:00 PM."
 
 ## What we deliberately do not take
 
@@ -86,7 +86,7 @@ labelled-field row). Our scrapped UI never counts.
 | `CodeTicketSkeleton` | loading | the ticket's box, still bars |
 | `orderTicket(order, now)` | an order (the buyer's) to ticket props | `null` without a `personalCode` (the seller's view); HELD pickup, REFUND_REQUESTED return, else closed with why |
 | `listingTicket(item)` | an item (the seller's) to ticket props | `null` without a `sellerCode`; DRAFT waiting, ACTIVE drop-off, else closed with why |
-| `formatDeadline(iso)` | "Sun 2 Nov, 3:00 PM" | en-PH, `Asia/Manila` (campus time, whatever the phone says) |
+| `formatDeadline(iso)` | "Mon 2 Nov, 3:00 PM" | en-PH, `Asia/Manila` (campus time, whatever the phone says) |
 
 ## Our states to design
 
@@ -114,3 +114,39 @@ labelled-field row). Our scrapped UI never counts.
    `personalCode` is not in the page).
 3. Copy refused by the browser: the code is selected and the hint shows; keyboard: Tab reaches
    "Copy code", Enter copies.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-11-01)
+
+- ref-03 (Apple boarding pass): **matches its intent.** A ticket with notches at a perforation
+  (cut with a mask, the paper-6 outline traced around them), the code the biggest thing on it, and
+  small-caps labels over short values in a row (LOCKER S-03, OPEN UNTIL Mon 2 Nov, 3:00 PM, as
+  GATE G9, SEAT 17C). **Differs on purpose:** our paper, not the airline's blue; no QR (the kiosk
+  has a keypad, no scanner); the code at 40 px, not the pass's 90 px airport codes, so the copy
+  button fits beside it at 390 px.
+- ref-01 (GOV.UK panel): **matches.** A plain label naming the thing ("Pickup code" as "Your
+  reference number"), then the code bold on its own line. **Differs:** left aligned and on paper,
+  not a centred green panel (a working credential is not a celebration); the code split 3 + 3.
+- ref-02 (Carbon snippet, copied): **matches.** Copying answers at the button that did it, then
+  goes back. **Differs:** the label changes ("Copied" with a check) instead of a tooltip, which a
+  tap never shows; the code is Figtree, not a mono block; a refused clipboard selects the code and
+  says how to copy it, which Carbon does not cover.
+- ref-04 (Apple pickup details): **matches.** "Ready for pickup" goes with when and where: the note
+  under the ticket says what the code does now ("Opens locker S-03 at the kiosk until Mon 2 Nov,
+  3:00 PM."). **Differs:** no "Barcode" button; the place is a locker, not an address.
+
+## Findings while building (2026-11-01)
+
+- **Security: the seller received the buyer's pickup code** on `/orders/my/sales`, `/orders/:id`
+  and `/refunds/:id`, enough to open the locker and take back a paid item. Fixed before the element
+  (`db878fd`, docs/decisions/personal-code-hidden-from-seller.md, api-audit
+  personal-code-exposure: fails on the old code, passes now). Owner told (CLAUDE.md §7.3). The old
+  history page hides its pickup-code row on sales; `ApiOrder.personalCode` is optional now.
+- The server's charset has no 0/O or 1/I, so the typography item's open question (a mono face for
+  codes) closes with no third family: Figtree 700, tabular, letter-spaced.
+- Deadlines are formatted in `Asia/Manila`: a locker closes on campus time, and the captures stay
+  the same on any machine.
+- A blurred drop-shadow outline vanished at the notches; four 1 px offsets draw the raised
+  surface's ring around the masked shape.
+- The icon map gained `copy` (Phosphor Copy); iconography baselines re-made with `=all` and diffed
+  with HEAD: only the map grid changed (the cells after `pickup-code` move one place; 768 is one row
+  taller).
