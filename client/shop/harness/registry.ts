@@ -7,6 +7,7 @@ import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
 import SelectHarness from "./elements/select";
+import StatusPillHarness from "./elements/status-pill";
 import TextInputHarness from "./elements/text-input";
 import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
@@ -78,5 +79,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Chips and count badges",
     reference: "design/references/shop/elements/chip-badge/",
     component: ChipBadgeHarness,
+  },
+  "elements/status-pill": {
+    title: "Status pills",
+    reference: "design/references/shop/elements/status-pill/",
+    component: StatusPillHarness,
   },
 };
