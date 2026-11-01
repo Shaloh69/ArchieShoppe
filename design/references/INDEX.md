@@ -49,8 +49,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 |---|---|---|---|---|---|---|
 | nav | Top bar + mobile bottom nav | `shop/components/nav/` | [x] | [x] | [x] | [x] |
 | modal | Confirm / form modal | `shop/components/modal/` | [x] | [x] | [x] | [x] |
-| toast | Toasts | `shop/components/toast/` | [ ] | [ ] | [ ] | [ ] |
-| item-card | Product card | `shop/components/item-card/` | [ ] | [ ] | [ ] | [ ] |
+| toast | Toasts | `shop/components/toast/` | [x] | [x] | [x] | [x] |
+| item-card | Product card | `shop/components/item-card/` | [x] | [x] | [x] | [ ] |
 | filter-bar | Search, category and sort filters | `shop/components/filter-bar/` | [ ] | [ ] | [ ] | [ ] |
 | tabs-segmented | Tabs, segmented controls | `shop/components/tabs-segmented/` | [ ] | [ ] | [ ] | [ ] |
 | form-layout | Form sections | `shop/components/form-layout/` | [ ] | [ ] | [ ] | [ ] |

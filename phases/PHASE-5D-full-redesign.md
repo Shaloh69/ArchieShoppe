@@ -237,7 +237,16 @@ after a backup.
       the item PENDING, the balance down by the order's amount (API = DB), ₱0 refused inside with
       nothing written, the profile form writes users.fullName and the new password logs in, the old
       one 401, no connection keeps the input; gate PASS 9/9 on the third run: the suite step flaked on
-      two different older harnesses each time under load, each passing alone). Next: `shop/components/toast`.
+      two different older harnesses each time under load, each passing alone).
+      **toast: GATED 2026-11-01** (4 checked refs: Fluent 2's intent stack and title+detail+action
+      toast, M3's "Undo" and "Retry" snackbars; `components/toast/` showToast / dismissToast (no hook,
+      at most three), Toaster (above the tab bar on a phone, bottom right from 768; hidden polite and
+      assertive live regions), Toast (tone glyph, ink text, one action, always a close; a failed action
+      turns into an error with Retry); works 5/5: Save -> "Saved" -> Undo = one DELETE and the
+      wishlist row gone, focus back on Save; the close writes nothing; a cut DELETE keeps the row and
+      Retry removes it; a 404 save is an error toast; the timer held by pointer and focus, Escape
+      closes; gate PASS 9/9 on the first run). Pages keep `lib/unithrift-toast.ts` until rebuilt.
+      Next: `shop/components/item-card` (built, works 5/5, gating).
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
