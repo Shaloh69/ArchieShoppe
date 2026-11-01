@@ -82,10 +82,15 @@ No deadline, shortcut, phase file or other instruction overrides them.**
    own folder, not an incidental appearance in a page's references: a modal used on 20
    shop pages has ONE `shop/components/modal/` set. "I looked at something" with nothing on
    disk does not count.
-2. **Never start a new page or component until the current one passes extensive
-   Playwright comparison testing, and is proven to actually work.** One item at a time, in
-   `INDEX.md` order. "Passes" means all of these, with the evidence saved in the item's
-   `review/` folder:
+2. **Every page and component must pass extensive Playwright comparison testing and be
+   proven to actually work before it is marked gated.** Items are taken in `INDEX.md` order.
+   **Revised by the owner, 2026-11-01:** "you can start on the others even if the current
+   one is not done but if it fails the checks you WILL ALWAYS come back and redo it until it
+   passes." So the next item may start while the current one's gate is still running, or
+   after it failed. A failed item is never left behind: it stays `[ ]` Gated in `INDEX.md`,
+   it is listed under **Owed gates** in `docs/PROGRESS.md` with what failed, and it is
+   fixed and re-gated until it passes before the sub-phase (and its phase) can be done.
+   "Passes" means all of these, with the evidence saved in the item's `review/` folder:
    - **Works, not just looks** (owner, 2026-10-30: "Do tests making sure everything works as
      intended, not just designing but seeing if it actually works"): every action the item
      offers is driven end to end by a Playwright functional spec against the real local API
@@ -119,8 +124,9 @@ No deadline, shortcut, phase file or other instruction overrides them.**
      item pass, typecheck is clean, and `next build` succeeds for its app.
 
    Components and elements are gated in isolation (a harness page per app showing every
-   variant and state) before any page uses them. If the gate fails, the next item does not
-   start; fix this one.
+   variant and state) before any page is gated with them: a page may be built on a
+   component whose gate is still owed, but the page is not gated until that component is.
+   If a gate fails, the item goes on the owed list and is redone until it passes.
 3. **A page is never marked `[x]` done in any phase file unless it has a passing
    Playwright visual-regression check**, not just a screenshot you eyeballed. Phase 5
    built the real mechanism for this (`qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts`,
