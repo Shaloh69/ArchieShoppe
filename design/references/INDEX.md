@@ -51,8 +51,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | modal | Confirm / form modal | `shop/components/modal/` | [x] | [x] | [x] | [x] |
 | toast | Toasts | `shop/components/toast/` | [x] | [x] | [x] | [x] |
 | item-card | Product card | `shop/components/item-card/` | [x] | [x] | [x] | [x] |
-| filter-bar | Search, category and sort filters | `shop/components/filter-bar/` | [x] | [ ] | [ ] | [ ] |
-| tabs-segmented | Tabs, segmented controls | `shop/components/tabs-segmented/` | [ ] | [ ] | [ ] | [ ] |
+| filter-bar | Search, category and sort filters | `shop/components/filter-bar/` | [x] | [x] | [x] | [ ] |
+| tabs-segmented | Tabs, segmented controls | `shop/components/tabs-segmented/` | [x] | [x] | [ ] | [ ] |
 | form-layout | Form sections | `shop/components/form-layout/` | [ ] | [ ] | [ ] | [ ] |
 | stepper | Sell flow steps | `shop/components/stepper/` | [ ] | [ ] | [ ] | [ ] |
 | state-block | Empty / error / offline | `shop/components/state-block/` | [ ] | [ ] | [ ] | [ ] |

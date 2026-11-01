@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. Next: `shop/components/filter-bar` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `shop/components/filter-bar` is built and works (re-gating, see Owed gates); `shop/components/tabs-segmented` is built (works spec and gate next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -49,9 +49,44 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- (none)
+- **shop/components/filter-bar**: gate run 1 FAILED step 5 (works) only: `listItem` got "No locker
+  slots available" because a duplicate gate I started by mistake (a stray `&`) was stopped by PID
+  mid-works and left its 3 fixture items holding S-02/S-03. Purged through `purgeUsers`; steps 1-4
+  and 6-9 (stable 3/3, suite, typecheck, build) passed. Re-gate running.
+- **shop/components/tabs-segmented**: built, not yet gated (works spec written, runs after the
+  filter-bar gate: both need the two free slots).
 
-## 2026-11-01, latest: shop/components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
+## 2026-11-01, latest: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
+
+- Environment (G8): Docker, MySQL :3309, API :3001, admin :3002, kiosk :3003 up; **the shop dev server
+  was at 2.1 GB (PID 31244)**: stopped by PID and relaunched in QA mode (`data-qa-mode="1"` probed).
+- **filter-bar** (`72e864e`): `client/shop/components/filter-bar/` (FilterBar, useUrlFilters,
+  parseFilters, filtersToQuery): search row (400 ms or Enter), four pills (Category, Condition,
+  Price, Sort) that show their value filled ink with a check; a popover card from 768, the modal's
+  FormDialog sheet under 768 (rendered after the scrolling row, which clipped it inline); price
+  refusals before any request; filters in the URL (pushState, back/forward). Clear all keeps the
+  search. Works 6/6, 42 baselines read, side-by-sides + verdict in NOTES.
+  - **Local DB has only two free locker slots** (S-01 held by the api-audit race spec's SOLD "Race
+    item", S-05 by the visual buyer-flow "Visual QA Lamp": other suites' leftovers, not deleted). A
+    works spec needing more than two listings writes the extra as an ACTIVE row with no slot for
+    the same throwaway seller (filter-bar does). `_works.ts`: `register` exported, `listItem` takes
+    `condition`.
+  - **Never start a gate with a bare `&` in Bash**: it survived the call, ran beside the tracked
+    one, and stopping it mid-works orphaned fixtures. Use run_in_background only.
+- **tabs-segmented**: refs (`1886eb2`): M3 primary/secondary tabs, M3 icon tabs, M3 segmented
+  single/multi, GOV.UK tabs (isolated example by selector); Apple's are thumbnails, M3's Travelr
+  screen is mostly map. NOTES (`f2c83a4`): Orders Purchases/Sales and Wallet Top up/Cash out tabs,
+  browse Grid/List segmented, all in the URL. Built (`b16204a`): `client/shop/components/tabs/`
+  (Tabs, TabPanel, SegmentedControl, useUrlParam, urlWith); harness live `?live=orders`,
+  `?live=browse`; 48 baselines read (a local states() helper: rest tabs and unchecked radios are
+  not in the Tab order, so no focus capture for them).
+- Next concrete step: when the filter-bar re-gate ends, read review/GATE.md (PASS: tick INDEX Gated,
+  drop it from Owed gates). Then run `qa/tests/works/shop/components-tabs-segmented.works.spec.ts`
+  (serial, two sellers buy each other's item), `npm run compare -- shop/components/tabs-segmented`,
+  verdict in NOTES, `npm run gate -- shop/components/tabs-segmented` in the background, and choose
+  `shop/components/form-layout` references meanwhile.
+
+## 2026-11-01, earlier: shop/components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000 (1.3 GB, PID 31244), admin :3002, kiosk
   :3003 all up, QA mode probed; nothing relaunched. (netstat shows only :3000 listening; the others
