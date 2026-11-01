@@ -2,7 +2,7 @@
 
 Search, category and sort filters
 
-Status: 5 references saved and checked; built (`client/shop/components/filter-bar/`); works 6/6; 42 baselines read; gating.
+Status: 5 references saved and checked; built (`client/shop/components/filter-bar/`); works 6/6; 42 baselines read; GATED, gate PASS 9/9 (run 4).
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|

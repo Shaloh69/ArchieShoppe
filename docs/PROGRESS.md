@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `shop/components/filter-bar` is built and works (re-gating, see Owed gates); `shop/components/tabs-segmented` is built (works spec and gate next). References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar` and `tabs-segmented` are GATED. Next: `shop/components/form-layout` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -49,14 +49,7 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- **shop/components/filter-bar**: gate runs 1-3 FAILED, each on a different step, none on filter-bar
-  itself: (1) works: orphan fixtures from a duplicate gate I started with a stray `&` held the two
-  free slots (purged); (2) stable: 8 shots at 390/768 differed while I edited client/shop mid-gate
-  (hot reload; the same shots passed 24/24 alone after); (3) suite: `theming-iconography` 390 under
-  load (3/3 alone), the third such suite flake: the gate's suite step now retries once (`f204930`;
-  step 6 stays strict). Run 4 in progress.
-- **shop/components/tabs-segmented**: built, works 6/6, verdict written; gate queued right after
-  filter-bar's (same tracked command, so their works steps never share the slots).
+- (none)
 
 ## 2026-11-01, latest: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
@@ -87,8 +80,12 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   and gate.json (`6a42874`).
 - **Never edit client/shop while a shop gate runs** (every harness shares one route; hot reload
   re-renders mid-capture). Docs and references are fine.
-- Next concrete step: read both GATE.md files (filter-bar, tabs-segmented); PASS: tick INDEX Gated
-  and drop from Owed gates; FAIL: fix and re-gate. Then build `shop/components/form-layout` from its
+- **filter-bar GATED** (run 4, PASS 9/9; runs 1-3 failed on works / stable / suite for the causes
+  above, none in filter-bar). **tabs-segmented GATED** (PASS 9/9 first run). Its suite step used the
+  new retry twice: `filter-bar` and `item-card` harness full-page shots at 390, both passing on the
+  retry (and both strict 3/3 in their own gates). Watch: if 390 full-page shots keep needing it,
+  measure (what differs between the two tries) rather than add retries.
+- Next concrete step: build `shop/components/form-layout` from its
   NOTES (`client/shop/components/form-layout/`: FormSection, FormRow, field widths, ErrorSummary,
   FormActions; harness `?live=profile` against `PATCH /api/users/me`), works per NOTES, visual
   spec, compare, verdict, gate.

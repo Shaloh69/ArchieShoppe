@@ -2,7 +2,7 @@
 
 Tabs, segmented controls
 
-Status: 4 references saved and checked; built (`client/shop/components/tabs/`); works 6/6; 48 baselines read; gating.
+Status: 4 references saved and checked; built (`client/shop/components/tabs/`); works 6/6; 48 baselines read; GATED, gate PASS 9/9 (first run).
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
