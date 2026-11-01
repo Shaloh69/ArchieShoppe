@@ -1,0 +1,162 @@
+/* Reference: design/references/shop/components/toast/
+
+   A paper card, a status glyph at the left, ink text, one action and a close at the right (Fluent
+   ref-01); with a detail line the action drops under the text and the close stays at the top
+   right (Fluent ref-02). On a phone the stack spans the column just above the tab bar (M3 ref-03,
+   ref-04); from 768 it sits at the bottom right, 360 px wide. The glyph is the tone's step 9 (a
+   graphic, 3:1 on paper), caution's step 11 because amber 9 is too light on paper. */
+
+@layer components {
+  /* ── the region ── */
+
+  .toast-region {
+    position: fixed;
+    z-index: 60;
+    inset-inline: var(--spacing-sp-4);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + var(--spacing-sp-4));
+    pointer-events: none;
+  }
+
+  /* A page with the bottom tab bar (shop/components/nav): 8 px above it, never over it. */
+  @media (max-width: 767.98px) {
+    body:has(.site-tabs) .toast-region {
+      bottom: calc(env(safe-area-inset-bottom, 0px) + 57px + var(--spacing-sp-2));
+    }
+  }
+
+  @media (min-width: 768px) {
+    .toast-region {
+      inset-inline: auto var(--spacing-sp-6);
+      bottom: var(--spacing-sp-6);
+      width: 360px;
+    }
+  }
+
+  .toast-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .toast-list[data-placement="inline"] {
+    max-width: 360px;
+  }
+
+  /* ── one toast ── */
+
+  .toast {
+    --toast-glyph: var(--color-paper-11);
+
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-areas: "glyph text action close";
+    align-items: center;
+    column-gap: var(--spacing-sp-3);
+    min-height: 52px;
+    padding: var(--spacing-sp-1) var(--spacing-sp-1) var(--spacing-sp-1) var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-1);
+    box-shadow: 0 0 0 1px var(--color-paper-6), var(--shadow-overlay);
+    color: var(--color-paper-12);
+    pointer-events: auto;
+    animation: toast-in 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .toast[data-layout="stacked"] {
+    grid-template-areas:
+      "glyph text close"
+      ". action close";
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    padding-block: var(--spacing-sp-1) var(--spacing-sp-2);
+  }
+
+  .toast[data-tone="success"] { --toast-glyph: var(--color-positive-9); }
+  .toast[data-tone="error"] { --toast-glyph: var(--color-critical-9); }
+  .toast[data-tone="warning"] { --toast-glyph: var(--color-caution-11); }
+  .toast[data-tone="info"] { --toast-glyph: var(--color-notice-9); }
+
+  .toast-glyph {
+    grid-area: glyph;
+    display: inline-flex;
+    color: var(--toast-glyph);
+  }
+
+  .toast[data-layout="stacked"] .toast-glyph {
+    padding-top: 12px;
+  }
+
+  .toast-text {
+    grid-area: text;
+    padding-block: 10px;
+  }
+
+  .toast[data-layout="stacked"] .toast-text {
+    padding-bottom: 0;
+  }
+
+  .toast-title {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 600;
+  }
+
+  .toast-detail {
+    margin: 2px 0 0;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+    overflow-wrap: anywhere;
+  }
+
+  .toast-action {
+    grid-area: action;
+  }
+
+  /* Under the detail, the action's text lines up with the title (its own 12 px padding pulled back). */
+  .toast[data-layout="stacked"] .toast-action {
+    margin-inline-start: -12px;
+    padding-top: var(--spacing-sp-1);
+  }
+
+  .toast-close {
+    grid-area: close;
+  }
+
+  /* ── motion: a short rise; reduced motion keeps only the fade ── */
+
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes toast-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .toast-list[data-placement="inline"] .toast {
+    animation: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toast {
+      animation-name: toast-fade;
+    }
+  }
+}

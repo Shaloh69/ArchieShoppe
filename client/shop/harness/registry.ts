@@ -18,6 +18,7 @@ import SpacingRadiusShadowHarness from "./theming/spacing-radius-shadow";
 import TypographyHarness from "./theming/typography";
 import NavHarness from "./components/nav";
 import ModalHarness from "./components/modal";
+import ToastHarness from "./components/toast";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -126,5 +127,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Modals",
     reference: "design/references/shop/components/modal/",
     component: ModalHarness,
+  },
+  "components/toast": {
+    title: "Toasts",
+    reference: "design/references/shop/components/toast/",
+    component: ToastHarness,
   },
 };
