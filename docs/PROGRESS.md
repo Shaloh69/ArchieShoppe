@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal` and `toast` are GATED; `item-card` is built and gating. Next: `shop/components/filter-bar`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. Next: `shop/components/filter-bar` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-01, latest: shop/components/toast GATED (gate PASS 9/9); item-card built, works 5/5, gating
+## 2026-11-01, latest: shop/components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000 (1.3 GB, PID 31244), admin :3002, kiosk
   :3003 all up, QA mode probed; nothing relaunched. (netstat shows only :3000 listening; the others
@@ -73,11 +73,17 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   save changes nothing, Retry saves; signed out the heart signs in and comes back; the tile opens
   /item/:id, link then heart in Tab order). 42 baselines read. **Login now follows a same-origin
   `?next=`** (it always went to /browse); `next=//evil.example` proven to land on /browse.
-- Next concrete step: read the item-card gate (`npm run gate -- shop/components/item-card`; if it
-  fails, list it under Owed gates and redo); meanwhile `shop/components/filter-bar` (INDEX, shop /
-  components: search, category and sort filters): references (Opus), then NOTES, build, specs, gate.
-  The API's browse filters: search, category (Clothing, Accessories, Shoes, Tech), condition (NEW,
-  LIKE_NEW, GOOD, FAIR), minPrice/maxPrice, sortBy (newest, price_asc, price_desc).
+- **item-card GATED**: gate PASS 9/9 on the first run (review/GATE.md).
+- **filter-bar started** (`973dc55` refs, `513b026` NOTES, `ee96a9c` gate.json): 5 checked refs: eBay
+  dropdown chips with Size open, eBay quick filters, eBay search field with clear and its four states,
+  M3 chip variants. A first ref-02 capture was not the figure its alt text described (two "Sneakers"
+  chips): deleted and replaced; `npm run ref` then numbered it ref-05 again (renamed by hand).
+- Next concrete step: build `shop/components/filter-bar` from its NOTES: `client/shop/components/
+  filter-bar/` composing the gated SearchField, Chip / RemoveChip, the modal's FormDialog (phone
+  sheet); filters in the URL (search, category, condition, minPrice/maxPrice, sortBy); harness
+  `?live=browse` listing ItemCards; works spec per NOTES (3 throwaway items with one run id), visual
+  spec at 390/768/1440 (`--workers=3`), compare, verdict, `npm run gate -- shop/components/filter-bar`
+  in the background while `shop/components/tabs-segmented` references are chosen.
 
 ## 2026-11-01, earlier: shop/components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
 

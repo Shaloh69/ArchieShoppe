@@ -246,7 +246,14 @@ after a backup.
       wishlist row gone, focus back on Save; the close writes nothing; a cut DELETE keeps the row and
       Retry removes it; a 404 save is an error toast; the timer held by pointer and focus, Escape
       closes; gate PASS 9/9 on the first run). Pages keep `lib/unithrift-toast.ts` until rebuilt.
-      Next: `shop/components/item-card` (built, works 5/5, gating).
+      **item-card: GATED 2026-11-01** (5 checked refs: eBay item tile gallery/list, save toggle,
+      condition, hover; M3 vertical/horizontal card; `components/item-card/` ItemCard tile and row,
+      SaveButton + useSave (the heart follows the API's answer, a toast with Undo), ItemCardSkeleton;
+      works 5/5: cards = the API's items at its displayPrice, the heart = the wishlist row and a
+      reload agrees, a cut save writes nothing and Retry saves, signed out the heart signs in and
+      comes back (login now follows a same-origin `next`, `//evil.example` refused), the tile opens
+      /item/:id; gate PASS 9/9 on the first run). Next: `shop/components/filter-bar` (refs checked,
+      NOTES written).
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
