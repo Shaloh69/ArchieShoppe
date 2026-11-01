@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav` and `modal` are GATED. Next: `shop/components/toast`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal` and `toast` are GATED; `item-card` is built and gating. Next: `shop/components/filter-bar`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,35 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-01, latest: shop/components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
+## 2026-11-01, latest: shop/components/toast GATED (gate PASS 9/9); item-card built, works 5/5, gating
+
+- Environment (G8): Docker, MySQL :3309, API :3001, shop :3000 (1.3 GB, PID 31244), admin :3002, kiosk
+  :3003 all up, QA mode probed; nothing relaunched. (netstat shows only :3000 listening; the others
+  answer HTTP, so they run outside this session's view.)
+- **Owner, 2026-11-01: "Run 3 at a time to save time."** Up to three items in flight (the current
+  one's gate in the background while the next ones are built), visual runs with `--workers=3`; works
+  specs that list items stay serial (locker slots). Saved as a memory.
+- **toast GATED** (`75abb0c`, `dd93004`): `client/shop/components/toast/` (showToast/dismissToast, a
+  Toaster per layout, Toast; above the tab bar on a phone, bottom right from 768; a failed action
+  becomes an error with Retry; polite/assertive live regions). Works 5/5 against the real wishlist;
+  36 baselines read; gate PASS 9/9 first run. Found: `useSyncExternalStore`'s server snapshot must be
+  a constant (React's infinite-loop warning); a fixed tab bar draws mid-page in full-page captures
+  (the harness mounts it with the stack only). A works test that times out leaves its throwaways (the
+  purge runs past the timeout): spec timeouts are 90 s now; purged by hand through `purgeUsers`.
+- **item-card built** (`0c978dd` refs, `350c069` NOTES, `1325354` build): eBay item tile (gallery,
+  list, save toggle, condition, hover) + M3 vertical/horizontal card. `client/shop/components/
+  item-card/` (ItemCard tile/row, SaveButton, useSave, ItemCardSkeleton, conditionWord). Works 5/5
+  (cards = API items at the API's displayPrice; the heart = the wishlist row, a reload agrees; a cut
+  save changes nothing, Retry saves; signed out the heart signs in and comes back; the tile opens
+  /item/:id, link then heart in Tab order). 42 baselines read. **Login now follows a same-origin
+  `?next=`** (it always went to /browse); `next=//evil.example` proven to land on /browse.
+- Next concrete step: read the item-card gate (`npm run gate -- shop/components/item-card`; if it
+  fails, list it under Owed gates and redo); meanwhile `shop/components/filter-bar` (INDEX, shop /
+  components: search, category and sort filters): references (Opus), then NOTES, build, specs, gate.
+  The API's browse filters: search, category (Clothing, Accessories, Shoes, Tech), condition (NEW,
+  LIKE_NEW, GOOD, FAIR), minPrice/maxPrice, sortBy (newest, price_asc, price_desc).
+
+## 2026-11-01, earlier: shop/components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
 
 - Environment (G8): Docker, MySQL :3309, API :3001, admin :3002, kiosk :3003 up in QA mode. **The shop
   dev server (PID 3696, 2 GB) made the gate's suite step flaky**: stopped by PID and relaunched
