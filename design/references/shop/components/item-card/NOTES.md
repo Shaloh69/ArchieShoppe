@@ -2,7 +2,7 @@
 
 Product card
 
-Status: 5 references saved and checked; What we take, states and works check to write, then the build.
+Status: 5 references saved and checked; NOTES written; to build.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -19,10 +19,67 @@ stylised artwork (under 1000 px); M3's world-tour and grid-layout figures (656 p
 strip (abstract grey blocks, no content); Fluent 2's Card figures (documents and people, not products).
 Our current browse card never counts.
 
+## What the real app needs (measured 2026-11-01: the code, the API, the local DB)
+
+- **Where a card shows**: Browse (`GET /api/items`: ACTIVE only, page/limit/search/category/
+  condition/sort), Saved (`GET /api/wishlist`, ACTIVE only), and later the seller's listings and the
+  item page's "more like this". Browse returns per item: `title`, `category`, `condition`, `price`,
+  `displayPrice` + `serviceFee` (the fee read from the API, never computed in the shop), `imageUrl`
+  (or none), `seller { fullName, avatarUrl }`, `slot { slotId }`, `savedCount`, and `isSaved` for the
+  Bearer token's user.
+- **The card's one action besides opening the item is Save**: `POST /api/wishlist/:id` toggles,
+  `DELETE` removes (shop/components/toast's live cell proved both). The result is said by a toast
+  ("Saved · Undo"), the heart's pressed state follows the API's answer, not a guess.
+- **Not on the list response**: `verifiedOnPlacement` (detail only). The card never claims
+  "Verified"; a photographed badge waits for the item page (G5: "Photographed on drop-off").
+- Today's browse card (HeroUI Card, price chip over the photo) never counts.
+
 ## What we take
+
+- ref-01 / ref-02 (eBay gallery tile + Save toggle): **no box around the tile: a square photo with
+  rounded corners, the heart in a round paper button at its top right, the text column under it.**
+  Ours: `ItemPhotoFrame` (shop/theming/imagery) square with `radius-card`, the heart a 40 px paper
+  circle (44 px hit area) at 8 px in, `aria-pressed` from `isSaved`.
+- ref-01 / ref-03 (eBay title, condition, price): **title in two lines at most, the condition in a
+  muted line under it, then the price bold.** Ours: title (body, 2-line clamp), "Good · Clothing"
+  (condition · category, body-sm paper-11), the buyer's total `PriceTag` from shop/elements/price
+  (`displayPrice`, the fee already in it), then one quiet attribute line: "Locker pickup · 12
+  saved" (eBay's "Buy it Now / Free shipping" slot, our real terms).
+- ref-04 (eBay hover): **hover underlines the title; the whole tile opens the item.** Ours: the
+  title is the link, stretched over the tile; hover underlines it and lifts the photo 2 % (no
+  shadow); focus-visible rings the whole tile; the heart sits above the stretched link.
+- ref-01 (eBay list view) and ref-05 (M3 horizontal card): **the same content can lie on its side:
+  photo left, text right.** Ours: `layout="row"` (Saved, search results on a phone list): a 112 px
+  square photo, the same text column, the heart at the row's top right.
 
 ## What we deliberately do not take
 
+- ref-01..04: eBay's "GREAT PRICE" priority tag, struck-through old price, "Sponsored" (none exist
+  here), eBay blue; the media carousel dots (one photo per item).
+- ref-05: M3's outlined container, dark surface and the in-card "Get tickets" button (the tile is
+  the link; buying happens on the item page behind a confirm).
+
 ## Our states to design
 
+- Tile and row: populated; no photo (the category glyph, imagery's `none`); a broken photo; a long
+  title (clamped at two lines, full title in the link's name); a long seller name; loading skeleton.
+- The heart: not saved, saved (filled), busy (request running, disabled), signed out (a link to
+  sign in that comes back here), plus rest / hover / focus-visible / active.
+- The tile link: rest, hover (underline), focus-visible (ring around the tile), active.
+- Widths: browse grid 2 columns at 390, 3 at 768, 4 at 1440 on the harness; the row at every width.
+- Reduced motion: no photo lift.
+
 ## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+
+On the harness's live cell (`/harness/components/item-card?live=browse`), against the real API and DB:
+1. **The cards are the API's items**: a seller's freshly listed item appears with its title,
+   condition, category and the API's `displayPrice` (₱ to the centavo), its photo or the
+   no-photo glyph; the count of cards = `GET /api/items` for the same query.
+2. **Save from the card is real**: signed-in buyer presses the heart: one `wishlist` row, the heart
+   pressed, "12 saved" goes up by one, a "Saved" toast; reload → still pressed (`isSaved` from the
+   API); press again → the row gone, not pressed, the count back.
+3. **A failed save changes nothing**: the request cut: the heart back to not pressed, an error toast
+   with Retry, no row; Retry saves.
+4. **Signed out**: the heart is a link to sign in with `next` back to the page; no request.
+5. **The tile opens the item**: a click anywhere on the tile but the heart goes to `/item/<id>`;
+   Enter on the focused link the same; Tab order: tile link, then its heart.
