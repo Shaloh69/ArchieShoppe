@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/filter-bar",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900", "ref-03": "390x844", "ref-04": "390x844", "ref-05": "1440x900" }
+}
