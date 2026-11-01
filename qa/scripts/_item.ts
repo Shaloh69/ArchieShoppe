@@ -14,6 +14,9 @@
  *     "login": "buyer",                         optional: sign in first (seeded accounts)
  *     "existingRoute": "/browse",               existing pages only: today's route, for before-*.png
  *     "waitFor": "[data-harness-ready]",        optional: selector to wait for before capture
+ *     "compareAt": { "ref-01": "390x844" },     optional: the viewport a reference is set beside
+ *                                               (default the widest; a phone-only part, such as
+ *                                               the shop's bottom bar, beside the phone capture)
  *     "fixtures": [                             data-driven pages: frozen API responses per state
  *       { "name": "items", "api": "/api/items?limit=24", "login": "buyer" } ] }
  *
@@ -61,6 +64,8 @@ export interface ItemGate {
   login?: 'buyer' | 'seller' | 'history' | 'admin';
   existingRoute?: string;
   waitFor?: string;
+  /** Reference file prefix ("ref-01") -> viewport name ("390x844") its side-by-side uses. */
+  compareAt?: Record<string, string>;
   fixtures?: { name: string; api: string; login?: 'buyer' | 'seller' | 'history' | 'admin' }[];
 }
 

@@ -1,0 +1,353 @@
+/* Reference: design/references/shop/components/nav/
+
+   The top bar is the paper with a rule under it; the bottom bar the paper with a rule above it
+   (not M3's tonal slab, ref-01). Wide: text links, the current one ink with a 3 px ink bar sitting
+   on the rule (GOV.UK, ref-05). Phone: icon over label, the current icon filled on a marigold
+   pill (M3, ref-01). Every target is at least 44 px; the focus ring is the shop's 2 px ink. */
+
+@layer components {
+  /* ── top bar ── */
+
+  .site-top {
+    z-index: 40;
+    background-color: var(--color-paper-1);
+    border-bottom: 1px solid var(--color-paper-6);
+  }
+
+  .site-top[data-placement="page"] {
+    position: sticky;
+    top: 0;
+  }
+
+  .site-top-inner {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    max-width: 1200px;
+    height: 56px;
+    margin-inline: auto;
+    padding-inline: var(--spacing-sp-4);
+  }
+
+  @media (min-width: 768px) {
+    .site-top-inner {
+      height: 64px;
+      gap: var(--spacing-sp-5);
+    }
+  }
+
+  .site-wordmark {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    border-radius: var(--radius-control);
+    color: var(--color-paper-12);
+    flex-shrink: 0;
+  }
+
+  .site-wordmark-mark {
+    display: inline-grid;
+    place-content: center;
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-tight);
+    background-color: var(--color-paper-12);
+    color: var(--color-tag-9);
+  }
+
+  .site-wordmark-text {
+    font-family: var(--font-title);
+    font-size: 20px;
+    line-height: 24px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+  }
+
+  /* Wide-screen links (ref-05): hidden on a phone, where the bottom bar has them. */
+  .site-links {
+    display: none;
+    align-self: stretch;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  @media (min-width: 768px) {
+    .site-links {
+      display: flex;
+    }
+  }
+
+  .site-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding-inline: 12px;
+    font-family: var(--font-text);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 500;
+    color: var(--color-paper-11);
+    border-radius: var(--radius-tight) var(--radius-tight) 0 0;
+  }
+
+  .site-link:hover {
+    color: var(--color-paper-12);
+    background-color: var(--color-paper-3);
+  }
+
+  .site-link:active {
+    background-color: var(--color-paper-4);
+  }
+
+  .site-link[aria-current="page"] {
+    color: var(--color-paper-12);
+    font-weight: 600;
+  }
+
+  /* The bar sits on the header's rule (-1 px), as GOV.UK's sits on its band's. */
+  .site-link[aria-current="page"]::after {
+    content: "";
+    position: absolute;
+    inset-inline: 12px;
+    bottom: -1px;
+    height: 3px;
+    background-color: var(--color-paper-12);
+  }
+
+  .site-tools {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-inline-start: auto;
+  }
+
+  .site-tools > [data-nav="register"] {
+    margin-inline-start: 4px;
+  }
+
+  .site-tools-skeleton {
+    display: inline-flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .nav-skeleton {
+    display: block;
+    background-color: var(--color-paper-4);
+  }
+
+  /* The wallet balance: the Wallet destination itself, so it is a link, current on /wallet. */
+  .site-balance {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding-inline: 12px;
+    border-radius: var(--radius-pill);
+    font-family: var(--font-text);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    color: var(--color-paper-12);
+    background-color: var(--color-paper-3);
+    box-shadow: inset 0 0 0 1px var(--color-paper-6);
+  }
+
+  .site-balance:hover {
+    background-color: var(--color-paper-4);
+  }
+
+  .site-balance:active {
+    background-color: var(--color-paper-5);
+  }
+
+  .site-balance[aria-current="page"] {
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    box-shadow: none;
+  }
+
+  .site-icon-link {
+    position: relative;
+    display: inline-grid;
+    place-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    color: var(--color-paper-12);
+  }
+
+  /* A badge grows to the right from the icon's corner (ref-02's "999+"): "99+" reaches 12 px past
+     the heart, so the account keeps its distance. */
+  .site-icon-link[data-nav="saved"] {
+    margin-inline-end: 12px;
+  }
+
+  .site-icon-link:hover,
+  .site-account:hover {
+    background-color: var(--color-paper-4);
+  }
+
+  .site-icon-link:active,
+  .site-account:active {
+    background-color: var(--color-paper-5);
+  }
+
+  /* The count on the heart's top-right corner (M3 badges, ref-02), ringed in the bar's paper. */
+  .site-badge {
+    position: absolute;
+    top: 4px;
+    left: 24px;
+    box-shadow: 0 0 0 2px var(--color-paper-1);
+  }
+
+  /* The account: the avatar alone on a phone and a tablet (ref-03); with the name and role at 1024+. */
+  .site-account {
+    display: none;
+    align-items: center;
+    gap: 8px;
+    min-width: 44px;
+    height: 44px;
+    padding: 6px;
+    border-radius: var(--radius-pill);
+  }
+
+  @media (min-width: 768px) {
+    .site-account {
+      display: inline-flex;
+    }
+  }
+
+  .site-account[aria-current="page"] {
+    box-shadow: inset 0 0 0 2px var(--color-paper-12);
+  }
+
+  .site-account-text {
+    display: none;
+    flex-direction: column;
+    padding-inline-end: 6px;
+    text-align: start;
+  }
+
+  @media (min-width: 1024px) {
+    .site-account-text {
+      display: flex;
+    }
+  }
+
+  .site-account-name {
+    max-width: 12ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--type-body-sm-size);
+    line-height: 16px;
+    font-weight: 600;
+    color: var(--color-paper-12);
+  }
+
+  .site-account-role {
+    font-size: var(--type-caption-size);
+    line-height: 14px;
+    color: var(--color-paper-11);
+  }
+
+  /* ── bottom tab bar (phones) ── */
+
+  .site-tabs {
+    z-index: 40;
+    background-color: var(--color-paper-1);
+    border-top: 1px solid var(--color-paper-6);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .site-tabs[data-placement="page"] {
+    position: fixed;
+    inset-inline: 0;
+    bottom: 0;
+  }
+
+  @media (min-width: 768px) {
+    .site-tabs {
+      display: none;
+    }
+  }
+
+  .site-tabs-row {
+    display: grid;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: 8px 4px;
+  }
+
+  .site-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    min-height: 56px;
+    padding-top: 2px;
+    border-radius: var(--radius-control);
+    color: var(--color-paper-11);
+  }
+
+  .site-tab-pill {
+    display: inline-grid;
+    place-content: center;
+    width: 56px;
+    height: 32px;
+    border-radius: var(--radius-pill);
+    transition: background-color 120ms ease-out;
+  }
+
+  .site-tab:hover .site-tab-pill {
+    background-color: var(--color-paper-4);
+  }
+
+  .site-tab:active .site-tab-pill {
+    background-color: var(--color-paper-5);
+  }
+
+  .site-tab[aria-current="page"] {
+    color: var(--color-paper-12);
+  }
+
+  .site-tab[aria-current="page"] .site-tab-pill {
+    background-color: var(--color-tag-4);
+  }
+
+  .site-tab-label {
+    font-family: var(--font-text);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-lh);
+    font-weight: 500;
+  }
+
+  .site-tab[aria-current="page"] .site-tab-label {
+    font-weight: 600;
+  }
+
+  /* ── focus: the shop's 2 px ink ring, on every link here ── */
+
+  :is(.site-wordmark, .site-link, .site-balance, .site-icon-link, .site-account, .site-tab):focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .site-link:focus-visible {
+    outline-offset: -2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .site-tab-pill {
+      transition: none;
+    }
+  }
+
+  html[data-qa-mode="1"] .site-tab-pill {
+    transition: none !important;
+  }
+}

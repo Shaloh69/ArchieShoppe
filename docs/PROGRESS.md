@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements). Next: `shop/components/nav`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav` is GATED. Next: `shop/components/modal`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,32 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-11-01, latest: shop/elements/rating-stars GATED (gate PASS 9/9); all shop elements done
+## 2026-11-01, latest: shop/components/nav GATED (gate PASS 9/9)
+
+- Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in QA
+  mode (probed by HTTP); nothing relaunched, no server code edited.
+- References (Opus), each opened, design only: M3 navigation bar (active pill) and M3 badges on a nav
+  bar (firebasestorage figures, found by listing the M3 page's images in a headless browser), Apple
+  HIG's iPad top tab bar and five-tab bar (`developer.apple.com/tutorials/images/com.apple.HIG/...@2x.png`
+  from the tab-bars JSON), GOV.UK service navigation (its isolated example page). Dropped: Fluent's web
+  Nav (a side drawer), Apple's badge figure (536 px, under 1000).
+- Built: `client/shop/components/nav/` (TopBar, TabBar, SiteNav, useSavedCount, destinations,
+  currentKey, SAVED_CHANGED). Buyer: Browse, Orders (+ Profile tab); seller/admin: + Sell, Listings.
+  The balance chip IS the Wallet link; Saved is the top bar's heart with an ink CountBadge for every
+  role. Listings uses the `locker` glyph, so the icon map (and iconography's baselines) is unchanged.
+- Found while building: "99+" ran into the avatar (the heart keeps 12 px after it); `npm run compare`
+  set phone references beside the 1440 capture where the bottom bar is hidden, so gate.json takes
+  `compareAt` (qa/scripts/compare.ts, _item.ts; additive, default unchanged).
+- Works 5/5, stable 3/3 (50 baselines made with `=all` and read: every state of link, balance, heart,
+  account, tab), shop suite, typecheck, next build: gate PASS 9/9. **The first gate run failed only on
+  `elements-avatar` at 390** (a load flake with 2 workers: it passed 3/3 alone and the re-run gate was
+  clean); watch for it.
+- The pages still mount the scrapped `ShopNav`; each rebuilt page switches to `SiteNav`. `/saved` is
+  linked and 404s until `shop/pages/saved` is built.
+- Next concrete step: `shop/components/modal` (INDEX, shop / components, second row: confirm / form
+  modal): references not saved yet (Opus for the choice, Sonnet for the build).
+
+## 2026-11-01, earlier: shop/elements/rating-stars GATED (gate PASS 9/9); all shop elements done
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in
   QA mode (probed by HTTP). **The shop dev server stalled mid-gate** (every visual test timed out at

@@ -54,9 +54,11 @@ async function main() {
     }
 
     if (!before) {
-      const widest = viewports[viewports.length - 1];
-      const current = path.join(item.reviewDir, `current-${vpName(widest)}.png`);
+      const widest = vpName(viewports[viewports.length - 1]);
       for (const ref of listRefs(item)) {
+        const at = Object.entries(gate.compareAt ?? {}).find(([prefix]) => ref.startsWith(prefix))?.[1] ?? widest;
+        if (!viewports.some((v) => vpName(v) === at)) throw new Error(`gate.json compareAt: ${at} is not a ${item.app} viewport`);
+        const current = path.join(item.reviewDir, `current-${at}.png`);
         if (!IMAGE_EXT.test(ref)) {
           console.log(`  skip ${ref}: motion references are compared frame by frame, not as a still`);
           continue;
@@ -65,7 +67,7 @@ async function main() {
         await composite(
           browser,
           [
-            { label: `UniThrift ${item.id} @ ${vpName(widest)}`, file: current },
+            { label: `UniThrift ${item.id} @ ${at}`, file: current },
             { label: ref, file: path.join(item.dir, ref) },
           ],
           out,

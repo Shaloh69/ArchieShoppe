@@ -214,7 +214,19 @@ after a backup.
       /api/reviews, a fresh seller "No reviews yet"; a buyer's post refused while HELD, stopped with no
       star, 4 by the arrows with a comment = one DB row and "4.0 · 1 review", 409 on the same order,
       a second order at 1 = "2.5 · 2 reviews" with two and a half stars, the seller refused 403; gate
-      PASS 9/9). All eleven shop elements gated. Next: `shop/components/nav`.
+      PASS 9/9). All eleven shop elements gated.
+      **nav: GATED 2026-11-01** (5 checked refs: M3 navigation bar and its badges, Apple's iPad top
+      tab bar and five-tab bar, GOV.UK service navigation; `components/nav/` TopBar (wordmark with the
+      locker mark; from 768 text links with a 3 px ink bar on the rule; the balance as the Wallet link,
+      the saved heart with its count, the avatar as Profile with name and role at 1024+; Log in / Sign
+      up signed out; quiet bars while loading), TabBar (below 768: icon over label, the current one
+      filled on a marigold pill; three for a buyer, five for a seller), SiteNav, useSavedCount (GET
+      /api/wishlist, re-read on route change and the `unithrift:saved-changed` event), destinations
+      and currentKey; Sell and Listings only for SELLER/ADMIN; works 5/5 incl. a buyer's balance equal
+      to the API and the DB after a real approved top-up, a saved count following a real save and
+      unsave, a seller's role and links from the DB, the phone bar's five 44 px tabs; `npm run compare`
+      takes `compareAt` so phone refs sit beside the 390 capture; gate PASS 9/9). Pages keep the
+      scrapped `ShopNav` until each is rebuilt. Next: `shop/components/modal`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

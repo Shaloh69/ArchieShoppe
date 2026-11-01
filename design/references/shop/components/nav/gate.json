@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/nav",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "390x844", "ref-02": "390x844", "ref-03": "768x1024", "ref-04": "390x844" }
+}

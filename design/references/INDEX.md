@@ -47,7 +47,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| nav | Top bar + mobile bottom nav | `shop/components/nav/` | [ ] | [ ] | [ ] | [ ] |
+| nav | Top bar + mobile bottom nav | `shop/components/nav/` | [x] | [x] | [x] | [x] |
 | modal | Confirm / form modal | `shop/components/modal/` | [ ] | [ ] | [ ] | [ ] |
 | toast | Toasts | `shop/components/toast/` | [ ] | [ ] | [ ] | [ ] |
 | item-card | Product card | `shop/components/item-card/` | [ ] | [ ] | [ ] | [ ] |
