@@ -160,8 +160,12 @@ function main() {
   const stable = runStable(item, 3);
   add({ name: '6 stable (3 runs)', ok: stable.ok, detail: stable.report });
 
+  // One retry here only: three gates in a row (2026-11-01) failed this step on a different, already
+  // gated harness each time (avatar, button + select, iconography), each passing alone: dev-server
+  // load, not a regression. A real regression fails both tries; a retried pass is printed as
+  // "flaky" with its name in GATE.md. The item's own set (step 6) stays strict: 3 runs, no retry.
   add(
-    run('7 suite', 'npx', ['playwright', 'test', `--project=visual-${item.app}`, ...visualProjects(item), '--update-snapshots=none', '--reporter=line', '--workers=2']),
+    run('7 suite', 'npx', ['playwright', 'test', `--project=visual-${item.app}`, ...visualProjects(item), '--update-snapshots=none', '--reporter=line', '--workers=2', '--retries=1']),
   );
 
   const tscApp = run('8a typecheck app', 'npx', ['tsc', '--noEmit', '-p', '.'], { cwd: path.join(REPO, 'client', item.app) });
