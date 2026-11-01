@@ -49,12 +49,14 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- **shop/components/filter-bar**: gate run 1 FAILED step 5 (works) only: `listItem` got "No locker
-  slots available" because a duplicate gate I started by mistake (a stray `&`) was stopped by PID
-  mid-works and left its 3 fixture items holding S-02/S-03. Purged through `purgeUsers`; steps 1-4
-  and 6-9 (stable 3/3, suite, typecheck, build) passed. Re-gate running.
-- **shop/components/tabs-segmented**: built, not yet gated (works spec written, runs after the
-  filter-bar gate: both need the two free slots).
+- **shop/components/filter-bar**: gate runs 1-3 FAILED, each on a different step, none on filter-bar
+  itself: (1) works: orphan fixtures from a duplicate gate I started with a stray `&` held the two
+  free slots (purged); (2) stable: 8 shots at 390/768 differed while I edited client/shop mid-gate
+  (hot reload; the same shots passed 24/24 alone after); (3) suite: `theming-iconography` 390 under
+  load (3/3 alone), the third such suite flake: the gate's suite step now retries once (`f204930`;
+  step 6 stays strict). Run 4 in progress.
+- **shop/components/tabs-segmented**: built, works 6/6, verdict written; gate queued right after
+  filter-bar's (same tracked command, so their works steps never share the slots).
 
 ## 2026-11-01, latest: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
@@ -80,11 +82,16 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   (Tabs, TabPanel, SegmentedControl, useUrlParam, urlWith); harness live `?live=orders`,
   `?live=browse`; 48 baselines read (a local states() helper: rest tabs and unchecked radios are
   not in the Tab order, so no focus capture for them).
-- Next concrete step: when the filter-bar re-gate ends, read review/GATE.md (PASS: tick INDEX Gated,
-  drop it from Owed gates). Then run `qa/tests/works/shop/components-tabs-segmented.works.spec.ts`
-  (serial, two sellers buy each other's item), `npm run compare -- shop/components/tabs-segmented`,
-  verdict in NOTES, `npm run gate -- shop/components/tabs-segmented` in the background, and choose
-  `shop/components/form-layout` references meanwhile.
+- tabs-segmented works 6/6 (`e91f093`): dev React Strict Mode mounts effects twice, so works specs
+  assert "fetched when opened", never request counts. form-layout: 3 refs checked (`41575d2`), NOTES
+  and gate.json (`6a42874`).
+- **Never edit client/shop while a shop gate runs** (every harness shares one route; hot reload
+  re-renders mid-capture). Docs and references are fine.
+- Next concrete step: read both GATE.md files (filter-bar, tabs-segmented); PASS: tick INDEX Gated
+  and drop from Owed gates; FAIL: fix and re-gate. Then build `shop/components/form-layout` from its
+  NOTES (`client/shop/components/form-layout/`: FormSection, FormRow, field widths, ErrorSummary,
+  FormActions; harness `?live=profile` against `PATCH /api/users/me`), works per NOTES, visual
+  spec, compare, verdict, gate.
 
 ## 2026-11-01, earlier: shop/components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
 
