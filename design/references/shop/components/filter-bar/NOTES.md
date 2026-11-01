@@ -2,7 +2,7 @@
 
 Search, category and sort filters
 
-Status: 5 references saved and checked; NOTES to write, then the build.
+Status: 5 references saved and checked; NOTES written; to build.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -17,10 +17,69 @@ callouts, redlines), its page screens (Orders, Notifications, search results: wh
 headers and listings around the chips; most under 1000 px), its 864 px stylised artwork; M3's chip
 do/don't figures (656 px). The scrapped browse filter row (HeroUI selects) never counts.
 
+## What the real app needs (measured 2026-11-01: the code, the API, the local DB)
+
+- `GET /api/items` (browseSchema): `search` (title or description contains), `category` (one of the
+  sell form's Clothing, Accessories, Shoes, Tech; the DB holds only these), `condition` (one of NEW,
+  LIKE_NEW, GOOD, FAIR), `minPrice` / `maxPrice` (on the item price, before the fee), `sortBy`
+  (`newest` default, `price_asc`, `price_desc`), `page` / `limit`; answers `{ total, items }`. A bad
+  query is 400 `{ message: "Invalid query", errors }`.
+- One value per filter (the API takes one category and one condition), so every choice is single.
+- The filters must live in the URL (`/browse?category=Tech&sortBy=price_asc`): back, reload and a
+  shared link keep them; today's browse keeps them in React state only.
+- The count of results is the API's `total`, said after every change.
+
 ## What we take
+
+- ref-03 / ref-04 (eBay search field): **a pill field with the search glyph at the left that stays,
+  and a round clear X that appears once there is text.** Ours: the gated `SearchField`
+  (shop/elements/text-input) at full width on its own row; Enter or a 400 ms pause searches; the X
+  clears and searches again.
+- ref-02 (eBay quick filters): **one row of outlined pills: a toggle has no chevron, a dropdown has
+  one.** Ours: "Category", "Condition", "Price", "Sort: Newest" as dropdown pills in one row that
+  scrolls sideways on a phone; a pill with a value shows it ("Tech", "Like new", "₱100 – ₱500").
+- ref-01 (eBay dropdown open): **the pill opens a card under it with the options and an Apply under a
+  rule.** Ours: a popover card (`radius-panel`, `shadow-overlay`) with radios (single choice, the
+  API takes one), Price with two peso fields; "Apply" writes the URL, "Clear" empties that filter;
+  Escape or a click outside closes without applying. On a phone the card is a bottom sheet (the
+  modal's FormDialog), as the card would not fit beside the thumb.
+- ref-05 (M3 filter chip): **a chosen filter is filled, with a check.** Ours: a pill with a value takes
+  the selected chip look (paper-12 ink fill from shop/elements/chip-badge) so the active filters are
+  seen at a glance; below the row, "12 items" and "Clear all" when anything is set.
 
 ## What we deliberately do not take
 
+- ref-01: checkboxes (multi-select; the API takes one value per filter), eBay's Brand / Color / Size
+  (no such fields here).
+- ref-04: the camera button (no image search) and the grey filled rest state (ours is the gated
+  outlined field).
+- ref-05: M3's lilac tonal fill and its 8 px corners (ours are the shop's pills); assist, input and
+  suggestion chips.
+
 ## Our states to design
 
+- Search: empty, typed with the clear X, focused.
+- The row: nothing set; some set (selected pills with their value); every pill's rest, hover,
+  focus-visible, active, open.
+- The popover / sheet: Category, Condition and Sort radios; Price with a min > max refusal ("The
+  lowest price is above the highest") and a non-number refusal before any request.
+- Results line: "1 item", "12 items", "No items match" with Clear all, loading, the API's error.
+- Widths: 390 (the row scrolls sideways, the popover is a bottom sheet), 768, 1440.
+
 ## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+
+On the harness's live cell (`/harness/components/filter-bar?live=browse`), listing real cards with
+shop/components/item-card, against the real API and DB (three throwaway items: Tech ₱99 LIKE_NEW,
+Tech ₱450 GOOD, Clothing ₱200 GOOD, each titled with one run id so search scopes them):
+1. **Search** narrows to the API's answer: typing the run id shows 3 and the request carries
+   `search=`; clearing restores the unscoped total.
+2. **Category, Condition, Price, Sort** each send exactly their parameter and the cards and count
+   equal `GET /api/items` with the same query (Tech → 2; Tech + Like new → 1; ₱100–₱300 → 1;
+   Price low to high → ₱99 first, by `displayPrice`).
+3. **The URL holds the filters**: reload and back/forward restore the pills, the cards and the count;
+   opening the URL fresh does the same.
+4. **Refusals before any request**: min > max and a non-number price say so in the popover, zero
+   requests; Escape or outside click closes without changing the URL.
+5. **Clear all** empties the URL and the pills; the count returns to the run's 3.
+6. Keyboard: Tab reaches search, then each pill; Enter opens; arrows move between radios; Apply by
+   Enter; focus returns to the pill.
