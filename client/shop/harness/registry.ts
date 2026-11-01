@@ -20,6 +20,7 @@ import NavHarness from "./components/nav";
 import ModalHarness from "./components/modal";
 import ToastHarness from "./components/toast";
 import ItemCardHarness from "./components/item-card";
+import FilterBarHarness from "./components/filter-bar";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -138,5 +139,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Item cards",
     reference: "design/references/shop/components/item-card/",
     component: ItemCardHarness,
+  },
+  "components/filter-bar": {
+    title: "Filter bar",
+    reference: "design/references/shop/components/filter-bar/",
+    component: FilterBarHarness,
   },
 };

@@ -104,7 +104,7 @@ async function json(res: Awaited<ReturnType<APIRequestContext['get']>>, what: st
   return body;
 }
 
-async function register(api: APIRequestContext, role: 'BUYER' | 'SELLER', created: string[]): Promise<Account> {
+export async function register(api: APIRequestContext, role: 'BUYER' | 'SELLER', created: string[]): Promise<Account> {
   const email = `works-${role.toLowerCase()}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
   const reg = await json(
     await api.post('/api/auth/register', { data: { email, password: PASSWORD, fullName: `Works ${role === 'BUYER' ? 'Buyer' : 'Seller'}`, role } }),
@@ -146,7 +146,7 @@ export function makeWorld(api: APIRequestContext) {
     /** A listing on the cheapest plan, funded, and activated by an admin unless `draft`. Needs a free locker slot. */
     async listItem(
       seller: Account,
-      opts: { title?: string; price?: number; draft?: boolean; category?: string; image?: { name: string; mimeType: string; buffer: Buffer } } = {},
+      opts: { title?: string; price?: number; draft?: boolean; category?: string; condition?: string; image?: { name: string; mimeType: string; buffer: Buffer } } = {},
     ) {
       const plans = await json(await api.get('/api/lockers/plans'), 'plans', 200);
       const list = Array.isArray(plans) ? plans : plans.plans;
@@ -161,7 +161,7 @@ export function makeWorld(api: APIRequestContext) {
               description: 'Created by a Phase 5D works spec; deleted at teardown.',
               price: opts.price ?? 150,
               category: opts.category ?? 'Tech',
-              condition: 'GOOD',
+              condition: opts.condition ?? 'GOOD',
               subscriptionPlanId: plan.id,
             }),
             ...(opts.image ? { image: opts.image } : {}),

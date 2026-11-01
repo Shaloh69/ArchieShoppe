@@ -2,7 +2,7 @@
 
 Search, category and sort filters
 
-Status: 5 references saved and checked; NOTES written; to build.
+Status: 5 references saved and checked; built (`client/shop/components/filter-bar/`); works 6/6; 42 baselines read; gating.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -83,3 +83,40 @@ Tech ₱450 GOOD, Clothing ₱200 GOOD, each titled with one run id so search sc
 5. **Clear all** empties the URL and the pills; the count returns to the run's 3.
 6. Keyboard: Tab reaches search, then each pill; Enter opens; arrows move between radios; Apply by
    Enter; focus returns to the pill.
+
+## Built (2026-11-01)
+
+- `client/shop/components/filter-bar/filter-bar.tsx`: `FilterBar` (search row, pill row, results
+  line), `useUrlFilters` (the URL's filters; a change pushes a history entry, other parameters
+  kept), `parseFilters` (a value the API would refuse is dropped, never sent), `filtersToQuery`.
+  The search sends after 400 ms of quiet or on Enter; the X clears and searches at once.
+- From 768 a pill opens a popover card under it (a click outside or Escape closes it with nothing
+  applied, focus back on the pill); under 768 the card is the modal's FormDialog bottom sheet,
+  drawn after the row (inside the row, which scrolls sideways, an inline sheet was clipped).
+- **Clear all clears the pills and keeps the search** (eBay's own behaviour: the words you typed are
+  not a filter). The works check's step 5 relies on it: the count goes back to the run's 3.
+- Sort's sheet clears with "Back to newest"; the others say "Clear category / condition / price".
+- Harness `?live=browse` lists the real browse as ItemCards under a bar bound to the page URL.
+- Works fixture: the local DB has two free slots (S-01 and S-05 are held by the api-audit race
+  spec's and the visual buyer-flow fixture's leftovers, not ours to delete) and every API listing
+  takes one, so two items are listed through the real path and the third (Clothing ₱200) is an
+  ACTIVE row with no slot written for the same throwaway seller; browse reads only `status`.
+  `_works.ts`: `register` exported, `listItem` takes `condition` (additive).
+
+## Reference comparison (2026-11-01, review/side-by-side-*.png, read)
+
+- ref-01 (eBay open dropdown chip): matches its intent: outlined pills with chevrons in one row, the
+  open one's card under it on a white-paper ground with a soft shadow, the options listed, and the
+  action under a rule with an outlined Apply. Differs on purpose: radios, not checkboxes (one value
+  per filter, the API's), a Clear beside Apply, the open pill outlined in ink with its chevron
+  turned, our 20 px panel corners and overlay shadow.
+- ref-02 (eBay quick filters): the same row of outlined pills; every one of ours is a dropdown (no
+  toggle filter exists here), so all four carry the chevron.
+- ref-03 / ref-04 (eBay search field): the glyph stays at the left, typed text brings the round
+  clear X, focus draws a dark outline (ours is the gated text-input's ink ring). Not taken: the
+  camera, the grey filled rest state (ours is the outlined field).
+- ref-05 (M3 filter chip): a chosen filter carries a check and a fill; ours is the shop's ink fill
+  with a light check (the chip-badge element), not M3's lilac tint or 8 px corners, and the pill
+  says the value ("Tech", "₱100 – ₱500") instead of the filter's name.
+- Widths: at 390 the row scrolls with the last pill cut by the edge and each card is a bottom
+  sheet with Cancel / Apply as equal halves; at 768 and 1440 the popover sits under its pill.
