@@ -2,7 +2,7 @@
 
 Tabs, segmented controls
 
-Status: 4 references saved and checked; NOTES written; to build.
+Status: 4 references saved and checked; built (`client/shop/components/tabs/`); works 6/6; 48 baselines read; gating.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -75,3 +75,30 @@ bought one item and sold one (two throwaway accounts, one listing each, one orde
 5. **The panel's failure**: an aborted request shows the error with Try again; Try again loads it.
 6. **Segmented view**: Grid / List switches the real browse cards between tiles and rows, writes
    `?view=list`, survives a reload; arrows move the choice.
+
+## Built (2026-11-01)
+
+- `client/shop/components/tabs/tabs.tsx`: `Tabs` (each tab a link with `role="tab"`, roving tabindex,
+  arrows / Home / End select and wrap, a modified click opens the link), `TabPanel`,
+  `SegmentedControl` (radios in a fieldset, hidden under their labels), `useUrlParam` (one URL
+  parameter limited to its values, pushState) and `urlWith`.
+- Harness live cells: `?live=orders` (the signed-in account's purchases and sales; a buyer-only
+  account gets one tab and `?tab=sales` falls back) and `?live=browse` (Grid / List on real cards).
+- Works: two throwaway sellers each list one item and buy the other's. Dev React runs in Strict Mode
+  (effects mount twice), so the spec asserts that Sales is never fetched before its tab opens and
+  that opening it fetches it, not request counts. The live cell depends on `user?.id`, not the user
+  object auth replaces after hydration.
+- Visual states use a local helper: a rest tab and an unchecked radio are not in the Tab order (by
+  design), so they have default, hover and active only.
+
+## Reference comparison (2026-11-01, review/side-by-side-*.png, read)
+
+- ref-01 (M3 primary/secondary tabs): matches the secondary style: labels on a hairline, the chosen
+  one darker with a bar its full width; ours in ink, semibold, with counts. Differs: no primary
+  short-pill style, no lilac.
+- ref-02 (M3 icon tabs): a glyph may sit with the label (ours before it, in a row: icons over labels
+  belong to the bottom bar). At 390 two tabs fill the width as M3's three do.
+- ref-03 (M3 segmented, single select): the same outlined pill with dividers and a check on the chosen
+  segment; ours fills it ink (the chip's look) instead of the lilac tint; no multi-select.
+- ref-04 (GOV.UK tabs): the tab list is links and the panel is labelled by its tab, as here; ours has
+  no folder tabs or panel box, a hairline instead, and stays a row on a phone (scrolling if needed).

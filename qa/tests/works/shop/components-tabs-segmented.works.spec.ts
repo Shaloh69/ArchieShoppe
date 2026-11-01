@@ -57,17 +57,17 @@ const tab = (page: Page, key: string) => page.locator(`[data-tabs="live-orders"]
 
 async function openOrders(page: Page, query = '') {
   await page.goto(`/harness/components/tabs-segmented?live=orders${query}`, { waitUntil: 'load', timeout: 60_000 });
-  await expect(page.locator('[data-order-list]')).not.toHaveAttribute('data-order-list', 'loading', { timeout: 20_000 });
+  await expect(live(page).locator('[data-order-list]')).not.toHaveAttribute('data-order-list', 'loading', { timeout: 20_000 });
 }
 
 /** The panel lists exactly what the API answers for this account. */
 async function expectList(page: Page, which: 'purchases' | 'sales', who: Account) {
   const answer = await (await api.get(`/api/orders/my/${which}`, { headers: who.headers })).json();
-  await expect(page.locator('[data-order-list]')).toHaveAttribute('data-order-list', String(answer.orders.length), { timeout: 20_000 });
-  const shown = await page.locator('[data-order]').evaluateAll((els) => els.map((e) => e.getAttribute('data-order')));
+  await expect(live(page).locator('[data-order-list]')).toHaveAttribute('data-order-list', String(answer.orders.length), { timeout: 20_000 });
+  const shown = await live(page).locator('[data-order]').evaluateAll((els) => els.map((e) => e.getAttribute('data-order')));
   expect(shown).toEqual(answer.orders.map((o: { id: string }) => o.id));
   for (const o of answer.orders) {
-    await expect(page.locator(`[data-order="${o.id}"] [data-order-amount]`)).toHaveText(`₱${Number(o.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
+    await expect(live(page).locator(`[data-order="${o.id}"] [data-order-amount]`)).toHaveText(`₱${Number(o.amount).toLocaleString('en-PH', { minimumFractionDigits: 2 })}`);
   }
   return answer.orders;
 }
@@ -80,13 +80,15 @@ test.describe('tabs', () => {
     await expect(tab(page, 'purchases')).toHaveAttribute('aria-selected', 'true');
     const bought = await expectList(page, 'purchases', b);
     expect(bought.map((o: { id: string }) => o.id)).toEqual([orders.purchase]);
-    expect(seen).toEqual(['purchases']);
+    // Dev runs React in Strict Mode (effects mount twice), so counts are not asserted: what holds
+    // is that Sales is never fetched before its tab opens, and opening it fetches it.
+    expect(new Set(seen)).toEqual(new Set(['purchases']));
 
     await tab(page, 'sales').click();
     await expect(tab(page, 'sales')).toHaveAttribute('aria-selected', 'true');
     const sold = await expectList(page, 'sales', b);
     expect(sold.map((o: { id: string }) => o.id)).toEqual([orders.sale]);
-    expect(seen).toEqual(['purchases', 'sales']);
+    expect(seen[seen.length - 1]).toBe('sales');
     await expect(page.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', 'live-orders-tab-sales');
   });
 
@@ -140,7 +142,7 @@ test.describe('tabs', () => {
     await openOrders(page, '&tab=sales');
     await expect(page.getByRole('tab')).toHaveCount(1);
     await expect(tab(page, 'purchases')).toHaveAttribute('aria-selected', 'true');
-    await expect(page.locator('[data-order-list]')).toHaveAttribute('data-order-list', 'empty');
+    await expect(live(page).locator('[data-order-list]')).toHaveAttribute('data-order-list', 'empty');
     expect(seen).not.toContain('sales');
   });
 
@@ -148,9 +150,9 @@ test.describe('tabs', () => {
     await signIn(page, b);
     await page.route('**/api/orders/my/sales', (route) => route.abort('internetdisconnected'));
     await openOrders(page, '&tab=sales');
-    await expect(page.locator('[data-order-list="error"]')).toContainText("Couldn't load these orders");
+    await expect(live(page).locator('[data-order-list="error"]')).toContainText("Couldn't load these orders");
     await page.unroute('**/api/orders/my/sales');
-    await page.locator('[data-order-retry]').click();
+    await live(page).locator('[data-order-retry]').click();
     await expectList(page, 'sales', b);
   });
 });
@@ -162,7 +164,8 @@ test.describe('segmented', () => {
     await expect(cards.first()).toBeVisible({ timeout: 20_000 });
     await expect(cards.first()).toHaveAttribute('data-layout', 'tile');
 
-    await page.getByRole('radio', { name: 'List' }).check();
+    // A person presses the visible segment: the radio is hidden under its label.
+    await page.locator('[data-live-segmented] [data-segment="list"]').click();
     await expect(page.locator('[data-live-view]')).toHaveAttribute('data-live-view', 'list');
     await expect(cards.first()).toHaveAttribute('data-layout', 'row');
     expect(new URL(page.url()).searchParams.get('view')).toBe('list');

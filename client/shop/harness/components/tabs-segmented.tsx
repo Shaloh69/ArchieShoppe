@@ -135,7 +135,7 @@ function LiveOrders() {
     return () => {
       live = false;
     };
-  }, [tab, loading, user, attempt]);
+  }, [tab, loading, user?.id, attempt]);
 
   const retry = useCallback(() => setAttempt((a) => a + 1), []);
   if (loading) return <p data-live-orders="loading">Checking your session…</p>;
