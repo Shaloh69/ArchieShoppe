@@ -97,7 +97,7 @@ after a backup.
 - [ ] Attendant alerts (table + kiosk `POST`, admin list and acknowledge, a WS push to
       admins) for `kiosk/pages/help` and `admin/pages/alerts`.
 
-## 5D.3 — Shop, in INDEX order, one item at a time
+## 5D.3 — Shop, in INDEX order (next may start while one gates; owed gates always redone, owner 2026-11-01)
 
 - [x] `shop/theming`: references, tokens, WCAG AA by script, decision record, gated.
       **palette: GATED 2026-10-30** (4 checked refs, `themes/shop.css` from
@@ -226,7 +226,18 @@ after a backup.
       to the API and the DB after a real approved top-up, a saved count following a real save and
       unsave, a seller's role and links from the DB, the phone bar's five 44 px tabs; `npm run compare`
       takes `compareAt` so phone refs sit beside the 390 capture; gate PASS 9/9). Pages keep the
-      scrapped `ShopNav` until each is rebuilt. Next: `shop/components/modal`.
+      scrapped `ShopNav` until each is rebuilt.
+      **modal: GATED 2026-11-01** (6 checked refs: M3 basic and full-screen dialogs and a confirm over
+      content, Apple's iPhone alert and medium sheet, Fluent's alert and scrolling form;
+      `components/modal/` Modal (native `<dialog>`, Escape closes unless busy, Tab wraps inside, focus
+      returns to the opener, the scrim never closes it), ConfirmDialog (question, consequence, Cancel
+      first; halves on a phone, at the right from 768; busy, refused inside), FormDialog (a bottom sheet
+      below 768, a dialog from 768, a body that scrolls between a fixed head and actions, FormError for
+      field errors), modalErrorMessage; works 4/4: cancel/Escape/scrim write nothing, Pay = one order,
+      the item PENDING, the balance down by the order's amount (API = DB), ₱0 refused inside with
+      nothing written, the profile form writes users.fullName and the new password logs in, the old
+      one 401, no connection keeps the input; gate PASS 9/9 on the third run: the suite step flaked on
+      two different older harnesses each time under load, each passing alone). Next: `shop/components/toast`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav` is GATED. Next: `shop/components/modal`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav` and `modal` are GATED. Next: `shop/components/toast`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,42 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-11-01, latest: shop/components/nav GATED (gate PASS 9/9)
+## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
+
+The owner allows starting the next item while one is still gating, on one condition: "if it fails
+the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
+gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
+
+- (none)
+
+## 2026-11-01, latest: shop/components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
+
+- Environment (G8): Docker, MySQL :3309, API :3001, admin :3002, kiosk :3003 up in QA mode. **The shop
+  dev server (PID 3696, 2 GB) made the gate's suite step flaky**: stopped by PID and relaunched
+  (`NEXT_PUBLIC_QA_MODE=1 npx next dev --turbopack --port 3000`), QA mode probed (`data-qa-mode="1"`).
+- **Owner, 2026-11-01, CLAUDE.md §1.2 revised:** "you can start on the others even if the current one
+  is not done but if it fails the checks you WILL ALWAYS come back and redo it until it passes."
+  CLAUDE.md §1.2, the hook's G12 and the phase heading say so; the **Owed gates** list above tracks it.
+  Why: one gate run is ~10 min (the shop suite is 204 shots), and the serial wait was too slow.
+- References (Opus), each opened, design only: M3 basic + full-screen dialogs and the confirm over
+  content (firebasestorage, listed in a headless browser), Apple HIG alert and medium sheet (from
+  alerts.json / sheets.json), Fluent 2 alert and scrolling form (its CDN webp, converted with Pillow).
+  Dropped: M3's anatomy (redline callouts), Apple's sheet button placements (536x580), Fluent's
+  dialog1 (728 px) and layout figure (callouts). GOV.UK has no modal.
+- Built: `client/shop/components/modal/` (Modal, ConfirmDialog, FormDialog, FormError,
+  modalErrorMessage); harness `harness/components/modal.tsx` with live `?live=buy&item=` and
+  `?live=profile`. Inline previews are `role="group"` (they were "dialog": four in the a11y tree).
+  React 18 does not pass `ref` through Button, so first focus is found inside the dialog.
+- Works 4/4, stable 3/3 (30 baselines made with `=all` and read), shop suite, typecheck, next build:
+  gate PASS 9/9 on the third run. Runs 1 and 2 failed only the suite step, each on a different pair of
+  older harnesses (avatar + checkbox at 390, then button 768 + select 1440), each passing alone: load
+  flakes, not the modal (its CSS loads on its own harness only). If it keeps happening, make the
+  suite step sturdier rather than re-running it.
+- Pages still mount the scrapped ConfirmModal / HeroUI modals until each page is rebuilt.
+- Next concrete step: `shop/components/toast` (INDEX, shop / components, third row): references being
+  chosen (M3 snackbar figures, Fluent 2 toast figures downloaded).
+
+## 2026-11-01, earlier: shop/components/nav GATED (gate PASS 9/9)
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in QA
   mode (probed by HTTP); nothing relaunched, no server code edited.
