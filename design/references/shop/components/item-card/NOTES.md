@@ -2,7 +2,7 @@
 
 Product card
 
-Status: 5 references saved and checked; NOTES written; to build.
+Status: 5 references saved and checked; built; works 5/5; gating.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -38,7 +38,7 @@ Our current browse card never counts.
 
 - ref-01 / ref-02 (eBay gallery tile + Save toggle): **no box around the tile: a square photo with
   rounded corners, the heart in a round paper button at its top right, the text column under it.**
-  Ours: `ItemPhotoFrame` (shop/theming/imagery) square with `radius-card`, the heart a 40 px paper
+  Ours: `ItemPhoto` (shop/theming/imagery) at its gated 3:4 item ratio (eBay is square; 3:4 is the imagery theme's rule for item photos) with `radius-card`, the heart a 40 px paper
   circle (44 px hit area) at 8 px in, `aria-pressed` from `isSaved`.
 - ref-01 / ref-03 (eBay title, condition, price): **title in two lines at most, the condition in a
   muted line under it, then the price bold.** Ours: title (body, 2-line clamp), "Good · Clothing"
@@ -83,3 +83,34 @@ On the harness's live cell (`/harness/components/item-card?live=browse`), agains
 4. **Signed out**: the heart is a link to sign in with `next` back to the page; no request.
 5. **The tile opens the item**: a click anywhere on the tile but the heart goes to `/item/<id>`;
    Enter on the focused link the same; Tab order: tile link, then its heart.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-11-01)
+
+`gate.json` `compareAt` puts eBay's two-tile figure, its hover and M3's pair beside 1440 and eBay's
+single phone-width tiles (save toggle, condition) beside 390.
+
+- ref-01 (eBay gallery and list): **matches its intent.** No box: the photo with its own rounded
+  corners, the round heart at its top right, the title in two lines, a muted condition line, the
+  price bold, an attribute line; the row lays the same content on its side. **Differs on purpose:**
+  the photo is 3:4 (the gated imagery theme's item ratio) not square; no priority tag, struck price
+  or "Sponsored"; the attribute line says the real terms ("Locker pickup · 3 saved").
+- ref-02 (eBay save toggle): **matches.** A paper disc with a heart over the photo's top right, inside
+  a 44 px hit area. **Differs:** saved fills the heart in critical-9 red, a state eBay's figure does
+  not show; signed out the heart is a link to sign in that comes back.
+- ref-03 (eBay condition): **matches.** The condition sits right under the title, muted; ours adds
+  the category after a middle dot, as eBay adds its aspect ("Brand new · Walnut").
+- ref-04 (eBay hover): **matches.** Hover underlines the title (1 px, 3 px offset); ours also lifts the
+  photo 2 % and, for the keyboard, rings the whole tile.
+- ref-05 (M3 vertical and horizontal): **matches the idea** that one card can stand or lie on its
+  side. **Differs:** no outline, no dark surface, no button inside (the tile is the link).
+
+## Findings while building (2026-11-01)
+
+- **The login page ignored `?next=`**: it always went to /browse, so a signed-out heart could not
+  bring the person back. `app/auth/login/page.tsx` now follows `next` when it is a same-origin path
+  (starts with `/`, never `//` or `/\`); the works spec proves the round trip and that
+  `next=//evil.example` lands on /browse instead (no open redirect). The page itself is rebuilt later.
+- The harness first used categories that do not exist ("Gadgets", "Supplies", "Books"); the real
+  ones are the sell form's Clothing, Accessories, Shoes, Tech (and the DB agrees), so it uses those.
+- "0 saved" read as noise: the count shows only from 1.
+

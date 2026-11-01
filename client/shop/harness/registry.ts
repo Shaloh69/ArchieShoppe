@@ -19,6 +19,7 @@ import TypographyHarness from "./theming/typography";
 import NavHarness from "./components/nav";
 import ModalHarness from "./components/modal";
 import ToastHarness from "./components/toast";
+import ItemCardHarness from "./components/item-card";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -132,5 +133,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Toasts",
     reference: "design/references/shop/components/toast/",
     component: ToastHarness,
+  },
+  "components/item-card": {
+    title: "Item cards",
+    reference: "design/references/shop/components/item-card/",
+    component: ItemCardHarness,
   },
 };

@@ -21,7 +21,9 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(email, password);
-      router.push("/browse");
+      // ?next= brings the person back where they were (a card's heart); same-origin paths only.
+      const next = new URLSearchParams(window.location.search).get("next");
+      router.push(next && /^\/(?![/\\])/.test(next) ? next : "/browse");
     } catch (err) {
       notifyError({
         title: "Login failed",

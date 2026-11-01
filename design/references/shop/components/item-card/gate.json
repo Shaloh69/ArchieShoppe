@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/item-card",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "390x844", "ref-03": "390x844", "ref-04": "1440x900", "ref-05": "1440x900" }
+}
