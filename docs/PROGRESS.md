@@ -75,8 +75,14 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   flakes, not the modal (its CSS loads on its own harness only). If it keeps happening, make the
   suite step sturdier rather than re-running it.
 - Pages still mount the scrapped ConfirmModal / HeroUI modals until each page is rebuilt.
-- Next concrete step: `shop/components/toast` (INDEX, shop / components, third row): references being
-  chosen (M3 snackbar figures, Fluent 2 toast figures downloaded).
+- Toast started (allowed by the revised §1.2): 4 references saved and checked (`9f73d9b`): Fluent 2's
+  intent stack and title+action toast, M3's "Email archived · Undo" and "Can't send photo · Retry"
+  snackbars. NOTES has the reference table and build notes only.
+- Next concrete step: `shop/components/toast`: finish its NOTES (what the real app needs, what we take
+  / do not take, states, works check), then build `client/shop/components/toast/` on the harness,
+  works spec against the real API (e.g. save an item → "Saved" toast whose Undo really calls
+  DELETE /api/wishlist/:id), visual spec at 390/768/1440, `npm run gate -- shop/components/toast`
+  (run it in the background and start `shop/components/item-card` references meanwhile).
 
 ## 2026-11-01, earlier: shop/components/nav GATED (gate PASS 9/9)
 
