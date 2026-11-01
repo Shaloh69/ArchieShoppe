@@ -1,0 +1,163 @@
+/* Reference: design/references/shop/elements/rating-stars/
+
+   A lit star is the shop's marigold (tag-9) with a tag-8 edge: the fill alone is 1.7:1 on paper,
+   the edge is the palette's 3:1 interactive step, so the shape holds even without the number
+   beside it (Fluent, ref-02/03). Display empties are pale fills (tag-4, a tag-6 edge); input empties
+   are outlined in paper-10 like the radios, because they are radios. */
+
+@layer components {
+  .rating-summary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--color-paper-12);
+  }
+
+  .rating-stars {
+    display: inline-flex;
+    flex: none;
+    gap: 2px;
+  }
+  .rating-stars[data-size="lg"] {
+    gap: 4px;
+  }
+
+  .rating-star {
+    display: block;
+    flex: none;
+    overflow: visible;
+  }
+  .rating-star-body,
+  .rating-star-edge {
+    transition: fill 120ms ease-out;
+  }
+
+  .rating-star[data-tone="display"] .rating-star-body {
+    fill: var(--color-tag-4);
+  }
+  .rating-star[data-tone="display"] .rating-star-edge {
+    fill: var(--color-tag-6);
+  }
+
+  .rating-star[data-tone="input"] .rating-star-body,
+  .rating-star[data-tone="preview"] .rating-star-body {
+    fill: var(--color-paper-1);
+  }
+  .rating-star[data-tone="input"] .rating-star-edge,
+  .rating-star[data-tone="preview"] .rating-star-edge {
+    fill: var(--color-paper-10);
+  }
+
+  .rating-star .rating-star-body.rating-star-on {
+    fill: var(--color-tag-9);
+  }
+  .rating-star .rating-star-edge.rating-star-on {
+    fill: var(--color-tag-8);
+  }
+  /* A pointer resting on a different star than the chosen one: what a click would choose, lighter. */
+  .rating-star[data-tone="preview"] .rating-star-body.rating-star-on {
+    fill: var(--color-tag-6);
+  }
+
+  /* ── The input: five 44 px targets, a 32 px star in each ── */
+
+  .rating-options {
+    display: inline-flex;
+    margin-inline-start: -6px;
+  }
+
+  .rating-option {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+  }
+
+  .rating-radio {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+
+  .rating-star-box {
+    display: grid;
+    place-items: center;
+    border-radius: var(--radius-tight);
+    transition: transform 80ms ease-out;
+  }
+
+  /* Each star its own focus ring (Fluent, ref-04), the checkbox and radio ring. */
+  .rating-option:has(.rating-radio:focus-visible) .rating-star-box {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .rating-option:active .rating-star-box {
+    transform: scale(0.88);
+  }
+
+  /* Chosen: the star answers once. */
+  .rating-star-box[data-pop] {
+    animation: rating-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes rating-pop {
+    0% {
+      transform: scale(0.88);
+    }
+    60% {
+      transform: scale(1.12);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .rating-options[data-invalid] .rating-star[data-tone="input"] .rating-star-edge:not(.rating-star-on) {
+    fill: var(--color-critical-11);
+  }
+
+  .rating-options[data-disabled] .rating-option {
+    cursor: not-allowed;
+  }
+  .rating-options[data-disabled] .rating-star .rating-star-body {
+    fill: var(--color-paper-3);
+  }
+  .rating-options[data-disabled] .rating-star .rating-star-edge {
+    fill: var(--color-paper-7);
+  }
+  .rating-options[data-disabled] .rating-star .rating-star-body.rating-star-on {
+    fill: var(--color-paper-6);
+  }
+  .rating-options[data-disabled] .rating-star .rating-star-edge.rating-star-on {
+    fill: var(--color-paper-8);
+  }
+  .rating-options[data-disabled] .rating-option:active .rating-star-box {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rating-star-box,
+    .rating-star-body,
+    .rating-star-edge {
+      transition: none;
+    }
+    .rating-star-box[data-pop] {
+      animation: none;
+    }
+    .rating-option:active .rating-star-box {
+      transform: none;
+    }
+  }
+
+  /* Loading: still paper bars, as the price's. */
+  .rating-skeleton {
+    display: block;
+    border-radius: var(--radius-tight);
+    background-color: var(--color-paper-4);
+  }
+}

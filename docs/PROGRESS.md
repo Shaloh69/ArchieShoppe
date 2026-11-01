@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price` and `code-display` are GATED. Next: `shop/elements/rating-stars`. References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements). Next: `shop/components/nav`. References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -43,7 +43,36 @@ Phases 1-3 are also complete — but note Phase 5B's whole premise is that Phase
 visual output, despite being checklist-complete, isn't at the bar the owner actually
 wants. Run `npm run phases` for the real current count.
 
-## 2026-11-01, latest: shop/elements/code-display GATED (gate PASS 9/9); a pickup-code leak fixed first
+## 2026-11-01, latest: shop/elements/rating-stars GATED (gate PASS 9/9); all shop elements done
+
+- Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in
+  QA mode (probed by HTTP). **The shop dev server stalled mid-gate** (every visual test timed out at
+  `page.goto` at once; PID 12008 at 3.2 GB): stopped by PID, relaunched
+  (`NEXT_PUBLIC_QA_MODE=1 npx next dev --turbopack --port 3000`), QA mode probed, gate re-run clean.
+  No server code edited.
+- References (Opus), each opened, design only, all Fluent 2 figures downloaded directly from its CDN
+  (`fluent2websitecdn.azureedge.net/cdn/ratingN.<hash>.png`; the usage page's HTML lists each with its
+  alt text): rest, rating displays (full + compact), pressed with value, focus. **Dropped after
+  viewing, too small for the gate's 1000 px**: Apple HIG's rating prompt (696x744 is the largest
+  Apple serves) and Fluent's 752 px "do" figure. `npm run ref` numbers new files by count, so
+  replacing refs can collide (ref-04 twice): rename by hand and fix the NOTES rows.
+- Built: `client/shop/components/rating/` (Stars, RatingSummary, RatingValue, RatingInput,
+  RatingSkeleton, formatRating, starSteps, ratingWord); `ChoiceFieldset` exported from choice so the
+  input shares the radios' legend/hint/error. Harness `harness/elements/rating-stars.tsx` with live
+  `?live=seller&seller=` and `?live=review&order=&seller=`.
+- Found while building: the star drawing sat above the invisible radio (Playwright's `check()` hit
+  the SVG): the radio is the top layer now. An empty radio group's Tab stop is the first star, so the
+  empty input's states are captured on star 1.
+- Works 2/2 (every reviewed seller = GET /api/reviews; buyer refused while HELD, no-star stopped
+  with zero requests, 4 by keyboard + comment = one row, 409 again, a second order at 1 = 2.5 · 2
+  reviews, seller 403), stable 3/3 (30 baselines made with `=all` and read), shop suite 174 passed,
+  typecheck, next build: gate PASS 9/9.
+- History's old `StarPicker` stays until `shop/pages/history` is rebuilt.
+- Next concrete step: `shop/components/nav` (INDEX, shop / components, first row: top bar + mobile
+  bottom nav): references not saved yet (Opus for the choice, Sonnet for the build). Components are
+  gated in isolation on the harness before any page uses them.
+
+## 2026-11-01, earlier: shop/elements/code-display GATED (gate PASS 9/9); a pickup-code leak fixed first
 
 - Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
   all up in QA mode (probed by HTTP); nothing relaunched. The API respawned on the server edit

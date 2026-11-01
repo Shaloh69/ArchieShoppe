@@ -9,6 +9,7 @@ import IconographyHarness from "./theming/iconography";
 import ImageryHarness from "./theming/imagery";
 import PaletteHarness from "./theming/palette";
 import PriceHarness from "./elements/price";
+import RatingStarsHarness from "./elements/rating-stars";
 import SelectHarness from "./elements/select";
 import StatusPillHarness from "./elements/status-pill";
 import TextInputHarness from "./elements/text-input";
@@ -108,5 +109,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Locker codes",
     reference: "design/references/shop/elements/code-display/",
     component: CodeDisplayHarness,
+  },
+  "elements/rating-stars": {
+    title: "Seller ratings",
+    reference: "design/references/shop/elements/rating-stars/",
+    component: RatingStarsHarness,
   },
 };

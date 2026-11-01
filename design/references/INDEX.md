@@ -41,7 +41,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | tooltip | Tooltip / popover | `shop/elements/tooltip/` | [x] | [x] | [x] | [x] |
 | price | Price + service-fee line | `shop/elements/price/` | [x] | [x] | [x] | [x] |
 | code-display | Pickup / seller code | `shop/elements/code-display/` | [x] | [x] | [x] | [x] |
-| rating-stars | Seller rating input and display | `shop/elements/rating-stars/` | [ ] | [ ] | [ ] | [ ] |
+| rating-stars | Seller rating input and display | `shop/elements/rating-stars/` | [x] | [x] | [x] | [x] |
 
 ## shop / components
 

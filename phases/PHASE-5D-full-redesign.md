@@ -202,7 +202,19 @@ after a backup.
       refused; no seller code on the buyer's page, no pickup code on the seller's sales; gate PASS
       9/9). Found and fixed first (security, owner told): the seller received the buyer's pickup
       code on three reads (`db878fd`, docs/decisions/personal-code-hidden-from-seller.md, api-audit
-      personal-code-exposure). Next: `shop/elements/rating-stars`.
+      personal-code-exposure).
+      **rating-stars: GATED 2026-11-01** (4 checked refs, all Fluent 2 figures at 1568 px: rest,
+      rating displays full and compact, pressed with its value, focus; Apple's rating prompt and
+      Fluent's "do" figure were viewed and dropped, under the gate's 1000 px; `components/rating/`
+      Stars (nearest half, Phosphor's star: a marigold tag-9 body with a tag-8 3:1 edge, pale display
+      empties), RatingSummary ("4.8 · 5 reviews", compact "★ 4.8 · 5", "No reviews yet" when the API's
+      avgRating is 0), RatingValue (a word per star), RatingInput (five real radios in the choice
+      fieldset, 44 px targets, outlined empties, a lighter preview under the pointer, a ring per star,
+      "Good · 4 of 5"), RatingSkeleton; works 2/2: every reviewed seller in the DB equal to GET
+      /api/reviews, a fresh seller "No reviews yet"; a buyer's post refused while HELD, stopped with no
+      star, 4 by the arrows with a comment = one DB row and "4.0 · 1 review", 409 on the same order,
+      a second order at 1 = "2.5 · 2 reviews" with two and a half stars, the seller refused 403; gate
+      PASS 9/9). All eleven shop elements gated. Next: `shop/components/nav`.
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt

@@ -1,0 +1,4 @@
+{
+  "target": "/harness/elements/rating-stars",
+  "waitFor": "[data-harness-ready]"
+}

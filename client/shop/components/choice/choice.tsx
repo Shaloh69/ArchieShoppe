@@ -309,3 +309,6 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
     />
   );
 });
+
+/** The group's fieldset (legend, hint, error) on its own, for a control that is a group of radios drawn differently (shop/elements/rating-stars). */
+export { Group as ChoiceFieldset };
