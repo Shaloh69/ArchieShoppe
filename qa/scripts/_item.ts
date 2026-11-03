@@ -64,6 +64,12 @@ export interface ItemGate {
   login?: 'buyer' | 'seller' | 'history' | 'admin';
   existingRoute?: string;
   waitFor?: string;
+  /**
+   * Owner ruling 2026-11-04 (one overall template): ids of already-gated items this one is built
+   * from (`shop/components/modal`). With this set, the item needs no reference images of its own;
+   * the gate checks instead that each named item passed and that "What we take" names each one.
+   */
+  reuses?: string[];
   /** Reference file prefix ("ref-01") -> viewport name ("390x844") its side-by-side uses. */
   compareAt?: Record<string, string>;
   fixtures?: { name: string; api: string; login?: 'buyer' | 'seller' | 'history' | 'admin' }[];

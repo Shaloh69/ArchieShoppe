@@ -11,9 +11,12 @@ built from. Nothing like that goes in here.
 
 ## Layout
 
-Each app has its own complete set, tied only to that app and its own pages (owner,
-2026-10-30). Nothing is shared between shop, admin and kiosk: if two apps both have a
-modal, each has its own `components/modal/` with references chosen for that app.
+**One overall template (owner, 2026-11-04, supersedes the per-app sets of 2026-10-30).** The
+`shop/` tree is the template for the whole system: the kiosk and the new admin pages use its
+tokens, elements and components. The `kiosk/` and `admin/` trees hold only items with no shop
+equivalent (a keypad, a photo comparison) and the pages. An item built from already-gated template
+items says so in `gate.json` (`"reuses": ["shop/components/modal"]`) and needs no reference images
+of its own. Record: `docs/decisions/one-template-shop-kiosk-revamp.md`.
 
 ```
 design/references/

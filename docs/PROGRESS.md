@@ -51,6 +51,35 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
+## 2026-11-04, latest: NEW PLAN (owner): one overall template, revamp shop and kiosk only, admin stays in the full test
+
+- **Owner ruling** (`CLAUDE.md` §0, `docs/decisions/one-template-shop-kiosk-revamp.md`): (1) the shop's
+  reference sets are the **one overall template**; kiosk and admin reuse them and gather their own
+  references only for items with no shop equivalent; (2) the **revamp (different layout + new content,
+  G13) is shop and kiosk only**: admin's existing pages are untouched; (3) **admin still runs the full
+  test**: every gate's suite step runs admin's whole visual suite, typecheck and `next build` cover
+  admin, and no admin baseline is ever updated to make a gate pass; (4) the **new admin pages are added**
+  (orders, order-id, user-id, refund-id, locker-id, listing-id, alerts, analytics sales / commissions /
+  refunds / payouts) with their NEW ENDPOINTS, built from the template.
+- Changed: `CLAUDE.md` §0, §1.1, §1.2, §3; `design/references/INDEX.md` (new header, 86 rows marked —:
+  64 admin, 22 kiosk, each saying what covers it; admin keeps three real component items, event-timeline,
+  photo-compare, alert-feed); `design/references/README.md`; `phases/PHASE-5D-full-redesign.md` (scope
+  note, §5D.4 admin new pages only, §5D.5 kiosk-only items, definition of done); the per-turn hook (G11,
+  G13); **`qa/scripts/gate.ts` step 1 + `_item.ts`: `gate.json` may set `"reuses": ["shop/components/modal", ...]`;
+  an item with it needs no reference images, but each named item must have a passing `review/GATE.md` and
+  the NOTES "What we take" must name it.** Typecheck clean; not yet exercised by a real gate run (the
+  first kiosk or admin item that uses `reuses` is its first test: if step 1 misbehaves, fix it there).
+- Order from here: finish the shop template (wallet-balance, top-up-form, cashout-form, order-timeline,
+  review-card, seller-banner, notification-item, tutorial, then shop sprites / loading / motion /
+  pages), then the kiosk (its own items first: keypad, screen-header, overlay, camera-capture,
+  locker-unlock, idle-prompt, qr-code, then its pages), then the new admin pages. Counts: Phase 5D is
+  now 30 items in `npm run phases` (was 31).
+- Open points to decide when reached (in the decision record): how admin gets the template's components
+  (copy into `client/admin/components/` or move to `packages/design-system/`); the mixed look of new
+  admin pages inside the untouched admin shell (show the owner with the first page); the kiosk's touch
+  scale written once on its first page's NOTES.
+- Next concrete step: unchanged, build `shop/components/wallet-balance` from its NOTES (see below).
+
 ## 2026-11-04, latest: shop/components/form-layout GATED (PASS 9/9 first run); stepper refs + NOTES
 
 - Environment (G8): after a gap Docker Desktop was down, so everything was restarted: Docker Desktop

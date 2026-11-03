@@ -49,8 +49,18 @@ const STUB_PHRASES = [
 function checkReferences(item: Item): Result {
   const problems: string[] = [];
   const refs = listRefs(item);
-  if (refs.length < 2) problems.push(`${refs.length} reference(s), at least 2 needed`);
   const notes = existsSync(item.notesPath) ? readFileSync(item.notesPath, 'utf8') : '';
+
+  // Owner ruling 2026-11-04 (one overall template): an item built from already-gated template
+  // items names them in gate.json "reuses" instead of gathering references of its own. Each
+  // named item must have passed its own gate, and "What we take" must say what is taken from it.
+  const reuses = (existsSync(item.gatePath) ? (JSON.parse(readFileSync(item.gatePath, 'utf8')) as { reuses?: string[] }).reuses : undefined) ?? [];
+  for (const r of reuses) {
+    const gateFile = path.join(REPO, 'design', 'references', r, 'review', 'GATE.md');
+    if (!existsSync(gateFile) || !/GATE PASS/.test(readFileSync(gateFile, 'utf8'))) problems.push(`reuses ${r}, which has no passing review/GATE.md`);
+    if (!section(notes, 'What we take').includes(r)) problems.push(`"What we take" does not name the reused item ${r}`);
+  }
+  if (refs.length < 2 && !reuses.length) problems.push(`${refs.length} reference(s), at least 2 needed (or name the template items in gate.json "reuses")`);
 
   for (const ref of refs) {
     const full = path.join(item.dir, ref);

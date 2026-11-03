@@ -27,6 +27,12 @@ reason. New backend is allowed only where a NEW page needs it, additively (`CLAU
 
 Branch: `redesign/phase-5d-full-redesign`, stacked on `redesign/phase-5c-paymongo-gateway`.
 
+> **Scope change, owner ruling 2026-11-04 (`CLAUDE.md` §0, `docs/decisions/one-template-shop-kiosk-revamp.md`):**
+> one overall template (the shop's reference sets), not one per app; the revamp applies to
+> **shop and kiosk only**; admin is **not revamped** but stays in every full test; the **new admin
+> pages** are added, built from the template. Where §5D.4 and §5D.5 below disagree with the older
+> text above, they win.
+
 ## 5D.0 — Clean slate and rules (2026-10-30)
 
 - [x] Deleted every captured template (`design/templates/`, 65 files, gallery/search page
@@ -259,27 +265,34 @@ after a backup.
 - [ ] `shop/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
       with a different layout and new content, before/after captured.
 
-## 5D.4 — Admin, same order
+## 5D.4 — Admin: new pages only (owner 2026-11-04; admin is not revamped)
 
-- [ ] `admin/theming`, `admin/elements`, `admin/components`: each works and gated.
-- [ ] `admin/sprites`, `admin/loading`, `admin/motion`: each gated.
-- [ ] `admin/pages`: every page, existing and NEW, works and gated; existing pages rebuilt
-      with a different layout and new content, before/after captured.
+- [ ] Admin's existing pages are untouched and stay green in every gate's full suite (visual,
+      functional, typecheck, `next build`); their baselines are never updated to pass a gate.
+- [ ] Admin components with no shop equivalent that the new pages need: `admin/components/event-timeline`,
+      `photo-compare`, `alert-feed` (two checked references each, gated).
+- [ ] `admin/pages` NEW (orders, order-id, user-id, refund-id, locker-id, listing-id, alerts, and
+      analytics sales, commissions, refunds, payouts): each with its NEW ENDPOINT API-tested first,
+      built from the template (`gate.json` `reuses`), works spec, visual baselines at 390, 768 and
+      1440, and a gate. Decide how admin gets the template's components when the first is built.
 
-## 5D.5 — Kiosk, same order (portrait 1080x1920 only)
+## 5D.5 — Kiosk, same order (portrait 1080x1920 only; the revamp applies)
 
-- [ ] `kiosk/theming`, `kiosk/elements`, `kiosk/components`: each works and gated.
-- [ ] `kiosk/sprites`, `kiosk/loading`, `kiosk/motion`: each gated.
+- [ ] Kiosk items with no shop equivalent (screen-header, keypad, overlay, camera-capture,
+      locker-unlock, idle-prompt, qr-code, attract-art, instruction-art, and the kiosk-only motion):
+      each with two checked references, works and gated. Everything the shop already has is reused
+      at touch scale, not rebuilt (`INDEX.md` rows marked —).
 - [ ] `kiosk/pages`: every page, existing and NEW, works and gated (existing pages rebuilt
-      with a different layout and new content, before/after captured), including the
-      open-locker button and its 5 s countdown on the real board when it is reachable.
+      with a different layout and new content, before/after captured; built from the template via
+      `gate.json` `reuses`), including the open-locker button and its 5 s countdown on the real
+      board when it is reachable.
 
 ## Definition of done
 
-- [ ] Every row in `design/references/INDEX.md` is Refs, Built, Works and Gated.
-- [ ] All 46 existing pages are rebuilt, not restyled: each has `review/before-*` and
+- [ ] Every row in `design/references/INDEX.md` not marked — is Refs, Built, Works and Gated.
+- [ ] Every existing **shop and kiosk** page is rebuilt, not restyled: each has `review/before-*` and
       `review/before-after-*` captures and a `NOTES.md` naming its layout change and its new
-      content (`CLAUDE.md` §1.2, G13).
+      content (`CLAUDE.md` §1.2, G13). Admin's existing pages are deliberately untouched.
 - [ ] Nothing from the scrapped design remains in the apps (old classes, components,
       baselines); the full visual suite passes clean three runs in a row.
 - [ ] Functional specs (API audit, kiosk flows, shop flows) pass; `next build` for all apps.

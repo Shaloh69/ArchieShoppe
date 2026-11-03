@@ -49,6 +49,27 @@ layout and new content, not improved**; everything is **tested working, not just
 (§1.2); and **"if something needs a new endpoint, create them and test it also"**: a NEW
 page that needs an endpoint or a table gets it, additively (§2).
 
+**Owner ruling, 2026-11-04 — NEW PLAN, supersedes the per-app sets and the "every app is
+revamped" scope above (quote: "This time we only need one Overall Template, not all Shop Kiosk
+and admin having their own set, to save time. Also apply the revamp only on Shop and Kiosk. But
+still run the full test with admin. Add the new pages in admin also, with templates in mind."):**
+1. **One overall template.** The shop's reference sets (theming, elements, components, sprites,
+   loading, motion: `design/references/shop/`) are the template for the whole system. The kiosk
+   and the new admin pages use those items (the same tokens, elements and components) and do
+   not gather their own. Only an item with no shop equivalent (the kiosk keypad, a photo
+   comparison) gets its own folder with references. Pages cite the template items they compose
+   in their `NOTES.md`; `gate.json` `"reuses": [...]` replaces the two-image requirement.
+2. **The revamp is shop and kiosk only.** "Every existing page rebuilt with a different layout
+   and new content" (§1.2, G13) applies to shop and kiosk. **Admin is not revamped**: its
+   existing pages keep their current design and layout.
+3. **Admin still runs the full test.** Every gate's suite step runs admin's whole visual suite,
+   and typecheck and `next build` cover admin; its existing baselines are never updated to make
+   a gate pass. A change to shared code that moves an admin pixel is a failure to fix.
+4. **New admin pages are added** (the NEW admin rows in `INDEX.md`, with their endpoints), built
+   from the template, each with a works spec and visual baselines at 390, 768 and 1440 and a gate.
+
+Record: `docs/decisions/one-template-shop-kiosk-revamp.md`; rows in `design/references/INDEX.md`.
+
 ## 1. Non-negotiables
 
 **Rules 1 and 2 are owner rules (2026-10-30): "These are RULES YOU MUST OBEY regardless."
@@ -57,8 +78,9 @@ No deadline, shortcut, phase file or other instruction overrides them.**
 1. **Everything has its own set of real references, and you build from them.** Every
    page, component, element, sprite, loading screen, animation (a top-up landing, a moving
    element, a transition) and the theming itself has its own folder under
-   `design/references/<app>/<kind>/<item>/`, **per app: shop, admin and kiosk each have their
-   own set, tied only to that app and its pages, nothing shared**
+   `design/references/<app>/<kind>/<item>/`, **one overall template (owner, 2026-11-04, §0): the shop's
+   sets are the template, the kiosk and admin reuse them, and only an item with no shop
+   equivalent gets its own folder under its app**
    (`design/references/README.md` defines the layout; `INDEX.md` lists every item), holding:
    - **at least two references, each ONE specific design at full resolution**, cropped to
      that design: a single shot's image, a real product's screen, a UI kit frame, a design
@@ -101,7 +123,8 @@ No deadline, shortcut, phase file or other instruction overrides them.**
      API-tested first (happy path, auth, validation, the money/state invariant it touches)
      before its page is built.
    - **Rebuilt, not restyled** (owner, 2026-10-30: "Refining all pages, NOT improving it:
-     different layout, adding new content too"): every existing page gets a **different
+     different layout, adding new content too"; **shop and kiosk only, admin is not revamped**,
+     owner 2026-11-04): every existing shop and kiosk page gets a **different
      layout** (structure, hierarchy, navigation, grouping; the old layout in new colours
      fails) **and new content** it did not have (at least one section or piece of real
      information, from data the API serves or a new endpoint). Proven by
@@ -206,9 +229,10 @@ Add:
 ## 3. Design tokens (starting point — refine visually in Phase 1, don't skip the token step)
 
 > **Superseded for the redesign, owner ruling 2026-10-30:** the palette below is what is
-> live today, not a constraint. Phase 5D derives each app's tokens from
-> `design/references/<app>/theming/` (one token layer per app, still WCAG AA, still defined
-> in `packages/design-system/`). Until then the values below describe the current code.
+> live today, not a constraint. Phase 5D derives the tokens from
+> `design/references/shop/theming/` (one token layer, the overall template since 2026-11-04,
+> still WCAG AA, still defined in `packages/design-system/`; the kiosk uses the same tokens at
+> touch scale; admin keeps its current look). Until then the values below describe the current code.
 
 ```css
 /* Base neutrals — beige family */
