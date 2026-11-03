@@ -2,7 +2,7 @@
 
 Empty / error / offline
 
-Status: 2 references saved and checked; NOTES written; to build after the stepper's gate.
+Status: built (client/shop/components/state-block/, harness /harness/components/state-block); works 6/6, visual 9 baselines read; gate pending.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -85,3 +85,31 @@ purchases list (`GET /api/orders/my/purchases`) drawn with the state block, as a
    to the body (it moves to the list's heading).
 5. **No leaked internals**: the runtime message appears only inside the closed "Details" disclosure,
    never in the visible text.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-11-04)
+
+`gate.json` `compareAt` puts Primer (ref-01) beside the 1440 capture and GOV.UK (ref-02) beside 390.
+
+- ref-01 (Primer blankslate): **matches its intent.** A small centred block with air around it: a
+  glyph, a heading, one sentence, the action, nothing else on the canvas. **Differs on purpose:** the
+  glyph sits in a paper-4 disc and is drawn in the shop's duotone (error and runtime in the critical
+  tone), not Primer's grey line glyph; the action is a gated ink button with a text link beside it
+  from 768, not a bare blue link; the block has no frame (the harness frames it only to show its
+  bounds).
+- ref-02 (GOV.UK problem page): **matches.** Plain heading, then what happened, then what was kept,
+  then where to go. **Differs:** a glyph is kept (a shop block needs something to rest the eye on);
+  the sentence leads with the API's reason in bold when it has one and always carries "Your wallet
+  and your listings are unchanged."; the way out is Try again or a page, not a helpline; the
+  runtime message hides inside a closed Details.
+- Looked at and kept: the offline block is told apart from the error block by its own glyph and
+  words, not by colour; the page-size block centres in the viewport and reads the same as the inline
+  one at 390, 768 and 1440.
+
+## Works result (qa/tests/works/shop/components-state-block.works.spec.ts, 2026-11-04)
+
+6/6 against the real API and DB: an account with no orders gets the empty block whose action is a
+real link to /browse; an account with one order sees it and no block; a forced 500 is an error with
+the API's reason and never an empty list, Retry is busy while held and then reads the real answer;
+an aborted request is "offline", not an error, Retry stays offline while it is aborted and the
+browser's `online` event retries by itself; Tab reaches Retry, Enter retries and a successful retry
+moves focus to the list heading; the runtime message shows only inside Details once opened.

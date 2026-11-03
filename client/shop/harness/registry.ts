@@ -23,6 +23,7 @@ import ItemCardHarness from "./components/item-card";
 import FilterBarHarness from "./components/filter-bar";
 import TabsSegmentedHarness from "./components/tabs-segmented";
 import StepperHarness from "./components/stepper";
+import StateBlockHarness from "./components/state-block";
 import FormLayoutHarness from "./components/form-layout";
 
 /**
@@ -162,5 +163,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Stepper",
     reference: "design/references/shop/components/stepper/",
     component: StepperHarness,
+  },
+  "components/state-block": {
+    title: "State blocks",
+    reference: "design/references/shop/components/state-block/",
+    component: StateBlockHarness,
   },
 };
