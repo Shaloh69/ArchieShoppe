@@ -1,0 +1,175 @@
+/* Reference: design/references/components/wallet-balance/
+
+   Label small over a very large figure, its centavos lighter (ref-03, ref-02); the actions under it
+   as a full-width pair on a phone and to the right of the figure from 768 (ref-02's row of
+   labelled actions); not-yet-spendable money as small rows of a mark, a word and an amount
+   (ref-01). Generous padding, one surface, no decoration. */
+
+@layer components {
+  .wallet-balance {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-12);
+  }
+
+  .wallet-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    min-width: 0;
+  }
+
+  .wallet-label {
+    color: var(--color-paper-11);
+    font-weight: 600;
+  }
+
+  .wallet-figure {
+    font-family: var(--font-text);
+    font-variant-numeric: tabular-nums;
+    /* A very large balance shrinks before it wraps or runs off a phone. */
+    font-size: min(var(--type-display-size), 9vw);
+    line-height: var(--type-display-lh);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  @media (min-width: 768px) {
+    .wallet-figure {
+      font-size: var(--type-display-size);
+    }
+  }
+
+  .wallet-cents {
+    color: var(--color-paper-11);
+    font-weight: 500;
+  }
+
+  .wallet-figure-hold {
+    width: 9ch;
+    max-width: 100%;
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-3);
+    color: transparent;
+  }
+
+  .wallet-figure-hold::after {
+    content: "\00a0";
+  }
+
+  .wallet-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-1);
+    margin-top: var(--spacing-sp-2);
+    list-style: none;
+    padding: 0;
+  }
+
+  .wallet-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    padding-block: var(--spacing-sp-1);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-12);
+    text-decoration: none;
+  }
+
+  .wallet-row:hover .wallet-row-word {
+    text-decoration: underline;
+  }
+
+  .wallet-row:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
+  }
+
+  .wallet-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--color-caution-9);
+  }
+
+  .wallet-row-glyph {
+    color: var(--color-paper-11);
+  }
+
+  .wallet-row-word {
+    font-weight: 600;
+  }
+
+  .wallet-row-amount {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wallet-row-count {
+    color: var(--color-paper-11);
+  }
+
+  .wallet-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-sp-3);
+    align-items: start;
+  }
+
+  .wallet-actions > * {
+    width: 100%;
+  }
+
+  .wallet-cashout-off {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-1);
+    align-items: stretch;
+  }
+
+  /* Cash out at ₱0: the button's disabled look, still reachable so its reason can be read. */
+  .wallet-cashout-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding-inline: 16px;
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-control);
+    color: var(--color-paper-8);
+    font-weight: 600;
+    cursor: not-allowed;
+  }
+
+  .wallet-cashout-btn:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .wallet-why {
+    color: var(--color-paper-11);
+    text-align: center;
+  }
+
+  @media (min-width: 768px) {
+    .wallet-balance {
+      flex-direction: row;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: var(--spacing-sp-6);
+    }
+
+    .wallet-actions {
+      width: 22rem;
+      flex-shrink: 0;
+    }
+  }
+}

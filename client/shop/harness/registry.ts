@@ -25,6 +25,7 @@ import TabsSegmentedHarness from "./components/tabs-segmented";
 import StepperHarness from "./components/stepper";
 import StateBlockHarness from "./components/state-block";
 import FormLayoutHarness from "./components/form-layout";
+import WalletBalanceHarness from "./components/wallet-balance";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -168,5 +169,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "State blocks",
     reference: "design/references/components/state-block/",
     component: StateBlockHarness,
+  },
+  "components/wallet-balance": {
+    title: "Wallet balance",
+    reference: "design/references/components/wallet-balance/",
+    component: WalletBalanceHarness,
   },
 };

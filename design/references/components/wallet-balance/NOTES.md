@@ -86,3 +86,20 @@ real wallet, as throwaway accounts funded through the real admin path:
 5. **A failed read is never ₱0**: with `GET /api/wallet/balance` forced to 500 the card shows the
    state block's error variant with the API's reason and a Retry that, with the route removed, shows
    the real figure; the figure is never drawn as ₱0.00 while it failed.
+
+## Reference comparison (read 2026-11-04; review/side-by-side-ref-0*.png)
+
+- **ref-02 (Financial app), matches:** the figure is the largest thing, its centavos lighter and a
+  small label above; the actions sit with it as labelled buttons (a full-width pair at 390, to the
+  right of the figure from 768). Differs on purpose: two actions, not four plus a mystery "Other";
+  no flag, no transactions list; Cash out is off at ₱0 with its reason in words.
+- **ref-03 (Banking home), matches:** label small over a very large figure with nothing competing,
+  generous padding. Differs on purpose: no blue hero, pattern, blobs or chart; one paper surface.
+- **ref-01 (Wallet Balance widget), matches:** not-yet-spendable money as small rows of a mark, a
+  word and an amount under the figure (amber dot for a waiting top-up, hourglass for a hold).
+  Differs on purpose: no gradient outline or card stack; rows appear only when they apply and link
+  to where they are explained; pesos with a decimal point.
+- Beyond the references: loading holds the figure's place (never ₱0) and a failed read is the state
+  block's error or offline variant inside the card, with Try again.
+- Works: 5/5 (`qa/tests/works/shop/components-wallet-balance.works.spec.ts`). Visual: 6 baselines
+  (390/768/1440 plus reduced-motion twins) read.
