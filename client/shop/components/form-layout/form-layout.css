@@ -1,0 +1,122 @@
+/* Reference: design/references/shop/components/form-layout/
+
+   One column, labels above, 20 px between fields, 32 px between sections (Fluent ref-02). A
+   section is a fieldset whose legend is the question (GOV.UK ref-03); a field is only as wide as
+   its answer. A row puts two short related fields side by side from 768. Actions: stacked full
+   width on a phone, sticky at the bottom of a long form, right-aligned from 768. */
+
+@layer components {
+  .form-layout {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-7);
+    max-width: 40rem;
+  }
+
+  .form-section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .form-section-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    padding: 0;
+    margin-bottom: var(--spacing-sp-3);
+  }
+
+  .form-section-glyph {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: none;
+    border-radius: 999px;
+    background-color: var(--color-paper-4);
+    color: var(--color-paper-12);
+  }
+
+  .form-row {
+    display: grid;
+    gap: var(--spacing-sp-5);
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  @media (min-width: 768px) {
+    .form-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .form-slot[data-width="short"] {
+    max-width: 10rem;
+  }
+
+  .form-slot[data-width="medium"] {
+    max-width: 20rem;
+  }
+
+  .form-slot[data-width="full"] {
+    max-width: none;
+  }
+
+  .form-summary {
+    padding: var(--spacing-sp-4);
+    border: 2px solid var(--color-critical-9);
+    border-radius: var(--radius-card);
+    background-color: var(--color-critical-2);
+    color: var(--color-paper-12);
+  }
+
+  .form-summary:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .form-summary a {
+    color: var(--color-critical-11);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .form-actions {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: var(--spacing-sp-3);
+    padding-block: var(--spacing-sp-4);
+    background-color: var(--color-paper-1);
+    box-shadow: 0 -1px 0 var(--color-paper-6);
+  }
+
+  .form-actions > * {
+    width: 100%;
+  }
+
+  @media (max-width: 767.98px) {
+    .form-actions[data-sticky] {
+      position: sticky;
+      bottom: 0;
+    }
+  }
+
+  @media (min-width: 768px) {
+    .form-actions {
+      flex-direction: row;
+      justify-content: flex-end;
+      background: transparent;
+      box-shadow: none;
+      padding-block: 0;
+    }
+
+    .form-actions > * {
+      width: auto;
+    }
+  }
+}

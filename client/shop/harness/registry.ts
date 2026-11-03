@@ -22,6 +22,7 @@ import ToastHarness from "./components/toast";
 import ItemCardHarness from "./components/item-card";
 import FilterBarHarness from "./components/filter-bar";
 import TabsSegmentedHarness from "./components/tabs-segmented";
+import FormLayoutHarness from "./components/form-layout";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -150,5 +151,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Tabs and segmented controls",
     reference: "design/references/shop/components/tabs-segmented/",
     component: TabsSegmentedHarness,
+  },
+  "components/form-layout": {
+    title: "Form layout",
+    reference: "design/references/shop/components/form-layout/",
+    component: FormLayoutHarness,
   },
 };

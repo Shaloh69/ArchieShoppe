@@ -2,7 +2,7 @@
 
 Form sections
 
-Status: 3 references saved and checked; NOTES written; to build.
+Status: built (client/shop/components/form-layout/, harness /harness/components/form-layout); works 5/5, visual 9/9 baselines read; gate pending.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -69,3 +69,32 @@ from these parts, against the real API and DB, signed in as a throwaway account:
 4. **Sending**: while the request is held, the actions are busy and the fields disabled; a second
    submit sends nothing.
 5. **Keyboard**: Tab order is the fields in reading order, then Cancel, then Save; Enter submits.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-11-04)
+
+`gate.json` `compareAt` puts ref-01 beside the 390 capture and ref-02, ref-03 beside 1440. Each
+reference is one small figure; ours is the whole harness page, so what is compared is the intent
+(grouping, rhythm, widths), not pixels.
+
+- ref-01 (M3 contact form): **matches its intent.** Related fields are grouped and a glyph names the
+  group (ours: the section glyph beside the legend in the longer form: sell, wallet, locker).
+  **Differs on purpose:** the glyph names a section, not every field; our fields keep their label
+  above, not floating; ink and paper, not lilac.
+- ref-02 (Fluent required fields): **matches.** One column, label above each field, an even rhythm
+  between them. **Differs:** no asterisks; required is the default and only "(optional)" is marked
+  (visible on New password and Lowest price); focus is the gated ink ring, not Fluent's blue
+  bottom accent.
+- ref-03 (GOV.UK address fieldset): **matches.** The question is the legend heading and each field
+  is as wide as its answer (Price and Lowest price are short, Mobile number medium, Title full).
+  **Differs:** the hairline paper fields, not 2 px black boxes; a page may hold several sections;
+  the error summary is a rose box with links, as GOV.UK does, but in the shop's critical tone.
+- Looked at and fixed while reading: the legend sat on its hint (spacing under the legend added);
+  the sticky actions in the scrolling frame were lighter than the frame (frame given the same
+  paper-1).
+
+## Works result (qa/tests/works/shop/components-form-layout.works.spec.ts, 2026-11-04)
+
+5/5 against the real API and DB: save (row, "Saved", reload), refuse before sending (summary
+focused, two links focus their fields, zero PATCH), the API's refusal (message in the summary, row
+unchanged), sending (action busy, fields disabled, second submit sends nothing), keyboard order
+and Enter.
