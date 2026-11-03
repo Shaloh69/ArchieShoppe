@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/wallet-balance",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "390x844", "ref-03": "1440x900" }
+}
