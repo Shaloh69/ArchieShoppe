@@ -22,6 +22,7 @@ import ToastHarness from "./components/toast";
 import ItemCardHarness from "./components/item-card";
 import FilterBarHarness from "./components/filter-bar";
 import TabsSegmentedHarness from "./components/tabs-segmented";
+import StepperHarness from "./components/stepper";
 import FormLayoutHarness from "./components/form-layout";
 
 /**
@@ -156,5 +157,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Form layout",
     reference: "design/references/shop/components/form-layout/",
     component: FormLayoutHarness,
+  },
+  "components/stepper": {
+    title: "Stepper",
+    reference: "design/references/shop/components/stepper/",
+    component: StepperHarness,
   },
 };

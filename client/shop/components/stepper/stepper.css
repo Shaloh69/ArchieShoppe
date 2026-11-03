@@ -1,0 +1,226 @@
+/* Reference: design/references/shop/components/stepper/
+
+   Below 768 (USWDS ref-02): one bar per step across the width, done ink, the current one ink, to
+   do paper-6, and under them a line "n of N" with the step's name, the number in a filled circle.
+   From 768 (Carbon ref-01): a labelled rail, each step a ring with its number (done: a filled ring
+   with a check, current: an ink ring, to do: a dashed ring, error: the error mark) and a hairline
+   between them that fills ink once the step before it is done. Only a done step is a button. */
+
+@layer components {
+  .stepper {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .step {
+    position: relative;
+    min-width: 0;
+  }
+
+  .step-body {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper-11);
+    font: inherit;
+    text-align: start;
+  }
+
+  .step[data-state="current"] .step-body,
+  .step[data-state="done"] .step-body {
+    color: var(--color-paper-12);
+  }
+
+  button.step-body {
+    cursor: pointer;
+    border-radius: var(--radius-tight);
+  }
+
+  button.step-body:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  /* ── phone: the bar ── */
+
+  .step-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background-color: var(--color-paper-6);
+    overflow: hidden;
+  }
+
+  .step-bar::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background-color: var(--color-paper-12);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 160ms ease-out;
+  }
+
+  .step[data-state="done"] .step-bar::after,
+  .step[data-state="current"] .step-bar::after {
+    transform: scaleX(1);
+  }
+
+  /* done is the softer ink, the current one the full ink and thicker, so the place shows without colour */
+  .step[data-state="done"] .step-bar::after {
+    background-color: var(--color-paper-11);
+  }
+
+  .step[data-state="current"] .step-bar {
+    height: 10px;
+  }
+
+  .step[data-error] .step-bar,
+  .step[data-error] .step-bar::after {
+    background-color: var(--color-critical-9);
+  }
+
+  button.step-body:hover .step-bar {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-paper-12) 14%, transparent);
+  }
+
+  button.step-body:active .step-bar {
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-paper-12) 24%, transparent);
+  }
+
+  .step-ring,
+  .step-label {
+    display: none;
+  }
+
+  .stepper-line {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    margin: var(--spacing-sp-3) 0 0;
+    color: var(--color-paper-11);
+  }
+
+  .stepper-num {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 600;
+  }
+
+  .stepper-line strong {
+    color: var(--color-paper-12);
+  }
+
+  /* ── 768 and up: the labelled rail ── */
+
+  @media (min-width: 768px) {
+    .stepper {
+      gap: 0;
+    }
+
+    .stepper-line {
+      display: none;
+    }
+
+    .step-bar {
+      display: none;
+    }
+
+    .step-body {
+      gap: var(--spacing-sp-3);
+      padding-inline-end: var(--spacing-sp-3);
+    }
+
+    .step-ring {
+      position: relative;
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 32px;
+      height: 32px;
+      border: 2px dashed var(--color-paper-8);
+      border-radius: 999px;
+      color: var(--color-paper-11);
+      font-weight: 600;
+      transition:
+        background-color 160ms ease-out,
+        border-color 160ms ease-out;
+    }
+
+    .step[data-state="current"] .step-ring {
+      border: 2px solid var(--color-paper-12);
+      color: var(--color-paper-12);
+    }
+
+    .step[data-state="done"] .step-ring {
+      border: 2px solid var(--color-paper-12);
+      background-color: var(--color-paper-12);
+      color: var(--color-paper-1);
+    }
+
+    .step[data-error] .step-ring {
+      border: 2px solid var(--color-critical-9);
+      background-color: var(--color-critical-2);
+      color: var(--color-critical-11);
+    }
+
+    button.step-body:hover .step-ring {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-paper-12) 14%, transparent);
+    }
+
+    button.step-body:active .step-ring {
+      box-shadow: 0 0 0 4px color-mix(in srgb, var(--color-paper-12) 24%, transparent);
+    }
+
+    .step-label {
+      display: block;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 500;
+    }
+
+    .step[data-state="current"] .step-label {
+      font-weight: 600;
+    }
+
+    /* the hairline between a step and the next */
+    .step:not(:last-child) .step-body::after {
+      content: "";
+      flex: 1 1 24px;
+      min-width: 16px;
+      height: 2px;
+      border-radius: 999px;
+      background-color: var(--color-paper-6);
+    }
+
+    .step[data-state="done"]:not(:last-child) .step-body::after {
+      background-color: var(--color-paper-12);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .step-bar::after,
+    .step-ring {
+      transition: none;
+    }
+  }
+}

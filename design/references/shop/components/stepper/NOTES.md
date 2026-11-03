@@ -2,7 +2,7 @@
 
 Sell flow steps
 
-Status: 2 references saved and checked; NOTES written; to build after form-layout's gate.
+Status: built (client/shop/components/stepper/, harness /harness/components/stepper); works 5/5, visual 18 baselines read; gate pending.
 
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
@@ -82,3 +82,31 @@ On the harness's live cell (`/harness/components/stepper?live=sell`), a three-st
    stepper stays on Review and the DB has no new item.
 5. **Keyboard and announcement**: Tab reaches only done steps and the actions; the current step
    has `aria-current="step"`; the "Step n of N" text follows the step.
+
+## Reference comparison (review/side-by-side-*.png, read 2026-11-04)
+
+`gate.json` `compareAt` puts Carbon (ref-01) beside the 1440 capture and USWDS (ref-02) beside 390.
+
+- ref-01 (Carbon progress indicator): **matches its intent.** A labelled row, one glyph per state
+  (a check for done, a ring for the current one, a dashed ring for to do, the error mark for a
+  refused step), long labels cut with an ellipsis. **Differs on purpose:** the hairline between steps
+  fills with ink once the step before it is done (Carbon's is one rail on top); the current step is
+  an ink ring with its number rather than a half-filled circle; done is a filled ink ring, not blue;
+  there is no "disabled" step style, a step ahead is simply a to-do step.
+- ref-02 (USWDS step indicator): **matches.** On a phone one bar per step across the width and under
+  them "n of N" with the step's name, the number in a filled circle. **Differs:** the labels are not
+  repeated under every bar (four of ours do not fit 390), only the current step's is shown in the
+  line; the current bar is thicker and in full ink while the done ones are the softer ink, so the
+  place shows without colour; a refused step's bar is red; the finished state replaces the number
+  with a check and says "All 4 steps done".
+- Looked at and fixed while reading: the current bar looked the same as the done bars (made thicker,
+  done made softer); the refused step's bar was covered by the done fill (now red).
+
+## Works result (qa/tests/works/shop/components-stepper.works.spec.ts, 2026-11-04)
+
+5/5 against the real API and DB: Next stays and says what is wrong (empty step, a price over
+100,000, no plan) with zero POSTs and no item row; going back keeps the input and only a done step
+is a button; the API's refusal is shown, the stepper stays on Review and no row exists; the last
+step creates the real item (row, price, locker slot, id shown) and finishes the stepper; the current
+step is `aria-current`, announced as "Step 2 of 3: Locker plan", and the done step is the only tab
+stop.
