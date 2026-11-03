@@ -1,0 +1,135 @@
+/* Reference: design/references/components/top-up-form/
+
+   The amount line with chips and one action on the left; the figure to send with the account and the
+   approval note on the right from 768 (Simple Top Up, ref-01). The receipt: a panel with the reference
+   as its headline, then "What happens next" in plain rows (GOV.UK confirmation, ref-02). */
+
+@layer components {
+  .topup {
+    display: grid;
+    gap: var(--spacing-sp-7);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+  }
+
+  @media (min-width: 768px) {
+    .topup {
+      grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    }
+  }
+
+  .topup-form {
+    gap: var(--spacing-sp-5);
+  }
+
+  .topup-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-2);
+  }
+
+  .topup-summary-label {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 600;
+    color: var(--color-paper-11);
+  }
+
+  .topup-summary-figure {
+    font-size: var(--type-title-1-size);
+    line-height: var(--type-title-1-lh);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .topup-note {
+    color: var(--color-paper-11);
+  }
+
+  .topup-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+  }
+
+  .topup-rows > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: var(--spacing-sp-3);
+    border-top: 1px solid var(--color-paper-6);
+  }
+
+  .topup-rows dt {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .topup-rows dd {
+    margin: 0;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .topup-receipt {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    max-width: 40rem;
+  }
+
+  .topup-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-7);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-3);
+  }
+
+  .topup-panel h2 {
+    outline: none;
+  }
+
+  .topup-panel-label {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    color: var(--color-paper-11);
+  }
+
+  .topup-ref {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .topup-ref-prefix,
+  .topup-ref-plain {
+    font-family: var(--font-text);
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .topup-ref [data-code-text] {
+    display: inline-flex;
+    align-items: baseline;
+  }
+
+  .topup-receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sp-3);
+  }
+}

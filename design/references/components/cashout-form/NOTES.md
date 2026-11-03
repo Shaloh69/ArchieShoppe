@@ -2,10 +2,10 @@
 
 Cashout request form
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: 1 reference saved (at least two needed).
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+| File | Source URL | Author / product | Captured | Checked |
+|---|---|---|---|---|
 
 ## What we take
 
