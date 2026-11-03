@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout` and `stepper` are GATED. Next: `shop/components/state-block` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. Next: `shop/components/wallet-balance` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -85,9 +85,25 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   with the rule that an error is never drawn as an empty list and every block says whether money or
   listings were affected; the works check drives `GET /api/orders/my/purchases` for a throwaway buyer
   (empty, forced 500, aborted request, retry, announcements).
-- Next concrete step: build `shop/components/state-block` from its NOTES
-  (`client/shop/components/state-block/`; harness `?live=orders`; works per NOTES; visual spec; compare,
-  verdict, gate), and choose `shop/components/wallet-balance` references meanwhile.
+- **state-block** built (`648f87a`) and GATED, gate PASS 9/9 on the first run:
+  `client/shop/components/state-block/` (StateBlock with variants empty, filtered, error, offline,
+  not-found, runtime; `variantOf`/`reasonOf`/`isOffline` tell a lost connection from an API error;
+  the offline block retries on the browser's `online` event; a runtime message stays in a closed
+  Details; an error is never drawn as an empty list). Harness `?live=orders` draws the real
+  `GET /api/orders/my/purchases`. Works 6/6, 9 baselines read.
+- **wallet-balance**: refs saved and each opened (three Dribbble shots: a "Wallet balance" widget with
+  pending status rows, a financial app with a big balance over an Add/Send/Withdrawal row, a banking
+  home hero; two others dropped as mismatched, one of them kept in mind for `top-up-form`: the amount
+  chips shot `dribbble.com/shots/11103424`, airtime top-up, not saved). NOTES (`77f0df4`): the figure is
+  only what can be spent; "Waiting for approval" (pending top-ups from `GET /api/wallet/payments`) and
+  "On hold for pickup" (HELD purchases) are separate rows; works check against the real wallet.
+- Environment this session (G8): after a gap Docker Desktop was down; restarted Docker Desktop, then
+  the API and the three Next dev servers in QA mode (all probed). Dribbble captures need `--wait=6000`
+  (the first try fails with "Execution context was destroyed"); Dribbble tag pages are never saved,
+  only read with a probe to list shot links.
+- Next concrete step: build `shop/components/wallet-balance` from its NOTES
+  (`client/shop/components/wallet-balance/`; harness `?live=wallet`; works per NOTES; visual spec;
+  compare, verdict, gate), and choose `shop/components/top-up-form` references meanwhile.
 
 ## 2026-11-01, earlier: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
