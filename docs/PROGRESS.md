@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. Next: `components/wallet-balance` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` is GATED too. Next: `components/top-up-form` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -50,6 +50,17 @@ the checks you WILL ALWAYS come back and redo it until it passes." Every item st
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
 - (none)
+
+## 2026-11-04, latest: components/wallet-balance GATED (PASS 9/9 first run); top-up-form refs + NOTES
+
+- **wallet-balance** (`e7df969`): `client/shop/components/wallet-balance/` (WalletBalance card, `useWalletBalance` hook reading
+  balance + `/api/wallet/payments` pending + HELD purchases; loading and failed via the gated state-block); harness
+  `?live=wallet`; works 5/5; 6 baselines read. Top up / Cash out hrefs are `/wallet/top-up` and `/wallet/cashout`, which
+  the top-up-form and cashout-form items create.
+- **top-up-form refs** done and checked (Dribbble 9877930 amount chips; GOV.UK confirmation panel), NOTES + gate.json
+  committed. API facts: amount in centavos 10000..1000000, max 3 pending (409), 503 when no account configured.
+- Next concrete step: build `components/top-up-form` from its NOTES (live cell `?live=topup`, works spec per NOTES, five
+  checks), then choose references for `components/cashout-form`.
 
 ## 2026-11-04, latest: NEW PLAN (owner): one overall template, revamp shop and kiosk only, admin stays in the full test
 
