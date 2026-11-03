@@ -53,8 +53,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | item-card | Product card | `shop/components/item-card/` | [x] | [x] | [x] | [x] |
 | filter-bar | Search, category and sort filters | `shop/components/filter-bar/` | [x] | [x] | [x] | [x] |
 | tabs-segmented | Tabs, segmented controls | `shop/components/tabs-segmented/` | [x] | [x] | [x] | [x] |
-| form-layout | Form sections | `shop/components/form-layout/` | [x] | [ ] | [ ] | [ ] |
-| stepper | Sell flow steps | `shop/components/stepper/` | [ ] | [ ] | [ ] | [ ] |
+| form-layout | Form sections | `shop/components/form-layout/` | [x] | [x] | [x] | [x] |
+| stepper | Sell flow steps | `shop/components/stepper/` | [x] | [ ] | [ ] | [ ] |
 | state-block | Empty / error / offline | `shop/components/state-block/` | [ ] | [ ] | [ ] | [ ] |
 | wallet-balance | Balance card + top-up entry | `shop/components/wallet-balance/` | [ ] | [ ] | [ ] | [ ] |
 | top-up-form | GCash top-up form and receipt | `shop/components/top-up-form/` | [ ] | [ ] | [ ] | [ ] |

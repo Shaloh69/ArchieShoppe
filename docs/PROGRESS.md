@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar` and `tabs-segmented` are GATED. Next: `shop/components/form-layout` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented` and `form-layout` are GATED. Next: `shop/components/stepper` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,33 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-01, latest: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
+## 2026-11-04, latest: shop/components/form-layout GATED (PASS 9/9 first run); stepper refs + NOTES
+
+- Environment (G8): after a gap Docker Desktop was down, so everything was restarted: Docker Desktop
+  (MySQL :3309 came back by itself), then the API :3001 (`npm run dev` in server/), shop :3000, admin
+  :3002 and kiosk :3003 as `NEXT_PUBLIC_QA_MODE=1 npx next dev --turbopack --port <p>` in the
+  background, each probed by HTTP for `data-qa-mode`. Cold start was about 4 minutes.
+- **form-layout** (`dd96d57`): `client/shop/components/form-layout/` (FormLayout, FormSection with
+  legend/glyph/hint, FormRow, FormField width short/medium/full, ErrorSummary that takes focus on
+  every submit and links to each field, FormActions: stacked on a phone with the primary on top, sticky
+  in a scrolling form, right-aligned from 768). Harness `/harness/components/form-layout` with
+  `?live=profile` against `PATCH /api/users/me`. Works 5/5 (save + reload, refuse before sending,
+  API refusal, sending, keyboard + Enter), 12 baselines read. Fixed while reading: legend sat on its
+  hint; the sticky bar was lighter than its frame. Gate PASS 9/9 on the first run.
+  - Tab order is the DOM order (Cancel, then Save) while a phone shows Save above Cancel
+    (`flex-direction: column-reverse`): deliberate, the primary first on a stacked phone layout.
+  - `qa/tests/works/_works.ts` helper `expectFocusOrder` reads an input's `id` when it has no label
+    text, so inputs are matched with `/^field-/`.
+  - Success text token is `text-positive-11` (there is no `success` scale).
+- **stepper**: refs Carbon progress indicator and USWDS step indicator saved, each opened and design
+  only (`504e0ab`); NOTES: segments and "Step n of N" on a phone, labelled rail with a glyph per state
+  from 768, only done steps are buttons; the works check drives a three-step listing form against the
+  real `POST /api/items`. Carbon's vertical story did not render headless (ruled out, in NOTES).
+- Next concrete step: build `shop/components/stepper` from its NOTES
+  (`client/shop/components/stepper/`; harness `?live=sell`; works per NOTES; visual spec; compare,
+  verdict, gate), and choose `shop/components/state-block` references meanwhile.
+
+## 2026-11-01, earlier: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
 - Environment (G8): Docker, MySQL :3309, API :3001, admin :3002, kiosk :3003 up; **the shop dev server
   was at 2.1 GB (PID 31244)**: stopped by PID and relaunched in QA mode (`data-qa-mode="1"` probed).
