@@ -33,6 +33,7 @@ references checked by eye, the §1.2 gate, "works, not just looks", additive bac
   containing `GATE PASS`, and "What we take" must name each one. Items with their own references
   are checked exactly as before.
 - `phases/PHASE-5D-full-redesign.md` (§5D.4, §5D.5, definition of done) and `docs/PROGRESS.md`.
+- **Folders (2026-11-04):** the 86 stub folders of the rows marked — were removed from `design/references/admin/` and `design/references/kiosk/` (each held only an empty NOTES.md stub, checked before removal). What is left: shop 72 item folders (the template), kiosk 33 (its own items and every page), admin 14 (3 components and the 11 NEW pages). `FOLDER-STRUCTURE.md` and `design/references/README.md` show the layout.
 
 ## Open points, decided when they are reached (not blocking)
 

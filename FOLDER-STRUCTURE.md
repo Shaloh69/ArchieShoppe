@@ -8,7 +8,7 @@ folder or a new naming convention mid-project.
 
 ```
 ArchieShoppe/
-├── CLAUDE.md                        ← Claude Code auto-loaded rulebook
+├── CLAUDE.md                        ← Claude Code auto-loaded rulebook (§0: owner rulings, newest last)
 ├── 00-START-HERE.md
 ├── TEMPLATE-LINKS.md
 ├── ADMIN-METRICS.md                 ← schema-derived admin metrics/views, new endpoints
@@ -45,19 +45,51 @@ ArchieShoppe/
 │   │   │                              the ONLY home for design references, one folder per
 │   │   │                              item. Rules: design/references/README.md; every item
 │   │   │                              and its status: design/references/INDEX.md;
-│   │   │                              CLAUDE.md §1.1/§1.2. Replaces design/templates/
+│   │   │                              CLAUDE.md §0, §1.1/§1.2. Replaces design/templates/
 │   │   │                              (deleted: it held gallery/search page screenshots).
-│   │   └── shop/  admin/  kiosk/    One complete tree PER APP, nothing shared (owner,
-│   │       │                          2026-10-30), each with:
-│   │       ├── theming/<topic>/       palette, typography, spacing-radius-shadow, ...
-│   │       ├── elements/<name>/       button, text-input, status-pill, code-display, ...
-│   │       ├── components/<name>/     nav or sidebar, modal, toast, data-table, keypad, ...
-│   │       ├── sprites/<name>/        mascot, icon-set, empty-state-art, ...
-│   │       ├── loading/<name>/        boot-loader, page or screen loading, skeletons, ...
-│   │       ├── motion/<name>/         transitions, topup-success, unlock-countdown, ...
-│   │       └── pages/<route>/         e.g. kiosk/pages/buy-item-id/, shop/pages/home/
-│   │           Each item folder: ref-01-<source>.png, ref-02-..., (motion: .mp4/.gif/frames/),
-│   │           NOTES.md (sources, what is taken, the works check), review/ (gate evidence).
+│   │   │
+│   │   │  ONE OVERALL TEMPLATE (owner, 2026-11-04; docs/decisions/one-template-shop-kiosk-revamp.md):
+│   │   │  `shop/` IS the template. Kiosk and admin reuse it and keep only what the shop
+│   │   │  does not have, plus their pages.
+│   │   │
+│   │   ├── shop/                    THE TEMPLATE, each kind complete:
+│   │   │   ├── theming/<topic>/       palette, typography, spacing-radius-shadow,
+│   │   │   │                          iconography, imagery
+│   │   │   ├── elements/<name>/       button, text-input, select, checkbox-radio-switch,
+│   │   │   │                          chip-badge, status-pill, avatar, tooltip, price,
+│   │   │   │                          code-display, rating-stars
+│   │   │   ├── components/<name>/     nav, modal, toast, item-card, filter-bar,
+│   │   │   │                          tabs-segmented, form-layout, stepper, state-block,
+│   │   │   │                          wallet-balance, top-up-form, ...
+│   │   │   ├── sprites/<name>/        mascot, icon-set, empty-state art, ...
+│   │   │   ├── loading/<name>/        boot loader, page loading, skeletons, ...
+│   │   │   ├── motion/<name>/         page transitions, top-up landing, ...
+│   │   │   └── pages/<route>/         the shop pages (rebuilt), e.g. shop/pages/item-id/
+│   │   │
+│   │   ├── kiosk/                   ONLY what the shop has no equivalent for, plus pages
+│   │   │   ├── elements/qr-code/
+│   │   │   ├── components/            screen-header, keypad, overlay, camera-capture,
+│   │   │   │                          locker-unlock, idle-prompt
+│   │   │   ├── sprites/               attract-art, instruction-art
+│   │   │   ├── motion/                screen-transitions, attract-loop, code-entry-feedback,
+│   │   │   │                          unlock-countdown, capture-countdown,
+│   │   │   │                          success-celebration, idle-warning
+│   │   │   └── pages/<route>/         every kiosk page, existing and NEW (portrait 1080x1920);
+│   │   │                              e.g. kiosk/pages/buy-item-id/
+│   │   │
+│   │   └── admin/                   NOT revamped: only what the NEW pages need
+│   │       ├── components/            event-timeline, photo-compare, alert-feed
+│   │       └── pages/<route>/         the 11 NEW pages only (orders, order-id, user-id,
+│   │                                  refund-id, locker-id, listing-id, alerts,
+│   │                                  analytics-sales / -commissions / -refunds / -payouts).
+│   │                                  Admin existing pages have NO folder here: they are
+│   │                                  untouched and covered by the full regression suite.
+│   │
+│   │   Each item folder: NOTES.md (sources, what is taken, the works check, the verdict),
+│   │   gate.json (the gate target; "reuses": [template item ids] for an item built from
+│   │   gated template items, which then needs no ref images), ref-01-<source>.png,
+│   │   ref-02-... (motion: .mp4/.gif/frame strip), review/ (gate evidence: current-<vp>.png,
+│   │   side-by-side-*.png, before-*.png for a rebuilt page, GATE.md).
 │   ├── baselines/                   ← COMMITTED. This is Playwright's OWN snapshot
 │   │   │                              directory — set as `snapshotDir` in
 │   │   │                              playwright.config.ts (see Phase 5). Playwright
@@ -83,43 +115,53 @@ ArchieShoppe/
 ├── package.json                     ← NEW, Phase 0 §0.0. Root-level dev tooling only
 │                                       (Playwright, tsx). Not a workspace root for the
 │                                       apps — each app keeps its own package.json.
-├── qa/                              ← NEW, Phase 0 §0.0 — all cross-app test tooling
+├── qa/                              ← all cross-app test tooling
 │   ├── tests/
-│   │   ├── smoke.spec.ts            ← NEW, added Phase 0 §0.0
-│   │   ├── shop-*.spec.ts           ← NEW, added Phase 5, one file per route group
-│   │   ├── admin-*.spec.ts
-│   │   ├── kiosk-*.spec.ts
-│   │   └── api-audit/               ← NEW, added Phase 0 §0.2 — one file per endpoint
-│   │       │                          group matching Analyzation.md §5's own grouping
-│   │       ├── auth.spec.ts
-│   │       ├── items.spec.ts
-│   │       ├── wallet.spec.ts
-│   │       ├── orders.spec.ts
-│   │       ├── lockers.spec.ts
-│   │       ├── refunds.spec.ts
-│   │       ├── users.spec.ts
-│   │       ├── reports.spec.ts
-│   │       ├── cashouts.spec.ts     ← routes found in the Phase 0 audit that
-│   │       ├── reviews.spec.ts         Analyzation.md §5 never documented
-│   │       ├── wishlist.spec.ts
-│   │       ├── config.spec.ts
-│   │       └── webhooks.spec.ts
-│   ├── fixtures/                    ← NEW, Phase 5 — deterministic seed data for visual
-│   │                                   runs, so diffs aren't fighting live data
+│   │   ├── visual/                  ← Playwright visual regression
+│   │   │   ├── shop-visual.spec.ts, admin-visual.spec.ts, kiosk-visual.spec.ts
+│   │   │   │                          the original suites; THE ADMIN SUITE STAYS IN EVERY GATE (step 7)
+│   │   │   └── redesign/<app>/<kind>-<item>.visual.spec.ts
+│   │   │                              one per template item (shop today; kiosk and the new
+│   │   │                              admin pages as they are built), 390/768/1440 (kiosk 1080x1920)
+│   │   ├── works/<app>/<kind>-<item>.works.spec.ts
+│   │   │                            ← one per item: drives every action against the real API/DB;
+│   │   │                              `_works.ts` holds the accounts, funding and listing helpers
+│   │   ├── api-audit/               ← one file per endpoint group (auth, items, wallet, orders,
+│   │   │                              lockers, refunds, users, reports, cashouts, reviews,
+│   │   │                              wishlist, config); a new endpoint adds its file BEFORE
+│   │   │                              the page that needs it
+│   │   └── kiosk-*-flow.spec.ts, refunds-flow.spec.ts, *-page-transition.spec.ts, smoke.spec.ts
+│   │                                ← functional specs that predate Phase 5D, still run
+│   ├── fixtures/                    ← deterministic seed data for visual runs
 │   └── scripts/
-│       ├── screenshot.ts            ← the `npm run screenshot` tool from Phase 0 §0.0
-│       ├── find-overflow.ts         ← `npm run find-overflow` — elements past the viewport
-│       └── phase-status.ts          ← `npm run phases` — derived phase standings table
+│       ├── screenshot.ts            ← `npm run screenshot -- <url> [path] [--viewport=WxH --full]`
+│       ├── capture-reference.ts     ← `npm run ref`: saves ONE design into an item folder
+│       ├── compare.ts               ← `npm run compare -- <app>/<kind>/<item>`: review/ captures
+│       ├── gate.ts, stable.ts, _item.ts, _capture.ts ← `npm run gate`: the nine §1.2 checks
+│       ├── find-overflow.ts         ← `npm run find-overflow`
+│       └── phase-status.ts          ← `npm run phases`: derived phase standings table
 │
-├── packages/design-system/          ← NEW, Phase 1. Tokens/theme live here ONCE and are
-│                                       imported by all three apps, rather than three
-│                                       theme.css copies that drift apart by Phase 3.
+├── packages/design-system/          ← Phase 1. Tokens/theme live here ONCE and are
+│                                       imported by all three apps (the template's one token
+│                                       layer). A change here that moves an admin pixel breaks
+│                                       admin's regression suite and is a defect.
 │
-├── client/shop/                     ← DEPLOYED (render.yaml → unithrift-shop)
-│   └── app/(design-system)/         ← NEW, Phase 1's token/component reference page,
-│                                       mounted in ONE app, not duplicated in all three
-├── client/admin/                    ← DEPLOYED (render.yaml → unithrift-admin)
-├── client/kiosk/                    ← DEPLOYED (render.yaml → unithrift-kiosk)
+├── client/shop/                     ← DEPLOYED (render.yaml → unithrift-shop). Also the CODE of
+│   │                                   the overall template:
+│   ├── components/<item>/             one folder per template component or element
+│   │                                  (<item>.tsx + <item>.css), each citing
+│   │                                  `// Reference: design/references/shop/<kind>/<item>/`
+│   ├── harness/                       isolated pages showing every variant and state of an item
+│   │   ├── registry.ts                (/harness/<kind>/<item>): what each gate screenshots
+│   │   └── theming|elements|components/<item>.tsx   (`?live=<x>` cells hit the real API)
+│   └── app/(design-system)/         ← Phase 1's token/component reference page
+├── client/admin/                    ← DEPLOYED (render.yaml → unithrift-admin). NOT revamped.
+│                                       The new pages take the template's components by copy into
+│                                       client/admin/components/ or via packages/design-system
+│                                       (decided when the first is built; see
+│                                       docs/decisions/one-template-shop-kiosk-revamp.md, point 1).
+├── client/kiosk/                    ← DEPLOYED (render.yaml → unithrift-kiosk). Revamped from
+│                                       the template at touch scale, portrait 1080x1920.
 ├── client/web/                      ← DEAD. Legacy monolith, still named
 │                                       `next-app-template`, deployed by nothing. Not
 │                                       touched by this redesign; proposed for deletion
@@ -167,7 +209,9 @@ ArchieShoppe/
 - [ ] Naming is consistent everywhere (`design/references/`, `design/baselines/`, test
       names): lowercase, hyphenated, mirrors the URL path; `/buy/item/[id]` →
       `buy-item-id`, `/` → `home`. References are grouped by item, never by the page a
-      shared thing happened to appear on: a modal has ONE `<app>/components/modal/` folder per app.
+      shared thing happened to appear on: a modal has ONE `shop/components/modal/` folder, which is the
+      template for every app (owner, 2026-11-04). A kiosk or admin folder exists only for something
+      the shop does not have, or for a page.
 
 ## 2. `docs/PROGRESS.md` — the file that makes "one prompt, runs to completion" possible
 

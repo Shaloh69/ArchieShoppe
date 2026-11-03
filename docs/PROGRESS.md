@@ -69,6 +69,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   an item with it needs no reference images, but each named item must have a passing `review/GATE.md` and
   the NOTES "What we take" must name it.** Typecheck clean; not yet exercised by a real gate run (the
   first kiosk or admin item that uses `reuses` is its first test: if step 1 misbehaves, fix it there).
+- Folders redone: 86 stub folders removed from design/references/admin and kiosk (all held only an empty NOTES.md); now shop 72 item folders (the template), kiosk 33, admin 14 (3 components + 11 NEW pages); FOLDER-STRUCTURE.md and design/references/README.md rewritten to show it, with the real qa/ layout and the template code layout (client/shop/components + harness).
 - Order from here: finish the shop template (wallet-balance, top-up-form, cashout-form, order-timeline,
   review-card, seller-banner, notification-item, tutorial, then shop sprites / loading / motion /
   pages), then the kiosk (its own items first: keypad, screen-header, overlay, camera-capture,

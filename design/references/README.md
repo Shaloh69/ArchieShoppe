@@ -21,16 +21,24 @@ of its own. Record: `docs/decisions/one-template-shop-kiosk-revamp.md`.
 ```
 design/references/
   README.md                   this file
-  INDEX.md                    every item per app, status (Refs / Built / Works / Gated), work order
-  shop/  admin/  kiosk/       one tree per app, each with:
+  INDEX.md                    every item, status (Refs / Built / Works / Gated), work order
+  shop/                       THE TEMPLATE, every kind complete:
     theming/<topic>/          palette, typography, spacing-radius-shadow, iconography, imagery
     elements/<name>/          button, text-input, status-pill, code-display, ...
-    components/<name>/        nav or sidebar, modal, toast, data-table, keypad, ...
+    components/<name>/        nav, modal, toast, form-layout, state-block, ...
     sprites/<name>/           mascot, icon-set, empty-state art, ...
-    loading/<name>/           boot loader, page or screen loading, skeletons, ...
-    motion/<name>/            page or screen transitions, top-up success, unlock countdown, ...
-    pages/<route>/            one folder per route; [id] routes as item-id, / as home
+    loading/<name>/           boot loader, page loading, skeletons, ...
+    motion/<name>/            page transitions, top-up success, ...
+    pages/<route>/            the shop pages; [id] routes as item-id, / as home
+  kiosk/                      only what the shop has no equivalent for, and every kiosk page:
+    elements/qr-code/  components/<screen-header|keypad|overlay|camera-capture|locker-unlock|idle-prompt>/
+    sprites/<attract-art|instruction-art>/  motion/<kiosk-only motion>/  pages/<route>/
+  admin/                      NOT revamped; only what the NEW pages need:
+    components/<event-timeline|photo-compare|alert-feed>/  pages/<the 11 NEW routes>/
 ```
+
+An item that exists in the shop is never repeated under `kiosk/` or `admin/`: those apps use the
+shop's, at their own scale. `INDEX.md` marks such rows **—** and says what covers them.
 
 Folder names are kebab-case; a route's folder is its path with `/` as `-` (kiosk
 `/buy/item/[id]` -> `kiosk/pages/buy-item-id/`, shop `/` -> `shop/pages/home/`).
