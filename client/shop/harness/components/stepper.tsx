@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/stepper/
+// Reference: design/references/components/stepper/
 //
 // Harness for the shop's stepper: the sell flow's four steps at the start, in the middle (done
 // steps are buttons), with a refused step and finished; two steps (the refund flow); labels long

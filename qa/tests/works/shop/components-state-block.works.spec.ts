@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL, expect, makeWorld, purgeUsers, register, test, type Account } from '../_works';
 
 /**
- * shop/components/state-block works check (design/references/shop/components/state-block/NOTES.md):
+ * components/state-block works check (design/references/components/state-block/NOTES.md):
  * the signed-in account's purchases (GET /api/orders/my/purchases) drawn with the block. An empty
  * list is the API's real answer and its action is a real link; a failed request is an error with
  * the API's reason, never an empty list; a lost connection is "offline", told apart from an error;

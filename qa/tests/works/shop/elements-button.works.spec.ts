@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test } from '../_works';
 
 /**
- * shop/elements/button works check (design/references/shop/elements/button/NOTES.md): the three
+ * elements/button works check (design/references/elements/button/NOTES.md): the three
  * sizes, the radius and the label type; every variant's tokens and its contrast; the state layer
  * on hover and press and the bevelled drop; the ring by keyboard only; disabled and loading never
  * firing by mouse, Enter or Space, loading keeping its width, name and focus; the link navigating;

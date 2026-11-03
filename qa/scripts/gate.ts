@@ -1,5 +1,5 @@
 /**
- * `npm run gate -- <app>/<kind>/<item> [--no-build]`
+ * `npm run gate -- <kind>/<folder> [--no-build] [--static]`
  *
  * Phase 5D §5D.1: runs every check CLAUDE.md §1.2 names for ONE item, in order, and writes
  * the result to the item's review/GATE.md. An item is Gated in INDEX.md only when this
@@ -21,6 +21,7 @@
  *   9  build        `next build` for the app succeeds (into .next-gate/, beside a running dev server)
  *
  * --no-build skips 9 and makes the verdict INCOMPLETE, never PASS.
+ * --static runs only checks 1-4 (files, no browser) and writes nothing: proves a repo-wide move left gated evidence intact.
  */
 
 import { spawnSync } from 'node:child_process';
@@ -160,6 +161,15 @@ function main() {
   add(checkCited(item));
   add(checkEvidence(item));
   add(checkTolerance(item));
+
+  // --static: only the four file-based checks (no browser, no build, writes nothing). Used to
+  // prove that a repo-wide change (a folder move, a rename) left every gated item's evidence intact.
+  if (args.includes('--static')) {
+    const bad = results.filter((r) => r.ok === false);
+    console.log(bad.length ? `STATIC FAIL: ${item.id}` : `STATIC OK: ${item.id}`);
+    for (const r of bad) console.log(`--- ${r.name}\n${r.detail}`);
+    process.exit(bad.length ? 1 : 0);
+  }
 
   add(
     existsSync(item.worksSpec)

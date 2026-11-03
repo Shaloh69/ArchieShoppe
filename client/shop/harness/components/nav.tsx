@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/nav/
+// Reference: design/references/components/nav/
 //
 // Harness for the shop's navigation: the top bar and the phone's bottom bar for every session
 // (loading, signed out, a buyer, a seller, an admin), each destination current, the balance at

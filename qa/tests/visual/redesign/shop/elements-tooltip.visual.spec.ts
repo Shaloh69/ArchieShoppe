@@ -2,14 +2,14 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, settle, shot, tabTo, test } from '../_redesign';
 
 /**
- * shop/elements/tooltip (Phase 5D): the harness draws the live controls, tooltips held open (above,
+ * elements/tooltip (Phase 5D): the harness draws the live controls, tooltips held open (above,
  * below, a long name wrapping, slid in at both edges), the ⓘ and text triggers, and toggletips held
  * open (title, text and a link; the fee breakdown; text only above its ⓘ; slid against both edges
  * with the caret on its trigger), at every shop viewport, with the reduced-motion twin. Then each
  * control's states: an icon button's rest, hover and focus-visible WITH its tooltip (waited for: it
  * comes 400 ms after the pointer), and active (a press hides it); each toggletip trigger's rest,
  * hover, focus-visible, active and open (the trigger and its card in one frame).
- * Reference: design/references/shop/elements/tooltip/
+ * Reference: design/references/elements/tooltip/
  */
 
 const open = async (page: Page) => {
@@ -22,7 +22,7 @@ const open = async (page: Page) => {
   );
 };
 
-test('tooltip harness', { tag: '@shop/elements/tooltip' }, async ({ page }) => {
+test('tooltip harness', { tag: '@elements/tooltip' }, async ({ page }) => {
   await open(page);
   await shot(page, 'shop-elements-tooltip');
 });
@@ -67,7 +67,7 @@ async function controlStates(page: Page, el: Locator, name: string, margin: numb
   await page.mouse.move(0, 0);
 }
 
-test('tooltip icon button states', { tag: '@shop/elements/tooltip' }, async ({ page }) => {
+test('tooltip icon button states', { tag: '@elements/tooltip' }, async ({ page }) => {
   await open(page);
   const save = page.locator('[data-rest="save"]');
   // 48 px around the 44 px button holds its tooltip above it (28 px + the 8 px gap).
@@ -75,7 +75,7 @@ test('tooltip icon button states', { tag: '@shop/elements/tooltip' }, async ({ p
 });
 
 for (const kind of ['info', 'text']) {
-  test(`toggletip ${kind} trigger states`, { tag: '@shop/elements/tooltip' }, async ({ page }) => {
+  test(`toggletip ${kind} trigger states`, { tag: '@elements/tooltip' }, async ({ page }) => {
     await open(page);
     const tip = page.locator(`[data-rest="${kind}"]`);
     const trigger = tip.locator('.toggletip-trigger');

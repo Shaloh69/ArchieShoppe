@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/avatar/
+// Reference: design/references/elements/avatar/
 //
 // The shop's avatar on its own (Phase 5D): every size with a photo, two initials, one initial and
 // the figure, soft and self (Radix sizes, fallback and high contrast, refs 01-03); each state

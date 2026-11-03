@@ -1,5 +1,5 @@
 /**
- * `npm run ref -- <app>/<kind>/<item> <url> --name=<short-source> --author="<who / product>" [flags]`
+ * `npm run ref -- <kind>/<folder> <url> --name=<short-source> --author="<who / product>" [flags]`
  *
  * Phase 5D §5D.1: saves ONE design at full resolution into an item's reference folder and
  * writes its row into the item's NOTES.md (CLAUDE.md §1.1, design/references/README.md).
@@ -165,7 +165,7 @@ async function main() {
   const name = flags.get('name');
   const author = flags.get('author');
   if (!rawUrl || !name || !author) {
-    console.error('usage: npm run ref -- <app>/<kind>/<item> <url> --name=<short-source> --author="..." [--selector=css | --full]');
+    console.error('usage: npm run ref -- <kind>/<folder> <url> --name=<short-source> --author="..." [--selector=css | --full]');
     process.exit(1);
   }
   if (!/^[a-z0-9-]+$/.test(name)) throw new Error('--name must be kebab-case');

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/state-block/
+// Reference: design/references/components/state-block/
 //
 // What to show where a list, a page or a request has nothing to show: a small centred block of a
 // glyph, a heading, one sentence and one next step (Primer's blankslate, ref-01), whose sentence

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/imagery/
+// Reference: design/references/theming/imagery/
 //
 // The shop imagery style on its own (Phase 5D): the three frame ratios and their jobs (M2 aspect
 // ratios, ref-01); an item's photo loading, loaded, without a photo and broken, in cover and in
@@ -227,7 +227,7 @@ export default function ImageryHarness() {
           <p className="type-body-sm mt-sp-2 max-w-[36ch] text-paper-11">
             List something you no longer use. You drop it off at the kiosk and a buyer picks it up.
           </p>
-          {/* Specimen only: the real button is shop/elements/button. */}
+          {/* Specimen only: the real button is elements/button. */}
           <span className="type-body mt-sp-5 rounded-control bg-paper-12 px-sp-5 py-sp-3 font-semibold text-paper-1">Sell an item</span>
         </div>
       </Section>

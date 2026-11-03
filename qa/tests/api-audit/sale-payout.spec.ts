@@ -6,7 +6,7 @@ import { db, expect, test } from '../works/_works';
 /**
  * A sale pays its seller the price they listed, whatever the fee does afterwards, and the hold
  * release settles a sale exactly as an admin's completion does (found 2026-10-31 while building
- * shop/elements/tooltip's fee explanation; docs/decisions/sale-payout-at-purchase-price.md).
+ * elements/tooltip's fee explanation; docs/decisions/sale-payout-at-purchase-price.md).
  *
  * Before: completeOrder and the hold-release cron paid totalAmount / (1 + the fee rate at
  * settlement), so a fee changed between a purchase and its pickup paid the seller another price;

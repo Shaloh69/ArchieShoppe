@@ -1,14 +1,14 @@
 import { expect, shot, test } from '../_redesign';
 
 /**
- * shop/theming/imagery (Phase 5D): the token layer and its three pieces have no data of their own;
+ * theming/imagery (Phase 5D): the token layer and its three pieces have no data of their own;
  * their states (loading, loaded, no photo, broken; cover and contain; the registers) are drawn side
  * by side in the harness over our own fixture photos, so the visual set is the harness at every shop
  * viewport, plus its reduced-motion twin (shot()).
- * Reference: design/references/shop/theming/imagery/
+ * Reference: design/references/theming/imagery/
  */
 
-test('imagery harness', { tag: '@shop/theming/imagery' }, async ({ page }) => {
+test('imagery harness', { tag: '@theming/imagery' }, async ({ page }) => {
   await page.goto('/harness/theming/imagery', { waitUntil: 'load', timeout: 60_000 });
   await page.locator('[data-harness-ready]').waitFor();
   // Every photo settled: only the deliberate loading specimen is still loading, the broken cell has failed.

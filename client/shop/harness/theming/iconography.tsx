@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/iconography/
+// Reference: design/references/theming/iconography/
 //
 // The shop icon style on its own (Phase 5D): the five sizes with the weight each takes and the
 // stroke it renders (Apple SF scales, ref-03), the four weights in use, the outline to fill

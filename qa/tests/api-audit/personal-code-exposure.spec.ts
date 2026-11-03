@@ -1,7 +1,7 @@
 import { expect, test } from '../works/_works';
 
 /**
- * Security fix, 2026-11-01 (found while building shop/elements/code-display). An order's
+ * Security fix, 2026-11-01 (found while building elements/code-display). An order's
  * personalCode is the buyer's credential: POST /api/orders/verify-personal-code with it opens
  * the order's locker at the kiosk (pickup while HELD, the return while REFUND_REQUESTED). The
  * seller's reads of their own sales returned every column of the order, the code included:

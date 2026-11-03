@@ -1,4 +1,4 @@
-// Reference: design/references/shop/theming/palette/
+// Reference: design/references/theming/palette/
 //
 // The shop palette on its own (Phase 5D): every step of every scale, the text colour each
 // solid carries, which step does which job (ref-01), and every text/background pair the

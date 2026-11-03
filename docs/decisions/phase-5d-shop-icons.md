@@ -1,6 +1,6 @@
 # Phase 5D: the shop's icons are Phosphor plus three of ours
 
-Date: 2026-10-30. Item: `shop/theming/iconography` (gated, `design/references/shop/theming/iconography/review/GATE.md`).
+Date: 2026-10-30. Item: `theming/iconography` (gated, `design/references/theming/iconography/review/GATE.md`).
 
 ## Decision
 

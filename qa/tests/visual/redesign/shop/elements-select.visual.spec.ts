@@ -1,13 +1,13 @@
 import { elementStates, expect, settle, shot, test } from '../_redesign';
 
 /**
- * shop/elements/select (Phase 5D): the harness draws the sizes beside a text field and a button,
+ * elements/select (Phase 5D): the harness draws the sizes beside a text field and a button,
  * every state (placeholder, chosen, hint, optional, error, disabled, leading icon), the shop's real
  * lists and each paper; the interaction states (hover, focus-visible, active: a press opens the
  * list) are captured on the real selects, framed by the field's box, and the open list twice, by
  * keyboard (the chosen row checked, the keyboard's row tinted and ringed) and by mouse (a hovered
  * row), at every shop viewport, with the harness's reduced-motion twin (shot()).
- * Reference: design/references/shop/elements/select/
+ * Reference: design/references/elements/select/
  */
 
 const SELECTS = ['placeholder', 'chosen', 'error', 'icon'];
@@ -17,13 +17,13 @@ const open = async (page: import('@playwright/test').Page) => {
   await page.locator('[data-harness-ready]').waitFor();
 };
 
-test('select harness', { tag: '@shop/elements/select' }, async ({ page }) => {
+test('select harness', { tag: '@elements/select' }, async ({ page }) => {
   await open(page);
   await shot(page, 'shop-elements-select');
 });
 
 for (const name of SELECTS) {
-  test(`select ${name} states`, { tag: '@shop/elements/select' }, async ({ page }) => {
+  test(`select ${name} states`, { tag: '@elements/select' }, async ({ page }) => {
     await open(page);
     const control = page.locator(`[data-rest="${name}"]`);
     await elementStates(page, control, `shop-elements-select-${name}`, 6, control.locator('xpath=..'));
@@ -36,7 +36,7 @@ async function openClip(page: import('@playwright/test').Page) {
   return { x: Math.max(0, box.x - 12), y: box.y - 12, width: box.width + 24, height: box.height + 12 + 240 };
 }
 
-test('select open by keyboard', { tag: '@shop/elements/select' }, async ({ page }) => {
+test('select open by keyboard', { tag: '@elements/select' }, async ({ page }) => {
   await open(page);
   await settle(page);
   const select = page.locator('[data-rest="open"]');
@@ -53,7 +53,7 @@ test('select open by keyboard', { tag: '@shop/elements/select' }, async ({ page 
   await expect(page).toHaveScreenshot('shop-elements-select-open-keyboard-reduced-motion.png', { clip, animations: 'disabled' });
 });
 
-test('select open by mouse, a row hovered', { tag: '@shop/elements/select' }, async ({ page }) => {
+test('select open by mouse, a row hovered', { tag: '@elements/select' }, async ({ page }) => {
   await open(page);
   await settle(page);
   const select = page.locator('[data-rest="open"]');

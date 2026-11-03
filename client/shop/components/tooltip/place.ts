@@ -1,4 +1,4 @@
-// Reference: design/references/shop/elements/tooltip/
+// Reference: design/references/elements/tooltip/
 //
 // Where a tooltip or a toggletip goes (M3's dynamic placement, ref-04): the preferred side
 // first, the other side when the bubble does not fit there and fits better there, then slid

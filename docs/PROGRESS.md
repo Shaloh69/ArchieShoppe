@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. Next: `shop/components/wallet-balance` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. Next: `components/wallet-balance` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -65,11 +65,25 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   64 admin, 22 kiosk, each saying what covers it; admin keeps three real component items, event-timeline,
   photo-compare, alert-feed); `design/references/README.md`; `phases/PHASE-5D-full-redesign.md` (scope
   note, §5D.4 admin new pages only, §5D.5 kiosk-only items, definition of done); the per-turn hook (G11,
-  G13); **`qa/scripts/gate.ts` step 1 + `_item.ts`: `gate.json` may set `"reuses": ["shop/components/modal", ...]`;
+  G13); **`qa/scripts/gate.ts` step 1 + `_item.ts`: `gate.json` may set `"reuses": ["components/modal", ...]`;
   an item with it needs no reference images, but each named item must have a passing `review/GATE.md` and
   the NOTES "What we take" must name it.** Typecheck clean; not yet exercised by a real gate run (the
   first kiosk or admin item that uses `reuses` is its first test: if step 1 misbehaves, fix it there).
-- Folders redone: 86 stub folders removed from design/references/admin and kiosk (all held only an empty NOTES.md); now shop 72 item folders (the template), kiosk 33, admin 14 (3 components + 11 NEW pages); FOLDER-STRUCTURE.md and design/references/README.md rewritten to show it, with the real qa/ layout and the template code layout (client/shop/components + harness).
+- **Folders redone, then flattened (owner asked why kiosk and admin still had folders):** first 86 stub
+  folders were removed; then the per-app tree itself went. `design/references/` is now **flat**:
+  `<kind>/<item>/` for theming, elements, components, sprites, loading, motion, and
+  `pages/<app>-<route>/` for pages (119 folders `git mv`ed, no name collided; 298 files had their
+  `design/references/<app>/...` paths rewritten, incl. every `// Reference:` citation). A kiosk-only or
+  admin-only non-page item carries `"app": "kiosk"|"admin"` in its gate.json (shop when absent); a page
+  carries its app as the prefix. `qa/scripts/_item.ts` `parseItem` takes `<kind>/<folder>` and still
+  accepts the old `<app>/<kind>/<item>` (e.g. `npm run gate -- shop/components/x` still works; it refuses
+  `admin/theming/palette`, which is the shop's). New `gate --static` runs only checks 1-4 and writes
+  nothing: run for all 25 gated items after the move, 25/25 pass. Specs, baselines and
+  `qa/tests/**/<app>/` did not move. Commands now: `npm run gate -- components/stepper`,
+  `npm run compare -- pages/kiosk-welcome`, `npm run ref -- components/keypad <url> ...`.
+  FOLDER-STRUCTURE.md, design/references/README.md, INDEX.md (Folder column), CLAUDE.md §1.1 and the hook
+  show it. **Not yet proven end to end:** one real browser gate run on the new layout (run
+  `npm run gate -- components/state-block` once; it should PASS 9/9 like before).
 - Order from here: finish the shop template (wallet-balance, top-up-form, cashout-form, order-timeline,
   review-card, seller-banner, notification-item, tutorial, then shop sprites / loading / motion /
   pages), then the kiosk (its own items first: keypad, screen-header, overlay, camera-capture,
@@ -79,9 +93,9 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   (copy into `client/admin/components/` or move to `packages/design-system/`); the mixed look of new
   admin pages inside the untouched admin shell (show the owner with the first page); the kiosk's touch
   scale written once on its first page's NOTES.
-- Next concrete step: unchanged, build `shop/components/wallet-balance` from its NOTES (see below).
+- Next concrete step: unchanged, build `components/wallet-balance` from its NOTES (see below).
 
-## 2026-11-04, latest: shop/components/form-layout GATED (PASS 9/9 first run); stepper refs + NOTES
+## 2026-11-04, latest: components/form-layout GATED (PASS 9/9 first run); stepper refs + NOTES
 
 - Environment (G8): after a gap Docker Desktop was down, so everything was restarted: Docker Desktop
   (MySQL :3309 came back by itself), then the API :3001 (`npm run dev` in server/), shop :3000, admin
@@ -131,9 +145,9 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   the API and the three Next dev servers in QA mode (all probed). Dribbble captures need `--wait=6000`
   (the first try fails with "Execution context was destroyed"); Dribbble tag pages are never saved,
   only read with a probe to list shot links.
-- Next concrete step: build `shop/components/wallet-balance` from its NOTES
+- Next concrete step: build `components/wallet-balance` from its NOTES
   (`client/shop/components/wallet-balance/`; harness `?live=wallet`; works per NOTES; visual spec;
-  compare, verdict, gate), and choose `shop/components/top-up-form` references meanwhile.
+  compare, verdict, gate), and choose `components/top-up-form` references meanwhile.
 
 ## 2026-11-01, earlier: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
@@ -169,12 +183,12 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   new retry twice: `filter-bar` and `item-card` harness full-page shots at 390, both passing on the
   retry (and both strict 3/3 in their own gates). Watch: if 390 full-page shots keep needing it,
   measure (what differs between the two tries) rather than add retries.
-- Next concrete step: build `shop/components/form-layout` from its
+- Next concrete step: build `components/form-layout` from its
   NOTES (`client/shop/components/form-layout/`: FormSection, FormRow, field widths, ErrorSummary,
   FormActions; harness `?live=profile` against `PATCH /api/users/me`), works per NOTES, visual
   spec, compare, verdict, gate.
 
-## 2026-11-01, earlier: shop/components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
+## 2026-11-01, earlier: components/toast and item-card GATED (both gate PASS 9/9 first run); filter-bar refs + NOTES
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000 (1.3 GB, PID 31244), admin :3002, kiosk
   :3003 all up, QA mode probed; nothing relaunched. (netstat shows only :3000 listening; the others
@@ -201,14 +215,14 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   dropdown chips with Size open, eBay quick filters, eBay search field with clear and its four states,
   M3 chip variants. A first ref-02 capture was not the figure its alt text described (two "Sneakers"
   chips): deleted and replaced; `npm run ref` then numbered it ref-05 again (renamed by hand).
-- Next concrete step: build `shop/components/filter-bar` from its NOTES: `client/shop/components/
+- Next concrete step: build `components/filter-bar` from its NOTES: `client/shop/components/
   filter-bar/` composing the gated SearchField, Chip / RemoveChip, the modal's FormDialog (phone
   sheet); filters in the URL (search, category, condition, minPrice/maxPrice, sortBy); harness
   `?live=browse` listing ItemCards; works spec per NOTES (3 throwaway items with one run id), visual
-  spec at 390/768/1440 (`--workers=3`), compare, verdict, `npm run gate -- shop/components/filter-bar`
-  in the background while `shop/components/tabs-segmented` references are chosen.
+  spec at 390/768/1440 (`--workers=3`), compare, verdict, `npm run gate -- components/filter-bar`
+  in the background while `components/tabs-segmented` references are chosen.
 
-## 2026-11-01, earlier: shop/components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
+## 2026-11-01, earlier: components/modal GATED (gate PASS 9/9); §1.2 revised by the owner
 
 - Environment (G8): Docker, MySQL :3309, API :3001, admin :3002, kiosk :3003 up in QA mode. **The shop
   dev server (PID 3696, 2 GB) made the gate's suite step flaky**: stopped by PID and relaunched
@@ -235,13 +249,13 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Toast started (allowed by the revised §1.2): 4 references saved and checked (`9f73d9b`): Fluent 2's
   intent stack and title+action toast, M3's "Email archived · Undo" and "Can't send photo · Retry"
   snackbars. NOTES has the reference table and build notes only.
-- Next concrete step: `shop/components/toast`: finish its NOTES (what the real app needs, what we take
+- Next concrete step: `components/toast`: finish its NOTES (what the real app needs, what we take
   / do not take, states, works check), then build `client/shop/components/toast/` on the harness,
   works spec against the real API (e.g. save an item → "Saved" toast whose Undo really calls
-  DELETE /api/wishlist/:id), visual spec at 390/768/1440, `npm run gate -- shop/components/toast`
-  (run it in the background and start `shop/components/item-card` references meanwhile).
+  DELETE /api/wishlist/:id), visual spec at 390/768/1440, `npm run gate -- components/toast`
+  (run it in the background and start `components/item-card` references meanwhile).
 
-## 2026-11-01, earlier: shop/components/nav GATED (gate PASS 9/9)
+## 2026-11-01, earlier: components/nav GATED (gate PASS 9/9)
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in QA
   mode (probed by HTTP); nothing relaunched, no server code edited.
@@ -262,11 +276,11 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   `elements-avatar` at 390** (a load flake with 2 workers: it passed 3/3 alone and the re-run gate was
   clean); watch for it.
 - The pages still mount the scrapped `ShopNav`; each rebuilt page switches to `SiteNav`. `/saved` is
-  linked and 404s until `shop/pages/saved` is built.
-- Next concrete step: `shop/components/modal` (INDEX, shop / components, second row: confirm / form
+  linked and 404s until `pages/shop-saved` is built.
+- Next concrete step: `components/modal` (INDEX, shop / components, second row: confirm / form
   modal): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-11-01, earlier: shop/elements/rating-stars GATED (gate PASS 9/9); all shop elements done
+## 2026-11-01, earlier: elements/rating-stars GATED (gate PASS 9/9); all shop elements done
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up in
   QA mode (probed by HTTP). **The shop dev server stalled mid-gate** (every visual test timed out at
@@ -290,12 +304,12 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   with zero requests, 4 by keyboard + comment = one row, 409 again, a second order at 1 = 2.5 · 2
   reviews, seller 403), stable 3/3 (30 baselines made with `=all` and read), shop suite 174 passed,
   typecheck, next build: gate PASS 9/9.
-- History's old `StarPicker` stays until `shop/pages/history` is rebuilt.
-- Next concrete step: `shop/components/nav` (INDEX, shop / components, first row: top bar + mobile
+- History's old `StarPicker` stays until `pages/shop-history` is rebuilt.
+- Next concrete step: `components/nav` (INDEX, shop / components, first row: top bar + mobile
   bottom nav): references not saved yet (Opus for the choice, Sonnet for the build). Components are
   gated in isolation on the harness before any page uses them.
 
-## 2026-11-01, earlier: shop/elements/code-display GATED (gate PASS 9/9); a pickup-code leak fixed first
+## 2026-11-01, earlier: elements/code-display GATED (gate PASS 9/9); a pickup-code leak fixed first
 
 - Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
   all up in QA mode (probed by HTTP); nothing relaunched. The API respawned on the server edit
@@ -323,11 +337,11 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   the pickup code; a refused clipboard and the keyboard), stable 3/3 (21 baselines made with `=all`
   and read; iconography's 6 re-made and diffed with HEAD: only the map grid), shop suite, typecheck,
   next build: gate PASS 9/9.
-- Next concrete step: `shop/elements/rating-stars` (INDEX, shop / elements, eleventh row: seller
+- Next concrete step: `elements/rating-stars` (INDEX, shop / elements, eleventh row: seller
   rating input and display): references not saved yet (Opus for the choice, Sonnet for the build).
   Reviews: `POST /api/reviews` (buyer of a COMPLETED order, once), reviewer shown on the seller.
 
-## 2026-10-31, earlier: shop/elements/price GATED (gate PASS 9/9); the shop's money rounding fixed
+## 2026-10-31, earlier: elements/price GATED (gate PASS 9/9); the shop's money rounding fixed
 
 - Environment (G8): Docker, MySQL :3309, API :3001 (fee 8 %), shop :3000, admin :3002, kiosk :3003
   all up in QA mode (probed by HTTP); nothing relaunched, no server code edited.
@@ -350,12 +364,12 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   (21 baselines, made with `=all` and read), shop suite 159 passed, typecheck, next build.
 - Gotcha: a dev mount runs effects twice, so a live cell's read counter starts at 2; wait for one
   more read than seen before the click, never a fixed count.
-- Next concrete step: `shop/elements/code-display` (INDEX, shop / elements, tenth row: pickup /
+- Next concrete step: `elements/code-display` (INDEX, shop / elements, tenth row: pickup /
   seller code): references not saved yet (Opus for the choice, Sonnet for the build). The real codes:
   the 6-char personalCode (buyer pickup) and sellerCode (seller drop-off, own-listing responses only;
   never shown to anyone else).
 
-## 2026-10-31, earlier: shop/elements/tooltip GATED (gate PASS 9/9); three money bugs fixed first
+## 2026-10-31, earlier: elements/tooltip GATED (gate PASS 9/9); three money bugs fixed first
 
 - Environment (G8): Docker, MySQL :3309, shop/admin/kiosk up in QA mode. **The API on :3001 was
   serving stale code**: two ts-node-dev trees from earlier sessions (one with no child) and neither
@@ -385,11 +399,11 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   390 px, caret within 1 px; the fee card vs API and DB, an admin fee change, the charge and the
   payout; save vs the wishlist row; fee restored), stable 3/3 (48 baselines, made with `=all` and
   read), shop suite 153 passed, typecheck, next build.
-- Next concrete step: `shop/elements/price` (INDEX, shop / elements, ninth row: price + service-fee
+- Next concrete step: `elements/price` (INDEX, shop / elements, ninth row: price + service-fee
   line): references not saved yet (Opus for the choice, Sonnet for the build). It can reuse the
   tooltip's fee card (move `FeeBreakdown` out of the harness into the price element).
 
-## 2026-10-31, earlier: shop/elements/avatar GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/avatar GATED (gate PASS 9/9)
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
   (QA mode probed by HTTP); nothing relaunched.
@@ -417,10 +431,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   rename to "Élise Ñuñez" giving "ÉÑ"; the DB's most-reviewed seller with count, average and first
   three reviewers; 0 throwaways left), stable 3/3 (30 baselines), shop suite 141 passed,
   typecheck, next build.
-- Next concrete step: `shop/elements/tooltip` (INDEX, shop / elements, eighth row: tooltip /
+- Next concrete step: `elements/tooltip` (INDEX, shop / elements, eighth row: tooltip /
   popover): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/status-pill GATED (gate PASS 9/9); a refund money bug fixed
+## 2026-10-31, earlier: elements/status-pill GATED (gate PASS 9/9); a refund money bug fixed
 
 - Environment (G8): Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003 all up
   (QA mode probed); nothing relaunched.
@@ -451,10 +465,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   top-ups, an order through refund denial as buyer and seller with the seller's payout row, a
   denied cash-out with the money back; 0 throwaways left), stable 3/3 (18 baselines), shop suite
   132 passed, typecheck, next build.
-- Next concrete step: `shop/elements/avatar` (INDEX, shop / elements, seventh row: user avatar +
+- Next concrete step: `elements/avatar` (INDEX, shop / elements, seventh row: user avatar +
   fallback): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/chip-badge GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/chip-badge GATED (gate PASS 9/9)
 
 - Environment (G8): Docker and MySQL :3309 were up; the API was down and relaunched with
   `RATE_LIMIT_DISABLED=1`; shop :3000, admin :3002 and kiosk :3003 were still running in QA mode
@@ -484,10 +498,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   Shoes filtering to the DB's Shoes count and × back to all with focus on the Shoes chip; a
   buyer's saved count 1 → 0 → 1 matching the wishlist rows; 0 throwaways left), stable 3/3 (12
   tests, 42 baselines), shop suite 126 passed, typecheck, next build.
-- Next concrete step: `shop/elements/status-pill` (INDEX, shop / elements, sixth row: order /
+- Next concrete step: `elements/status-pill` (INDEX, shop / elements, sixth row: order /
   item / refund status): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/checkbox-radio-switch GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/checkbox-radio-switch GATED (gate PASS 9/9)
 
 - References (Opus), each opened, design only: GOV.UK radios with hint and checkboxes in error
   (example page bodies), Radix Themes RadioCards opening example and Switch alignment example (the
@@ -508,10 +522,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   shows the DB's ACTIVE count; the switch shows 1 then 2 of the seller's rows, as the DB has;
   real checks serial for the two free slots; 0 throwaways left), stable 3/3 (18 captures), shop
   suite 114 passed, typecheck, next build.
-- Next concrete step: `shop/elements/chip-badge` (INDEX, shop / elements, fifth row: filter chips,
+- Next concrete step: `elements/chip-badge` (INDEX, shop / elements, fifth row: filter chips,
   count badges): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/select GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/select GATED (gate PASS 9/9)
 
 - Environment: Docker Desktop and every dev server had died mid-session (the machine slept);
   Docker restarted, then API (`RATE_LIMIT_DISABLED=1`), shop, admin and kiosk
@@ -537,10 +551,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   then one POST whose `items` row has category `Shoes` and condition `LIKE_NEW`; sort `price_asc`
   shows the DB's ACTIVE prices in order and category Shoes the DB's count; throwaways purged, 0
   left), stable 3/3 (21 captures), shop suite 96 passed, typecheck, next build.
-- Next concrete step: `shop/elements/checkbox-radio-switch` (INDEX, shop / elements, fourth row):
+- Next concrete step: `elements/checkbox-radio-switch` (INDEX, shop / elements, fourth row):
   references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/text-input GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/text-input GATED (gate PASS 9/9)
 
 - Environment: all up (Docker, MySQL :3309, API :3001, shop :3000, admin :3002, kiosk :3003),
   probed by HTTP.
@@ -570,10 +584,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   User row, whose 409 lands under email; throwaways purged, 0 `works-ti-%` left; a search whose
   count equals the DB's ACTIVE title/description match), stable 3/3 (27 captures), typecheck,
   next build.
-- Next concrete step: `shop/elements/select` (INDEX, shop / elements, third row: select /
+- Next concrete step: `elements/select` (INDEX, shop / elements, third row: select /
   dropdown): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/elements/button GATED (gate PASS 9/9)
+## 2026-10-31, earlier: elements/button GATED (gate PASS 9/9)
 
 - Environment: all up (Docker, MySQL :3309, API :3001 without RateLimit headers, shop :3000,
   admin :3002, kiosk :3003, all `data-qa-mode="1"`), probed by HTTP.
@@ -596,10 +610,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   390 px and the first clips pointed at the wrong buttons), and blurs before `active`.
 - Works 8/8 (a held real top-up, double-clicked plus Enter: one POST, one pending row matching the
   reference shown), stable 3/3 (21 captures), shop suite 48 passed, typecheck, next build.
-- Next concrete step: `shop/elements/text-input` (INDEX, shop / elements, second row: text,
+- Next concrete step: `elements/text-input` (INDEX, shop / elements, second row: text,
   password, search, textarea): references not saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-31, earlier: shop/theming/imagery GATED (gate PASS 9/9); all shop theming done
+## 2026-10-31, earlier: theming/imagery GATED (gate PASS 9/9); all shop theming done
 
 - Environment: all up (Docker, API :3001 without RateLimit headers, shop :3000 QA mode, admin
   :3002, kiosk :3003), probed by HTTP.
@@ -625,10 +639,10 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   404: the broken cell uses a missing `/media/items/...` instead (a real 404 through the proxy).
 - Works 12/12 (a real upload through `POST /api/items` with the photo, its file deleted after),
   stable 3/3, shop suite 27 passed, typecheck, next build. Gate PASS 9/9.
-- Next concrete step: `shop/elements/button` (INDEX, shop / elements, first row): references not
+- Next concrete step: `elements/button` (INDEX, shop / elements, first row): references not
   saved yet (Opus for the choice, Sonnet for the build).
 
-## 2026-10-30, earlier: shop/theming/iconography GATED (gate PASS 9/9)
+## 2026-10-30, earlier: theming/iconography GATED (gate PASS 9/9)
 
 - Environment: everything was already up (Docker, API :3001 without RateLimit headers, shop :3000
   with `data-qa-mode="1"`, admin :3002, kiosk :3003), probed by HTTP.
@@ -648,9 +662,9 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   reads stroke from `Minus`'s path bbox height; the QA tsconfig has no DOM.Iterable, so specs use
   `Array.from(nodeList)`, never `[...nodeList]` (first gate run failed typecheck on that alone).
 - Gate PASS 9/9: works 10/10, stable 3/3, shop suite 24 passed, typecheck, next build.
-- Next concrete step: `shop/theming/imagery` (INDEX row 28): references not saved yet.
+- Next concrete step: `theming/imagery` (INDEX row 28): references not saved yet.
 
-## 2026-10-30, earlier: shop/theming/spacing-radius-shadow GATED (gate PASS 9/9)
+## 2026-10-30, earlier: theming/spacing-radius-shadow GATED (gate PASS 9/9)
 
 - Environment: API :3001 was still up with the rate-limit bypass (no `RateLimit` headers); admin
   :3002 and kiosk :3003 were still running from 19:29; started the shop on :3000 in QA mode
@@ -665,9 +679,9 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Measured: Tailwind's `shadow-*` emits four empty `rgba(0,0,0,0) 0 0 0 0` slots before the
   theme layers; the works spec drops them when counting layers.
 - Gate PASS 9/9 (stable 3/3, shop suite 21 passed, typecheck, next build). INDEX and phase file ticked.
-- Next concrete step: `shop/theming/iconography` (INDEX row 27): references not saved yet.
+- Next concrete step: `theming/iconography` (INDEX row 27): references not saved yet.
 
-## 2026-10-30, earlier: shop/theming/typography GATED (gate PASS 9/9)
+## 2026-10-30, earlier: theming/typography GATED (gate PASS 9/9)
 
 - Built: Bricolage Grotesque (titles) + Figtree (text) via `next/font` in `client/shop/config/fonts.ts`,
   wired in `app/layout.tsx`; nine responsive tokens + `tnum` in `packages/design-system/themes/shop-type.css`
@@ -675,7 +689,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Gate run on :3000 (QA mode, restarted after a stale server was stopped by PID with owner's "Go"):
   references PASS, works PASS, stable 3/3, suite PASS, typecheck PASS, next build PASS.
 - Committed `1286c62` (build) and the gate-evidence commit that follows it. INDEX row and phase file ticked.
-- Next concrete step: `shop/theming/spacing-radius-shadow` (INDEX row 26). Its references are NOT yet saved:
+- Next concrete step: `theming/spacing-radius-shadow` (INDEX row 26). Its references are NOT yet saved:
   find and check two real references per `design/references/README.md` (one design each, never a gallery),
   fill its NOTES.md, THEN build. Model tier: Opus for the reference/design-direction choice, Sonnet for the build.
 - Environment gotcha: a stale Next dev server (node PID 29228) held :3000 with old CSS; stopped by PID. The
@@ -689,13 +703,13 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - **Cheapest model per task** (`CLAUDE.md` §10, G14, `0beb7df`): name the tier at each task's
   start; Claude cannot switch its own session model, the owner does with `/model`; cheaper
   subagents may take self-contained mechanical chunks.
-- `shop/theming/typography`: 3 references saved and checked by eye. Two first crops failed
+- `theming/typography`: 3 references saved and checked by eye. Two first crops failed
   the look-at-it rule and were redone: the Bricolage specimen's floating site buttons
   (re-cropped with `--hide`), and the Figtree section caught mid scroll-animation
   (`npm run ref` now waits `--settle`, default 2.5 s, after scrolling). NOTES.md filled with
   the families, the 9-token responsive scale and the works checks. Build not started.
 
-## 2026-10-30, later: §5D.1 gate tooling built; shop/theming/palette GATED; a new owner rule
+## 2026-10-30, later: §5D.1 gate tooling built; theming/palette GATED; a new owner rule
 
 Cold start (G8): Docker was down (started Docker Desktop; `unithrift-mysql-dev` came up), no
 servers. API with `RATE_LIMIT_DISABLED=1`; shop, admin, kiosk with `NEXT_PUBLIC_QA_MODE=1`.
@@ -719,7 +733,7 @@ servers. API with `RATE_LIMIT_DISABLED=1`; shop, admin, kiosk with `NEXT_PUBLIC_
 - Measured while building it: refunds start `REQUESTED`, not `PENDING`; `verify-seller-code`
   takes `code` (not `sellerCode`), finds only ACTIVE items, and **opens the locker unless
   `open:false`**: every kiosk works spec must pass `open:false` unless it means to unlock.
-- **shop/theming/palette, GATED.** References (each opened and checked): Radix "Understanding
+- **theming/palette, GATED.** References (each opened and checked): Radix "Understanding
   the scale" table, Mailchimp brand colours, Atlassian colour roles, Radix Sand ramp. Two
   Dribbble shots were tried first: one monochrome, then rate-limited. Tokens:
   `packages/design-system/themes/shop.css`, generated by `themes/build_shop_palette.py`
@@ -3396,7 +3410,7 @@ kiosk board on `desktop-plnv8vd` is now a CH340 on COM5, flashed with `da33e93`'
 **The sellerCode fix is deployed (2026-10-27, the server runs `9c8ac67`).** One check is
 left: once an item is listed live, confirm `/api/items/<that id>` has no `sellerCode`.
 
-**Real next concrete step: Phase 5D §5D.3, `shop/theming/imagery`** (palette, typography,
+**Real next concrete step: Phase 5D §5D.3, `theming/imagery`** (palette, typography,
 spacing-radius-shadow and iconography are gated). Save and check two or more real references for
 photo treatment (item photos: aspect ratio, crop, corner, the paper frame), placeholders (no photo
 yet, loading, failed) and the illustration style (empty states), one design each, never a gallery;

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/button/
+// Reference: design/references/elements/button/
 //
 // The shop's one button. Sizes, shape and the variants ranked by emphasis follow M3's
 // configurations (ref-01); every state is one layer of the label's own colour over the

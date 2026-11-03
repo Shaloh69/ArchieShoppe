@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/chip-badge/
+// Reference: design/references/elements/chip-badge/
 //
 // Filter chips and count badges. A chip is a real button with aria-pressed: a short label in a
 // pill outline, in a row named by a plain label above it (M3, ref-01); pressed is ink with a

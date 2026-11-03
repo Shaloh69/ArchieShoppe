@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/select/
+// Reference: design/references/elements/select/
 //
 // The shop's select on its own (Phase 5D): the three sizes beside a text field and a button of
 // the same size (one column of fields, GOV.UK ref-01), every state with hint, error and optional

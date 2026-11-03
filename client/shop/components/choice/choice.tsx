@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/checkbox-radio-switch/
+// Reference: design/references/elements/checkbox-radio-switch/
 //
 // The shop's choices. A group is a fieldset whose legend is the question, its hint under it and
 // its error between them and the options, as every field's (GOV.UK, ref-01, ref-02); each option
@@ -310,5 +310,5 @@ export const Switch = forwardRef<HTMLInputElement, SwitchProps>(function Switch(
   );
 });
 
-/** The group's fieldset (legend, hint, error) on its own, for a control that is a group of radios drawn differently (shop/elements/rating-stars). */
+/** The group's fieldset (legend, hint, error) on its own, for a control that is a group of radios drawn differently (elements/rating-stars). */
 export { Group as ChoiceFieldset };

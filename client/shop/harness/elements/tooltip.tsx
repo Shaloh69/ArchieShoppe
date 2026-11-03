@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/tooltip/
+// Reference: design/references/elements/tooltip/
 //
 // The shop's tooltips and toggletips on their own (Phase 5D): icon-only buttons with their ink
 // labels (M3 plain, refs 01-02), held open above, below, wrapping and slid in from both edges;
@@ -24,7 +24,7 @@ const peso = (n: number) => PESO.format(n);
 // Frozen, shaped like the local DB's "Desk Lamp with Clamp" (₱750 at 8 %).
 const LAMP = { price: 750, fee: 60, pct: 8, total: 810, seller: "Ivy T." };
 
-/** The fee card's contents: the price element's breakdown (design/references/shop/elements/price/). */
+/** The fee card's contents: the price element's breakdown (design/references/elements/price/). */
 function FeeBreakdown({ price, fee, pct, total, seller }: typeof LAMP) {
   return <PriceBreakdown price={price} serviceFee={fee} total={total} pct={pct} seller={seller} explain />;
 }

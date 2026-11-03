@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, expectFocusOrder, test, type Account } from '../_works';
 
 /**
- * shop/components/form-layout works check (design/references/shop/components/form-layout/NOTES.md):
+ * components/form-layout works check (design/references/components/form-layout/NOTES.md):
  * a profile form built from the layout parts, against the real API and DB. It saves (the users row,
  * "Saved", a reload); refuses before sending (the error summary takes focus, each link focuses its
  * field, zero requests); shows the API's refusal in the summary and changes nothing; while sending

@@ -4,7 +4,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../_works';
 
 /**
- * shop/theming/imagery works check (design/references/shop/theming/imagery/NOTES.md): a real photo
+ * theming/imagery works check (design/references/theming/imagery/NOTES.md): a real photo
  * uploaded through the real API lands in the frame untouched; a real item without a photo gets its
  * category plate; a broken link and a held request end in the right states without layout shift;
  * contain shows the whole photo; the tokens and frames measure their ratios; captions and glyphs

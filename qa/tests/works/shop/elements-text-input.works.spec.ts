@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { db, expect, purgeUsers, test } from '../_works';
 
 /**
- * shop/elements/text-input works check (design/references/shop/elements/text-input/NOTES.md):
+ * elements/text-input works check (design/references/elements/text-input/NOTES.md):
  * heights equal to the button's, the label, hint, error and count wired to the control, contrast
  * of every text and of the edge, the focused edge and ring, the ₱ amount, the password's Show /
  * Hide and its return to hidden on submit, search's clear and Escape, the text area's count that

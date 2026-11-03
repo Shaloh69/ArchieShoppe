@@ -11,42 +11,42 @@ built from. Nothing like that goes in here.
 
 ## Layout
 
-**One overall template (owner, 2026-11-04, supersedes the per-app sets of 2026-10-30).** The
-`shop/` tree is the template for the whole system: the kiosk and the new admin pages use its
-tokens, elements and components. The `kiosk/` and `admin/` trees hold only items with no shop
-equivalent (a keypad, a photo comparison) and the pages. An item built from already-gated template
-items says so in `gate.json` (`"reuses": ["shop/components/modal"]`) and needs no reference images
-of its own. Record: `docs/decisions/one-template-shop-kiosk-revamp.md`.
+**One overall template, one flat tree (owner, 2026-11-04, supersedes the per-app sets of
+2026-10-30).** There is no `shop/`, `kiosk/` or `admin/` folder: the shop's items are the template
+for the whole system, and the kiosk and the new admin pages use its tokens, elements and
+components. An item with no shop equivalent (a keypad, a photo comparison) sits in the same kind
+folder and names its app in `gate.json` (`"app": "kiosk"`). A page carries its app as a prefix.
+An item built from already-gated template items says so in `gate.json`
+(`"reuses": ["components/modal"]`) and needs no reference images of its own. Record:
+`docs/decisions/one-template-shop-kiosk-revamp.md`.
 
 ```
 design/references/
   README.md                   this file
   INDEX.md                    every item, status (Refs / Built / Works / Gated), work order
-  shop/                       THE TEMPLATE, every kind complete:
-    theming/<topic>/          palette, typography, spacing-radius-shadow, iconography, imagery
-    elements/<name>/          button, text-input, status-pill, code-display, ...
-    components/<name>/        nav, modal, toast, form-layout, state-block, ...
-    sprites/<name>/           mascot, icon-set, empty-state art, ...
-    loading/<name>/           boot loader, page loading, skeletons, ...
-    motion/<name>/            page transitions, top-up success, ...
-    pages/<route>/            the shop pages; [id] routes as item-id, / as home
-  kiosk/                      only what the shop has no equivalent for, and every kiosk page:
-    elements/qr-code/  components/<screen-header|keypad|overlay|camera-capture|locker-unlock|idle-prompt>/
-    sprites/<attract-art|instruction-art>/  motion/<kiosk-only motion>/  pages/<route>/
-  admin/                      NOT revamped; only what the NEW pages need:
-    components/<event-timeline|photo-compare|alert-feed>/  pages/<the 11 NEW routes>/
+  theming/<topic>/            palette, typography, spacing-radius-shadow, iconography, imagery
+  elements/<name>/            button, text-input, status-pill, code-display, ...    (kiosk-only: qr-code)
+  components/<name>/          nav, modal, toast, form-layout, state-block, ...
+                              (kiosk-only: keypad, screen-header, overlay, camera-capture,
+                               locker-unlock, idle-prompt; admin-only: event-timeline,
+                               photo-compare, alert-feed)
+  sprites/<name>/             mascot, icon-set, empty-state art, ...    (kiosk-only: attract-art, instruction-art)
+  loading/<name>/             boot loader, page loading, skeletons, ...
+  motion/<name>/              page transitions, top-up success, ...     (kiosk-only: unlock and capture countdowns, ...)
+  pages/<app>-<route>/        one folder per page, the app as the prefix: shop-home, kiosk-welcome,
+                              admin-orders; [id] routes as item-id, / as home
 ```
 
-An item that exists in the shop is never repeated under `kiosk/` or `admin/`: those apps use the
-shop's, at their own scale. `INDEX.md` marks such rows **—** and says what covers them.
+An item that exists in the shop is never repeated for the kiosk or admin: they use the shop's, at
+their own scale. `INDEX.md` marks such rows **—** and says what covers them.
 
 Folder names are kebab-case; a route's folder is its path with `/` as `-` (kiosk
-`/buy/item/[id]` -> `kiosk/pages/buy-item-id/`, shop `/` -> `shop/pages/home/`).
+`/buy/item/[id]` -> `pages/kiosk-buy-item-id/`, shop `/` -> `pages/shop-home/`).
 
 ## What goes in an item's folder
 
 ```
-shop/pages/browse/
+pages/shop-browse/
   ref-01-<short-source>.png     a reference image (see "What counts" below)
   ref-02-<short-source>.png     at least two, so no single design gets copied whole
   ref-03-....mp4|.gif|frames/   motion: a video, a GIF, or a numbered frame strip
@@ -99,7 +99,7 @@ reference is not checked.
 
 Every item needs at least **two** references, and its `NOTES.md` must say what is taken
 from each. The code that implements it names its folder in a comment
-(`// Reference: design/references/shop/pages/browse/`).
+(`// Reference: design/references/pages/shop-browse/`).
 
 ## Licensing
 

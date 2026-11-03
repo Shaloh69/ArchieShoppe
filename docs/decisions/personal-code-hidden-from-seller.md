@@ -1,6 +1,6 @@
 # The buyer's pickup code is never shown to the seller
 
-Date: 2026-11-01. Found while building `shop/elements/code-display` (Phase 5D): deciding who may
+Date: 2026-11-01. Found while building `elements/code-display` (Phase 5D): deciding who may
 see which code meant reading every response that carries one. Security finding (CLAUDE.md §7.3):
 fixed at once, owner told.
 

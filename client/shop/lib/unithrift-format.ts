@@ -1,5 +1,5 @@
 /**
- * Money to the centavo, as the price element prints it (design/references/shop/elements/price/).
+ * Money to the centavo, as the price element prints it (design/references/elements/price/).
  * This used to round to the whole peso: a ₱106.92 charge read "₱107" and a ₱1,234.50 balance
  * "₱1,235" (fixed 2026-10-31).
  */

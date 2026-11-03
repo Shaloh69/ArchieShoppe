@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/modal/
+// Reference: design/references/components/modal/
 //
 // The shop's modal, in two shapes. A confirm is a short card in the middle of the screen over a
 // dimmed page: the question as the title, the consequence, two actions (Apple's alert, ref-03; M3's

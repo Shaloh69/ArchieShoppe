@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/code-display/
+// Reference: design/references/elements/code-display/
 //
 // The shop's locker codes on their own (Phase 5D): the ticket in each role and state (pickup,
 // late, return, drop-off, waiting, closed), its two sizes, the copy button's states, the code in a

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../_works';
 
 /**
- * shop/theming/typography works check (design/references/shop/theming/typography/NOTES.md):
+ * theming/typography works check (design/references/theming/typography/NOTES.md):
  * both families really load in the running shop, every token computes the size and line
  * height of its column at 390 / 768 / 1440, nothing is under 12px, inputs are >= 16px, prices
  * are tabular, and the layer is shop-only.

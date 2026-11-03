@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/tooltip/
+// Reference: design/references/elements/tooltip/
 //
 // The plain tooltip (M3, refs 01-02): a one-line ink label naming an icon-only control, above it
 // and centred. It only ever repeats the control's accessible name, so the bubble is aria-hidden;

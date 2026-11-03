@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, expectFocusOrder, test, type Account } from '../_works';
 
 /**
- * shop/components/nav works check (design/references/shop/components/nav/NOTES.md): the live
+ * components/nav works check (design/references/components/nav/NOTES.md): the live
  * SiteNav draws what the signed-in account really is. Signed out: Log in and Sign up only. A
  * buyer: Browse and Orders, the balance equal to GET /api/wallet/balance and the DB, the saved
  * count equal to GET /api/wishlist as it changes. A seller: Sell and Listings too, the role the

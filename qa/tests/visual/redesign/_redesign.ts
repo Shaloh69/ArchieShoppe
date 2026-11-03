@@ -7,7 +7,7 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
  *
  * Specs: qa/tests/visual/redesign/<app>/<kind>-<item>.visual.spec.ts, run by the rd-<app>-<width>
  * projects at every viewport the app ships at, maxDiffPixelRatio 0.005 (playwright.config.ts).
- * Tag each test with the item id, `test('...', { tag: '@shop/theming/palette' }, ...)`, so a
+ * Tag each test with the item id, `test('...', { tag: '@theming/palette' }, ...)`, so a
  * gate run can be narrowed to one item.
  *
  *   shot(page, name)                  settle + baseline, then the same view under reduced motion

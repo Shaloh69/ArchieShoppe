@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/price/
+// Reference: design/references/elements/price/
 //
 // The shop's prices on their own (Phase 5D): the three sizes, the buyer's tag with its fee line
 // (as text in a card, as a toggletip that opens the breakdown, or none), the breakdown's rows

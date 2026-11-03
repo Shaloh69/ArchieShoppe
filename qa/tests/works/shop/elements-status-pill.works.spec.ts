@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/elements/status-pill works check (design/references/shop/elements/status-pill/NOTES.md):
+ * elements/status-pill works check (design/references/elements/status-pill/NOTES.md):
  * a pill is text with a glyph, never a control and never colour alone; the map covers every value
  * of every status enum in the Prisma schema and every top-up status in the DB; sizes; contrast on
  * every paper and in bold; the row carrying a pill is the focusable thing; a change in place; and

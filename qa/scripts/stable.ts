@@ -1,5 +1,5 @@
 /**
- * `npm run stable -- <app>/<kind>/<item> [--runs=3]`
+ * `npm run stable -- <kind>/<folder> [--runs=3]`
  *
  * Phase 5D §5D.1 / CLAUDE.md §1.2 "Stable": the item's whole visual set passes N runs in a
  * row (default 3) at every viewport its app ships at, with no baseline written in between.

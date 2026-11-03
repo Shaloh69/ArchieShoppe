@@ -5,14 +5,14 @@ import type { ComponentType } from "react";
  * (CLAUDE.md §1.2: "Components and elements are gated in isolation (a harness page per app
  * showing every variant and state) before any page uses them").
  *
- * Key: "<kind>/<item>" as in design/references/kiosk/<kind>/<item>/, served at
+ * Key: "<kind>/<item>" as in design/references/<kind>/<item>/, served at
  * /harness/<kind>/<item>. The component renders every variant and state of the item, and
  * sets data-harness-ready on its root once it has (the gate waits for it). Entries are
  * kiosk-only: nothing here is shared with the other apps (owner, 2026-10-30).
  */
 export interface HarnessEntry {
   title: string;
-  /** design/references/kiosk/<kind>/<item>/ */
+  /** design/references/<kind>/<item>/ */
   reference: string;
   component: ComponentType;
 }

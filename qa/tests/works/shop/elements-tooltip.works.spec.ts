@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/elements/tooltip works check (design/references/shop/elements/tooltip/NOTES.md): a tooltip
+ * elements/tooltip works check (design/references/elements/tooltip/NOTES.md): a tooltip
  * names its icon-only control (its text is the control's name), waits 400 ms on hover, shows at
  * once on keyboard focus, survives the pointer moving onto it, goes on Escape with focus kept, one
  * at a time, never on a disabled control, on a long-press by touch, and stays on screen at the

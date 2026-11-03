@@ -1,5 +1,5 @@
 /**
- * `npm run compare -- <app>/<kind>/<item> [--before] [--force-before]`
+ * `npm run compare -- <kind>/<folder> [--before] [--force-before]`
  *
  * Phase 5D §5D.1 / CLAUDE.md §1.2 "Reference comparison" and "Rebuilt, not restyled".
  *

@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/elements/code-display works check (design/references/shop/elements/code-display/NOTES.md):
+ * elements/code-display works check (design/references/elements/code-display/NOTES.md):
  * the codes on screen are the DB's, a copy puts exactly the six characters on the clipboard, and
  * that copied text is what the kiosk accepts (verify-personal-code / verify-seller-code with
  * `open: false`: checked, no locker moves). The ticket follows the real state (pickup → return →

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/form-layout/
+// Reference: design/references/components/form-layout/
 //
 // Harness for the shop's form layout: a profile form at rest, with its fields refused and the
 // error summary, refused by the API, sending and saved; a longer sell-style form showing sections

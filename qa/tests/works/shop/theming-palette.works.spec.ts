@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { expect, test } from '../_works';
 
 /**
- * shop/theming/palette works check (design/references/shop/theming/palette/NOTES.md):
+ * theming/palette works check (design/references/theming/palette/NOTES.md):
  * the generator's own AA gate passes, the running shop really serves every token at its
  * generated value, the promised pairs pass AA again when measured from computed colours in
  * the browser, and the layer is shop-only. (The live pages being unchanged is the gate's

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/imagery/
+// Reference: design/references/theming/imagery/
 //
 // An item's one photo in a fixed frame (M2 aspect ratios, ref-01): 3:4 for cards and the item
 // page, 1:1 for thumbnails in rows. The frame is drawn on warm paper before the photo arrives and

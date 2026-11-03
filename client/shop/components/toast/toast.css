@@ -1,4 +1,4 @@
-/* Reference: design/references/shop/components/toast/
+/* Reference: design/references/components/toast/
 
    A paper card, a status glyph at the left, ink text, one action and a close at the right (Fluent
    ref-01); with a detail line the action drops under the text and the close stays at the top
@@ -17,7 +17,7 @@
     pointer-events: none;
   }
 
-  /* A page with the bottom tab bar (shop/components/nav): 8 px above it, never over it. */
+  /* A page with the bottom tab bar (components/nav): 8 px above it, never over it. */
   @media (max-width: 767.98px) {
     body:has(.site-tabs) .toast-region {
       bottom: calc(env(safe-area-inset-bottom, 0px) + 57px + var(--spacing-sp-2));

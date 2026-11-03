@@ -1,6 +1,6 @@
 # A sale pays its seller the listed price; the hold release settles like a completion
 
-Date: 2026-10-31. Found while building `shop/elements/tooltip` (Phase 5D): its fee explanation
+Date: 2026-10-31. Found while building `elements/tooltip` (Phase 5D): its fee explanation
 says what the seller receives, so the payout path had to be read before writing that sentence
 (G5: never overstate to buyers).
 

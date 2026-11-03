@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/item-card/
+// Reference: design/references/components/item-card/
 //
 // The shop's product card. No box: the photo with rounded corners, a round paper heart at its top
 // right, then the text column: the title in two lines at most, the condition and category muted,
@@ -10,7 +10,7 @@
 // item-card.css.
 //
 // Save is the card's one other action: the heart toggles the real wishlist row, follows the API's
-// answer, and says the result in a toast with Undo (shop/components/toast).
+// answer, and says the result in a toast with Undo (components/toast).
 
 import Link from "next/link";
 import { useEffect, useState } from "react";

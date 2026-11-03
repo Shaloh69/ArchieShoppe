@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/item-card/
+// Reference: design/references/components/item-card/
 //
 // Harness for the shop's product card: tiles in the browse grid (2 columns on a phone, 3 at 768,
 // 4 at 1440) and rows in a list, in every state: a photo, no photo, a broken photo, a long title,

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/state-block/
+// Reference: design/references/components/state-block/
 //
 // Harness for the shop's state block: the six variants (empty, empty after a filter, error,
 // offline, not found, runtime error), with and without a secondary link, a long heading, and the

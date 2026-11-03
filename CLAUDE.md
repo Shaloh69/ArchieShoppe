@@ -37,7 +37,7 @@ motion and richness pass layered on the existing palette, not a re-palette.
 scrapped altogether and the whole system gets a new one.** Every page in admin, shop and
 kiosk, and every component, element, sprite, loading screen, animation and the theming
 itself, is redesigned from scratch. The colour tokens are no longer held fixed: each app's
-theming is re-derived from its own references (`design/references/<app>/theming/`), still
+theming is re-derived from its own references (`design/references/theming/`), still
 WCAG AA. All templates captured before this date were deleted: they were screenshots of
 gallery/search pages, unusable as references. Plan, order and checklist:
 `phases/PHASE-5D-full-redesign.md`; every item and its status: `design/references/INDEX.md`.
@@ -53,8 +53,9 @@ page that needs an endpoint or a table gets it, additively (§2).
 revamped" scope above (quote: "This time we only need one Overall Template, not all Shop Kiosk
 and admin having their own set, to save time. Also apply the revamp only on Shop and Kiosk. But
 still run the full test with admin. Add the new pages in admin also, with templates in mind."):**
-1. **One overall template.** The shop's reference sets (theming, elements, components, sprites,
-   loading, motion: `design/references/shop/`) are the template for the whole system. The kiosk
+1. **One overall template, one flat folder tree** (`design/references/<kind>/<item>/`, pages in
+   `pages/<app>-<route>/`, no per-app folders). The shop's items (theming, elements, components,
+   sprites, loading, motion) are the template for the whole system. The kiosk
    and the new admin pages use those items (the same tokens, elements and components) and do
    not gather their own. Only an item with no shop equivalent (the kiosk keypad, a photo
    comparison) gets its own folder with references. Pages cite the template items they compose
@@ -78,7 +79,7 @@ No deadline, shortcut, phase file or other instruction overrides them.**
 1. **Everything has its own set of real references, and you build from them.** Every
    page, component, element, sprite, loading screen, animation (a top-up landing, a moving
    element, a transition) and the theming itself has its own folder under
-   `design/references/<app>/<kind>/<item>/`, **one overall template (owner, 2026-11-04, §0): the shop's
+   `design/references/<kind>/<item>/` (pages: `pages/<app>-<route>/`), **one overall template, one flat tree (owner, 2026-11-04, §0): the shop's
    sets are the template, the kiosk and admin reuse them, and only an item with no shop
    equivalent gets its own folder under its app**
    (`design/references/README.md` defines the layout; `INDEX.md` lists every item), holding:
@@ -100,9 +101,9 @@ No deadline, shortcut, phase file or other instruction overrides them.**
    `NOT YET`, and `npm run gate` fails any item with an unchecked reference. A capture that
    shows the page around the design is deleted and re-cropped, never kept.
    Saved before a line of the item's code is written; the code names its folder in a
-   comment (`// Reference: design/references/shop/pages/browse/`). Reused things get their
+   comment (`// Reference: design/references/pages/shop-browse/`). Reused things get their
    own folder, not an incidental appearance in a page's references: a modal used on 20
-   shop pages has ONE `shop/components/modal/` set. "I looked at something" with nothing on
+   shop pages has ONE `components/modal/` set. "I looked at something" with nothing on
    disk does not count.
 2. **Every page and component must pass extensive Playwright comparison testing and be
    proven to actually work before it is marked gated.** Items are taken in `INDEX.md` order.
@@ -230,7 +231,7 @@ Add:
 
 > **Superseded for the redesign, owner ruling 2026-10-30:** the palette below is what is
 > live today, not a constraint. Phase 5D derives the tokens from
-> `design/references/shop/theming/` (one token layer, the overall template since 2026-11-04,
+> `design/references/theming/` (one token layer, the overall template since 2026-11-04,
 > still WCAG AA, still defined in `packages/design-system/`; the kiosk uses the same tokens at
 > touch scale; admin keeps its current look). Until then the values below describe the current code.
 

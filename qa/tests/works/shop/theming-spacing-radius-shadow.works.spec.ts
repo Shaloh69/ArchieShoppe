@@ -2,8 +2,8 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../_works';
 
 /**
- * shop/theming/spacing-radius-shadow works check
- * (design/references/shop/theming/spacing-radius-shadow/NOTES.md): every spacing step computes
+ * theming/spacing-radius-shadow works check
+ * (design/references/theming/spacing-radius-shadow/NOTES.md): every spacing step computes
  * its column at 390 / 768 / 1440, every radius its value, the three shadows their layers, light
  * from above, a warm tint and a growing reach, the surfaces their paper colours; the scrapped
  * layer's tokens are untouched and the layer is shop-only.

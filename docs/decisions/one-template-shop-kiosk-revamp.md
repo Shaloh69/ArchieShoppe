@@ -13,7 +13,7 @@ references checked by eye, the §1.2 gate, "works, not just looks", additive bac
 
 | Question | Decision |
 |---|---|
-| What is the template? | `design/references/shop/` (theming, elements, components, sprites, loading, motion), the items already being built and gated. One token layer, one set of elements and components. |
+| What is the template? | The shop's items in `design/references/` (theming, elements, components, sprites, loading, motion), the ones already built and gated. One token layer, one set of elements and components. |
 | Does the kiosk gather its own references? | No for anything the shop already has (theming, button, text-input, chip-badge, status-pill, price, code-display, item-card, toast, receipt-summary, state-block, connection-banner, mascot, icon-set, loaders, press-feedback): it reuses them at touch scale (bigger targets, 1080x1920). Yes, with the usual two checked references, for what has no shop equivalent: keypad, screen-header, overlay, camera-capture, locker-unlock, idle-prompt, qr-code, attract and instruction art, and the kiosk-only motion (attract loop, code entry feedback, unlock and capture countdowns, success, idle warning, screen transitions). |
 | Do pages still need references? | Pages cite the template items they compose in `NOTES.md` "What we take" and list them in `gate.json` `"reuses"`; the gate then needs no reference images for the page, but it checks that each named item has a passing `review/GATE.md`. A page that introduces a layout no template item covers adds references as before. |
 | What is revamped? | Shop and kiosk: every existing page gets a different layout and new content (G13), with before captures. |
@@ -47,5 +47,23 @@ references checked by eye, the §1.2 gate, "works, not just looks", additive bac
    That follows from "admin is not revamped" and is accepted; flag it to the owner when the
    first page is shown so they can say whether admin's tokens should follow later.
 3. **Kiosk scale.** The kiosk uses the shop tokens at touch scale. The scale (minimum target
-   size, type steps) is written once in `kiosk/elements/button/NOTES.md`-equivalent when the
+   size, type steps) is written once in `elements/button/NOTES.md`-equivalent when the
    first kiosk page is built, as a "touch scale" note on the first kiosk page's `NOTES.md`.
+
+## Flat tree (same day, after the owner asked why kiosk and admin still had folders)
+
+The first pass kept `design/references/{shop,kiosk,admin}/` and only removed the duplicates. The
+owner wanted no per-app folders at all, so the tree is now flat:
+
+- `design/references/<kind>/<item>/` for theming, elements, components, sprites, loading, motion;
+  `design/references/pages/<app>-<route>/` for pages (the app prefix keeps `shop-help`, `kiosk-help`
+  and `admin-order-id` apart). 119 folders moved with `git mv`, no name collided.
+- The app of a non-page item is `"app": "kiosk"|"admin"` in its `gate.json` (shop when absent); the
+  19 kiosk-only and admin-only items already have it.
+- `qa/scripts/_item.ts` `parseItem` takes `<kind>/<folder>` and still accepts the old
+  `<app>/<kind>/<item>` (refusing `admin/theming/palette`, which is the shop's, not an admin item).
+  `npm run gate -- <kind>/<folder> --static` runs only the four file-based checks, writes nothing, and
+  was run for all 25 gated items after the move: all pass. Specs, baselines and `qa/tests/**/<app>/`
+  did not move, so the browser steps are unaffected.
+- 298 text files had their `design/references/<app>/...` paths rewritten (code citations, NOTES,
+  INDEX, PROGRESS history), by rule, then checked for leftovers.

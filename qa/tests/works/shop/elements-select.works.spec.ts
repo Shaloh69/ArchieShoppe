@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test } from '../_works';
 
 /**
- * shop/elements/select works check (design/references/shop/elements/select/NOTES.md): the label,
+ * elements/select works check (design/references/elements/select/NOTES.md): the label,
  * hint and error wired to a real <select>, heights equal to the text field's and the button's,
  * contrast of every text and of the edge, keyboard (open, move, choose, Escape) and mouse, a
  * required select left on "Choose…" refused, and the real ones: a sell form whose category and

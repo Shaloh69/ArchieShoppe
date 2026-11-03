@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL, db, expect, makeWorld, purgeUsers, register, test } from '../_works';
 
 /**
- * shop/components/filter-bar works check (design/references/shop/components/filter-bar/NOTES.md):
+ * components/filter-bar works check (design/references/components/filter-bar/NOTES.md):
  * search and each filter send exactly their parameter and the cards and count are the API's answer;
  * the URL holds the filters (reload, back/forward, a fresh open); a bad price is refused before any
  * request; Escape and an outside click change nothing; Clear all; the keyboard path.

@@ -1,5 +1,5 @@
 /**
- * `npm run fixtures -- <app>/<kind>/<item>`
+ * `npm run fixtures -- <kind>/<folder>`
  *
  * Phase 5D §5D.1: freezes the API responses a data-driven item renders, one file per state,
  * so its loading, empty, error and populated baselines are deterministic (CLAUDE.md §1.2).

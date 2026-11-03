@@ -2,13 +2,13 @@ import type { Page } from '@playwright/test';
 import { expect, settle, shot, tabTo, test } from '../_redesign';
 
 /**
- * shop/elements/price (Phase 5D): the harness draws the three sizes, a paid amount, the most a
+ * elements/price (Phase 5D): the harness draws the three sizes, a paid amount, the most a
  * listing can cost and the formats; the buyer's tag with its fee line as text, as a toggletip and
  * none, with centavos and at 0 %, and the fee card held open; the breakdown's rows (before buying,
  * centavos, 0 %, paid); the seller's view; loading at each size; and prices in their tiles, at every
  * shop viewport with the reduced-motion twin. Then the fee line's toggletip trigger: rest, hover,
  * focus-visible, active and open (the tag and its card in one frame).
- * Reference: design/references/shop/elements/price/
+ * Reference: design/references/elements/price/
  */
 
 const open = async (page: Page) => {
@@ -20,12 +20,12 @@ const open = async (page: Page) => {
   );
 };
 
-test('price harness', { tag: '@shop/elements/price' }, async ({ page }) => {
+test('price harness', { tag: '@elements/price' }, async ({ page }) => {
   await open(page);
   await shot(page, 'shop-elements-price');
 });
 
-test('price fee line trigger states', { tag: '@shop/elements/price' }, async ({ page }) => {
+test('price fee line trigger states', { tag: '@elements/price' }, async ({ page }) => {
   await open(page);
   const tag = page.locator('[data-rest="tip"]');
   const trigger = tag.locator('.toggletip-trigger');

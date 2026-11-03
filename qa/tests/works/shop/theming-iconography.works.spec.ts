@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { expect, test } from '../_works';
 
 /**
- * shop/theming/iconography works check (design/references/shop/theming/iconography/NOTES.md):
+ * theming/iconography works check (design/references/theming/iconography/NOTES.md):
  * the size tokens and the rendered size, the rendered stroke of each size's default weight, our
  * glyphs' stroke, caps and live area, the outline to fill switch on a tab and a toggle, the
  * duotone ink, the tones' 3:1 on every paper, the a11y rules of icons and icon buttons, the

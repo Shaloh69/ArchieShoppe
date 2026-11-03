@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/filter-bar/
+// Reference: design/references/components/filter-bar/
 //
 // Browse's search and filters. The search field on its own row: the glyph stays, a round X once
 // there is text (eBay's search field, ref-03, ref-04). Under it one row of outlined pills, each

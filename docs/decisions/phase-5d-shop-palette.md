@@ -2,7 +2,7 @@
 
 Date: 2026-10-30. Owner ruling the same day: the design is scrapped, each app's theming is
 re-derived from its own references, still WCAG AA. References and the comparison verdict:
-`design/references/shop/theming/palette/NOTES.md`.
+`design/references/theming/palette/NOTES.md`.
 
 ## Decision
 

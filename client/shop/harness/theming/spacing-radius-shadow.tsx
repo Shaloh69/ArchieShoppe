@@ -1,4 +1,4 @@
-// Reference: design/references/shop/theming/spacing-radius-shadow/
+// Reference: design/references/theming/spacing-radius-shadow/
 //
 // The shop spacing, radius and elevation tokens on their own (Phase 5D): the spacing scale as
 // measured bars (the bar's width is the token, so 390 shows the small column and 768 / 1440 the

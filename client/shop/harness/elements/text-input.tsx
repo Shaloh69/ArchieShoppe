@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/text-input/
+// Reference: design/references/elements/text-input/
 //
 // The shop's text fields on their own (Phase 5D): the three sizes beside a button of the same
 // size (M3 anatomy, ref-01), every state with hint, error and optional (GOV.UK error, ref-02),

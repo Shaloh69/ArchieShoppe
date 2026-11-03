@@ -45,7 +45,7 @@ export const fontMono = FontMono({
 });
 
 /**
- * Phase 5D typography (Reference: design/references/shop/theming/typography/): Bricolage
+ * Phase 5D typography (Reference: design/references/theming/typography/): Bricolage
  * Grotesque for titles, Figtree for text and UI. Additive beside the scrapped trio above,
  * which keeps serving the pages not yet rebuilt. Both are variable, so no `weight` list.
  * opsz lets the title face tighten itself as it grows; wdth stays at its 100 default.

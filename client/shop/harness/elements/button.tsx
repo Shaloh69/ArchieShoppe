@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/button/
+// Reference: design/references/elements/button/
 //
 // The shop button on its own (Phase 5D): every variant at rest, disabled and loading (Radix
 // variants and loading, ref-03 and ref-04), the three sizes with leading and trailing icons and

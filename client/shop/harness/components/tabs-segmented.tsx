@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/tabs-segmented/
+// Reference: design/references/components/tabs-segmented/
 //
 // Harness for tabs and segmented controls: two tabs filling a phone's width with counts, three
 // hugging their labels with glyphs and one disabled, a row that overflows, the panel loading, empty,

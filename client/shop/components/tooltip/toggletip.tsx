@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/tooltip/
+// Reference: design/references/elements/tooltip/
 //
 // The toggletip (Carbon, refs 05-06, with M3's rich tooltip content, refs 01 and 03): an ⓘ, or a
 // line of text, that opens a paper card on a click or a tap. The card has an optional title, two

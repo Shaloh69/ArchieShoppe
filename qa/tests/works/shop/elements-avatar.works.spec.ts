@@ -4,7 +4,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/elements/avatar works check (design/references/shop/elements/avatar/NOTES.md): an avatar is
+ * elements/avatar works check (design/references/elements/avatar/NOTES.md): an avatar is
  * decorative beside a name, an image when it stands alone, a group is one image naming its people;
  * initials from every name in the DB and the edge cases; sizes and circles; contrast; each state;
  * and the real ones: a photo uploaded through "Change photo" (one request, the DB row, served

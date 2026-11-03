@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/select/
+// Reference: design/references/elements/select/
 //
 // The shop's select: a real <select> in the text field's box, so a form of inputs and selects
 // reads as one column (GOV.UK, ref-01), with the same label, hint and error between them and

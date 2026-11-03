@@ -1,4 +1,4 @@
-/* Reference: design/references/shop/elements/select/
+/* Reference: design/references/elements/select/
 
    A real <select> filling the field box. Everywhere: no browser arrow (our chevron is drawn
    in the box), the placeholder option in the quieter ink. Where the customizable select
@@ -122,7 +122,7 @@
     background: transparent;
   }
 
-  /* Phosphor's Check, regular weight (the icon set's glyphs, shop/theming/iconography). */
+  /* Phosphor's Check, regular weight (the icon set's glyphs, theming/iconography). */
   .select-control option::checkmark {
     content: "";
     flex: none;

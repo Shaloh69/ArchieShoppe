@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/components/item-card works check (design/references/shop/components/item-card/NOTES.md):
+ * components/item-card works check (design/references/components/item-card/NOTES.md):
  * the cards are the API's items with the API's price; the heart saves and unsaves the real row and
  * follows the API's answer (also after a reload); a failed save changes nothing and Retry works;
  * signed out the heart signs in and comes back; the tile opens the item.

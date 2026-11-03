@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test } from '../_works';
 
 /**
- * shop/elements/chip-badge works check (design/references/shop/elements/chip-badge/NOTES.md):
+ * elements/chip-badge works check (design/references/elements/chip-badge/NOTES.md):
  * chips are pressed buttons named by label and count, in a group named by its visible label; a
  * 36 px chip takes a 44 px target; keyboard presses and rings; a focused chip off a scrolling
  * row's edge is scrolled into view; a badge's "99+" is heard as the real count and 0 draws

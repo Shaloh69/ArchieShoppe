@@ -1,5 +1,5 @@
 /* ===========================================================================
-   Shop type scale (Phase 5D). Reference: design/references/shop/theming/typography/
+   Shop type scale (Phase 5D). Reference: design/references/theming/typography/
    Nine named points, each with a use, a family and weight, and TWO sizes: small screens
    (< 768px, Tailwind's md) and large screens (>= 768px), as GOV.UK's responsive type scale
    (ref-01). Titles are Bricolage Grotesque (ref-02), text is Figtree (ref-03).

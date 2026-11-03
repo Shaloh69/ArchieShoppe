@@ -21,27 +21,27 @@
 
 /* Phase 5D: the shop's new palette, generated and WCAG-gated by
    packages/design-system/themes/build_shop_palette.py (Reference:
-   design/references/shop/theming/palette/). New names only (paper, tag, positive, caution,
+   design/references/theming/palette/). New names only (paper, tag, positive, caution,
    critical, notice, discovery): the scrapped tokens above keep serving the pages not yet
    rebuilt, and are deleted when the last one is. Shop only; admin and kiosk get their own. */
 @import "@unithrift/design-system/themes/shop.css";
 
-/* Phase 5D: the shop's type scale (Reference: design/references/shop/theming/typography/).
+/* Phase 5D: the shop's type scale (Reference: design/references/theming/typography/).
    New names only (font-title, font-text, type-*, tnum); shop only. */
 @import "@unithrift/design-system/themes/shop-type.css";
 
 /* Phase 5D: the shop's spacing, radius and elevation (Reference:
-   design/references/shop/theming/spacing-radius-shadow/). New names only (sp-0..9, rounded-
+   design/references/theming/spacing-radius-shadow/). New names only (sp-0..9, rounded-
    square..pill, shadow-raised/lifted/overlay, surface-*); shop only. */
 @import "@unithrift/design-system/themes/shop-space.css";
 
 /* Phase 5D: the shop's icon sizes and duotone ink (Reference:
-   design/references/shop/theming/iconography/). New names only (size-icon-xs..xl,
+   design/references/theming/iconography/). New names only (size-icon-xs..xl,
    icon-duotone); shop only. */
 @import "@unithrift/design-system/themes/shop-icon.css";
 
 /* Phase 5D: the shop's image frames and illustration inks (Reference:
-   design/references/shop/theming/imagery/). New names only (aspect-item/thumb/capture,
+   design/references/theming/imagery/). New names only (aspect-item/thumb/capture,
    size-spot-sm..lg, photo-img, photo-hairline, spot); shop only. */
 @import "@unithrift/design-system/themes/shop-imagery.css";
 

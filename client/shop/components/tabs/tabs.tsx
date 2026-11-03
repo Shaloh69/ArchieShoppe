@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/tabs-segmented/
+// Reference: design/references/components/tabs-segmented/
 //
 // Tabs switch between panels of different content on one page (Orders: Purchases / Sales; Wallet:
 // Top up / Cash out): labels in a row on a hairline, the chosen one ink with a bar its full width

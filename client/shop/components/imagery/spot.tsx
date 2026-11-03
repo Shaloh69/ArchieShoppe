@@ -1,10 +1,10 @@
-// Reference: design/references/shop/theming/imagery/
+// Reference: design/references/theming/imagery/
 //
 // The shop's spot illustration style, shown on one specimen: a locker compartment. Flat, few inks,
 // and the inks say what the picture is for (Atlassian spots, ref-03): "clarify" uses paper inks only,
 // "encourage" adds marigold on the thing to act on, "celebrate" adds green and burst lines. The line
 // is the icons' ink with round caps; the fills sit (+4, +3) out of register, like a two-colour print.
-// The full art set is shop/sprites/empty-state-art; this file fixes the style it is drawn in.
+// The full art set is sprites/empty-state-art; this file fixes the style it is drawn in.
 
 export type SpotRegister = "clarify" | "encourage" | "celebrate";
 export type SpotSize = "sm" | "md" | "lg";

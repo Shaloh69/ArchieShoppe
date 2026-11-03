@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/text-input/
+// Reference: design/references/elements/text-input/
 //
 // The shop's text fields: one container, four uses. The parts and their order, and focus as a
 // heavier, darker edge, follow M3's anatomy (ref-01); the label always sits above, the error

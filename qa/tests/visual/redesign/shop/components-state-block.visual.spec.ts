@@ -2,11 +2,11 @@ import type { Page } from '@playwright/test';
 import { expect, settle, shot, test } from '../_redesign';
 
 /**
- * shop/components/state-block (Phase 5D): the harness draws the six variants (empty, empty after a
+ * components/state-block (Phase 5D): the harness draws the six variants (empty, empty after a
  * filter, error, error while retrying, offline, not found with a second way out, runtime error,
  * a long heading) and the page-sized block, at every shop viewport with the reduced-motion twin;
  * then the runtime error with its Details opened.
- * Reference: design/references/shop/components/state-block/
+ * Reference: design/references/components/state-block/
  */
 
 const open = async (page: Page) => {
@@ -15,12 +15,12 @@ const open = async (page: Page) => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-test('state block harness', { tag: '@shop/components/state-block' }, async ({ page }) => {
+test('state block harness', { tag: '@components/state-block' }, async ({ page }) => {
   await open(page);
   await shot(page, 'shop-components-state-block');
 });
 
-test('state block runtime details open', { tag: '@shop/components/state-block' }, async ({ page }) => {
+test('state block runtime details open', { tag: '@components/state-block' }, async ({ page }) => {
   await open(page);
   const frame = page.locator('[data-frame="runtime"]');
   await frame.locator('summary').click();

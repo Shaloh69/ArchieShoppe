@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/iconography/
+// Reference: design/references/theming/iconography/
 //
 // The three glyphs Phosphor does not draw: one locker door, an open locker with a parcel, the
 // standing kiosk. Built on Phosphor's own IconBase, on its 256 grid, so they take the same

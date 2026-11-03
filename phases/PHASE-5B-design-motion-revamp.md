@@ -85,7 +85,7 @@ reaffirmed and widened by the owner 2026-10-12):**
     `(workspace)/layout.tsx` — every one of admin's 12+ pages renders it). Shop has
     **no nav component at all** — its top header nav and mobile bottom tab bar are both
     inlined directly inside `app/(main)/layout.tsx` (~260 lines, icon SVGs included), and
-    `shop/components/navbar.tsx` is a dead unused file, same scaffold-leftover pattern as
+    `components/navbar.tsx` is a dead unused file, same scaffold-leftover pattern as
     below. Kiosk has no persistent nav chrome at all (by design — full-screen flow
     screens), and its own `components/unithrift/shell-nav.tsx` copy is dead.
   - **Three dead scaffold components confirmed, not touched**: `{shop,kiosk}/components/

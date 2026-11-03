@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/form-layout/
+// Reference: design/references/components/form-layout/
 //
 // Lays out the gated fields: sections that ask a question (a fieldset with a legend), rows of two
 // short related fields, a width that fits the answer, one error summary for the whole form

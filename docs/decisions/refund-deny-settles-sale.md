@@ -1,6 +1,6 @@
 # A denied refund settles the sale; refund and completion decisions settle once
 
-Date: 2026-10-31. Found while building `shop/elements/status-pill` (Phase 5D): mapping what each
+Date: 2026-10-31. Found while building `elements/status-pill` (Phase 5D): mapping what each
 order status means to its buyer and seller meant following every path an order takes.
 
 ## What was wrong

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/iconography/
+// Reference: design/references/theming/iconography/
 //
 // The shop's one way to draw an icon. Size is a token tied to a type role and picks the
 // weight (Apple SF weights and scales, ref-03): xs is bold (regular's 1px stroke is too faint

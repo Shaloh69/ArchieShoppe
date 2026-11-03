@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/toast/
+// Reference: design/references/components/toast/
 //
 // The shop's toast: the result of something the person just did. A paper card with a status
 // glyph at the left, the text in ink, at most one action and always a close (Fluent's intents,

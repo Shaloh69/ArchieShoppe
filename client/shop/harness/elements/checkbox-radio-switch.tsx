@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/checkbox-radio-switch/
+// Reference: design/references/elements/checkbox-radio-switch/
 //
 // The shop's choices on their own (Phase 5D): checkboxes (empty, checked, indeterminate, with
 // hint, disabled, a group in error: GOV.UK ref-02, shadcn ref-05), radios as a list with hints

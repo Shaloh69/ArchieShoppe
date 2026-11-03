@@ -2,7 +2,7 @@ import type { Locator, Page } from '@playwright/test';
 import { API_URL, db, expect, test } from '../_works';
 
 /**
- * shop/elements/checkbox-radio-switch works check (design/references/shop/elements/
+ * elements/checkbox-radio-switch works check (design/references/elements/
  * checkbox-radio-switch/NOTES.md): groups named by their legend, controls by their label and
  * described by hint and error, the whole row the target, keyboard (radio arrows, Space), mixed
  * and switch semantics, contrast, and the real ones: a register whose role radio makes a SELLER

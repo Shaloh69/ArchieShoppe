@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { db, expect, test } from '../_works';
 
 /**
- * shop/elements/price works check (design/references/shop/elements/price/NOTES.md): money prints
+ * elements/price works check (design/references/elements/price/NOTES.md): money prints
  * to the centavo; a real listing's tag, breakdown and seller view are the API's and the DB's
  * numbers, follow an admin's fee change (to 0 % and back), and the headline is exactly what the
  * buyer's wallet is charged; every listing browse serves reads as its API numbers, which add up;

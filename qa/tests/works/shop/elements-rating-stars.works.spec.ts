@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, expectFocusOrder, test, type Account } from '../_works';
 
 /**
- * shop/elements/rating-stars works check (design/references/shop/elements/rating-stars/NOTES.md):
+ * elements/rating-stars works check (design/references/elements/rating-stars/NOTES.md):
  * a seller's rating on screen is GET /api/reviews' own (the number to one decimal, the count, the
  * stars to the nearest half, "No reviews yet" at none), and a review posted through the input is
  * one real `reviews` row: only by the buyer, only once the order is COMPLETED, once per order. The

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/avatar/
+// Reference: design/references/elements/avatar/
 //
 // A person: their photo in a circle, or their initials, or a bare figure when the name has no
 // letters to take (Radix fallbacks, ref-02). Every local account has no photo, so the initials are

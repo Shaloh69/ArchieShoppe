@@ -2,7 +2,7 @@ import { db, expect, test } from '../works/_works';
 
 /**
  * Settling a sale when a refund is denied, and settling it once (found 2026-10-31 while building
- * shop/elements/status-pill; docs/decisions/refund-deny-settles-sale.md).
+ * elements/status-pill; docs/decisions/refund-deny-settles-sale.md).
  *
  * processRefund used to set a denied refund's order COMPLETED and nothing else: the item stayed
  * PENDING and the seller was never paid (the hold release only scans HELD orders). A refund asked

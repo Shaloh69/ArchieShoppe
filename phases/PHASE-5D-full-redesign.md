@@ -90,18 +90,18 @@ invariant it touches) and an endpoint-matrix entry. Applied to the live DB only 
 after a backup.
 
 - [ ] Seller edits or withdraws a listing (`PATCH /api/items/:id`, withdraw) for
-      `shop/pages/listing-id`: only the owner, only while no order holds it; withdraw frees
+      `pages/shop-listing-id`: only the owner, only while no order holds it; withdraw frees
       the slot and says what happens to the plan fee.
 - [ ] Notifications feed (table + `GET /api/notifications`, mark read) for
-      `shop/pages/notifications`: written at the real events (order ready, refund decided,
+      `pages/shop-notifications`: written at the real events (order ready, refund decided,
       top-up approved or rejected, cashout sent, listing approved or rejected).
 - [ ] Password reset (request + confirm, single-use expiring token table) for
-      `shop/pages/auth-forgot`; how the reset link reaches the student is decided and
+      `pages/shop-auth-forgot`; how the reset link reaches the student is decided and
       recorded first (no mail service exists today).
-- [ ] Reject a listing with a reason (admin) for `admin/pages/listing-id`, feeding the
+- [ ] Reject a listing with a reason (admin) for `pages/admin-listing-id`, feeding the
       seller's notification.
 - [ ] Attendant alerts (table + kiosk `POST`, admin list and acknowledge, a WS push to
-      admins) for `kiosk/pages/help` and `admin/pages/alerts`.
+      admins) for `pages/kiosk-help` and `pages/admin-alerts`.
 
 ## 5D.3 — Shop, in INDEX order (next may start while one gates; owed gates always redone, owner 2026-11-01)
 
@@ -123,7 +123,7 @@ after a backup.
       spot sizes; `components/imagery/` ItemPhoto (loading, loaded, none, broken; cover, contain;
       never filtered; same-origin /media), CapturePrint, the spot style; own fixture photos;
       `docs/decisions/phase-5d-shop-imagery.md`; works 12/12 incl. a real upload, gate PASS 9/9).
-      All five shop theming items gated. Next: `shop/elements/button`.
+      All five shop theming items gated. Next: `elements/button`.
 - [ ] `shop/elements`, then `shop/components`: each built, works, gated in isolation.
       **button: GATED 2026-10-31** (4 checked refs: M3 configurations and state layers, Radix
       variants and loading; `components/button/` Button + ButtonLink, primary ink / secondary /
@@ -258,7 +258,7 @@ after a backup.
       works 5/5: cards = the API's items at its displayPrice, the heart = the wishlist row and a
       reload agrees, a cut save writes nothing and Retry saves, signed out the heart signs in and
       comes back (login now follows a same-origin `next`, `//evil.example` refused), the tile opens
-      /item/:id; gate PASS 9/9 on the first run). Next: `shop/components/filter-bar` (refs checked,
+      /item/:id; gate PASS 9/9 on the first run). Next: `components/filter-bar` (refs checked,
       NOTES written).
 - [ ] `shop/sprites`, `shop/loading`, `shop/motion` (motion with video or frame-strip
       references and a reduced-motion variant): each gated.
@@ -269,7 +269,7 @@ after a backup.
 
 - [ ] Admin's existing pages are untouched and stay green in every gate's full suite (visual,
       functional, typecheck, `next build`); their baselines are never updated to pass a gate.
-- [ ] Admin components with no shop equivalent that the new pages need: `admin/components/event-timeline`,
+- [ ] Admin components with no shop equivalent that the new pages need: `components/event-timeline`,
       `photo-compare`, `alert-feed` (two checked references each, gated).
 - [ ] `admin/pages` NEW (orders, order-id, user-id, refund-id, locker-id, listing-id, alerts, and
       analytics sales, commissions, refunds, payouts): each with its NEW ENDPOINT API-tested first,

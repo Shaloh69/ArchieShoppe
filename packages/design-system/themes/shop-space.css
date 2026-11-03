@@ -1,6 +1,6 @@
 /* ===========================================================================
    Shop spacing, radius and elevation (Phase 5D).
-   Reference: design/references/shop/theming/spacing-radius-shadow/
+   Reference: design/references/theming/spacing-radius-shadow/
    Spacing: a numbered 0-9 scale on the 4px grid whose large steps grow on large screens
    (>= 768px, the type scale's breakpoint), as GOV.UK's responsive spacing (ref-01).
    Radius: one scale, each component mapped to one step, named by use (M3, ref-02).

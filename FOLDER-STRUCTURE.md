@@ -48,45 +48,39 @@ ArchieShoppe/
 │   │   │                              CLAUDE.md §0, §1.1/§1.2. Replaces design/templates/
 │   │   │                              (deleted: it held gallery/search page screenshots).
 │   │   │
-│   │   │  ONE OVERALL TEMPLATE (owner, 2026-11-04; docs/decisions/one-template-shop-kiosk-revamp.md):
-│   │   │  `shop/` IS the template. Kiosk and admin reuse it and keep only what the shop
-│   │   │  does not have, plus their pages.
-│   │   │
-│   │   ├── shop/                    THE TEMPLATE, each kind complete:
-│   │   │   ├── theming/<topic>/       palette, typography, spacing-radius-shadow,
-│   │   │   │                          iconography, imagery
-│   │   │   ├── elements/<name>/       button, text-input, select, checkbox-radio-switch,
-│   │   │   │                          chip-badge, status-pill, avatar, tooltip, price,
-│   │   │   │                          code-display, rating-stars
-│   │   │   ├── components/<name>/     nav, modal, toast, item-card, filter-bar,
-│   │   │   │                          tabs-segmented, form-layout, stepper, state-block,
-│   │   │   │                          wallet-balance, top-up-form, ...
-│   │   │   ├── sprites/<name>/        mascot, icon-set, empty-state art, ...
-│   │   │   ├── loading/<name>/        boot loader, page loading, skeletons, ...
-│   │   │   ├── motion/<name>/         page transitions, top-up landing, ...
-│   │   │   └── pages/<route>/         the shop pages (rebuilt), e.g. shop/pages/item-id/
-│   │   │
-│   │   ├── kiosk/                   ONLY what the shop has no equivalent for, plus pages
-│   │   │   ├── elements/qr-code/
-│   │   │   ├── components/            screen-header, keypad, overlay, camera-capture,
-│   │   │   │                          locker-unlock, idle-prompt
-│   │   │   ├── sprites/               attract-art, instruction-art
-│   │   │   ├── motion/                screen-transitions, attract-loop, code-entry-feedback,
-│   │   │   │                          unlock-countdown, capture-countdown,
-│   │   │   │                          success-celebration, idle-warning
-│   │   │   └── pages/<route>/         every kiosk page, existing and NEW (portrait 1080x1920);
-│   │   │                              e.g. kiosk/pages/buy-item-id/
-│   │   │
-│   │   └── admin/                   NOT revamped: only what the NEW pages need
-│   │       ├── components/            event-timeline, photo-compare, alert-feed
-│   │       └── pages/<route>/         the 11 NEW pages only (orders, order-id, user-id,
-│   │                                  refund-id, locker-id, listing-id, alerts,
-│   │                                  analytics-sales / -commissions / -refunds / -payouts).
-│   │                                  Admin existing pages have NO folder here: they are
-│   │                                  untouched and covered by the full regression suite.
+│   │   ONE OVERALL TEMPLATE, ONE FLAT TREE (owner, 2026-11-04;
+│   │   docs/decisions/one-template-shop-kiosk-revamp.md). There is no shop/, kiosk/ or admin/
+│   │   folder: an item is design/references/<kind>/<item>/ and the app it serves comes from the
+│   │   item (below). The shop's items ARE the template.
+│   │
+│   │   ├── theming/<topic>/       palette, typography, spacing-radius-shadow, iconography, imagery
+│   │   ├── elements/<name>/       button, text-input, select, checkbox-radio-switch, chip-badge,
+│   │   │                          status-pill, avatar, tooltip, price, code-display, rating-stars;
+│   │   │                          kiosk-only: qr-code
+│   │   ├── components/<name>/     nav, modal, toast, item-card, filter-bar, tabs-segmented,
+│   │   │                          form-layout, stepper, state-block, wallet-balance, ...;
+│   │   │                          kiosk-only: screen-header, keypad, overlay, camera-capture,
+│   │   │                          locker-unlock, idle-prompt; admin-only: event-timeline,
+│   │   │                          photo-compare, alert-feed
+│   │   ├── sprites/<name>/        mascot, icon-set, empty-state art, ...;
+│   │   │                          kiosk-only: attract-art, instruction-art
+│   │   ├── loading/<name>/        boot loader, page loading, skeletons, ...
+│   │   ├── motion/<name>/         page transitions, top-up landing, ...; kiosk-only: attract-loop,
+│   │   │                          code-entry-feedback, unlock-countdown, capture-countdown,
+│   │   │                          success-celebration, idle-warning, screen-transitions
+│   │   └── pages/<app>-<route>/   one folder per page, the app as the prefix: shop-browse,
+│   │                              shop-item-id, kiosk-welcome, kiosk-buy-item-id, admin-orders.
+│   │                              Admin has only its 11 NEW pages here: its existing pages are
+│   │                              not revamped and have no folder.
+│   │
+│   │   Which app an item serves: a page, by its prefix; any other item is the shop template's
+│   │   unless its gate.json says "app": "kiosk" or "admin" (kiosk-only and admin-only items).
+│   │   The rest follows from that: viewports, the code root client/<app>/, and the specs under
+│   │   qa/tests/{visual/redesign,works}/<app>/. `npm run gate -- components/keypad` and the
+│   │   older `kiosk/components/keypad` both work.
 │   │
 │   │   Each item folder: NOTES.md (sources, what is taken, the works check, the verdict),
-│   │   gate.json (the gate target; "reuses": [template item ids] for an item built from
+│   │   gate.json (the gate target, plus "app" for kiosk-only and admin-only items; "reuses": [template item ids] for an item built from
 │   │   gated template items, which then needs no ref images), ref-01-<source>.png,
 │   │   ref-02-... (motion: .mp4/.gif/frame strip), review/ (gate evidence: current-<vp>.png,
 │   │   side-by-side-*.png, before-*.png for a rebuilt page, GATE.md).
@@ -136,7 +130,7 @@ ArchieShoppe/
 │   └── scripts/
 │       ├── screenshot.ts            ← `npm run screenshot -- <url> [path] [--viewport=WxH --full]`
 │       ├── capture-reference.ts     ← `npm run ref`: saves ONE design into an item folder
-│       ├── compare.ts               ← `npm run compare -- <app>/<kind>/<item>`: review/ captures
+│       ├── compare.ts               ← `npm run compare -- <kind>/<folder>`: review/ captures
 │       ├── gate.ts, stable.ts, _item.ts, _capture.ts ← `npm run gate`: the nine §1.2 checks
 │       ├── find-overflow.ts         ← `npm run find-overflow`
 │       └── phase-status.ts          ← `npm run phases`: derived phase standings table
@@ -150,7 +144,7 @@ ArchieShoppe/
 │   │                                   the overall template:
 │   ├── components/<item>/             one folder per template component or element
 │   │                                  (<item>.tsx + <item>.css), each citing
-│   │                                  `// Reference: design/references/shop/<kind>/<item>/`
+│   │                                  `// Reference: design/references/<kind>/<item>/`
 │   ├── harness/                       isolated pages showing every variant and state of an item
 │   │   ├── registry.ts                (/harness/<kind>/<item>): what each gate screenshots
 │   │   └── theming|elements|components/<item>.tsx   (`?live=<x>` cells hit the real API)
@@ -209,9 +203,9 @@ ArchieShoppe/
 - [ ] Naming is consistent everywhere (`design/references/`, `design/baselines/`, test
       names): lowercase, hyphenated, mirrors the URL path; `/buy/item/[id]` →
       `buy-item-id`, `/` → `home`. References are grouped by item, never by the page a
-      shared thing happened to appear on: a modal has ONE `shop/components/modal/` folder, which is the
-      template for every app (owner, 2026-11-04). A kiosk or admin folder exists only for something
-      the shop does not have, or for a page.
+      shared thing happened to appear on: a modal has ONE `components/modal/` folder, which is the
+      template for every app (owner, 2026-11-04). There are no per-app folders at all: a kiosk or admin
+      item sits in the same kind folder and says "app" in its gate.json; a page carries its app as a prefix.
 
 ## 2. `docs/PROGRESS.md` — the file that makes "one prompt, runs to completion" possible
 
@@ -245,8 +239,8 @@ until that's clicked through")
 - ...
 
 ## Next concrete step
-Gate shop/pages/item-id (CLAUDE.md §1.2): functional spec, side-by-sides against
-design/references/shop/pages/item-id/ref-01..., then the 3-run visual set
+Gate pages/shop-item-id (CLAUDE.md §1.2): functional spec, side-by-sides against
+design/references/pages/shop-item-id/ref-01..., then the 3-run visual set
 ```
 
 Rule: **any time Claude Code is about to `/clear` or a session is about to end without

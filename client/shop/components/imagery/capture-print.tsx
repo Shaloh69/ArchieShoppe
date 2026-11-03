@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/imagery/
+// Reference: design/references/theming/imagery/
 //
 // The kiosk's own drop-off photo, presented as a photo print: 4:3 (the USB cameras' ratio, M2
 // aspect ratios, ref-01), a paper mat with a wider bottom margin carrying the caption. It reads as

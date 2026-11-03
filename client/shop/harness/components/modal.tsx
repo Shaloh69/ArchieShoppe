@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/modal/
+// Reference: design/references/components/modal/
 //
 // Harness for the shop's modal: every state of a confirm (a purchase, busy, refused, a danger
 // action) and of a form (filled, fields refused, a whole-form refusal, saving, long enough to

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/status-pill/
+// Reference: design/references/elements/status-pill/
 //
 // The shop's status pill on its own (Phase 5D): every status of every kind the API serves, in
 // its word, role and glyph (GOV.UK status tags ref-01, Carbon status glyphs ref-02, Primer

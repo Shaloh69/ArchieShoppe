@@ -1,4 +1,4 @@
-// Reference: design/references/shop/theming/typography/
+// Reference: design/references/theming/typography/
 //
 // The shop type scale on its own (Phase 5D): each of the nine tokens as a real sentence in its
 // own family and weight with its use printed (the small and the large column follow the

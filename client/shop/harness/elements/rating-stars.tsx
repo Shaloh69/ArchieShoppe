@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/rating-stars/
+// Reference: design/references/elements/rating-stars/
 //
 // A seller's rating on its own (Phase 5D): the summary at every size and the averages the local DB
 // really has (and none), the compact form, one review's value, the input empty, chosen, pointed at,

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/filter-bar/
+// Reference: design/references/components/filter-bar/
 //
 // Harness for browse's search and filters: nothing set, everything set, each card open (a popover
 // from 768, the bottom sheet on a phone), the price refusals, and the results line loading, empty

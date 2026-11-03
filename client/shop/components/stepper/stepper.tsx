@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/stepper/
+// Reference: design/references/components/stepper/
 //
 // Where you are in a flow that goes one way, one step after another (the sell flow: Item, Plan,
 // Review). Below 768 it is one bar per step with a line under them, "n of N" and the step's name

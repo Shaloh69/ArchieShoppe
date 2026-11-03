@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/rating-stars/
+// Reference: design/references/elements/rating-stars/
 //
 // A seller's rating, shown and given (Phase 5D). Shown: the stars, then the number and the count
 // read together, "4.8 · 5 reviews", and a compact form with one star for tight rows (Fluent rating
@@ -33,7 +33,7 @@ export const starSteps = (avg: number) => Math.min(5, Math.max(0, Math.round(Mat
 const COUNT = new Intl.NumberFormat("en-PH");
 const reviewsNoun = (n: number) => (n === 1 ? "review" : "reviews");
 
-// Phosphor's Star (shop/theming/iconography): the fill weight is the body, the regular weight's
+// Phosphor's Star (theming/iconography): the fill weight is the body, the regular weight's
 // ring is the edge, so a star here is the same star as anywhere else in the shop.
 const BODY =
   "M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z";

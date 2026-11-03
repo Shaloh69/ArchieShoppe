@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/code-display/
+// Reference: design/references/elements/code-display/
 //
 // The shop's locker codes (Phase 5D): the buyer's pickup code (an order's personalCode) and the
 // seller's drop-off code (an item's sellerCode). A code you carry to the kiosk reads like a

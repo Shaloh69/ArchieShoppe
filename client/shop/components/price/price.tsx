@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/price/
+// Reference: design/references/elements/price/
 //
 // The shop's prices (Phase 5D). One bold figure with its centavos in tabular figures (eBay price
 // variants, ref-02), under a tile's title a step larger than it (eBay tile anatomy, ref-03), with

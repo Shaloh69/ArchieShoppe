@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/components/stepper works check (design/references/shop/components/stepper/NOTES.md): a
+ * components/stepper works check (design/references/components/stepper/NOTES.md): a
  * three-step listing form (Item, Plan, Review) built from the stepper, the form layout and the
  * gated fields, against the real API and DB. It moves on only when the step is valid; going back
  * keeps what was typed and only a done step is a button; the last step really creates the item

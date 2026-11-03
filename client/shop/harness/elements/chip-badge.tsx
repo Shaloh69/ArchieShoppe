@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/chip-badge/
+// Reference: design/references/elements/chip-badge/
 //
 // The shop's filter chips and count badges on their own (Phase 5D): chips at rest, pressed, with
 // a count, with an icon and disabled at 0 (M3 ref-01, ref-02); a wrapping row, a sideways row cut
@@ -21,7 +21,7 @@ const PAPERS = [
   ["paper-3", "bg-paper-3"],
 ] as const;
 
-// The sell form's categories (shop/elements/select), with the icon map's meaning where it has one.
+// The sell form's categories (elements/select), with the icon map's meaning where it has one.
 const CATEGORIES: { value: string; icon?: IconName }[] = [
   { value: "Clothing", icon: "clothing" },
   { value: "Accessories", icon: "bags" },

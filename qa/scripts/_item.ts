@@ -1,16 +1,22 @@
 /**
  * Phase 5D §5D.1: one place that knows how a redesign item is laid out on disk.
  *
- * An item is `<app>/<kind>/<item>` (`shop/theming/palette`, `admin/pages/users`). Its folder
- * is design/references/<app>/<kind>/<item>/ (design/references/README.md), and its gate
- * files follow from the name, so no script has to be told where anything is:
+ * One flat tree (owner, 2026-11-04, one overall template). An item is `<kind>/<folder>`
+ * (`theming/palette`, `components/keypad`, `pages/kiosk-welcome`). Its folder is
+ * design/references/<kind>/<folder>/ (design/references/README.md). Which app it belongs to:
+ *   - a page carries it as the folder prefix: `pages/<app>-<route>` (shop-, kiosk-, admin-);
+ *   - every other item is the shop template's unless its gate.json says `"app": "kiosk"|"admin"`.
+ * The old `<app>/<kind>/<item>` form is still accepted on the command line. Gate files follow
+ * from the name, so no script has to be told where anything is:
  *
- *   design/references/<app>/<kind>/<item>/gate.json        what to capture (below)
- *   qa/tests/visual/redesign/<app>/<kind>-<item>.visual.spec.ts
+ *   design/references/<kind>/<folder>/gate.json            what to capture (below)
+ *   qa/tests/visual/redesign/<app>/<kind>-<item>.visual.spec.ts   (item = folder minus a page's app prefix)
  *   qa/tests/works/<app>/<kind>-<item>.works.spec.ts
  *
- * gate.json is written when the item is built, not before:
- *   { "target": "/harness/theming/palette",   path on the item's own app to capture
+ * gate.json is written when the item is built, not before (a kiosk or admin item that is not a
+ * page has a gate.json holding only its "app" until then):
+ *   { "app": "kiosk",                           non-page items of the kiosk or admin only
+ *     "target": "/harness/theming/palette",   path on the item's own app to capture
  *     "login": "buyer",                         optional: sign in first (seeded accounts)
  *     "existingRoute": "/browse",               existing pages only: today's route, for before-*.png
  *     "waitFor": "[data-harness-ready]",        optional: selector to wait for before capture
@@ -60,13 +66,15 @@ export const VIEWPORTS: Record<App, { width: number; height: number }[]> = {
 export const vpName = (v: { width: number; height: number }) => `${v.width}x${v.height}`;
 
 export interface ItemGate {
+  /** Non-page items of the kiosk or admin only; every other item is the shop template's. */
+  app?: App;
   target: string;
   login?: 'buyer' | 'seller' | 'history' | 'admin';
   existingRoute?: string;
   waitFor?: string;
   /**
    * Owner ruling 2026-11-04 (one overall template): ids of already-gated items this one is built
-   * from (`shop/components/modal`). With this set, the item needs no reference images of its own;
+   * from (`components/modal`). With this set, the item needs no reference images of its own;
    * the gate checks instead that each named item passed and that "What we take" names each one.
    */
   reuses?: string[];
@@ -79,7 +87,7 @@ export interface Item {
   app: App;
   kind: Kind;
   name: string;
-  /** `shop/theming/palette` */
+  /** `theming/palette` */
   id: string;
   dir: string;
   reviewDir: string;
@@ -92,17 +100,41 @@ export interface Item {
 }
 
 export function parseItem(raw: string | undefined): Item {
-  if (!raw) throw new Error('give the item as <app>/<kind>/<item>, e.g. shop/theming/palette');
-  const parts = raw.replace(/\\/g, '/').replace(/^design\/references\//, '').replace(/\/$/, '').split('/');
-  if (parts.length !== 3) throw new Error(`"${raw}" is not <app>/<kind>/<item>`);
-  const [app, kind, name] = parts as [App, Kind, string];
-  if (!APPS.includes(app)) throw new Error(`unknown app "${app}" (${APPS.join(', ')})`);
+  if (!raw) throw new Error('give the item as <kind>/<folder>, e.g. theming/palette or pages/kiosk-welcome');
+  let parts = raw.replace(/\\/g, '/').replace(/^design\/references\//, '').replace(/\/$/, '').split('/');
+  // The old <app>/<kind>/<item> form still works.
+  let legacyApp: App | undefined;
+  if (parts.length === 3 && (APPS as readonly string[]).includes(parts[0])) {
+    legacyApp = parts[0] as App;
+    parts = parts.slice(1);
+  }
+  if (parts.length !== 2) throw new Error(`"${raw}" is not <kind>/<folder>`);
+  const kind = parts[0] as Kind;
+  let folder = parts[1];
   if (!KINDS.includes(kind)) throw new Error(`unknown kind "${kind}" (${KINDS.join(', ')})`);
+  if (legacyApp && kind === 'pages' && !folder.startsWith(`${legacyApp}-`)) folder = `${legacyApp}-${folder}`;
 
-  const dir = path.join(REPO, 'design', 'references', app, kind, name);
+  const dir = path.join(REPO, 'design', 'references', kind, folder);
   if (!existsSync(dir)) throw new Error(`no folder ${path.relative(REPO, dir)}: is the item in INDEX.md?`);
 
-  const id = `${app}/${kind}/${name}`;
+  let app: App;
+  let name = folder;
+  if (kind === 'pages') {
+    const m = folder.match(/^(shop|admin|kiosk)-(.+)$/);
+    if (!m) throw new Error(`a page folder is pages/<app>-<route> (shop-, kiosk- or admin-), got "${folder}"`);
+    app = m[1] as App;
+    name = m[2];
+  } else {
+    const gp = path.join(dir, 'gate.json');
+    const declared = existsSync(gp) ? (JSON.parse(readFileSync(gp, 'utf8')) as { app?: App }).app : undefined;
+    app = declared ?? 'shop';
+    if (!APPS.includes(app)) throw new Error(`gate.json "app" must be one of ${APPS.join(', ')}`);
+    if (legacyApp && legacyApp !== app) {
+      throw new Error(`${legacyApp}/${kind}/${folder} is not a ${legacyApp} item: ${kind}/${folder} belongs to the ${app} app (the shop template when it says shop)`);
+    }
+  }
+
+  const id = `${kind}/${folder}`;
   return {
     app,
     kind,
@@ -131,7 +163,7 @@ export function readGate(item: Item): ItemGate {
     throw new Error(`${path.relative(REPO, item.gatePath)} is missing: write it when the item is built (see qa/scripts/_item.ts)`);
   }
   const gate = JSON.parse(readFileSync(item.gatePath, 'utf8')) as ItemGate;
-  if (!gate.target?.startsWith('/')) throw new Error(`gate.json "target" must be a path on the ${item.app} app`);
+  if (!gate.target?.startsWith('/')) throw new Error(`${path.relative(REPO, item.gatePath)}: "target" must be a path on the ${item.app} app, written when the item is built`);
   return gate;
 }
 

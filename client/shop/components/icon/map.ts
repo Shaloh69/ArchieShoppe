@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/theming/iconography/
+// Reference: design/references/theming/iconography/
 //
 // One meaning, one glyph, so the same idea always looks the same across the shop (M3
 // consistent style, ref-05). Pages ask for a meaning (<Icon name="wallet" />), never a glyph.
@@ -62,7 +62,7 @@ export const ICONS = {
   hold: Hourglass,
   notifications: Bell,
   account: UserCircle,
-  // Someone with no letters in their name to draw (shop/elements/avatar; Radix's icon fallback):
+  // Someone with no letters in their name to draw (elements/avatar; Radix's icon fallback):
   // the bare figure, since the avatar's circle is already the ring UserCircle would add.
   person: User,
   menu: List,
@@ -76,13 +76,13 @@ export const ICONS = {
   "locker-open": LockerOpen,
   kiosk: Kiosk,
   "pickup-code": Keyhole,
-  // Copying a code (shop/elements/code-display; Carbon's snippet copy button). Copied is `success`.
+  // Copying a code (elements/code-display; Carbon's snippet copy button). Copied is `success`.
   copy: Copy,
   success: CheckCircle,
   warning: WarningCircle,
   error: XCircle,
   info: Info,
-  // Status glyphs (shop/elements/status-pill; Carbon's status set, Primer's dashed draft): a
+  // Status glyphs (elements/status-pill; Carbon's status set, Primer's dashed draft): a
   // status is never colour alone.
   "in-progress": DotsThreeCircle,
   cancelled: Prohibit,

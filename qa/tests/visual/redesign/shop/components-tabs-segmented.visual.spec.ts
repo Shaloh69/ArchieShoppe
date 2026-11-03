@@ -2,12 +2,12 @@ import type { Locator, Page } from '@playwright/test';
 import { expect, settle, shot, tabTo, test } from '../_redesign';
 
 /**
- * shop/components/tabs-segmented (Phase 5D): the harness draws two tabs filling the width with
+ * components/tabs-segmented (Phase 5D): the harness draws two tabs filling the width with
  * counts and their panel, three with glyphs and one disabled, a row that overflows, the panel
  * loading, empty and failed, and segmented controls of two and three with one disabled, at every
  * shop viewport with the reduced-motion twin; then the states of a chosen tab, a tab at rest, a
  * chosen segment and a segment at rest.
- * Reference: design/references/shop/components/tabs-segmented/
+ * Reference: design/references/components/tabs-segmented/
  */
 
 const open = async (page: Page) => {
@@ -48,29 +48,29 @@ async function states(page: Page, box: Locator, name: string, focus?: Locator) {
   await page.mouse.up();
 }
 
-test('tabs and segmented harness', { tag: '@shop/components/tabs-segmented' }, async ({ page }) => {
+test('tabs and segmented harness', { tag: '@components/tabs-segmented' }, async ({ page }) => {
   await open(page);
   await shot(page, 'shop-components-tabs-segmented');
 });
 
-test('tab chosen states', { tag: '@shop/components/tabs-segmented' }, async ({ page }) => {
+test('tab chosen states', { tag: '@components/tabs-segmented' }, async ({ page }) => {
   await open(page);
   const t = page.locator('[data-frame="three"] [data-tab="top-up"]');
   await states(page, t, 'shop-components-tabs-segmented-tab-chosen', t);
 });
 
-test('tab rest states', { tag: '@shop/components/tabs-segmented' }, async ({ page }) => {
+test('tab rest states', { tag: '@components/tabs-segmented' }, async ({ page }) => {
   await open(page);
   await states(page, page.locator('[data-frame="three"] [data-tab="cash-out"]'), 'shop-components-tabs-segmented-tab-rest');
 });
 
-test('segment chosen states', { tag: '@shop/components/tabs-segmented' }, async ({ page }) => {
+test('segment chosen states', { tag: '@components/tabs-segmented' }, async ({ page }) => {
   await open(page);
   const s = page.locator('[data-frame="seg-two"] [data-segment="grid"]');
   await states(page, s, 'shop-components-tabs-segmented-segment-chosen', s.locator('input'));
 });
 
-test('segment rest states', { tag: '@shop/components/tabs-segmented' }, async ({ page }) => {
+test('segment rest states', { tag: '@components/tabs-segmented' }, async ({ page }) => {
   await open(page);
   await states(page, page.locator('[data-frame="seg-two"] [data-segment="list"]'), 'shop-components-tabs-segmented-segment-rest');
 });

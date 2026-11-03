@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, expectFocusOrder, test, type Account } from '../_works';
 
 /**
- * shop/components/modal works check (design/references/shop/components/modal/NOTES.md): the confirm
+ * components/modal works check (design/references/components/modal/NOTES.md): the confirm
  * really performs its action and only on the press; the form writes the real row and only on
  * submit. Cancel, Escape and a click on the scrim write nothing; focus is trapped inside and goes
  * back to the opener; a refusal (the API's, or no connection) is said inside and keeps the modal open.

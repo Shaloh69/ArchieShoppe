@@ -2,7 +2,7 @@ import type { Page } from '@playwright/test';
 import { API_URL, db, expect, test, type Account } from '../_works';
 
 /**
- * shop/components/toast works check (design/references/shop/components/toast/NOTES.md): a real
+ * components/toast works check (design/references/components/toast/NOTES.md): a real
  * result is announced, and the toast's action really does what it says. Saving an item shows
  * "Saved" whose Undo calls DELETE /api/wishlist/:id and the row goes; the close writes nothing; a
  * failed Undo turns into an error that offers Retry, and Retry works; a refused save is an error

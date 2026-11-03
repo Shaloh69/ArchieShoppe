@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/elements/status-pill/
+// Reference: design/references/elements/status-pill/
 //
 // A status in the reader's words: a glyph then a word on a tinted ground (GOV.UK status tags,
 // ref-01; Primer StateLabel, ref-03), never colour alone (Carbon's status glyphs, ref-02).

@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/toast/
+// Reference: design/references/components/toast/
 //
 // Harness for the shop's toast: every tone, title only and with a detail, with an action beside
 // the title or under the detail, the action running, an action that failed and offers Retry, a long

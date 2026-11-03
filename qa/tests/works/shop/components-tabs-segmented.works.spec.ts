@@ -2,7 +2,7 @@ import type { APIRequestContext, Page } from '@playwright/test';
 import { API_URL, expect, makeWorld, purgeUsers, register, test, type Account } from '../_works';
 
 /**
- * shop/components/tabs-segmented works check (design/references/shop/components/tabs-segmented/NOTES.md):
+ * components/tabs-segmented works check (design/references/components/tabs-segmented/NOTES.md):
  * the tabs list exactly the account's real purchases and sales, each fetched when its tab opens; the
  * URL keeps the tab (reload, back/forward, a fresh open); the keyboard path; a buyer-only account has
  * no Sales tab; a failed panel retries; the segmented view switches the real cards and keeps ?view=.

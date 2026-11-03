@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/shop/components/nav/
+// Reference: design/references/components/nav/
 //
 // The shop's navigation: a top bar at every width and, below 768 px, a bottom tab bar. On a wide
 // screen the destinations are plain text links after the wordmark, the current one marked by an
