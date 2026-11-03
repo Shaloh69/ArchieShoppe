@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented` and `form-layout` are GATED. Next: `shop/components/stepper` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
+items `shop/theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `shop/elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `shop/components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout` and `stepper` are GATED. Next: `shop/components/state-block` (refs + NOTES done, build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -73,9 +73,21 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   only (`504e0ab`); NOTES: segments and "Step n of N" on a phone, labelled rail with a glyph per state
   from 768, only done steps are buttons; the works check drives a three-step listing form against the
   real `POST /api/items`. Carbon's vertical story did not render headless (ruled out, in NOTES).
-- Next concrete step: build `shop/components/stepper` from its NOTES
-  (`client/shop/components/stepper/`; harness `?live=sell`; works per NOTES; visual spec; compare,
-  verdict, gate), and choose `shop/components/state-block` references meanwhile.
+- **stepper** built (`adf11ab`) and GATED, gate PASS 9/9 on the first run: `client/shop/components/stepper/`
+  (Stepper: one bar per step plus an "n of N" line below 768, a labelled rail with a ring per step from
+  768; only a done step is a button; `aria-current="step"`; a refused step shows the error mark; a
+  finished flow says "All N steps done"). Harness `?live=sell` is a three-step listing form built from
+  the stepper, form-layout and the gated fields, posting the real `POST /api/items`. Works 5/5 (one
+  real listing: row, price, locker slot), 18 baselines read. Fixed while reading: the current bar looked
+  like the done ones (now thicker, done softer); the refused bar was hidden under the done fill.
+- **state-block**: refs Primer blankslate and GOV.UK problem page saved, each opened and design only
+  (`b5f3ad4`); NOTES cover empty / empty-after-filter / error / offline / not-found / runtime error,
+  with the rule that an error is never drawn as an empty list and every block says whether money or
+  listings were affected; the works check drives `GET /api/orders/my/purchases` for a throwaway buyer
+  (empty, forced 500, aborted request, retry, announcements).
+- Next concrete step: build `shop/components/state-block` from its NOTES
+  (`client/shop/components/state-block/`; harness `?live=orders`; works per NOTES; visual spec; compare,
+  verdict, gate), and choose `shop/components/wallet-balance` references meanwhile.
 
 ## 2026-11-01, earlier: filter-bar built (works 6/6), tabs-segmented refs + NOTES + build
 
