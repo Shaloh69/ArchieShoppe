@@ -82,8 +82,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   `qa/tests/**/<app>/` did not move. Commands now: `npm run gate -- components/stepper`,
   `npm run compare -- pages/kiosk-welcome`, `npm run ref -- components/keypad <url> ...`.
   FOLDER-STRUCTURE.md, design/references/README.md, INDEX.md (Folder column), CLAUDE.md §1.1 and the hook
-  show it. **Not yet proven end to end:** one real browser gate run on the new layout (run
-  `npm run gate -- components/state-block` once; it should PASS 9/9 like before).
+  show it. **Proven end to end:** `npm run gate -- components/state-block` on the flat layout: first run failed step 6 only (`screencast.showOverlays: Target page, context or browser has been closed`, 2 of 6 tests, no pixel diff) because the shop dev server (PID 1960) had grown to 2.7 GB; the item visual set passed alone, the server was restarted by PID and the re-run is **GATE PASS 9/9**. Rule of thumb confirmed again: restart the shop dev server before a gate whenever it is over about 2 GB (`powershell Get-Process node | sort WorkingSet64`).
 - Order from here: finish the shop template (wallet-balance, top-up-form, cashout-form, order-timeline,
   review-card, seller-banner, notification-item, tutorial, then shop sprites / loading / motion /
   pages), then the kiosk (its own items first: keypad, screen-header, overlay, camera-capture,
