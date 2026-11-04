@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/receipt-summary",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "390x844", "ref-02": "768x1024" }
+}
