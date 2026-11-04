@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form` and `components/receipt-summary` are GATED too. Next: `components/order-timeline` (refs checked and NOTES written; build next). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary` and `order-timeline` are GATED too. Next: `components/review-card` (refs checked, NOTES + gate.json written; build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,22 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, latest: components/receipt-summary GATED (PASS 9/9 first run); order-timeline refs + NOTES
+## 2026-11-05, latest: components/order-timeline GATED (PASS 9/9 first run); review-card refs + NOTES
+
+- **order-timeline** (`4c461b5`): `client/shop/components/order-timeline/` (timelineSteps, OrderTimeline, skeleton,
+  LiveOrderTimeline), harness `?live=order&id=`, 14 frames. Steps only from what the API records (ORDER_CREATED,
+  ORDER_COMPLETED, HOLD_EXPIRED_AUTO_COMPLETE, refund requestedAt/processedAt) plus the step to come from holdEndsAt; never
+  "Picked up". Works 4/4 (fresh order; admin complete; real FULL refund through approval; real DENY after moving the throwaway
+  order 25 h back in the local DB; seller wording, no code; stranger 403). Shop dev server restarted (2.5 GB) before the gate.
+- **review-card refs**: Dribbble 23998538 (Review section UI) and 22402184 (Service Rating & Review), both checked; rejected
+  4257781 (752 px). API: `GET /api/reviews?sellerId=` public `{ reviews, avgRating, totalReviews }`; `POST /api/reviews`
+  rating 1..5, comment ≤1000, 403/400/409 as in NOTES. No item on a review, no edit/delete route.
+- Owed gates: none. Next concrete step: build `components/review-card` from its NOTES (card, summary, write form, live cells
+  `?live=reviews&seller=` and `?live=write&order=`, works per NOTES), then compare + gate. Restart the shop dev server by PID
+  before each gate when it is over about 2 GB (`Get-CimInstance Win32_Process` for node under client\shop; netstat misses its
+  IPv6 listener).
+
+## 2026-11-05, previous: components/receipt-summary GATED (PASS 9/9 first run); order-timeline refs + NOTES
 
 - **receipt-summary** (`1eb3e60`, `6134714`): refs Dribbble 22300413 (transaction details receipt) and 25146174 (order
   summary), both opened and checked. `client/shop/components/receipt-summary/` (OrderReceipt, RefundReceipt, ReceiptSkeleton,
