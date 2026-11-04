@@ -51,7 +51,22 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, newest: components/review-card GATED (PASS 9/9 first run)
+## 2026-11-05, newest: components/notification-item GATED (PASS 9/9 first run) + notifications backend
+
+- **Backend (additive, `docs/decisions/notifications-feed.md`)**: table `notifications` (migration `20261105020000_notifications`,
+  applied to the LOCAL DB only; live DB gets it through a deploy after a backup), `GET /api/notifications`, `POST /:id/read`,
+  `POST /read-all`, `notify()` called in the routes after the real action (orders create/complete, refund request/process,
+  top-up approve/reject, cashout approve/deny, review create). API-audit `notifications.spec.ts` 4/4. Prisma client regenerated
+  (the local API was stopped by PID and restarted for it). Not written yet: kiosk pickup, hold auto-complete, listing approve/reject.
+- **notification-item refs**: Dribbble 6571318 (unread cell treatments) and 24187646 (Day 55 Notification List), both opened and
+  checked; ref-02 downloaded by curl (`npm run ref` refuses CDN URLs, and its largest-image pick hit an empty-src img).
+- **Component**: `client/shop/components/notification-item/` (NotificationItem, NotificationList with Unread/Today/Earlier,
+  skeleton, LiveNotifications), `notificationsApi` in `lib/api-client.ts`, harness `?live=feed`, 2 works specs (real feed, mark
+  read, mark all, open row, offline, signed out, other user's rows). Shop dev server restarted by PID (1.9 GB) before the gate.
+- Owed gates: none. Next concrete step: `components/tutorial` (INDEX order): find and check two real references, write NOTES +
+  gate.json, then build, spec, baselines, compare, gate. `pages/shop-notifications` can now use `LiveNotifications` and the endpoints.
+
+## 2026-11-05, previous: components/review-card GATED (PASS 9/9 first run)
 
 - **review-card**: `client/shop/components/review-card/` (ReviewCard, ReviewSummary with per-level bars counted from the
   returned reviews, ReviewList, skeleton, LiveReviews, WriteReviewForm, LiveWriteReview), harness `?live=reviews&seller=` and

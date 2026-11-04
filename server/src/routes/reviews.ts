@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { z } from 'zod';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { prisma } from '../config/db';
+import { notify } from '../services/notificationService';
 
 const router = Router();
 
@@ -56,6 +57,8 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
       reviewer: { select: { id: true, fullName: true, avatarUrl: true } },
     },
   });
+  await notify({ userId: order.sellerId, kind: 'REVIEW_RECEIVED', title: 'You have a new review',
+    body: `${rating} out of 5${comment ? ': ' + comment.slice(0, 120) : ''}`, href: '/profile' });
   res.status(201).json({ review });
 });
 

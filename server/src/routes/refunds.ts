@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
+import { notify } from '../services/notificationService';
 import * as refundService from '../services/refundService';
 
 const router = Router();
@@ -28,6 +29,8 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     return;
   }
   const refund = await refundService.requestRefund(req.user!.userId, parsed.data);
+  await notify({ userId: refund.sellerId, kind: 'REFUND_REQUESTED', title: 'A buyer asked for a refund',
+    body: 'An admin will review it. Nothing changes in your wallet until it is decided.', href: `/orders/${refund.orderId}` });
   res.status(201).json({ refund });
 });
 
@@ -44,6 +47,13 @@ router.post('/:id/process', authenticate, adminOnly, async (req: AuthRequest, re
     adminNotes,
     classificationResult,
   );
+  if (refund) {
+    await notify({ userId: refund.buyerId, kind: 'REFUND_DECIDED',
+      title: approved ? 'Your refund was approved' : 'Your refund was denied',
+      body: approved ? `₱${Number(refund.buyerRefundAmount).toFixed(2)} was returned to your wallet.`
+        : (refund.adminNotes ? `Reason: ${refund.adminNotes}` : 'Your wallet was not changed.'),
+      href: `/orders/${refund.orderId}` });
+  }
   res.json({ refund });
 });
 

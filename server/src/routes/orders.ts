@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as orderService from '../services/orderService';
 import * as lockerService from '../services/lockerService';
+import { notify } from '../services/notificationService';
 import { sendCommandToEsp } from '../ws/espHandler';
 
 const router = Router();
@@ -61,11 +62,23 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     return;
   }
   const order = await orderService.createOrder(req.user!.userId, parsed.data);
+  const title = (order as { item?: { title?: string } }).item?.title ?? 'your item';
+  await notify({ userId: order.buyerId, kind: 'ORDER_PLACED', title: 'Your order is ready to pick up',
+    body: `${title} is held in its locker. Open the order for your pickup code.`, href: `/orders/${order.id}` });
+  await notify({ userId: order.sellerId, kind: 'ORDER_SOLD', title: 'Your item sold',
+    body: `${title} was bought and is waiting in its locker for pickup.`, href: `/orders/${order.id}` });
   res.status(201).json({ order });
 });
 
 router.post('/:id/complete', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
   const order = await orderService.completeOrder(req.params.id, req.user!.userId);
+  if (order) {
+  const title = (order as { item?: { title?: string } }).item?.title ?? 'The item';
+  await notify({ userId: order.buyerId, kind: 'ORDER_COMPLETED', title: 'Your order is complete',
+    body: `${title} was handed over. You can now review the seller.`, href: `/orders/${order.id}` });
+  await notify({ userId: order.sellerId, kind: 'ORDER_COMPLETED', title: 'Your sale is complete',
+    body: `${title} was handed over and your payout was added to your wallet.`, href: `/orders/${order.id}` });
+  }
   res.json({ order });
 });
 

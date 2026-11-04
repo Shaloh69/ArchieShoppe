@@ -73,7 +73,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | receipt-summary | Order / refund receipt | `components/receipt-summary/` | [x] | [x] | [x] | [x] |
 | order-timeline | Order and refund status timeline | `components/order-timeline/` | [x] | [x] | [x] | [x] |
 | review-card | Seller review | `components/review-card/` | [x] | [x] | [x] | [x] |
-| notification-item | One notification row + unread state | `components/notification-item/` | [ ] | [ ] | [ ] | [ ] |
+| notification-item | One notification row + unread state | `components/notification-item/` | [x] | [x] | [x] | [x] |
 | tutorial | How-it-works modal | `components/tutorial/` | [ ] | [ ] | [ ] | [ ] |
 | connection-banner | Offline banner | `components/connection-banner/` | [ ] | [ ] | [ ] | [ ] |
 | seller-banner | Become-a-seller prompt | `components/seller-banner/` | [ ] | [ ] | [ ] | [ ] |

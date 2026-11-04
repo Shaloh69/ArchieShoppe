@@ -1,5 +1,6 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
+import { notify } from '../services/notificationService';
 import * as cashoutService from '../services/cashoutService';
 
 const router = Router();
@@ -25,6 +26,8 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
 router.post('/:id/approve', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
   const { adminNotes } = req.body;
   const request = await cashoutService.approveCashout(req.params.id, req.user!.userId, adminNotes);
+  await notify({ userId: request.userId, kind: 'CASHOUT_DECIDED', title: 'Your cashout was sent',
+    body: `₱${Number(request.amount).toFixed(2)} was sent to your account.`, href: '/wallet' });
   res.json({ request });
 });
 
@@ -32,6 +35,8 @@ router.post('/:id/approve', authenticate, adminOnly, async (req: AuthRequest, re
 router.post('/:id/deny', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
   const { adminNotes } = req.body;
   const request = await cashoutService.denyCashout(req.params.id, req.user!.userId, adminNotes);
+  await notify({ userId: request.userId, kind: 'CASHOUT_DECIDED', title: 'Your cashout was denied',
+    body: `₱${Number(request.amount).toFixed(2)} was returned to your wallet.`, href: '/wallet' });
   res.json({ request });
 });
 

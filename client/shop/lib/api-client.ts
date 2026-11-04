@@ -416,6 +416,34 @@ export const reviewsApi = {
     ),
 };
 
+// ─── Notifications ───────────────────────────────────────────────────────────
+export type ApiNotificationKind =
+  | "ORDER_PLACED" | "ORDER_SOLD" | "ORDER_COMPLETED" | "REFUND_REQUESTED"
+  | "REFUND_DECIDED" | "TOPUP_DECIDED" | "CASHOUT_DECIDED" | "REVIEW_RECEIVED";
+
+export interface ApiNotification {
+  id: string;
+  userId?: string;
+  kind: ApiNotificationKind;
+  title: string;
+  body: string;
+  href?: string | null;
+  readAt: string | null;
+  createdAt: string;
+}
+
+export const notificationsApi = {
+  list: (params?: { unread?: boolean; limit?: number }) => {
+    const qs = new URLSearchParams();
+    if (params?.unread) qs.set("unread", "1");
+    if (params?.limit) qs.set("limit", String(params.limit));
+    const q = qs.toString();
+    return apiFetch<{ notifications: ApiNotification[]; unreadCount: number }>(`/api/notifications${q ? `?${q}` : ""}`);
+  },
+  markRead: (id: string) => apiFetch<{ notification: ApiNotification }>(`/api/notifications/${id}/read`, { method: "POST" }),
+  markAllRead: () => apiFetch<{ updated: number }>("/api/notifications/read-all", { method: "POST" }),
+};
+
 // ─── Reports (admin) ──────────────────────────────────────────────────────────
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),

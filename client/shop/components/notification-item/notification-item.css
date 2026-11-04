@@ -1,0 +1,181 @@
+/* Reference: design/references/components/notification-item/
+
+   A row: round icon, bold title with the time on the right, one line of body, an unread dot. Unread is a dot,
+   a bold title, a tinted row and a left edge, never colour alone (Notification cells, ref-01). The list is an
+   "Unread (n)" head with "Mark all as read", then "Today" and "Earlier" (Day 55 Notification List, ref-02). */
+
+@layer components {
+  .notification-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+    max-width: 44rem;
+  }
+
+  .notification-group-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sp-3);
+    padding-bottom: var(--spacing-sp-2);
+    border-bottom: 1px solid var(--color-paper-7);
+  }
+
+  .notification-rows {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .notification-rows > li + li {
+    border-top: 1px solid var(--color-paper-6);
+  }
+
+  .notification-item {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background-color: var(--color-paper-1);
+  }
+
+  .notification-item[data-unread] {
+    background-color: var(--color-tag-2);
+    box-shadow: inset 4px 0 0 var(--color-tag-9);
+  }
+
+  .notification-main {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: start;
+    column-gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border: 0;
+    background: none;
+    color: inherit;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .notification-main:hover {
+    background-color: var(--color-paper-3);
+  }
+  .notification-item[data-unread] .notification-main:hover {
+    background-color: var(--color-tag-3);
+  }
+
+  .notification-main:focus-visible,
+  .notification-mark:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: -2px;
+  }
+
+  .notification-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background-color: var(--color-paper-4);
+    color: var(--color-paper-12);
+  }
+  .notification-item[data-unread] .notification-icon {
+    background-color: var(--color-tag-4);
+  }
+
+  .notification-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-1);
+    min-width: 0;
+  }
+
+  .notification-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    column-gap: var(--spacing-sp-3);
+  }
+
+  .notification-title {
+    font-weight: 500;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .notification-item[data-unread] .notification-title {
+    font-weight: 700;
+  }
+
+  .notification-ago {
+    white-space: nowrap;
+  }
+
+  .notification-body {
+    overflow-wrap: anywhere;
+  }
+
+  .notification-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+    margin-top: 0.4rem;
+    border-radius: 999px;
+    background-color: var(--color-tag-9);
+  }
+
+  .notification-mark {
+    align-self: flex-start;
+    margin: 0 0 var(--spacing-sp-3) calc(var(--spacing-sp-4) + 2.5rem + var(--spacing-sp-3));
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper-12);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .notification-mark:disabled {
+    color: var(--color-paper-9);
+    cursor: not-allowed;
+  }
+
+  .notification-error {
+    margin-bottom: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3);
+    border: 1px solid var(--color-critical-7);
+    border-radius: var(--radius-control);
+    background-color: var(--color-critical-2);
+    color: var(--color-critical-12);
+  }
+
+  .notification-skeleton {
+    flex-direction: row;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+  }
+  .notification-skeleton .notification-text {
+    flex: 1;
+  }
+  .notification-shimmer {
+    display: block;
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-4);
+  }
+  .notification-icon.notification-shimmer {
+    border-radius: 999px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .notification-shimmer {
+      animation: notification-pulse 1.4s ease-in-out infinite;
+    }
+  }
+  @keyframes notification-pulse {
+    50% {
+      opacity: 0.55;
+    }
+  }
+}

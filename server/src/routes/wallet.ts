@@ -1,6 +1,7 @@
 import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
+import { notify } from '../services/notificationService';
 import * as walletService from '../services/walletService';
 import * as manualTopUpService from '../services/manualTopUpService';
 import * as cashoutService from '../services/cashoutService';
@@ -75,6 +76,10 @@ router.post('/admin/top-ups/:id/approve', authenticate, adminOnly, async (req: A
   const request = await manualTopUpService.decideManualTopUp(
     req.params.id, req.user!.userId, 'approve', adminNotesOf(req.body),
   );
+  await notify({ userId: request.userId, kind: 'TOPUP_DECIDED',
+    title: 'Top-up approved',
+    body: `₱${Number(request.amount).toFixed(2)} was added to your wallet.`,
+    href: '/wallet' });
   res.json({ request });
 });
 
@@ -82,6 +87,10 @@ router.post('/admin/top-ups/:id/reject', authenticate, adminOnly, async (req: Au
   const request = await manualTopUpService.decideManualTopUp(
     req.params.id, req.user!.userId, 'reject', adminNotesOf(req.body),
   );
+  await notify({ userId: request.userId, kind: 'TOPUP_DECIDED',
+    title: 'Top-up rejected',
+    body: `Your top-up of ₱${Number(request.amount).toFixed(2)} was not accepted. Your wallet was not changed.`,
+    href: '/wallet' });
   res.json({ request });
 });
 
