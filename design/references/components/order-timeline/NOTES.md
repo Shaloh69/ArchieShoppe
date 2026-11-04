@@ -60,3 +60,24 @@ On the harness's live cell (`?live=order&id=<orderId>`), throwaway buyer and sel
    admin approves, "Refund approved" with `buyerRefundAmount`; the order of steps follows the times.
 4. **A denied refund** (policy DENY set in the local DB, the window passed) shows "Refund denied" and "Sale complete".
 5. **The seller's view** shows the seller's wording and never the pickup code; a stranger gets the failed state (403).
+
+## Reference comparison (read 2026-11-05: review/side-by-side-ref-02-moj-timeline.png at 768, all 14 frames legible; ref-01 at 390 and frame crops at 390 and 1440)
+
+- **ref-01 (Dtail Tracking History): matches the intent.** A vertical line with a mark per step, the small date-time over a
+  plain sentence, oldest first, and the step still to come drawn faded (dashed ring, dashed line into it, muted text).
+  Deliberately different: the gated icons in the marks instead of one tick for all, paper tones not red, no map or courier.
+- **ref-02 (MOJ Timeline): matches the intent.** A bold title with who did it in muted text ("by you", "by an admin",
+  "automatically"), then the date, then one sentence. Deliberately different: oldest first; no links or details toggles in
+  a step; a mark per step instead of MOJ's tick on a solid bar.
+- Caution (pickup time ended) and critical (refund denied) marks carry their colour and their own glyph, never colour alone.
+- Fixed after reading: the Paid step first said "The item waits in locker A3", which stayed on completed and refunded orders;
+  the locker now lives only in the step to come.
+
+## Evidence (2026-11-05)
+
+- Works: `qa/tests/works/shop/components-order-timeline.works.spec.ts` 4/4 against the real API and DB (fresh order: Paid at the
+  DB's ORDER_CREATED time + the faded pickup step; admin complete adds "Sale complete by an admin", no "picked up" anywhere;
+  a real FULL refund adds Refund asked, Waiting for an admin, then Refund approved with the amount, times in order; an order
+  moved 25 h back in the local DB gets the real DENY: Refund denied automatically + Sale complete automatically; seller wording,
+  no pickup code in the DOM; stranger 403 "Access denied").
+- Visual: harness `/harness/components/order-timeline`, 14 frames at 390, 768 and 1440 plus reduced motion.

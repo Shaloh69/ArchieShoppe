@@ -1,0 +1,120 @@
+/* Reference: design/references/components/order-timeline/
+
+   A vertical line with a mark per step and the step still to come faded (Dtail Tracking History, ref-01);
+   a bold title with who did it, the date, then one sentence (MOJ Timeline, ref-02). One column at every
+   width, at most 40rem. */
+
+@layer components {
+  .timeline {
+    max-width: 40rem;
+  }
+
+  .timeline-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .timeline-step {
+    position: relative;
+    display: grid;
+    grid-template-columns: 32px minmax(0, 1fr);
+    column-gap: var(--spacing-sp-3);
+    padding-bottom: var(--spacing-sp-5);
+  }
+
+  /* The line runs from under each mark to the next one. */
+  .timeline-step:not(:last-child)::before {
+    content: "";
+    position: absolute;
+    left: 15px;
+    top: 32px;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--color-paper-7);
+  }
+
+  /* The step still to come: a dashed line into it, as ref-01's dotted track. */
+  .timeline-step:has(+ [data-tone="next"])::before,
+  .timeline-step:has(+ [data-tone="caution"])::before {
+    background: repeating-linear-gradient(to bottom, var(--color-paper-7) 0 4px, transparent 4px 8px);
+  }
+
+  .timeline-step:last-child {
+    padding-bottom: 0;
+  }
+
+  .timeline-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 999px;
+    border: 2px solid var(--color-paper-8);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-12);
+  }
+
+  .timeline-step[data-tone="next"] .timeline-mark {
+    border-style: dashed;
+    color: var(--color-paper-11);
+  }
+
+  .timeline-step[data-tone="caution"] .timeline-mark {
+    border-color: var(--color-caution-9, var(--color-paper-9));
+    color: var(--color-caution-11, var(--color-paper-12));
+  }
+
+  .timeline-step[data-tone="critical"] .timeline-mark {
+    border-color: var(--color-critical-9, var(--color-paper-9));
+    color: var(--color-critical-11, var(--color-paper-12));
+  }
+
+  .timeline-body {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-top: 4px;
+    min-width: 0;
+  }
+
+  .timeline-title {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+  }
+
+  .timeline-title strong {
+    font-weight: 700;
+  }
+
+  .timeline-by,
+  .timeline-at {
+    color: var(--color-paper-11);
+  }
+
+  .timeline-at {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .timeline-text {
+    margin-top: var(--spacing-sp-1);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+  }
+
+  .timeline-step[data-tone="next"] .timeline-title,
+  .timeline-step[data-tone="next"] .timeline-text {
+    color: var(--color-paper-11);
+  }
+
+  .timeline-bar {
+    display: block;
+    max-width: 100%;
+    margin-bottom: var(--spacing-sp-1);
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-4);
+  }
+}

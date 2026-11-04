@@ -29,6 +29,7 @@ import WalletBalanceHarness from "./components/wallet-balance";
 import TopUpFormHarness from "./components/top-up-form";
 import CashoutFormHarness from "./components/cashout-form";
 import ReceiptSummaryHarness from "./components/receipt-summary";
+import OrderTimelineHarness from "./components/order-timeline";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -192,5 +193,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Receipts",
     reference: "design/references/components/receipt-summary/",
     component: ReceiptSummaryHarness,
+  },
+  "components/order-timeline": {
+    title: "Order timeline",
+    reference: "design/references/components/order-timeline/",
+    component: OrderTimelineHarness,
   },
 };
