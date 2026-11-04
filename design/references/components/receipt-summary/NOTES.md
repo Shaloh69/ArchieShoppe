@@ -15,7 +15,8 @@ Status: 2 references saved and checked.
   paid, item price + service fee), `status` (HELD, COMPLETED, REFUND_REQUESTED, REFUNDED, PARTIAL_REFUND, CANCELLED), `slotId`,
   `personalCode` (**the buyer's response only**; the seller's has none), `holdEndsAt`, `createdAt`, `item` (title, imageUrl,
   category), `seller`, `buyer`, `refund`, `events[]`. The **ORDER_CREATED event's `metadata` holds `{ basePrice, serviceFee,
-  totalAmount }`** as charged; older orders may not have it, and then only the total is shown (no invented split).
+  totalAmount }`** as charged; an older order without it is split from the item's price, exactly as the server settles it
+  (`orderService.saleSplit`: seller payout = min(item price, total), fee = the rest), so no figure is invented.
 - `GET /api/refunds/:id` (auth, buyer, seller or admin) `{ refund }`: `amount` (the order total), `policy` (FULL under 12 h,
   PARTIAL 12-24 h, DENY after), `buyerRefundAmount` (100% / 75% / 0), `sellerFeeAmount` (0 / 25% / 100%, paid to the seller when
   approved), `status` (REQUESTED, PROCESSING, APPROVED, PARTIAL_APPROVED, DENIED), `requestedAt`, `processedAt`, `order` (item,
@@ -47,7 +48,9 @@ Status: 2 references saved and checked.
 ## Our states to design
 
 - **Order, buyer:** HELD (pickup code live, pick up before), HELD past its time (late), COMPLETED (code closed),
-  REFUND_REQUESTED (return code), REFUNDED, PARTIAL_REFUND, CANCELLED; an old order with no recorded split (total only).
+  REFUND_REQUESTED (return code), REFUNDED, PARTIAL_REFUND, CANCELLED; an old order with no recorded split (split from the
+  item price as the server does). When the code ticket shows the locker and deadline, the rows do not repeat them; the
+  status is the pill in the head only.
 - **Order, seller view:** no pickup code (a line says only the buyer has it), "Awaiting pickup", the money block reads
   "You receive" the item price.
 - **Refund:** REQUESTED FULL, REQUESTED PARTIAL (75% back, 25% kept for the seller), APPROVED, PARTIAL_APPROVED, DENIED (past the

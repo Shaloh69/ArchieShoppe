@@ -1,0 +1,209 @@
+/* Reference: design/references/components/receipt-summary/
+
+   The head (status, outcome, the figure large), the item with its photo tile and the tinted money block
+   with the total as the largest line on the left (Order Summary, ref-02); the code ticket and the
+   label/value rows split by a dashed rule, then one help line, on the right from 768 (Transaction
+   Details, ref-01). One column at 390. */
+
+@layer components {
+  .receipt {
+    display: grid;
+    gap: var(--spacing-sp-6);
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-1);
+    max-width: 60rem;
+  }
+
+  @media (min-width: 768px) {
+    .receipt {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      gap: var(--spacing-sp-7);
+      padding: var(--spacing-sp-6);
+    }
+  }
+
+  .receipt-main,
+  .receipt-side {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    min-width: 0;
+  }
+
+  .receipt-head {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-2);
+  }
+
+  .receipt-title {
+    margin-top: var(--spacing-sp-1);
+  }
+
+  .receipt-figure-label {
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .receipt-figure {
+    font-size: 40px;
+    line-height: 44px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.02em;
+  }
+
+  .receipt-item {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+  }
+
+  .receipt-item-photo {
+    flex: none;
+    width: 64px;
+  }
+
+  .receipt-item-text {
+    min-width: 0;
+  }
+
+  .receipt-item-title {
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-muted,
+  .receipt-note,
+  .receipt-help {
+    color: var(--color-paper-11);
+  }
+
+  .receipt-money {
+    padding: var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-3);
+  }
+
+  .receipt-money dl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+  }
+
+  .receipt-money dl > div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--spacing-sp-3);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    color: var(--color-paper-11);
+  }
+
+  .receipt-money dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .receipt-money .receipt-money-total {
+    margin-top: var(--spacing-sp-2);
+    padding-top: var(--spacing-sp-3);
+    border-top: 1px solid var(--color-paper-7);
+    font-size: var(--type-title-3-size, 20px);
+    line-height: var(--type-title-3-lh, 28px);
+    font-weight: 700;
+    color: var(--color-paper-12);
+  }
+
+  .receipt-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sp-3);
+  }
+
+  .receipt-rows {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+  }
+
+  .receipt-rows > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: var(--spacing-sp-4);
+  }
+
+  .receipt-rows dt {
+    flex: none;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .receipt-rows dd {
+    margin: 0;
+    min-width: 0;
+    text-align: right;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+
+  /* A 25-character cuid has to fit one line beside its label in the 768 column. */
+  .receipt-rows dd.receipt-mono {
+    font-size: 13px;
+    line-height: 20px;
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .receipt-dash {
+    margin: 0;
+    border: 0;
+    border-top: 1px dashed var(--color-paper-7);
+  }
+
+  .receipt-bar {
+    display: block;
+    max-width: 100%;
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-4);
+  }
+
+  @media print {
+    body:has([data-receipt-printing]) * {
+      visibility: hidden;
+    }
+    /* Scoped under the same :has() so it outweighs the rule above (0,2,1 over 0,1,1). */
+    body:has([data-receipt-printing]) [data-receipt-printing],
+    body:has([data-receipt-printing]) [data-receipt-printing] * {
+      visibility: visible;
+    }
+    [data-receipt-printing] {
+      position: absolute;
+      inset: 0 auto auto 0;
+      width: 100%;
+      border: 0;
+    }
+    [data-receipt-printing] [data-receipt-actions],
+    [data-receipt-printing] .code-copy {
+      display: none;
+    }
+  }
+}

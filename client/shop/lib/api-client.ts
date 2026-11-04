@@ -523,6 +523,8 @@ export interface ApiOrderEvent {
   id: string;
   event: string;
   actor: string;
+  /** ORDER_CREATED carries { basePrice, serviceFee, totalAmount } as charged (orderService.createOrder). */
+  metadata?: Record<string, unknown> | null;
   createdAt: string;
 }
 
@@ -634,6 +636,8 @@ export interface ApiRefund {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+  /** GET /api/refunds/:id includes the order with its item and events (refundService.getRefundById). */
+  order?: ApiOrder;
 }
 
 export interface ApiOverview {
