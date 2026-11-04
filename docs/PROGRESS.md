@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form` is GATED too. Next: `components/receipt-summary` (references still to choose). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form` and `components/receipt-summary` are GATED too. Next: `components/order-timeline` (refs checked and NOTES written; build next). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,25 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, latest: components/cashout-form GATED (PASS 9/9 first run)
+## 2026-11-05, latest: components/receipt-summary GATED (PASS 9/9 first run); order-timeline refs + NOTES
+
+- **receipt-summary** (`1eb3e60`, `6134714`): refs Dribbble 22300413 (transaction details receipt) and 25146174 (order
+  summary), both opened and checked. `client/shop/components/receipt-summary/` (OrderReceipt, RefundReceipt, ReceiptSkeleton,
+  LiveReceipt), harness `?live=order&id=` / `?live=refund&id=`, 17 frames. Works 5/5 against the real API and DB (total and
+  split = ORDER_CREATED metadata = the wallet debit; pickup code = DB; seller view has no code in the DOM; 403/404/offline
+  then Try again; a real FULL refund through admin approval, wallet whole; Print prints only the receipt). Fixed on the
+  way: the print stylesheet's visible rule lost on specificity to `body:has() *` (now scoped under the same `:has()`); a
+  denied refund no longer says "Kept for the seller" for the whole total. Additive client types: `ApiOrderEvent.metadata`,
+  `ApiRefund.order` (the API already sent both). Shop dev server restarted by PID at 1.8 GB before the gate.
+- **order-timeline**: Dribbble 6549448 (Dtail Tracking History) and MOJ Design System Timeline (`.moj-timeline`), both checked;
+  rejected Dribbble 23135142 (a shipments table, deleted), 4961456 (video, no still), 5264570 (800 px). NOTES: only
+  ORDER_CREATED, ORDER_COMPLETED, HOLD_EXPIRED_AUTO_COMPLETE are order events; refund times from the refund row; no
+  "Picked up" (a kiosk pickup is not recorded where the shop can read it). No new endpoint needed.
+- Owed gates: none. Next concrete step: build `components/order-timeline` from its NOTES (harness, `?live=order&id=` cell,
+  works spec per NOTES; for the DENY case move the order's createdAt back 25 h in the local DB before requesting the refund),
+  then compare + gate.
+
+## 2026-11-05, previous: components/cashout-form GATED (PASS 9/9 first run)
 
 - **cashout-form** (`ba8f029`): refs Dribbble 15012464 (Outpay Withdraw Money) and 5789187 (Funds Received), both opened and checked,
   NOTES + gate.json. `client/shop/components/cashout-form/` (CashoutForm, CashoutReceived, LiveCashoutForm), harness
