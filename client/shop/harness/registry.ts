@@ -27,6 +27,7 @@ import StateBlockHarness from "./components/state-block";
 import FormLayoutHarness from "./components/form-layout";
 import WalletBalanceHarness from "./components/wallet-balance";
 import TopUpFormHarness from "./components/top-up-form";
+import CashoutFormHarness from "./components/cashout-form";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -180,5 +181,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Top-up form",
     reference: "design/references/components/top-up-form/",
     component: TopUpFormHarness,
+  },
+  "components/cashout-form": {
+    title: "Cash-out form",
+    reference: "design/references/components/cashout-form/",
+    component: CashoutFormHarness,
   },
 };
