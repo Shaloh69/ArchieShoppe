@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. Next: `components/notification-item` (no references yet: find and check two, write NOTES + gate.json, then build). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. `components/notification-item` and `components/tutorial` are GATED too. Next: `components/connection-banner` (no references yet). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,19 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, newest: components/notification-item GATED (PASS 9/9 first run) + notifications backend
+## 2026-11-05, newest: components/tutorial GATED (PASS 9/9)
+
+- **tutorial refs**: Dribbble 5673428 (Onboarding modal) and 14559212 (Progress Bar Modal wizard), both opened and checked; downloaded
+  by browser-found CDN URL (`npm run ref` found no image on either page).
+- **Component**: `client/shop/components/tutorial/` (TutorialDialog on Modal kind form + Stepper + SegmentedControl; Buying 4 steps,
+  Selling 5; every exit writes `ut_tutorial_seen`; no fee, price or code quoted), harness `?live=tutorial`, works 4/4 (no backend),
+  baselines at 390/768/1440 + reduced-motion. Stepper labels are visually hidden in the tour (they truncated); the old
+  `components/unithrift/tutorial-modal.tsx` is still what shop-nav uses until the nav/pages are rebuilt on the new one.
+- **Gate history**: the first two runs failed only because Docker Desktop had stopped (MySQL 3309, API, apps down); restarted Docker,
+  third run PASS 9/9. Owed gates: none.
+- Next concrete step: `components/connection-banner` (INDEX order): find and check two real references, NOTES + gate.json, then build.
+
+## 2026-11-05, previous: components/notification-item GATED (PASS 9/9 first run) + notifications backend
 
 - **Backend (additive, `docs/decisions/notifications-feed.md`)**: table `notifications` (migration `20261105020000_notifications`,
   applied to the LOCAL DB only; live DB gets it through a deploy after a backup), `GET /api/notifications`, `POST /:id/read`,

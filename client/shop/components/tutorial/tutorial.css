@@ -1,0 +1,75 @@
+/* Reference: design/references/components/tutorial/
+
+   One idea per step: a glyph tile above a title and two lines (Onboarding modal, ref-01), the Stepper on top and
+   Back / Next at the bottom right (Progress Bar Modal, ref-02). Skip tour sits quiet at the left. */
+
+@layer components {
+  .tutorial-body {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    padding-top: var(--spacing-sp-2);
+  }
+
+  .tutorial-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    min-height: 13rem;
+    padding: var(--spacing-sp-6) var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-2);
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .tutorial-tile {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    height: 5rem;
+    border-radius: var(--radius-card);
+    background-color: var(--color-tag-3);
+    color: var(--color-paper-12);
+  }
+
+  /* The step's name is the card's title, so the rail keeps its rings and "n of N" and drops the clipped labels. */
+  .tutorial-stepper .step-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* On the harness's frames the panel must hold the whole tour without scrolling. */
+  .modal-stage .modal-panel:has([data-tutorial]) {
+    max-height: 680px;
+  }
+
+  .tutorial-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--spacing-sp-3);
+  }
+
+  .tutorial-actions .tutorial-skip {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+
+  @media (min-width: 768px) {
+    .tutorial-actions {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .tutorial-actions .tutorial-skip {
+      margin-right: auto;
+      order: 0;
+    }
+  }
+}

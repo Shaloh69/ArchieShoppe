@@ -32,6 +32,7 @@ import ReceiptSummaryHarness from "./components/receipt-summary";
 import OrderTimelineHarness from "./components/order-timeline";
 import ReviewCardHarness from "./components/review-card";
 import NotificationItemHarness from "./components/notification-item";
+import TutorialHarness from "./components/tutorial";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -210,5 +211,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Notifications",
     reference: "design/references/components/notification-item/",
     component: NotificationItemHarness,
+  },
+  "components/tutorial": {
+    title: "How it works",
+    reference: "design/references/components/tutorial/",
+    component: TutorialHarness,
   },
 };
