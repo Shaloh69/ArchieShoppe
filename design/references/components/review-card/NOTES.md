@@ -59,3 +59,15 @@ order completed by the admin route:
 4. **The API's refusals as written, nothing created:** a second review on the same order (409), a review on a HELD order
    (400), a review by the seller (403), offline.
 5. **Public cards never show the full surname** of the reviewer.
+
+## Reference comparison (read 2026-11-05)
+
+Side-by-sides: `review/side-by-side-ref-01-dribbble-review-section.png` (1440), `review/side-by-side-ref-02-dribbble-service-rating-review.png` (390); current captures at 390, 768, 1440 in `review/`.
+
+- **ref-01 matches in intent:** a review is avatar, short name, "3 days ago", the score and stars on the right, then the text; the summary card has the average large, stars, the count and one bar per level (5 down to 1), the bar counts taken from the reviews the API returned. At 768 and up the summary sits beside the list; under 480 the score drops under the name so the name never truncates.
+- **ref-01 deliberately differs:** marigold bars not purple, a word beside the stars ("Great") because stars alone carry nothing, no category scores, no photo thumbs, no "Read all reviews" (the list shows them all), no "Verified"; the name is first name and last initial only.
+- **ref-02 matches in intent:** the write form is stars first, an optional text box, one save ("Post review"); the posted review is drawn as a card right after ("Thanks, your review is posted").
+- **ref-02 deliberately differs:** no phone frame or green bar, no separate "Save Rating" step, no edit or delete icons (the API has none); a failed save is a form summary that says "Nothing was changed" with the API's own sentence.
+- Long comments clamp to 5 lines with "Show all" / "Show less" (a real button, `aria-expanded`).
+
+Works (`qa/tests/works/shop/components-review-card.works.spec.ts`, 3/3 against the real API and DB): posting writes the row and draws the card; two reviews from two buyers give summary and bars equal to the API's `avgRating`, `totalReviews` and per-level counts; no stars and over 1,000 characters are refused with zero requests; 400 (held order), 403 (seller), 409 (second review) and offline show the API's words and create nothing; the card shows "Works B." and never the full name.

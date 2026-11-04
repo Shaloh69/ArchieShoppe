@@ -1,0 +1,175 @@
+/* Reference: design/references/components/review-card/
+
+   A summary card (the average large, stars, the count, a bar per level) beside or above the review cards:
+   avatar, short name, how long ago, the score on the right, then the text (Review section UI, ref-01).
+   One column under 768px; from 768px the summary sits beside the list. */
+
+@layer components {
+  .review-list {
+    display: grid;
+    gap: var(--spacing-sp-5);
+    max-width: 64rem;
+  }
+
+  @media (min-width: 768px) {
+    .review-list {
+      grid-template-columns: 16rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .review-summary,
+  .review-card,
+  .review-write {
+    padding: var(--spacing-sp-4);
+    border: 1px solid var(--color-paper-7);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-1);
+  }
+
+  .review-summary {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+  }
+
+  .review-summary-big {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-1);
+  }
+
+  .review-summary-number {
+    font-size: 3rem;
+    line-height: 1;
+    font-weight: 700;
+    color: var(--color-paper-12);
+  }
+
+  .review-bars {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .review-bar {
+    display: grid;
+    grid-template-columns: 1rem minmax(0, 1fr) 2rem;
+    align-items: center;
+    column-gap: var(--spacing-sp-2);
+  }
+
+  .review-bar-track {
+    display: block;
+    height: 8px;
+    border-radius: 999px;
+    background-color: var(--color-paper-4);
+    overflow: hidden;
+  }
+
+  .review-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background-color: var(--color-tag-9);
+  }
+
+  .review-cards {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .review-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+  }
+
+  .review-card-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--spacing-sp-3);
+  }
+
+  .review-card-who {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .review-card-who strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .review-card-score {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  @media (max-width: 479px) {
+    .review-card-head {
+      grid-template-columns: auto minmax(0, 1fr);
+      row-gap: var(--spacing-sp-2);
+    }
+    .review-card-score {
+      grid-column: 1 / -1;
+      justify-content: flex-start;
+    }
+  }
+
+  .review-card-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 5;
+    line-clamp: 5;
+    overflow: hidden;
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+  }
+  .review-card-text[data-open] {
+    display: block;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+
+  .review-card-more {
+    align-self: flex-start;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-paper-12);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    cursor: pointer;
+  }
+  .review-card-more:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+
+  .review-write {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    max-width: 40rem;
+  }
+
+  .review-skeleton {
+    display: block;
+    max-width: 100%;
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-4);
+  }
+}

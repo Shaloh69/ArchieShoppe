@@ -30,6 +30,7 @@ import TopUpFormHarness from "./components/top-up-form";
 import CashoutFormHarness from "./components/cashout-form";
 import ReceiptSummaryHarness from "./components/receipt-summary";
 import OrderTimelineHarness from "./components/order-timeline";
+import ReviewCardHarness from "./components/review-card";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -198,5 +199,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Order timeline",
     reference: "design/references/components/order-timeline/",
     component: OrderTimelineHarness,
+  },
+  "components/review-card": {
+    title: "Seller reviews",
+    reference: "design/references/components/review-card/",
+    component: ReviewCardHarness,
   },
 };

@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary` and `order-timeline` are GATED too. Next: `components/review-card` (refs checked, NOTES + gate.json written; build next). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. Next: `components/notification-item` (no references yet: find and check two, write NOTES + gate.json, then build). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,18 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, latest: components/order-timeline GATED (PASS 9/9 first run); review-card refs + NOTES
+## 2026-11-05, newest: components/review-card GATED (PASS 9/9 first run)
+
+- **review-card**: `client/shop/components/review-card/` (ReviewCard, ReviewSummary with per-level bars counted from the
+  returned reviews, ReviewList, skeleton, LiveReviews, WriteReviewForm, LiveWriteReview), harness `?live=reviews&seller=` and
+  `?live=write&order=`. Public name is first name + last initial. Long comments clamp to 5 lines with Show all. Works 3/3 against
+  the real API and DB (post writes the row; two reviewers give API-equal average, count and bars; no stars and over 1,000 chars
+  refused with no request; 400/403/409/offline shown as written, nothing created). Fix on the way: the harness waits for the
+  query string before drawing, so live cells never flash the static grid.
+- Owed gates: none. Next concrete step: `components/notification-item` (INDEX order): find and check two real references
+  (one specific design each, design only), write NOTES + gate.json, then build, spec, baselines, compare, gate.
+
+## 2026-11-05, previous: components/order-timeline GATED (PASS 9/9 first run); review-card refs + NOTES
 
 - **order-timeline** (`4c461b5`): `client/shop/components/order-timeline/` (timelineSteps, OrderTimeline, skeleton,
   LiveOrderTimeline), harness `?live=order&id=`, 14 frames. Steps only from what the API records (ORDER_CREATED,
