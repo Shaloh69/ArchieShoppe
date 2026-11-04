@@ -72,3 +72,30 @@ listing bought through `POST /api/orders`:
    after the admin approves through the real route it shows Approved, the wallet is back to its pre-purchase balance, and the
    order receipt reads Refunded with the code closed.
 5. **Print receipt** calls `window.print` once (stubbed), and the print stylesheet hides everything but the receipt.
+
+## Reference comparison (read 2026-11-05: review/side-by-side-ref-01-*.png, ref-02-*.png; the harness is one tall page, so read from per-frame crops at 390, 768 and 1440 of held, late, seller, refund-partial, refund-approved, refund-denied, loading)
+
+- **ref-01 (Transaction Details): matches the intent.** The result comes first: the status pill, the outcome in words
+  ("Paid from your wallet", "Refund approved", "Pickup time over") and the figure large; then label/value rows in two
+  groups split by a dashed rule (who and the refund rule, then the dates and the IDs), one quiet help line, one action
+  (Print receipt). Deliberately different: a paper card, not the dark theme; the gated code ticket sits above the rows
+  (the one thing a buyer needs at the kiosk); no promo strip, no "Completed!" before anything has completed, print in
+  place of share. The rows never repeat what the ticket shows (locker, deadline); the status is shown once, in the head.
+- **ref-02 (Order Summary): matches the intent.** The item row with its photo tile (the gated item-photo plate when there is
+  no photo) and the tinted money block: two lines, a rule, the total as the largest line. Deliberately different: one
+  second-hand item, so no quantity, variants, remove or wishlist; the only extra is the service fee read from the order
+  (no shipping or tax); the block is reread for a refund (Order total, Kept for the seller, Back to your wallet) and a seller
+  (The buyer paid, Service fee kept by UniThrift, You receive).
+- Fixed after reading the crops: the late frame first still said "Paid from your wallet" beside a ticket saying the pickup
+  ended (now "Pickup time over"); IDs wrapped mid-word at 768 (now 13 px, one line); a denied refund said "Kept for the seller"
+  for the whole total, which is not what the server does (the sale settles normally), now "The sale stands".
+- At 390 the receipt is one column: head, item, money, print, then the ticket and rows. At 768 and 1440 it is two columns.
+
+## Evidence (2026-11-05)
+
+- Works: `qa/tests/works/shop/components-receipt-summary.works.spec.ts` 5/5 against the real API and DB (the total, price
+  and fee equal the ORDER_CREATED record and the wallet debit, pickup code = DB, locker = slot; the seller's page has no code
+  anywhere in the DOM and reads ₱200 received; stranger 403 "Access denied", unknown 404 "Order not found", offline, then Try
+  again draws it; a real FULL refund shows Requested, after the admin route Approved, wallet back to ₱1,000, order Refunded with
+  the code closed; Print calls print once and the print media hides the page and the actions).
+- Visual: harness `/harness/components/receipt-summary`, 17 frames at 390, 768 and 1440 plus reduced motion.
