@@ -69,7 +69,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | state-block | Empty / error / offline | `components/state-block/` | [x] | [x] | [x] | [x] |
 | wallet-balance | Balance card + top-up entry | `components/wallet-balance/` | [x] | [x] | [x] | [x] |
 | top-up-form | GCash top-up form and receipt | `components/top-up-form/` | [x] | [x] | [x] | [x] |
-| cashout-form | Cashout request form | `components/cashout-form/` | [ ] | [ ] | [ ] | [ ] |
+| cashout-form | Cashout request form | `components/cashout-form/` | [x] | [x] | [x] | [x] |
 | receipt-summary | Order / refund receipt | `components/receipt-summary/` | [ ] | [ ] | [ ] | [ ] |
 | order-timeline | Order and refund status timeline | `components/order-timeline/` | [ ] | [ ] | [ ] | [ ] |
 | review-card | Seller review | `components/review-card/` | [ ] | [ ] | [ ] | [ ] |

@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. Next: `components/cashout-form` (references still to choose). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form` is GATED too. Next: `components/receipt-summary` (references still to choose). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,19 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-04, latest: components/top-up-form GATED (PASS 9/9); cashout-form refs not yet chosen
+## 2026-11-05, latest: components/cashout-form GATED (PASS 9/9 first run)
+
+- **cashout-form** (`ba8f029`): refs Dribbble 15012464 (Outpay Withdraw Money) and 5789187 (Funds Received), both opened and checked,
+  NOTES + gate.json. `client/shop/components/cashout-form/` (CashoutForm, CashoutReceived, LiveCashoutForm), harness
+  `?live=cashout`, works 6/6 against POST /api/wallet/cashout (PENDING row + immediate debit, method cards, Cash out all, 7 refused
+  entries with 0 requests, the API's own 400 and offline, nothing-to-cash-out, admin approve keeps / deny returns), baselines at
+  390/768/1440 read. Fixed in the harness (not the component) a received frame that showed the pre-debit balance.
+- Environment: Docker Desktop had to be started after the session gap (MySQL 3309), then API 3001 and shop/admin/kiosk with
+  `NEXT_PUBLIC_QA_MODE=1` relaunched and probed over HTTP. Visual baselines run as `rd-shop-<width>` projects.
+- Owed gates: none. Next concrete step: next unticked `INDEX.md` component after cashout-form (`receipt-summary`): choose and check
+  its two references, NOTES, build it.
+
+## 2026-11-04, previous: components/top-up-form GATED (PASS 9/9); cashout-form refs not yet chosen
 
 - **top-up-form**: `client/shop/components/top-up-form/` (TopUpForm, TopUpReceipt, LiveTopUpForm), harness `?live=topup`, works 5/5
   (centavos + real pending row, chips, 5 refused entries with 0 requests, 409/503/offline as written, Copy + admin approve),
