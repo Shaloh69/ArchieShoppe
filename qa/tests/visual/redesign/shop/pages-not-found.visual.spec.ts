@@ -1,4 +1,4 @@
-import { shot, test } from '../_redesign';
+import { shotTop as shot, test } from '../_redesign';
 
 /**
  * pages/shop-not-found (Phase 5D): the 404 and its search filled in, at every shop viewport with the reduced-motion twin.

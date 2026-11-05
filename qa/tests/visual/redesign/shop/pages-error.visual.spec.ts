@@ -1,4 +1,4 @@
-import { shot, test } from '../_redesign';
+import { shotTop as shot, test } from '../_redesign';
 
 /**
  * pages/shop-error (Phase 5D): the runtime error, with Details open, and the stale-bundle view, at every shop viewport with the
