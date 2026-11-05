@@ -1,0 +1,60 @@
+/* Reference: design/references/loading/inline-loading/
+
+   The result said in place: the button shows a check and its done word for 1.2 s, then its label; an error line under
+   it in critical ink with a warning glyph. InlineStatus keeps one line's height in every state (no layout jump). The
+   working dot pulses gently; reduced motion and QA mode hold it still. */
+
+@layer components {
+  .async-button {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-2);
+  }
+  .async-button-done {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    animation: inline-swap 160ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .inline-status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    min-height: 1.5rem;
+    color: var(--color-paper-11);
+  }
+  .inline-status[data-inline-status="failed"] {
+    color: var(--color-critical-11);
+  }
+  .inline-status[data-inline-status="done"] {
+    color: var(--color-positive-11);
+  }
+  .inline-status-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: var(--color-tag-9);
+    animation: inline-pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes inline-swap {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes inline-pulse {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+  }
+
+  html[data-qa-mode="1"] :is(.async-button-done, .inline-status-dot) {
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .async-button-done,
+    .inline-status-dot {
+      animation: none !important;
+    }
+  }
+}

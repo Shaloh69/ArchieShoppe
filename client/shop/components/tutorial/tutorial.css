@@ -73,3 +73,12 @@
     }
   }
 }
+
+/* sprites/onboarding-art: the step's illustration in place of the tile (design/references/sprites/onboarding-art/). */
+@layer components {
+  .tutorial-art {
+    display: grid;
+    place-items: center;
+    justify-self: center;
+  }
+}

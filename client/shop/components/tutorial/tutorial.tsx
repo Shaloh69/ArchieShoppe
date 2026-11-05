@@ -16,6 +16,7 @@ import { Camera, Coins, LockKeyOpen, MagnifyingGlass, Package, Password, Wallet,
 
 import { Button } from "@/components/button/button";
 import { Icon, IconButton } from "@/components/icon/icon";
+import { OnboardingArt, type OnboardingArtName } from "@/components/imagery/onboarding-art";
 import { Modal } from "@/components/modal/modal";
 import { Stepper } from "@/components/stepper/stepper";
 import { SegmentedControl } from "@/components/tabs/tabs";
@@ -73,10 +74,12 @@ export interface TutorialDialogProps {
   /** Which step the tour opens on (the harness's frames); a person always starts at the first. */
   initialStep?: number;
   placement?: "modal" | "inline";
+  /** Each step's illustration (sprites/onboarding-art) in place of the glyph tile; the default stays the tile. */
+  illustrated?: boolean;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function TutorialDialog({ open, onClose, initialTrack = "buy", initialStep = 0, placement, ...data }: TutorialDialogProps) {
+export function TutorialDialog({ open, onClose, initialTrack = "buy", initialStep = 0, placement, illustrated, ...data }: TutorialDialogProps) {
   const id = useId();
   const [track, setTrack] = useState<TutorialTrack>(initialTrack);
   const [index, setIndex] = useState(initialStep);
@@ -140,9 +143,16 @@ export function TutorialDialog({ open, onClose, initialTrack = "buy", initialSte
             data-tutorial-stepper=""
           />
           <section id={`${id}-step`} className="tutorial-card" data-tutorial-step={step.key} aria-live="polite">
-            <span className="tutorial-tile" aria-hidden>
-              <Icon glyph={step.glyph} size="xl" weight="duotone" />
-            </span>
+            {illustrated ? (
+              // design/references/sprites/onboarding-art/
+              <span className="tutorial-art" aria-hidden data-tutorial-art="">
+                <OnboardingArt name={step.key as OnboardingArtName} size="sm" />
+              </span>
+            ) : (
+              <span className="tutorial-tile" aria-hidden>
+                <Icon glyph={step.glyph} size="xl" weight="duotone" />
+              </span>
+            )}
             <h3 className="type-title-3 tutorial-step-title" data-tutorial-step-title="">
               {step.title}
             </h3>

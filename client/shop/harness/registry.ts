@@ -37,6 +37,12 @@ import ConnectionBannerHarness from "./components/connection-banner";
 import SellerBannerHarness from "./components/seller-banner";
 import MascotHarness from "./sprites/mascot";
 import IconSetHarness from "./sprites/icon-set";
+import EmptyStateArtHarness from "./sprites/empty-state-art";
+import OnboardingArtHarness from "./sprites/onboarding-art";
+import BootLoaderHarness from "./loading/boot-loader";
+import PageLoadingHarness from "./loading/page-loading";
+import SkeletonsHarness from "./loading/skeletons";
+import InlineLoadingHarness from "./loading/inline-loading";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -240,5 +246,35 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "The icon set",
     reference: "design/references/sprites/icon-set/",
     component: IconSetHarness,
+  },
+  "sprites/empty-state-art": {
+    title: "Empty-state art",
+    reference: "design/references/sprites/empty-state-art/",
+    component: EmptyStateArtHarness,
+  },
+  "sprites/onboarding-art": {
+    title: "How-it-works art",
+    reference: "design/references/sprites/onboarding-art/",
+    component: OnboardingArtHarness,
+  },
+  "loading/boot-loader": {
+    title: "First load",
+    reference: "design/references/loading/boot-loader/",
+    component: BootLoaderHarness,
+  },
+  "loading/page-loading": {
+    title: "Route loading",
+    reference: "design/references/loading/page-loading/",
+    component: PageLoadingHarness,
+  },
+  "loading/skeletons": {
+    title: "Skeletons",
+    reference: "design/references/loading/skeletons/",
+    component: SkeletonsHarness,
+  },
+  "loading/inline-loading": {
+    title: "Button and inline",
+    reference: "design/references/loading/inline-loading/",
+    component: InlineLoadingHarness,
   },
 };
