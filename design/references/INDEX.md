@@ -120,7 +120,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | item-id | /item/[id] | `pages/shop-item-id/` | [x] | [x] | [x] | [x] |
 | sell | /sell | `pages/shop-sell/` | [x] | [x] | [x] | [x] |
 | listings | /listings | `pages/shop-listings/` | [ ] | [ ] | [ ] | [ ] |
-| history | /history | `pages/shop-history/` | [ ] | [ ] | [ ] | [ ] |
+| history | /history | `pages/shop-history/` | [x] | [x] | [x] | [x] |
 | wallet | /wallet | `pages/shop-wallet/` | [ ] | [ ] | [ ] | [ ] |
 | profile | /profile | `pages/shop-profile/` | [ ] | [ ] | [ ] | [ ] |
 | refunds-new | /refunds/new | `pages/shop-refunds-new/` | [ ] | [ ] | [ ] | [ ] |
