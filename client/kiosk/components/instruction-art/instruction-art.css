@@ -1,0 +1,18 @@
+/* Reference: design/references/sprites/instruction-art/ */
+
+@layer components {
+  .instruction-art {
+    display: block;
+    flex-shrink: 0;
+  }
+
+  .instruction-art[data-size="lg"] {
+    width: 360px;
+    height: 360px;
+  }
+
+  .instruction-art[data-size="md"] {
+    width: 240px;
+    height: 240px;
+  }
+}

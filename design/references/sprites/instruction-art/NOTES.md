@@ -33,3 +33,11 @@ Four pictures, one moment each: open (a hand on the screen's Open locker, the lo
 
 The overlay's buying track shows open + take, the selling track open + place + close, each with its alt text naming the
 action; the pictures are decorative-but-labelled SVGs (role img with a label) and scale without blurring at 1080 x 1920.
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-0*.png`, `current-1080x1920.png` read): the references' locker-as-a-frame with one
+clear thing inside and one idea per picture, on equal tiles; differs on purpose: the template's spot style (one-line ink,
+paper fills out of register, marigold on the acted-on door or tote, green on done) instead of solid black, a tote instead of a
+suitcase, no key (a code on the screen opens it), arrows and swing strokes for the movement. First capture was solid black
+(the spot tokens are scoped to `.spot`); the class is on every picture now and the works spec checks the tokens resolve.
