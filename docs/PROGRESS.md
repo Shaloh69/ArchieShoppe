@@ -82,10 +82,41 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   on frozen plans/lockers + wallet, compare + verdict. **Gate running.**
 - Watch: `-g "sell"` also matches "seller routes" (listings): use `-g "^.*› sell$"` or check `git status design/baselines` after
   an `--update-snapshots=all` and restore anything not meant to change.
-- Next: read the sell gate; then listings, history, wallet, profile, refunds-new, error, not-found by the session-3 procedure
-  (works spec -> unpark + baselines + READ -> switch route + old entry -> compare + verdict -> gate); then the kiosk references
-  (keypad, qr-code, screen-header) with `npm run ref` (Dribbble shots 24286538, 311550, 21167239 still to open and check by eye;
-  Google Wallet's brand-guidelines figures have no QR in them, Apple HIG Wallet renders client-side).
+- **Later the same night (owner asleep, "finish this as soon as possible, test everything, the kiosk is on"):**
+  - GATED: pages/shop-sell; components/wallet-balance and motion/topup-success re-gated after fixes (below); kiosk
+    components/keypad (first kiosk item). Gates RUNNING at last write: shop queue listings -> history -> wallet
+    (`q5.sh`), kiosk queue elements/qr-code then components/screen-header (`q5k.sh`: restarts the KIOSK dev server,
+    `PW_WEB_SERVERS=api,kiosk`). Results land in scratchpad `gate5-summary.txt`; tick INDEX on PASS (qr-code and
+    screen-header are Refs/Built/Works [x], Gated [ ] until then).
+  - Routes switched to the rebuilt pages: /sell, /listings, /history, /wallet (old shop-visual entries re-baselined on
+    frozen data; the whole old suite passed twice). STILL OLD: /profile, /refunds/new, app/error.tsx, app/not-found.tsx.
+    Their works specs pass (profile 7/7, refunds-new 5/5, error 3/3; not-found's spec drives the real 404 route, so it
+    passes only after the switch), baselines written and read. Staged route files in session scratchpad `stage/`
+    (profile.tsx, refunds-new.tsx with Suspense + useSearchParams, error.tsx, not-found.tsx). **Next: when no shop gate
+    runs, copy them in (app/(rebuilt)/profile/page.tsx, app/(rebuilt)/refunds/new/page.tsx, app/error.tsx,
+    app/not-found.tsx; delete app/(main)/profile, app/(main)/refunds and app/(main)/layout.tsx if (main) is then empty),
+    clear .next/types + .next-gate/types, update the old shop-visual "profile" and "refunds/new" entries with frozen data
+    (both specs have their own frozen me/order helpers), run the not-found works spec, compare, verdicts, gate all four.**
+  - Real bugs found and fixed: (1) seller Orders showed the buyer's total (fee included) as "is yours" on every sale,
+    including completed/refunded/cancelled ones: `GET /api/orders/my/sales` now also sends item.price + category
+    (additive, `qa/tests/api-audit/sales-payout-fields.spec.ts`, `docs/decisions/sales-item-price.md`), payout by
+    saleSplit's rule, worded by status; (2) wallet ledger double minus ("−-₱979"); (3) balance card figure under its
+    buttons in narrow columns + its harness overflowing to 896 px at 768 (container query, 52rem); (4) a top-up approved
+    between two 5 s polls never showed its moment (useTopUpWatch); (5) kiosk keypad lost characters on fast USB typing
+    (stale value per render); (6) the OLD kiosk deep-flow visual tests leaked throwaway items (orderId captured only after
+    the success screenshot) and had slot-dependent, stale-since-10-29 baselines: fixed, masked, re-baselined, 3 leaked
+    local items cleaned through the fixture's own cleanup (one 10-29 order on S-05 could not be refunded; harmless).
+  - Test fixes (the page was right): history regex escape, refunds-new reason is in the audit row (no reason column),
+    listings plural, fixtures now frozen from seeded accounts WITH data (`history` = student02, new `sales` =
+    student10 in `qa/scripts/_capture.ts` and `_visual-helpers.ts`), shared `frozenWallet` / `shotTop` in `_redesign.ts`.
+  - Kiosk: references for keypad (KioskBoard, captured by script after focusing its input), qr-code (Ant Design QRCode
+    status + icon demos), screen-header (USWDS counters heading, Ant navigation Steps), all viewed and checked. Built
+    `client/kiosk/components/{keypad,qr-code,screen-header}/` with harness entries, visual specs (rd-kiosk-1080), works
+    specs (keypad against the real verify-personal-code with open:false; QR decoded by jsQR, dev deps jsqr/pngjs added).
+  - Next kiosk items in INDEX order: components/overlay, camera-capture, locker-unlock, idle-prompt, sprites/attract-art,
+    instruction-art, kiosk motion; then the kiosk pages (welcome, buy, buy-login, ..., plus NEW help, out-of-service,
+    my-orders, my-listings) composing keypad + screen-header + qr-code. Hardware: the kiosk PC is reachable (`ssh
+    unithrift-kiosk`); locker-unlock must be checked on the board when built.
 
 ## 2026-11-05 (session 4): wallet-balance regression fixed, gates re-queued, kiosk foundation
 
