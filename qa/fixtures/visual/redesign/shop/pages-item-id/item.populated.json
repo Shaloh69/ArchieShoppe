@@ -1,0 +1,46 @@
+{
+  "item": {
+    "id": "cmusqvwee000p12vq5nruw0id",
+    "title": "Desk Lamp with Clamp",
+    "category": "Tech",
+    "condition": "Like New",
+    "price": "750",
+    "description": "Bought new last year, barely used. Comes with the original box.",
+    "imageUrl": null,
+    "extractedFeatures": null,
+    "sellerId": "cmusqvwas000612vqd1sujsat",
+    "status": "ACTIVE",
+    "slotId": "S-04",
+    "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+    "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+    "createdAt": "2026-09-22T10:00:00.000Z",
+    "updatedAt": "2026-09-22T10:00:00.000Z",
+    "seller": {
+      "id": "cmusqvwas000612vqd1sujsat",
+      "fullName": "Ivy T.",
+      "avatarUrl": null
+    },
+    "slot": {
+      "slotId": "S-04",
+      "status": "OCCUPIED"
+    },
+    "subscriptionPlan": {
+      "id": "cmusqvudu000g11nyukk6yj5b",
+      "planKey": "MONTHLY_2",
+      "name": "2 Months",
+      "durationDays": 60,
+      "price": "999",
+      "highlight": false,
+      "createdAt": "2026-10-03T18:48:08.851Z"
+    },
+    "_count": {
+      "wishlist": 5
+    },
+    "displayPrice": 810,
+    "serviceFee": 60,
+    "savedCount": 5,
+    "isSaved": false,
+    "verifiedOnPlacement": true,
+    "verifiedAt": "2026-09-22T10:00:00.000Z"
+  }
+}

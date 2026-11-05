@@ -83,3 +83,7 @@ Status: 2 references saved and checked.
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (side-by-sides read 2026-11-05): matches Carousell's order (search first, category chips, a "fresh" strip) and Depop's calm
+header; differs on purpose: no promo banners or chat, a live locker tile and Tote beside the headline, the shop's real numbers,
+and the buyer's held orders. Before/after at 390 / 768 / 1440 read: nothing of the old centred-serif landing survives.

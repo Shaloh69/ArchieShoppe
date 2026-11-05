@@ -1,0 +1,117 @@
+import type { Page } from '@playwright/test';
+import { db, expect, loginUI, purgeUsers, register, test } from '../_works';
+
+/**
+ * pages/shop-item-id works check, against the real local API and DB (design/references/pages/shop-item-id/NOTES.md).
+ * 1 the page shows the API's item (title, total, locker, seller) and a signed-out visitor is sent to log in with ?next=;
+ * 2 an unknown id is the not-found state; 3 a buyer without enough balance gets "Top up" and the plan says how much is missing;
+ * 4 the seller sees "This is your listing"; 5 buying pays from the wallet, creates the order row with a 6-character code and
+ * lands on /history; 6 a purchase refused by the API (the item was bought meanwhile) is said inside the dialog and nothing is
+ * charged; 7 saving writes the wishlist row.
+ */
+
+test.describe.configure({ mode: 'serial', timeout: 180_000 });
+
+const ITEM = (id: string) => (process.env.ITEM_BASE ?? '/harness/pages/shop-item-id?id=') + id;
+const ready = (page: Page, state = 'ready') => expect(page.locator('[data-item-ready]')).toHaveAttribute('data-item-ready', state, { timeout: 30_000 });
+const total = (i: any) => Number(i.displayPrice ?? i.price);
+
+test.describe('item detail', () => {
+  test("shows the API's item; signed out the buy button goes to log in", async ({ page, api }) => {
+    const { items } = await (await api.get('/api/items?limit=1')).json();
+    const real = (await (await api.get(`/api/items/${items[0].id}`)).json()).item;
+    await page.goto(ITEM(real.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-item-title]')).toHaveText(real.title);
+    await expect(page.locator('[data-price-total]').first()).toHaveAttribute('data-amount', total(real).toFixed(2));
+    await expect(page.locator('[data-fact-locker]')).toHaveText(real.slotId ?? 'Not assigned');
+    await expect(page.locator('[data-item-seller]')).toContainText(real.seller.fullName);
+    const buy = page.locator('[data-item-buy="login"]');
+    await expect(buy).toBeVisible();
+    expect(await buy.getAttribute('href')).toContain('/auth/login?next=');
+    expect(await page.locator('main').innerText()).not.toMatch(/verified/i);
+  });
+
+  test('an unknown id is the not-found state', async ({ page }) => {
+    await page.goto(ITEM('no-such-item-id'), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page, 'notfound');
+    await expect(page.locator('[data-item-state="notfound"]')).toBeVisible();
+  });
+
+  test('a buyer without enough balance is sent to top up, and the plan says how much is missing', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works item poor', price: 140 });
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-item-buy="topup"]')).toBeVisible({ timeout: 15_000 });
+    await expect(page.locator('[data-item-buy="buy"]')).toHaveCount(0);
+    expect(await page.locator('[data-item-plan]').innerText()).toMatch(/you need/i);
+  });
+
+  test("the seller sees 'This is your listing'", async ({ page, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works item own', price: 140 });
+    await loginUI(page, seller);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-item-buy="own"]')).toBeDisabled({ timeout: 15_000 });
+  });
+
+  test('buying pays from the wallet, creates the order and lands on history', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works item buy', price: 140 });
+    await world.fund(buyer, 300);
+    const before = await world.balance(buyer);
+    const real = (await (await api.get(`/api/items/${item.id}`, { headers: buyer.headers })).json()).item;
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator('[data-item-buy="buy"]').click();
+    const dialog = page.locator('[data-item-confirm]');
+    await expect(dialog).toBeVisible();
+    await expect(dialog.locator('[data-row="total"]')).toContainText(total(real).toLocaleString('en-PH', { minimumFractionDigits: 2 }));
+    await dialog.locator('[data-modal-confirm]').click();
+    await page.waitForURL(/\/history/, { timeout: 30_000 });
+    const order = await db().order.findFirst({ where: { itemId: item.id, buyerId: buyer.id } });
+    expect(order, 'an order row exists').toBeTruthy();
+    expect(order.personalCode).toMatch(/^[A-Z0-9]{6}$/);
+    expect(Number(order.amount)).toBeCloseTo(total(real), 2);
+    expect(await world.balance(buyer)).toBeCloseTo(before - total(real), 2);
+  });
+
+  test('a purchase the API refuses is said inside the dialog and nothing is charged', async ({ page, api, buyer, seller, world }) => {
+    const created: string[] = [];
+    const item = await world.listItem(seller, { title: 'Works item race', price: 140 });
+    await world.fund(buyer, 300);
+    const before = await world.balance(buyer);
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator('[data-item-buy="buy"]').click();
+    // someone else buys it while the dialog is open
+    const rival = await register(api, 'BUYER', created);
+    try {
+      await world.fund(rival, 300);
+      await world.buy(rival, item.id);
+      await page.locator('[data-item-confirm] [data-modal-confirm]').click();
+      await expect(page.locator('[data-item-confirm] .modal-notice')).toBeVisible({ timeout: 15_000 });
+      await expect(page.locator('[data-item-confirm]')).toBeVisible();
+      expect(await world.balance(buyer)).toBeCloseTo(before, 2);
+      expect(await db().order.count({ where: { itemId: item.id, buyerId: buyer.id } })).toBe(0);
+    } finally {
+      await purgeUsers(created);
+    }
+  });
+
+  test('saving writes the wishlist row', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works item save', price: 140 });
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const heart = page.locator('[data-item-id] [data-card-save]');
+    await expect(heart).toHaveAttribute('data-card-save', 'not-saved', { timeout: 15_000 });
+    await heart.click();
+    await expect(heart).toHaveAttribute('data-card-save', 'saved', { timeout: 15_000 });
+    const now = (await (await api.get(`/api/items/${item.id}`, { headers: buyer.headers })).json()).item;
+    expect(now.isSaved).toBe(true);
+    expect(await db().wishlist.count({ where: { itemId: item.id, userId: buyer.id } })).toBe(1);
+  });
+});

@@ -1,4 +1,5 @@
 import { test } from '@playwright/test';
+import { withState } from './redesign/_redesign';
 import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId, serveFixture, visualFixture } from './_visual-helpers';
 
 /**
@@ -15,6 +16,8 @@ import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHisto
 
 test.describe('shop — public routes', () => {
   test('landing', async ({ page }) => {
+    // Frozen API responses (the rebuilt home shows live listings and locker states, which other suites change).
+    await withState(page, 'shop/pages/home', 'populated', { '/api/items/summary': 'summary', '/api/lockers': 'lockers', '/api/config/platform-fee': 'fee', '/api/items?sortBy=newest&limit=8': 'fresh' });
     await expectRouteScreenshot(page, '/', 'shop-landing.png');
   });
 
@@ -33,6 +36,7 @@ test.describe('shop — buyer routes', () => {
   });
 
   test('browse', async ({ page }) => {
+    await withState(page, 'shop/pages/browse', 'populated', { '/api/items/summary': 'summary', '/api/lockers': 'lockers', '/api/items?limit=12&page=1': 'browse' });
     await expectRouteScreenshot(page, '/browse', 'shop-browse.png');
   });
 

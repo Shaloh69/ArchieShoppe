@@ -1,0 +1,137 @@
+{
+  "total": 4,
+  "items": [
+    {
+      "id": "cmusqvwee000p12vq5nruw0id",
+      "title": "Desk Lamp with Clamp",
+      "category": "Tech",
+      "condition": "Like New",
+      "price": "750",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 810,
+      "serviceFee": 60,
+      "savedCount": 5,
+      "isSaved": false
+    },
+    {
+      "id": "stub-1",
+      "title": "Scientific Calculator",
+      "category": "Tech",
+      "condition": "Like New",
+      "price": 450,
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 486.0,
+      "serviceFee": 36.0,
+      "savedCount": 1,
+      "isSaved": false
+    },
+    {
+      "id": "stub-2",
+      "title": "Wireless Mouse",
+      "category": "Tech",
+      "condition": "Like New",
+      "price": 180,
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 194.4,
+      "serviceFee": 14.4,
+      "savedCount": 2,
+      "isSaved": false
+    },
+    {
+      "id": "stub-3",
+      "title": "USB-C Hub",
+      "category": "Tech",
+      "condition": "Like New",
+      "price": 320,
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 345.6,
+      "serviceFee": 25.6,
+      "savedCount": 3,
+      "isSaved": false
+    }
+  ]
+}

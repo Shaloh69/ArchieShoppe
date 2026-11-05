@@ -55,6 +55,7 @@ import ShopHomeHarness from "./pages/shop-home";
 import ShopAuthLoginHarness from "./pages/shop-auth-login";
 import ShopAuthRegisterHarness from "./pages/shop-auth-register";
 import ShopBrowseHarness from "./pages/shop-browse";
+import ShopItemHarness from "./pages/shop-item-id";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -348,5 +349,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Browse (preview)",
     reference: "design/references/pages/shop-home/",
     component: ShopBrowseHarness,
+  },
+  "pages/shop-item-id": {
+    title: "Item detail (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopItemHarness,
   },
 };

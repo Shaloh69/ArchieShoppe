@@ -1,0 +1,13 @@
+{
+  "target": "/item/cmusqvwee000p12vq5nruw0id",
+  "existingRoute": "/item/cmusqvwee000p12vq5nruw0id",
+  "waitFor": "[data-item-ready]",
+  "reuses": ["pages/shop-home", "components/item-card", "components/price", "components/modal", "components/review-card", "components/rating", "components/avatar", "components/state-block", "loading/skeletons", "motion/wishlist-toggle"],
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "fixtures": [
+    { "name": "item", "api": "/api/items/cmusqvwee000p12vq5nruw0id" },
+    { "name": "reviews", "api": "/api/reviews?sellerId=cmusqvwas000612vqd1sujsat" },
+    { "name": "fee", "api": "/api/config/platform-fee" },
+    { "name": "more", "api": "/api/items?category=Tech&limit=5" }
+  ]
+}
