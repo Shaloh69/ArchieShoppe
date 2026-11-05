@@ -50,8 +50,10 @@ the checks you WILL ALWAYS come back and redo it until it passes." Every item st
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
 - `motion/list-entrance`: RESOLVED 2026-11-05, re-gate PASS 9/9 (the first run died with the environment).
-- Still to gate (built, queued; the session restart killed the queue): topup-success, wishlist-toggle, toast-motion,
-  modal-motion, press-feedback, number-change.
+- `motion/topup-success`: first gate 2026-11-05 FAIL at 7 suite only (1-6 and 8 PASS): the suite ran while my new page specs
+  (pages-home, pages-auth-login) had no baselines or pointed at the old routes. Those specs now default to their harness
+  paths. **Re-gate it after the queue** (wishlist-toggle, toast-motion, modal-motion, press-feedback, number-change are
+  still queued in `scratchpad/gatequeue.ps1`; read each log).
 
 ## 2026-11-05, NEWEST (owner is now present and short on time): shop pages, fast path
 
