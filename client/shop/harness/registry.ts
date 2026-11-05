@@ -48,6 +48,7 @@ import ListEntranceHarness from "./motion/list-entrance";
 import TopUpSuccessHarness from "./motion/topup-success";
 import WishlistToggleHarness from "./motion/wishlist-toggle";
 import ToastMotionHarness from "./motion/toast-motion";
+import ModalMotionHarness from "./motion/modal-motion";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -306,5 +307,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Toast in and out",
     reference: "design/references/motion/toast-motion/",
     component: ToastMotionHarness,
+  },
+  "motion/modal-motion": {
+    title: "Modal in and out",
+    reference: "design/references/motion/modal-motion/",
+    component: ModalMotionHarness,
   },
 };

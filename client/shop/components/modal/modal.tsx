@@ -69,10 +69,20 @@ export function Modal({ open, onClose, kind, labelledBy, describedBy, busy, init
   const opener = useRef<HTMLElement | null>(null);
   const latest = useRef({ onClose, busy, initialFocus });
   latest.current = { onClose, busy, initialFocus };
+  // motion/modal-motion (design/references/motion/modal-motion/): on close the last content stays drawn while it leaves
+  // (data-closing, 140 ms; the phone sheet 180 ms), then the real close() runs. Reopening during it cancels the exit.
+  const [closing, setClosing] = useState(false);
+  const lastChildren = useRef<ReactNode>(null);
+  if (open) lastChildren.current = children;
+  const exitTimer = useRef<number | undefined>(undefined);
 
   useLayoutEffect(() => {
     const dialog = ref.current;
     if (placement !== "modal" || !dialog) return;
+    if (open) {
+      window.clearTimeout(exitTimer.current);
+      setClosing(false);
+    }
     if (open && !dialog.open) {
       opener.current = document.activeElement as HTMLElement | null;
       dialog.showModal();
@@ -80,9 +90,20 @@ export function Modal({ open, onClose, kind, labelledBy, describedBy, busy, init
       const first = latest.current.initialFocus?.(dialog) ?? dialog.querySelector<HTMLElement>(FOCUSABLE);
       first?.focus();
     } else if (!open && dialog.open) {
-      dialog.close();
+      const still = document.documentElement.getAttribute("data-qa-mode") === "1" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (still) {
+        dialog.close();
+      } else {
+        const sheet = dialog.getAttribute("data-modal-kind") === "form" && window.matchMedia("(max-width: 767.98px)").matches;
+        setClosing(true);
+        exitTimer.current = window.setTimeout(() => {
+          setClosing(false);
+          if (dialog.open) dialog.close();
+        }, sheet ? 180 : 140);
+      }
     }
   }, [open, placement]);
+  useEffect(() => () => window.clearTimeout(exitTimer.current), []);
 
   // Closed by any path: the page scrolls again and focus goes back where it came from.
   useEffect(() => {
@@ -143,11 +164,12 @@ export function Modal({ open, onClose, kind, labelledBy, describedBy, busy, init
       aria-busy={busy || undefined}
       onCancel={onCancel}
       onKeyDown={onKeyDown}
+      data-closing={closing && !open ? "" : undefined}
       {...data}
     >
-      {open && (
+      {(open || closing) && (
         <div className="modal-panel" data-modal-panel="" data-kind={kind}>
-          {children}
+          {open ? children : lastChildren.current}
         </div>
       )}
     </dialog>

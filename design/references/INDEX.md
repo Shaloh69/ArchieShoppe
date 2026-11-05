@@ -100,7 +100,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| page-transitions | Route transitions | `motion/page-transitions/` | [ ] | [ ] | [ ] | [ ] |
+| page-transitions | Route transitions | `motion/page-transitions/` | [x] | [x] | [x] | [x] |
 | list-entrance | Grid / list entrance | `motion/list-entrance/` | [ ] | [ ] | [ ] | [ ] |
 | topup-success | Top-up approved, wallet credited | `motion/topup-success/` | [ ] | [ ] | [ ] | [ ] |
 | wishlist-toggle | Save / unsave item | `motion/wishlist-toggle/` | [ ] | [ ] | [ ] | [ ] |
