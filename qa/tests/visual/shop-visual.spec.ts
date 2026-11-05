@@ -1,5 +1,5 @@
 import { test } from '@playwright/test';
-import { withState } from './redesign/_redesign';
+import { FROZEN_NOW, withState } from './redesign/_redesign';
 import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId } from './_visual-helpers';
 
 /**
@@ -13,6 +13,11 @@ import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHisto
  * against diffing against "real fluctuating admin metrics"; the seeded demo accounts are
  * the fixed dataset this suite is meant to run against.
  */
+
+// Rebuilt pages show relative dates; pin the clock as the redesign specs do (redesign/_redesign.ts FROZEN_NOW).
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(FROZEN_NOW);
+});
 
 test.describe('shop — public routes', () => {
   test('landing', async ({ page }) => {

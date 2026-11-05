@@ -19,9 +19,17 @@ import { test as base, expect, type Locator, type Page } from '@playwright/test'
 
 export { expect };
 
+/**
+ * The wall clock every visual capture sees: noon in Manila on the day the date-bearing baselines were read. Without it a
+ * relative date ("1 month ago", "3 days of locker time left") drifts and a baseline fails by itself as days pass. Only
+ * Date is fixed; timers and animation frames keep running.
+ */
+export const FROZEN_NOW = new Date('2026-11-06T04:00:00.000Z');
+
 /** The QA-mode freeze (theme.css `html[data-qa-mode="1"]`), set at document creation, as in qa/scripts/screenshot.ts. */
 export const test = base.extend({
   page: async ({ page }, use) => {
+    await page.clock.setFixedTime(FROZEN_NOW);
     await page.addInitScript(() => {
       const apply = () => document.documentElement?.setAttribute('data-qa-mode', '1');
       if (document.documentElement) return apply();
