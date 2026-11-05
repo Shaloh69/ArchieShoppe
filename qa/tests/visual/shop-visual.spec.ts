@@ -38,7 +38,7 @@ test.describe('shop — buyer routes', () => {
 
   // Phase 5B §5B.5: the card-grid skeleton + tote-drop <LoadingStage/> chip.
   test('browse — loading state', async ({ page }) => {
-    await expectLoadingStateScreenshot(page, '/browse', '**/api/items?**', 'shop-browse-loading.png');
+    await expectLoadingStateScreenshot(page, '/browse', '**/api/items?**', 'shop-browse-loading.png', '[data-browse-ready="loading"]');
   });
 
   // Frozen item + seller reviews (qa/fixtures/visual/). Live, this showed whichever item

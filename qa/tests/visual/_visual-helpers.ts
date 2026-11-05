@@ -30,8 +30,8 @@ export async function loginAs(page: Page, role: AccountRole, loginPath = '/auth/
   const account = ACCOUNTS[role];
   await page.goto(loginPath, { waitUntil: 'load', timeout: 60_000 });
   const emailLabel = role === 'admin' ? 'Email address' : 'Email';
-  await page.getByLabel(emailLabel).fill(account.email);
-  await page.getByLabel('Password').fill(account.password);
+  await page.getByLabel(new RegExp(`^${emailLabel}\\s*\\*?$`)).fill(account.email);
+  await page.getByLabel(/^Password\s*\*?$/).fill(account.password);
   await page.getByRole('button', { name: /Log in|Sign in to Admin/ }).click();
   await page
     .waitForURL((u) => !u.pathname.startsWith('/auth/login'), { timeout: 15_000 })
@@ -100,12 +100,12 @@ export async function expectRouteScreenshot(
  * Lottie on a fixed still frame there, and theme.css pauses the skeleton sweep and the
  * chip entrance — the same freeze every other animation in this suite already relies on.
  */
-export async function expectLoadingStateScreenshot(page: Page, path: string, holdGlob: string, name: string) {
+export async function expectLoadingStateScreenshot(page: Page, path: string, holdGlob: string, name: string, busySelector = '[role="status"][aria-busy="true"]') {
   await page.route(holdGlob, () => {
     /* never fulfilled: keeps the loading state on screen */
   });
   await page.goto(path, { waitUntil: 'load', timeout: 60_000 });
-  await page.locator('[role="status"][aria-busy="true"]').first().waitFor({ state: 'visible', timeout: 20_000 });
+  await page.locator(busySelector).first().waitFor({ state: 'visible', timeout: 20_000 });
   await settle(page);
   await expect(page).toHaveScreenshot(name, { fullPage: true });
 }
