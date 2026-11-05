@@ -278,7 +278,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| screen-header | Header + steps strip | `components/screen-header/` | [x] | [x] | [x] | [ ] |
+| screen-header | Header + steps strip | `components/screen-header/` | [x] | [x] | [x] | [x] |
 | keypad | On-screen alphanumeric keypad | `components/keypad/` | [x] | [x] | [x] | [x] |
 | item-card | Product tile (shared template: components/item-card/) | — | — | — | — | — |
 | overlay | Full-screen overlay / tutorial | `components/overlay/` | [ ] | [ ] | [ ] | [ ] |
