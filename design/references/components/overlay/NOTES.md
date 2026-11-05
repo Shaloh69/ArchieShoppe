@@ -39,3 +39,12 @@ Touch targets 88 px.
 Next and Previous move through the steps (dots and "n of 4" follow), Previous is disabled on step 1, the last step's button
 closes it; the Buy / Sell switch shows the other track from its step 1; the close X and Escape close it; it never opens by
 itself (on /welcome it stays closed until the button is pressed); while open, the screen behind cannot be tapped.
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-0*.png`, `current-1080x1920.png` and the baselines for buy steps 1/3/4 and sell
+step 2 read): ref-01's card over a dimmed screen with a picture strip, a bold step title, body, step dots and a close X; ref-02's
+Previous and Next as two equal large buttons, Previous off on the first step. Differs on purpose: no spotlight or arrow at the
+screen behind, a Buying / Selling switch at the top, "Step n of 4" above the title, the step number as the picture until
+`sprites/instruction-art` exists, copy from today's flow (Open locker pressed at the locker, 5 seconds), our palette at 88 px.
+Works: opens only from its button, steps and closes, switches track, X and Escape close, taps never reach the screen behind.
