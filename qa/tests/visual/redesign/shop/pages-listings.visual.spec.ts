@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState, type PageState } from '../_redesign';
+import { frozenWallet, shotTop as shot, test, withState, type PageState } from '../_redesign';
 
 /**
  * pages/shop-listings (Phase 5D): signed out, populated / empty / error / loading, a status tab, the drop-off code opened and the
@@ -20,6 +20,7 @@ test('listings signed out', { tag: '@pages/shop-listings' }, async ({ page }) =>
 for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
   test(`listings ${state}`, { tag: '@pages/shop-listings' }, async ({ page }) => {
     await loginAs(page, 'seller');
+    await frozenWallet(page);
     await withState(page, 'shop/pages/listings', state, REQ);
     await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
     await page.locator(ready(state === 'error' ? 'failed' : state === 'loading' ? 'loading' : 'ready')).waitFor({ timeout: 30_000 });
@@ -29,6 +30,7 @@ for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
 
 test('listings drafts tab with the code open', { tag: '@pages/shop-listings' }, async ({ page }) => {
   await loginAs(page, 'seller');
+    await frozenWallet(page);
   await withState(page, 'shop/pages/listings', 'populated', REQ);
   await page.goto(`${LISTINGS}${LISTINGS.includes('?') ? '&' : '?'}status=DRAFT`, { waitUntil: 'load', timeout: 60_000 });
   await page.locator('[data-listings-count="1"]').waitFor({ timeout: 30_000 });
@@ -38,10 +40,11 @@ test('listings drafts tab with the code open', { tag: '@pages/shop-listings' }, 
 
 test('listings unlist dialog', { tag: '@pages/shop-listings' }, async ({ page }) => {
   await loginAs(page, 'seller');
+    await frozenWallet(page);
   await withState(page, 'shop/pages/listings', 'populated', REQ);
   await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
   await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
   await page.locator('[data-listing-unlist]').first().click();
   await page.locator('[data-listings-confirm]').waitFor({ timeout: 15_000 });
-  await shot(page, 'shop-listings-unlist');
+  await shot(page, 'shop-listings-unlist', { fullPage: false });
 });

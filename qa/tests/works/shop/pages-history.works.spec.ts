@@ -38,7 +38,7 @@ test.describe('orders', () => {
     await expect(card).toHaveAttribute('data-status', 'HELD');
     await expect(card.locator('[data-code-text]').first()).toHaveText(real.personalCode);
     await card.locator('[data-order-refund]').click();
-    await expect(page).toHaveURL(new RegExp(`/refunds/new\?orderId=${order.id}`));
+    await expect(page).toHaveURL(new RegExp(`/refunds/new\\?orderId=${order.id}`));
   });
 
   test("the seller sees it under Sales and never the buyer's code", async ({ page, api, buyer, seller, world }) => {

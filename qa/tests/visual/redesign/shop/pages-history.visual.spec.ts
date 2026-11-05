@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState, type PageState } from '../_redesign';
+import { shotTop as shot, test, withState, type PageState } from '../_redesign';
 
 /**
  * pages/shop-history (Phase 5D): signed out, purchases (populated / empty / error / loading) and sales, at every shop viewport with
@@ -25,7 +25,7 @@ test('orders signed out', { tag: '@pages/shop-history' }, async ({ page }) => {
 
 for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
   test(`orders purchases ${state}`, { tag: '@pages/shop-history' }, async ({ page }) => {
-    await loginAs(page, 'buyer');
+    await loginAs(page, 'history');
     await frozenMe(page);
     await withState(page, 'shop/pages/history', state, { '/api/orders/my/purchases?limit=50': 'purchases' });
     await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
@@ -35,7 +35,7 @@ for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
 }
 
 test('orders sales', { tag: '@pages/shop-history' }, async ({ page }) => {
-  await loginAs(page, 'seller');
+  await loginAs(page, 'sales');
   await frozenMe(page);
   await withState(page, 'shop/pages/history', 'populated', { '/api/orders/my/sales?limit=50': 'sales' });
   await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });

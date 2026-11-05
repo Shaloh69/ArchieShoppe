@@ -195,7 +195,7 @@ export function ShopListings() {
               </div>
               <div className="listings-stat surface-raised" data-stat="draft">
                 <span className="type-title-2 tnum">{counts.DRAFT ?? 0}</span>
-                <span className="type-body-sm text-paper-11">drafts waiting for a drop-off</span>
+                <span className="type-body-sm text-paper-11">{counts.DRAFT === 1 ? "draft" : "drafts"} waiting for a drop-off</span>
               </div>
               <div className="listings-stat surface-raised" data-stat="sold">
                 <span className="type-title-2 tnum">{(counts.PENDING ?? 0) + (counts.SOLD ?? 0)}</span>

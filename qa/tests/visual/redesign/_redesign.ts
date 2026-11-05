@@ -135,3 +135,20 @@ export async function elementStates(page: Page, el: Locator, name: string, margi
   await capture('active');
   await page.mouse.up();
 }
+
+/** The demo accounts' wallets move between suites: serve the real /api/auth/me with the balance pinned. */
+export async function frozenWallet(page: Page, balance = '1000.00') {
+  await page.route((u) => u.pathname === '/api/auth/me', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    if (body?.user) body.user.walletBalance = balance;
+    await route.fulfill({ response: res, json: body });
+  });
+}
+
+/** Scroll to the top, then shot(): a step change or an opened disclosure scrolls the window, and a full-page capture would
+ *  draw the sticky nav at that offset, over the content. */
+export async function shotTop(page: Page, name: string, opts: { fullPage?: boolean; mask?: Locator[] } = {}) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, name, opts);
+}

@@ -235,7 +235,9 @@ export async function getOrdersBySeller(sellerId: string, page = 1, limit = 20) 
       skip,
       take: limit,
       include: {
-        item: { select: { id: true, title: true, imageUrl: true } },
+        // price and category added 2026-11-06 (additive): the seller's Orders page shows what the sale pays them
+        // (saleSplit: the recorded basePrice, else this price) and the category placeholder.
+        item: { select: { id: true, title: true, imageUrl: true, price: true, category: true } },
         buyer: { select: { id: true, fullName: true, avatarUrl: true } },
         refund: true,
         events: { orderBy: { createdAt: 'asc' } },

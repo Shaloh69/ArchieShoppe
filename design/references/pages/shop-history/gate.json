@@ -19,12 +19,12 @@
     {
       "name": "purchases",
       "api": "/api/orders/my/purchases?limit=50",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "sales",
       "api": "/api/orders/my/sales?limit=50",
-      "login": "seller"
+      "login": "sales"
     }
   ]
 }

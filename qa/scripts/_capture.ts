@@ -15,6 +15,8 @@ export const ACCOUNTS: Record<string, { email: string; password: string }> = {
   seller: { email: 'seller@demo.com', password: 'Demo1234!' },
   buyer: { email: 'buyer@demo.com', password: 'Demo1234!' },
   history: { email: 'student02@demo.uclm.edu.ph', password: 'Demo1234!' },
+  // Seeded seller with real sales (seller@demo.com has none locally), for pages that show a seller's orders.
+  sales: { email: 'student10@demo.uclm.edu.ph', password: 'Demo1234!' },
 };
 
 export async function launch(): Promise<Browser> {

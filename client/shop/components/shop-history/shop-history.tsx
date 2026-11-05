@@ -49,6 +49,38 @@ function useOrders(tab: Tab, enabled: boolean) {
   return { state, retry: () => setN((x) => x + 1) };
 }
 
+/**
+ * What a sale pays the seller, by the server's own rule (orderService.saleSplit): the item price recorded on the order when
+ * the buyer paid, else the item's price. Never the order amount: that includes the buyer's service fee. null when neither is
+ * in the response.
+ */
+export function sellerPayout(order: ApiOrder): string | null {
+  const created = order.events?.find((e) => e.event === "ORDER_CREATED");
+  const recorded = Number((created?.metadata as { basePrice?: unknown } | null | undefined)?.basePrice);
+  if (Number.isFinite(recorded) && recorded > 0) return recorded.toFixed(2);
+  const price = Number(order.item?.price);
+  return Number.isFinite(price) && price > 0 ? price.toFixed(2) : null;
+}
+
+/** The seller's money line, in the words of where the sale stands. Refunds name no amount: the split is the admin's decision. */
+function SaleLine({ order }: { order: ApiOrder }) {
+  const payout = sellerPayout(order);
+  const amount = payout ? <span className="font-semibold tnum">{formatPeso(Number(payout))}</span> : null;
+  switch (order.status) {
+    case "COMPLETED":
+      return amount ? <>{amount} <span className="text-paper-11">paid to your wallet</span></> : <span className="text-paper-11">Paid to your wallet</span>;
+    case "CANCELLED":
+      return <span className="text-paper-11">Cancelled before pickup: nothing was paid out</span>;
+    case "REFUNDED":
+    case "PARTIAL_REFUND":
+      return <span className="text-paper-11">The buyer returned it for a refund</span>;
+    case "REFUND_REQUESTED":
+      return <span className="text-paper-11">The buyer asked for a refund: an admin decides</span>;
+    default:
+      return amount ? <>{amount} <span className="text-paper-11">is yours when the buyer collects it</span></> : <span className="text-paper-11">Yours when the buyer collects it</span>;
+  }
+}
+
 function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
   const buying = tab === "purchases";
   const ticket = buying ? orderTicket(order) : null;
@@ -69,9 +101,14 @@ function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
         <p className="type-body-sm text-paper-11">
           {buying ? "Bought from" : "Sold to"} {other?.fullName ?? "a student"} · {day(order.createdAt)}
         </p>
-        <p className="type-body-sm">
-          <span className="font-semibold tnum">{buying ? formatPeso(Number(order.amount)) : formatPeso(Number(item?.price ?? order.amount))}</span>{" "}
-          <span className="text-paper-11">{buying ? "paid" : "is yours when the buyer collects it"}</span>
+        <p className="type-body-sm" data-order-money={buying ? order.amount : sellerPayout(order) ?? ""}>
+          {buying ? (
+            <>
+              <span className="font-semibold tnum">{formatPeso(Number(order.amount))}</span> <span className="text-paper-11">paid</span>
+            </>
+          ) : (
+            <SaleLine order={order} />
+          )}
         </p>
         {ticket && order.status !== "COMPLETED" && (
           <details className="order-code" open={order.status === "HELD"}>

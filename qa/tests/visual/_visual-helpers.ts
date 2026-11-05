@@ -11,6 +11,8 @@ const ACCOUNTS = {
   // Has real purchase/wallet history (buyer@demo.com has none) — needed for /history,
   // /wallet, /refunds/new to show real content instead of an empty state.
   history: { email: 'student02@demo.uclm.edu.ph', password: 'Demo1234!' },
+  // Seeded seller with real sales (seller@demo.com has none locally).
+  sales: { email: 'student10@demo.uclm.edu.ph', password: 'Demo1234!' },
   admin: { email: 'admin@unithrift.edu.ph', password: process.env.ADMIN_PASSWORD ?? 'AdminPassword123!' },
 } as const;
 
