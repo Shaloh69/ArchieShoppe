@@ -284,7 +284,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | overlay | Full-screen overlay / tutorial | `components/overlay/` | [x] | [x] | [x] | [x] |
 | toast | Toasts at kiosk scale (shared template: components/toast/) | — | — | — | — | — |
 | camera-capture | Viewfinder and capture | `components/camera-capture/` | [x] | [x] | [x] | [x] |
-| locker-unlock | Locker door, Open-locker button, 5 s countdown | `components/locker-unlock/` | [x] | [x] | [x] | [ ] |
+| locker-unlock | Locker door, Open-locker button, 5 s countdown | `components/locker-unlock/` | [x] | [x] | [x] | [x] |
 | receipt-summary | Order summary / receipt (shared template: components/receipt-summary/) | — | — | — | — | — |
 | state-block | Empty / error / out of service (shared template: components/state-block/) | — | — | — | — | — |
 | idle-prompt | Idle-timeout prompt | `components/idle-prompt/` | [ ] | [ ] | [ ] | [ ] |
