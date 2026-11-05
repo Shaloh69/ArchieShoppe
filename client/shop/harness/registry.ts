@@ -47,6 +47,7 @@ import PageTransitionsHarness from "./motion/page-transitions";
 import ListEntranceHarness from "./motion/list-entrance";
 import TopUpSuccessHarness from "./motion/topup-success";
 import WishlistToggleHarness from "./motion/wishlist-toggle";
+import ToastMotionHarness from "./motion/toast-motion";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -300,5 +301,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Save an item",
     reference: "design/references/motion/wishlist-toggle/",
     component: WishlistToggleHarness,
+  },
+  "motion/toast-motion": {
+    title: "Toast in and out",
+    reference: "design/references/motion/toast-motion/",
+    component: ToastMotionHarness,
   },
 };

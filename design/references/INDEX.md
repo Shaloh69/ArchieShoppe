@@ -94,7 +94,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | boot-loader | First load | `loading/boot-loader/` | [x] | [x] | [x] | [x] |
 | page-loading | Route loading | `loading/page-loading/` | [x] | [x] | [x] | [x] |
 | skeletons | Skeletons | `loading/skeletons/` | [x] | [x] | [x] | [x] |
-| inline-loading | Button / inline | `loading/inline-loading/` | [ ] | [ ] | [ ] | [ ] |
+| inline-loading | Button / inline | `loading/inline-loading/` | [x] | [x] | [x] | [x] |
 
 ## template / motion
 

@@ -160,3 +160,27 @@
     }
   }
 }
+
+/* motion/toast-motion (design/references/motion/toast-motion/): a closed toast leaves for 180 ms, a 24 px slide to the side
+   and a fade (ref-01's dismissed toast), not interactive; the harness can hold it at its midpoint (data-frozen). */
+@layer components {
+  .toast[data-toast-leaving] {
+    pointer-events: none;
+    animation: toast-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .toast[data-toast-leaving][data-frozen] {
+    animation: none;
+    opacity: 0.5;
+    transform: translateX(12px);
+  }
+  @keyframes toast-out {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateX(24px); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .toast[data-toast-leaving]:not([data-frozen]) {
+      animation: none;
+      opacity: 0;
+    }
+  }
+}

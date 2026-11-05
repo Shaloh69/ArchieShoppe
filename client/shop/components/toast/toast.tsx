@@ -11,7 +11,7 @@
 // Toasts are queued from anywhere with showToast() (no hook: the pages' old notify* calls keep
 // that shape) and drawn by one <Toaster /> per layout.
 
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from "react";
 
 import { Button } from "@/components/button/button";
 import { Icon, IconButton } from "@/components/icon/icon";
@@ -215,9 +215,59 @@ function useAnnouncer(list: ToastRecord[]) {
   return { polite, assertive };
 }
 
+// motion/toast-motion (design/references/motion/toast-motion/): a closed toast leaves for 180 ms (a short slide to the
+// side and a fade) as a copy that is not interactive and not announced, and the toasts left behind slide into their new
+// places (200 ms) instead of jumping. None of it under reduced motion or in QA mode.
+const LEAVE_MS = 180;
+const REFLOW_MS = 200;
+
+function motionOff() {
+  return document.documentElement.getAttribute("data-qa-mode") === "1" || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
+
+function useLeaving(list: ToastRecord[]) {
+  const [leaving, setLeaving] = useState<{ toast: ToastRecord; index: number }[]>([]);
+  const prev = useRef<ToastRecord[]>([]);
+  useEffect(() => {
+    const gone = prev.current.map((t, index) => ({ toast: t, index })).filter(({ toast }) => !list.some((t) => t.id === toast.id));
+    prev.current = list;
+    if (!gone.length || motionOff()) return;
+    setLeaving((l) => [...l, ...gone]);
+    const t = window.setTimeout(() => setLeaving((l) => l.filter((x) => !gone.some((g) => g.toast.id === x.toast.id))), LEAVE_MS);
+    return () => window.clearTimeout(t);
+  }, [list]);
+  return leaving;
+}
+
+/** FLIP: each toast that moved since the last commit slides from where it was. */
+function useReflow(listRef: RefObject<HTMLOListElement | null>, key: string) {
+  const tops = useRef(new Map<string, number>());
+  useLayoutEffect(() => {
+    const ol = listRef.current;
+    if (!ol) return;
+    const now = new Map<string, number>();
+    ol.querySelectorAll<HTMLElement>("li[data-toast]").forEach((li) => now.set(li.dataset.toast!, li.getBoundingClientRect().top));
+    if (!motionOff()) {
+      ol.querySelectorAll<HTMLElement>("li[data-toast]").forEach((li) => {
+        const before = tops.current.get(li.dataset.toast!);
+        const after = now.get(li.dataset.toast!)!;
+        if (before !== undefined && Math.abs(before - after) > 1) {
+          li.animate([{ transform: `translateY(${before - after}px)` }, { transform: "none" }], { duration: REFLOW_MS, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+        }
+      });
+    }
+    tops.current = now;
+  }, [key, listRef]);
+}
+
 export function Toaster() {
   const list = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
   const { polite, assertive } = useAnnouncer(list);
+  const leaving = useLeaving(list);
+  const listRef = useRef<HTMLOListElement>(null);
+  const shown: ({ kind: "live"; toast: ToastRecord } | { kind: "leaving"; toast: ToastRecord })[] = list.map((toast) => ({ kind: "live" as const, toast }));
+  for (const { toast, index } of leaving) shown.splice(Math.min(index, shown.length), 0, { kind: "leaving", toast });
+  useReflow(listRef, shown.map((s) => `${s.kind}:${s.toast.id}`).join("|"));
   const [hover, setHover] = useState(false);
   const [focus, setFocus] = useState(false);
   const [hidden, setHidden] = useState(false);
@@ -241,10 +291,14 @@ export function Toaster() {
           if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocus(false);
         }}
       >
-        <ol className="toast-list">
-          {list.map((t) => (
-            <Toast key={t.id} toast={t} paused={hover || focus || hidden} />
-          ))}
+        <ol className="toast-list" ref={listRef}>
+          {shown.map((s) =>
+            s.kind === "live" ? (
+              <Toast key={s.toast.id} toast={s.toast} paused={hover || focus || hidden} />
+            ) : (
+              <LeavingToast key={`leaving-${s.toast.id}`} toast={s.toast} />
+            ),
+          )}
         </ol>
       </section>
       <div className="sr-only" role="status" aria-live="polite" data-toast-announce="polite">
@@ -254,6 +308,21 @@ export function Toaster() {
         {assertive}
       </div>
     </>
+  );
+}
+
+/** A closed toast on its way out: the same look, not interactive, not announced, gone after 180 ms. */
+export function LeavingToast({ toast, frozen }: { toast: ToastRecord | ToastInput; frozen?: boolean }) {
+  return (
+    <li className="toast" data-tone={toast.tone} data-layout={toast.detail ? "stacked" : "line"} data-toast-leaving="" data-frozen={frozen ? "" : undefined} aria-hidden ref={(el) => el?.setAttribute("inert", "")}>
+      <span className="toast-glyph">
+        <Icon name={ICON[toast.tone]} size="md" weight="fill" />
+      </span>
+      <div className="toast-text">
+        <p className="toast-title">{toast.title}</p>
+        {toast.detail && <p className="toast-detail">{toast.detail}</p>}
+      </div>
+    </li>
   );
 }
 

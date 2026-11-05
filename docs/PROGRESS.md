@@ -52,7 +52,36 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - (none) (`loading/boot-loader` failed its first gate at 5 works only: the offline test assumed one held health check,
   the dev StrictMode double effect sent two; spec fixed, second gate PASS 9/9.)
 
-## 2026-11-05, newest: sprites/mascot GATED (PASS 9/9 first gate); icon-set built, gating
+## 2026-11-05, newest: all sprites + all loading GATED; motion items being built and gated in INDEX order
+
+- **GATED (9/9)**: sprites/mascot, icon-set, empty-state-art (2nd gate), onboarding-art; loading/boot-loader (2nd gate),
+  page-loading, skeletons, inline-loading. `motion/page-transitions` gate was running (log
+  `scratchpad/gate-motion-page-transitions.log`); check it first.
+- **Built, refs + NOTES + harness + works (pass) + baselines + compare + verdict, gate NOT yet run**: motion/list-entrance,
+  topup-success, wishlist-toggle, toast-motion. Queue their gates in INDEX order (one at a time: gates share `.next-gate`).
+- **Changes to gated components (at-rest look proven unchanged)**: `components/item-card` SaveButton gets
+  `data-save-motion` + `.ws-dots` span + `save-motion.css` (item-card visual 12/12, works 5/5 after); `components/toast`
+  Toaster keeps a closing toast as an `inert` `LeavingToast` copy for 180 ms and FLIP-slides the rest (toast visual 12/12,
+  toast + item-card works 10/10 after); `components/tutorial` gets `illustrated`; `components/state-block` gets `art`.
+- **New shared pieces for pages**: Mascot, EmptyArt, OnboardingArt, icon set (`set.ts`, `<Icon>` reads 64 meanings),
+  BootGate, RouteProgress + PageLoading, Bone/SkeletonGroup/GridSkeleton/ListSkeleton/DetailSkeleton, AsyncButton +
+  InlineStatus, PageTransition (route depth), Stagger, useTopUpWatch + TopUpSuccessCard. None is mounted in the shop layout
+  yet: the rebuilt pages/layout mount them.
+- **Lessons recorded for the pages**: fetch per-user data after `useAuth().loading` is false (the item detail's `isSaved`
+  came back false otherwise); never call side effects (showToast) inside state updaters (StrictMode runs them twice);
+  dev StrictMode double effects double requests (specs must hold/abort all, not exactly one).
+- **Local DB**: only S-02 / S-03 locker slots are free (S-01 held by a stale SOLD "Race item", S-05 by a pending item,
+  S-06 out of service): a works spec can list at most two items at once. Not cleaned (local test data; leave it).
+- **Copy to fix in the rebuilt pages**: the gated tutorial's "When a buyer collects it, the sale lands in your wallet"
+  (the seller is credited when the order completes, `completeOrder`).
+- Helpers (untracked, in `qa/`): `.dribbble.mjs` (shot media / collection shot list), `.frames.mjs` (video → labelled
+  frame sheet), `.media.mjs` (docs page figure list); scratchpad `gifsheet.ps1` (GIF → frame sheet with GIF delays),
+  `restart-shop.ps1` (restart shop dev by PID in QA mode).
+- Owed gates: none. Next concrete step: read the page-transitions gate result; then gate list-entrance, topup-success,
+  wishlist-toggle, toast-motion in order; then build motion/modal-motion, press-feedback, number-change; then the shop
+  pages (INDEX "shop / pages", from `pages/shop-home`).
+
+## 2026-11-05, previous: sprites/mascot GATED (PASS 9/9 first gate); icon-set built, gating
 
 - **mascot refs**: Dribbble 15738978 (chatbot mascot with feelings: still + its 12 s video drawn as a 12-frame sheet with
   timing, ref-03) and 15100377 (Scratch Labs character), all opened and checked. ffmpeg is not installed: video frames were
