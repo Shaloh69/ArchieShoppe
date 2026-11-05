@@ -1,28 +1,17 @@
 # Gate: pages/shop-auth-register
 
-2026-11-05T16:01:39.301Z, at 8ed48fa + uncommitted changes. Verdict: **FAIL**
+2026-11-05T18:00:19.169Z, at 733df27 + uncommitted changes. Verdict: **PASS**
 
-## FAIL: 1 references
-
-```
-reuses pages/shop-auth-login, which has no passing review/GATE.md
-"What we take" does not name the reused item pages/shop-auth-login
-reuses elements/button, which has no passing review/GATE.md
-"What we take" does not name the reused item elements/button
-reuses elements/text-input, which has no passing review/GATE.md
-"What we take" does not name the reused item elements/text-input
-reuses elements/checkbox-radio-switch, which has no passing review/GATE.md
-"What we take" does not name the reused item elements/checkbox-radio-switch
-reuses components/form-layout, which has no passing review/GATE.md
-"What we take" does not name the reused item components/form-layout
-NOTES.md "## What we deliberately do not take" is empty or missing
-NOTES.md "## Our states to design" is empty or missing
-```
-
-## FAIL: 2 cited
+## PASS: 1 references
 
 ```
-nothing in client\shop, packages\design-system names design/references/pages/shop-auth-register/
+0 refs:
+```
+
+## PASS: 2 cited
+
+```
+client/shop/components/auth-register/auth-register.tsx
 ```
 
 ## PASS: 3 evidence
@@ -40,26 +29,26 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-auth-register.works.spec.ts --project=works-shop --reporter=line (13 s)
+npx playwright test qa/tests/works/shop/pages-auth-register.works.spec.ts --project=works-shop --reporter=line (8 s)
 Running 2 tests using 1 worker
 [1/2] [works-shop] › qa\tests\works\shop\pages-auth-register.works.spec.ts:22:7 › register › bad entries are refused before anything is sent; strength follows the password
 [2/2] [works-shop] › qa\tests\works\shop\pages-auth-register.works.spec.ts:43:7 › register › a real registration writes the row, offers Log in, and the account can log in; a taken email is refused
-  2 passed (9.6s)
+  2 passed (5.8s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 24 files in design/baselines/redesign/shop/pages-auth-register.visual.spec.ts
-run 1: PASS in 23 s (12 passed (21.3s))
-run 2: PASS in 27 s (12 passed (23.9s))
-run 3: PASS in 21 s (12 passed (19.1s))
+run 1: PASS in 13 s (12 passed (11.3s))
+run 2: PASS in 12 s (12 passed (11.0s))
+run 3: PASS in 13 s (12 passed (11.2s))
 ```
 
 ## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (760 s)
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (556 s)
 [447/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:34:5 › item not found @pages/shop-item-id
 [448/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:41:5 › item no reviews @pages/shop-item-id
 [449/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:50:5 › item more in category @pages/shop-item-id
@@ -74,21 +63,21 @@ npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-sho
 [458/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
 [459/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
   4 skipped
-  455 passed (12.6m)
+  455 passed (9.2m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (9 s)
+npx tsc --noEmit -p . (10 s)
 
-npx tsc --noEmit -p . (5 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (52 s)
+npx next build (37 s)
 ├ ○ /history                               11 kB         434 kB
 ├ ƒ /item/[id]                           9.73 kB         418 kB
 ├ ○ /listings                            3.42 kB         453 kB
