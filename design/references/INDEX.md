@@ -4,9 +4,9 @@
 template**, not a set per app (to save time). The **shop** sets below (theming, elements,
 components, sprites, loading, motion) are that template: the kiosk and the new admin pages use
 them and do not gather their own. The **revamp** (every page rebuilt with a different layout and
-new content, `CLAUDE.md` Â§1.2, G13) applies to **shop and kiosk only**; **admin is not revamped**:
+new content, `CLAUDE.md` §1.2, G13) applies to **shop and kiosk only**; **admin is not revamped**:
 its existing pages keep their current look and stay in the full regression suite (visual, works,
-typecheck, `next build`), and its **new** pages are built from the template. Rows marked **â€”** are
+typecheck, `next build`), and its **new** pages are built from the template. Rows marked **—** are
 not built separately: the note in the row says what covers them. **One flat folder tree** (owner,
 2026-11-04): an item lives in `design/references/<kind>/<item>/`, a page in `pages/<app>-<route>/`; the
 Folder column below is that path. An item with `"reuses": [...]` in
@@ -14,13 +14,13 @@ its `gate.json` needs no reference images of its own (`qa/scripts/gate.ts` step 
 named item passed its gate instead). Full record: `docs/decisions/one-template-shop-kiosk-revamp.md`.
 
 Work order: shop (the template), then kiosk, then the new admin pages. The next item does not
-start until the current one is **Gated** (`CLAUDE.md` Â§1.2).
+start until the current one is **Gated** (`CLAUDE.md` §1.2).
 
 **Refs** = at least two real references saved, `NOTES.md` filled in (or `reuses` set). **Built** =
 implemented, citing its folder. **Works** = its real actions proven end to end against the real API
-(and the hardware where it drives hardware). **Gated** = the full Â§1.2 gate passed, evidence in
+(and the hardware where it drives hardware). **Gated** = the full §1.2 gate passed, evidence in
 `review/`. Every existing **shop and kiosk** page (the rows not marked NEW) is **rebuilt with a
-different layout and new content, not improved** (owner, 2026-10-30; `CLAUDE.md` Â§1.2, G13); its
+different layout and new content, not improved** (owner, 2026-10-30; `CLAUDE.md` §1.2, G13); its
 `NOTES.md` records the layout change and the new content, with before/after captures. Rows marked
 **NEW** are pages the system does not have today, in any of the three apps. Where a NEW page says
 **NEW ENDPOINT**, the endpoint is built and API-tested first (owner, 2026-10-30: "if something
@@ -141,103 +141,103 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| palette | Colour palette, semantic colours (not revamped: uses the shared template (theming/palette/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| typography | Type families, scale, weights (not revamped: uses the shared template (theming/typography/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| spacing-radius-shadow | Spacing scale, radii, elevation (not revamped: uses the shared template (theming/spacing-radius-shadow/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| iconography | Icon style (not revamped: uses the shared template (theming/iconography/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| imagery | Photo treatment, placeholders, illustration style (not revamped: uses the shared template (theming/imagery/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| palette | Colour palette, semantic colours (not revamped: uses the shared template (theming/palette/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| typography | Type families, scale, weights (not revamped: uses the shared template (theming/typography/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| spacing-radius-shadow | Spacing scale, radii, elevation (not revamped: uses the shared template (theming/spacing-radius-shadow/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| iconography | Icon style (not revamped: uses the shared template (theming/iconography/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| imagery | Photo treatment, placeholders, illustration style (not revamped: uses the shared template (theming/imagery/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin-only / elements
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| button | All variants, sizes, states (not revamped: uses the shared template (elements/button/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| text-input | Inputs, search, textarea (not revamped: uses the shared template (elements/text-input/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| select | Select / dropdown (not revamped: uses the shared template (elements/select/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| checkbox-radio-switch | Checkbox, radio, switch (not revamped: uses the shared template (elements/checkbox-radio-switch/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| chip-badge | Chips, count badges (not revamped: uses the shared template (elements/chip-badge/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| status-pill | Status pills (not revamped: uses the shared template (elements/status-pill/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| avatar | User avatar (not revamped: uses the shared template (elements/avatar/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| tooltip | Tooltip / popover (not revamped: uses the shared template (elements/tooltip/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| date-range | Date range picker for reports (not revamped: uses the shared template (elements/date-range/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| button | All variants, sizes, states (not revamped: uses the shared template (elements/button/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| text-input | Inputs, search, textarea (not revamped: uses the shared template (elements/text-input/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| select | Select / dropdown (not revamped: uses the shared template (elements/select/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| checkbox-radio-switch | Checkbox, radio, switch (not revamped: uses the shared template (elements/checkbox-radio-switch/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| chip-badge | Chips, count badges (not revamped: uses the shared template (elements/chip-badge/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| status-pill | Status pills (not revamped: uses the shared template (elements/status-pill/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| avatar | User avatar (not revamped: uses the shared template (elements/avatar/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| tooltip | Tooltip / popover (not revamped: uses the shared template (elements/tooltip/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| date-range | Date range picker for reports (not revamped: uses the shared template (elements/date-range/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin-only / components
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| sidebar | Sidebar navigation (not revamped: uses the shared template (components/sidebar/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| topbar | Top bar, global search, actions (not revamped: uses the shared template (components/topbar/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| modal | Confirm / form modal (not revamped: uses the shared template (components/modal/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| drawer | Side drawer (not revamped: uses the shared template (components/drawer/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| toast | Toasts (not revamped: uses the shared template (components/toast/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| stat-card | KPI card (not revamped: uses the shared template (components/stat-card/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| data-table | Table, filters, pagination (not revamped: uses the shared template (components/data-table/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| filter-bar | Filters and search (not revamped: uses the shared template (components/filter-bar/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| tabs-segmented | Tabs (not revamped: uses the shared template (components/tabs-segmented/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| form-layout | Settings forms (not revamped: uses the shared template (components/form-layout/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| state-block | Empty / error (not revamped: uses the shared template (components/state-block/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| charts | Charts (shadcn/Recharts) (not revamped: uses the shared template (components/charts/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| sidebar | Sidebar navigation (not revamped: uses the shared template (components/sidebar/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| topbar | Top bar, global search, actions (not revamped: uses the shared template (components/topbar/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| modal | Confirm / form modal (not revamped: uses the shared template (components/modal/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| drawer | Side drawer (not revamped: uses the shared template (components/drawer/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| toast | Toasts (not revamped: uses the shared template (components/toast/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| stat-card | KPI card (not revamped: uses the shared template (components/stat-card/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| data-table | Table, filters, pagination (not revamped: uses the shared template (components/data-table/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| filter-bar | Filters and search (not revamped: uses the shared template (components/filter-bar/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| tabs-segmented | Tabs (not revamped: uses the shared template (components/tabs-segmented/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| form-layout | Settings forms (not revamped: uses the shared template (components/form-layout/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| state-block | Empty / error (not revamped: uses the shared template (components/state-block/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| charts | Charts (shadcn/Recharts) (not revamped: uses the shared template (components/charts/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | event-timeline | Order / locker event history | `components/event-timeline/` | [ ] | [ ] | [ ] | [ ] |
 | photo-compare | Drop-off vs return photo comparison | `components/photo-compare/` | [ ] | [ ] | [ ] | [ ] |
-| device-card | ESP32 / camera server status (not revamped: uses the shared template (components/device-card/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| slide-preview | Kiosk ad slide preview (not revamped: uses the shared template (components/slide-preview/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| device-card | ESP32 / camera server status (not revamped: uses the shared template (components/device-card/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| slide-preview | Kiosk ad slide preview (not revamped: uses the shared template (components/slide-preview/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | alert-feed | Attendant alerts from the kiosk | `components/alert-feed/` | [ ] | [ ] | [ ] | [ ] |
-| connection-banner | Live connection banner (not revamped: uses the shared template (components/connection-banner/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| connection-banner | Live connection banner (not revamped: uses the shared template (components/connection-banner/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin-only / sprites
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| logo-mark | Admin logo mark (not revamped: uses the shared template (sprites/logo-mark/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| icon-set | Icon set (not revamped: uses the shared template (sprites/icon-set/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| empty-state-art | Empty-state illustrations (not revamped: uses the shared template (sprites/empty-state-art/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| logo-mark | Admin logo mark (not revamped: uses the shared template (sprites/logo-mark/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| icon-set | Icon set (not revamped: uses the shared template (sprites/icon-set/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| empty-state-art | Empty-state illustrations (not revamped: uses the shared template (sprites/empty-state-art/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin-only / loading
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| boot-loader | First load (not revamped: uses the shared template (loading/boot-loader/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| page-loading | Route loading (not revamped: uses the shared template (loading/page-loading/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| skeletons | Table / card skeletons (not revamped: uses the shared template (loading/skeletons/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| chart-loading | Chart placeholders (not revamped: uses the shared template (loading/chart-loading/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| inline-loading | Button / inline (not revamped: uses the shared template (loading/inline-loading/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| boot-loader | First load (not revamped: uses the shared template (loading/boot-loader/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| page-loading | Route loading (not revamped: uses the shared template (loading/page-loading/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| skeletons | Table / card skeletons (not revamped: uses the shared template (loading/skeletons/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| chart-loading | Chart placeholders (not revamped: uses the shared template (loading/chart-loading/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| inline-loading | Button / inline (not revamped: uses the shared template (loading/inline-loading/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin-only / motion
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| page-transitions | Route transitions (not revamped: uses the shared template (motion/page-transitions/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| drawer-motion | Drawer in/out (not revamped: uses the shared template (motion/drawer-motion/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| toast-motion | Toast in/out (not revamped: uses the shared template (motion/toast-motion/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| live-update | A row or KPI updating live (not revamped: uses the shared template (motion/live-update/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| status-pulse | Online / live status (not revamped: uses the shared template (motion/status-pulse/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| press-feedback | Hover / press / focus (not revamped: uses the shared template (motion/press-feedback/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
-| number-change | KPIs changing (not revamped: uses the shared template (motion/number-change/ where it exists) or keeps its current admin look) | â€” | â€” | â€” | â€” | â€” |
+| page-transitions | Route transitions (not revamped: uses the shared template (motion/page-transitions/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| drawer-motion | Drawer in/out (not revamped: uses the shared template (motion/drawer-motion/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| toast-motion | Toast in/out (not revamped: uses the shared template (motion/toast-motion/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| live-update | A row or KPI updating live (not revamped: uses the shared template (motion/live-update/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| status-pulse | Online / live status (not revamped: uses the shared template (motion/status-pulse/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| press-feedback | Hover / press / focus (not revamped: uses the shared template (motion/press-feedback/ where it exists) or keeps its current admin look) | — | — | — | — | — |
+| number-change | KPIs changing (not revamped: uses the shared template (motion/number-change/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 
 ## admin / pages
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| auth-login | /auth/login (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| overview | /overview (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| money | /money (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| transactions | /transactions (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| refunds | /refunds (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| top-ups | /top-ups (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| cashouts | /cashouts (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| lockers | /lockers (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| monitor | /monitor (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| kiosk-ads | /kiosk-ads (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| listings | /listings (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| users | /users (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| reports | /reports (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| audit | /audit (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| settings | /settings (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| analytics-orders | /analytics/orders (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| analytics-verification | /analytics/verification (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| analytics-inventory | /analytics/inventory (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| error | error boundary (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
-| not-found | 404 (kept as it is (not revamped); stays in the full regression suite) | â€” | â€” | â€” | â€” | â€” |
+| auth-login | /auth/login (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| overview | /overview (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| money | /money (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| transactions | /transactions (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| refunds | /refunds (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| top-ups | /top-ups (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| cashouts | /cashouts (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| lockers | /lockers (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| monitor | /monitor (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| kiosk-ads | /kiosk-ads (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| listings | /listings (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| users | /users (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| reports | /reports (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| audit | /audit (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| settings | /settings (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| analytics-orders | /analytics/orders (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| analytics-verification | /analytics/verification (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| analytics-inventory | /analytics/inventory (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| error | error boundary (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| not-found | 404 (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | orders | NEW /orders: every order, filters (GET /api/orders/admin/all exists) | `pages/admin-orders/` | [ ] | [ ] | [ ] | [ ] |
 | order-id | NEW /orders/[id]: detail, events, complete (GET /api/orders/:id, POST /:id/complete exist) | `pages/admin-order-id/` | [ ] | [ ] | [ ] | [ ] |
 | user-id | NEW /users/[id]: profile, wallet, purchases, sales, verify (GET /api/users/admin/:id exists, unused) | `pages/admin-user-id/` | [ ] | [ ] | [ ] | [ ] |
@@ -256,22 +256,22 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| palette | Colour palette, semantic colours (shared template: theming/palette/) | â€” | â€” | â€” | â€” | â€” |
-| typography | Type families, scale, weights (shared template: theming/typography/) | â€” | â€” | â€” | â€” | â€” |
-| spacing-radius-shadow | Spacing scale, radii, elevation (shared template: theming/spacing-radius-shadow/) | â€” | â€” | â€” | â€” | â€” |
-| iconography | Icon style (shared template: theming/iconography/) | â€” | â€” | â€” | â€” | â€” |
-| imagery | Photo treatment, placeholders, illustration style (shared template: theming/imagery/) | â€” | â€” | â€” | â€” | â€” |
+| palette | Colour palette, semantic colours (shared template: theming/palette/) | — | — | — | — | — |
+| typography | Type families, scale, weights (shared template: theming/typography/) | — | — | — | — | — |
+| spacing-radius-shadow | Spacing scale, radii, elevation (shared template: theming/spacing-radius-shadow/) | — | — | — | — | — |
+| iconography | Icon style (shared template: theming/iconography/) | — | — | — | — | — |
+| imagery | Photo treatment, placeholders, illustration style (shared template: theming/imagery/) | — | — | — | — | — |
 
 ## kiosk-only / elements
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| button | Large touch buttons, all states (shared template: elements/button/) | â€” | â€” | â€” | â€” | â€” |
-| text-input | Touch inputs (shared template: elements/text-input/) | â€” | â€” | â€” | â€” | â€” |
-| chip-badge | Category chips (shared template: elements/chip-badge/) | â€” | â€” | â€” | â€” | â€” |
-| status-pill | Status pills (shared template: elements/status-pill/) | â€” | â€” | â€” | â€” | â€” |
-| price | Price + fee line (shared template: elements/price/) | â€” | â€” | â€” | â€” | â€” |
-| code-display | Code character boxes (shared template: elements/code-display/) | â€” | â€” | â€” | â€” | â€” |
+| button | Large touch buttons, all states (shared template: elements/button/) | — | — | — | — | — |
+| text-input | Touch inputs (shared template: elements/text-input/) | — | — | — | — | — |
+| chip-badge | Category chips (shared template: elements/chip-badge/) | — | — | — | — | — |
+| status-pill | Status pills (shared template: elements/status-pill/) | — | — | — | — | — |
+| price | Price + fee line (shared template: elements/price/) | — | — | — | — | — |
+| code-display | Code character boxes (shared template: elements/code-display/) | — | — | — | — | — |
 | qr-code | QR block | `elements/qr-code/` | [ ] | [ ] | [ ] | [ ] |
 
 ## kiosk-only / components
@@ -280,22 +280,22 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 |---|---|---|---|---|---|---|
 | screen-header | Header + steps strip | `components/screen-header/` | [ ] | [ ] | [ ] | [ ] |
 | keypad | On-screen alphanumeric keypad | `components/keypad/` | [ ] | [ ] | [ ] | [ ] |
-| item-card | Product tile (shared template: components/item-card/) | â€” | â€” | â€” | â€” | â€” |
+| item-card | Product tile (shared template: components/item-card/) | — | — | — | — | — |
 | overlay | Full-screen overlay / tutorial | `components/overlay/` | [ ] | [ ] | [ ] | [ ] |
-| toast | Toasts at kiosk scale (shared template: components/toast/) | â€” | â€” | â€” | â€” | â€” |
+| toast | Toasts at kiosk scale (shared template: components/toast/) | — | — | — | — | — |
 | camera-capture | Viewfinder and capture | `components/camera-capture/` | [ ] | [ ] | [ ] | [ ] |
 | locker-unlock | Locker door, Open-locker button, 5 s countdown | `components/locker-unlock/` | [ ] | [ ] | [ ] | [ ] |
-| receipt-summary | Order summary / receipt (shared template: components/receipt-summary/) | â€” | â€” | â€” | â€” | â€” |
-| state-block | Empty / error / out of service (shared template: components/state-block/) | â€” | â€” | â€” | â€” | â€” |
+| receipt-summary | Order summary / receipt (shared template: components/receipt-summary/) | — | — | — | — | — |
+| state-block | Empty / error / out of service (shared template: components/state-block/) | — | — | — | — | — |
 | idle-prompt | Idle-timeout prompt | `components/idle-prompt/` | [ ] | [ ] | [ ] | [ ] |
-| connection-banner | Offline banner (shared template: components/connection-banner/) | â€” | â€” | â€” | â€” | â€” |
+| connection-banner | Offline banner (shared template: components/connection-banner/) | — | — | — | — | — |
 
 ## kiosk-only / sprites
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| mascot | Mascot poses at kiosk scale (shared template: sprites/mascot/) | â€” | â€” | â€” | â€” | â€” |
-| icon-set | Icon set (shared template: sprites/icon-set/) | â€” | â€” | â€” | â€” | â€” |
+| mascot | Mascot poses at kiosk scale (shared template: sprites/mascot/) | — | — | — | — | — |
+| icon-set | Icon set (shared template: sprites/icon-set/) | — | — | — | — | — |
 | attract-art | Idle-screen artwork | `sprites/attract-art/` | [ ] | [ ] | [ ] | [ ] |
 | instruction-art | How to place / take an item | `sprites/instruction-art/` | [ ] | [ ] | [ ] | [ ] |
 
@@ -303,9 +303,9 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| boot-loader | First load (shared template: loading/ (same loaders at kiosk scale)) | â€” | â€” | â€” | â€” | â€” |
-| screen-loading | Screen loading (shared template: loading/ (same loaders at kiosk scale)) | â€” | â€” | â€” | â€” | â€” |
-| inline-loading | Button / inline (shared template: loading/ (same loaders at kiosk scale)) | â€” | â€” | â€” | â€” | â€” |
+| boot-loader | First load (shared template: loading/ (same loaders at kiosk scale)) | — | — | — | — | — |
+| screen-loading | Screen loading (shared template: loading/ (same loaders at kiosk scale)) | — | — | — | — | — |
+| inline-loading | Button / inline (shared template: loading/ (same loaders at kiosk scale)) | — | — | — | — | — |
 
 ## kiosk-only / motion
 
@@ -318,7 +318,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | capture-countdown | 3-2-1 capture | `motion/capture-countdown/` | [ ] | [ ] | [ ] | [ ] |
 | success-celebration | Task done | `motion/success-celebration/` | [ ] | [ ] | [ ] | [ ] |
 | idle-warning | Idle timeout warning | `motion/idle-warning/` | [ ] | [ ] | [ ] | [ ] |
-| press-feedback | Touch press feedback (shared template: motion/press-feedback/) | â€” | â€” | â€” | â€” | â€” |
+| press-feedback | Touch press feedback (shared template: motion/press-feedback/) | — | — | — | — | — |
 
 ## kiosk / pages
 
