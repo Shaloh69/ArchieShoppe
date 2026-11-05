@@ -15,6 +15,8 @@
  */
 
 import {
+  Bricolage_Grotesque as FontTitle,
+  Figtree as FontText,
   Fraunces as FontDisplay,
   Inter as FontSans,
   JetBrains_Mono as FontMono,
@@ -39,5 +41,24 @@ export const fontDisplay = FontDisplay({
 export const fontMono = FontMono({
   subsets: ["latin"],
   variable: "--font-mono-loaded",
+  display: "swap",
+});
+
+/**
+ * Phase 5D: the overall template's type (Reference: design/references/theming/typography/,
+ * owner 2026-11-04: one template, the kiosk uses the shop's). Bricolage Grotesque for titles,
+ * Figtree for text. Additive beside the trio above, which keeps serving the kiosk pages not yet
+ * rebuilt. The kiosk's touch scale is in styles/kiosk-scale.css.
+ */
+export const fontTitle = FontTitle({
+  subsets: ["latin"],
+  variable: "--font-title-loaded",
+  display: "swap",
+  axes: ["opsz"],
+});
+
+export const fontText = FontText({
+  subsets: ["latin"],
+  variable: "--font-text-loaded",
   display: "swap",
 });

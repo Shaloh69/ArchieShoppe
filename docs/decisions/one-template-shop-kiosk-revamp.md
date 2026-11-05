@@ -67,3 +67,19 @@ owner wanted no per-app folders at all, so the tree is now flat:
   did not move, so the browser steps are unaffected.
 - 298 text files had their `design/references/<app>/...` paths rewritten (code citations, NOTES,
   INDEX, PROGRESS history), by rule, then checked for leftovers.
+
+## Kiosk foundation (2026-11-05, owner: "start the kiosk while we wait")
+
+- **Tokens.** `client/kiosk/styles/globals.css` imports the template's token layer (`themes/shop.css`,
+  `shop-type.css`, `shop-space.css`, `shop-icon.css`, `shop-imagery.css`) after `theme.css`. They add new
+  names only (checked: no custom property in them is also in `theme.css`, and no kiosk or shared-react
+  markup uses `photo-img`, `photo-hairline`, `spot` or `icon-duotone`), so kiosk pages not yet rebuilt keep
+  their pixels. The template's fonts (Bricolage Grotesque, Figtree) are loaded in the kiosk too.
+- **Touch scale (open point 3 above, now decided).** `client/kiosk/styles/kiosk-scale.css` re-sets only the
+  `--type-*` and `--spacing-sp-*` values under `html[data-surface="kiosk"]` (display 104 px, title-1 72, body
+  28, caption 20; sp-9 112 px), plus `--kiosk-target` 88 px (about 2 cm on a 21.5-27" 1080p portrait panel),
+  `--kiosk-target-secondary` 72 px and `--kiosk-key` 120 px. Families, weights and colours stay the
+  template's. The first kiosk page's NOTES.md repeats this under "Touch scale".
+- **Components.** As decided for admin (open point 1), the kiosk gets per-app copies of the template
+  components it composes (`client/kiosk/components/<name>/`), each citing its shop source and its gated
+  reference folder, under the existing per-app rule (`phase-5b-shared-component-duplication.md`).

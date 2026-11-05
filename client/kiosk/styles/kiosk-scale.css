@@ -1,0 +1,42 @@
+/* ===========================================================================
+   Kiosk touch scale (Phase 5D, owner 2026-11-04: one overall template; the kiosk uses the
+   shop's tokens "at touch scale"). Reference: design/references/theming/typography/ and
+   theming/spacing-radius-shadow/ (the template); the scale itself is recorded in
+   design/references/pages/kiosk-welcome/NOTES.md ("Touch scale") and
+   docs/decisions/one-template-shop-kiosk-revamp.md ("Kiosk scale").
+
+   The kiosk is one portrait 1080x1920 touchscreen read from arm's length (~50-60 cm), not a
+   phone held at 30 cm, so the same nine type points and ten spacing steps are re-set larger
+   here, under html[data-surface="kiosk"] so nothing outside the kiosk can pick them up.
+   Touch targets: at least 88 px (about 2 cm on a 21.5-27" 1080p portrait panel), never
+   less than 72 px for a secondary control; keys of the keypad are larger still.
+   Only the type-* and sp-* custom properties move: names, families, weights and the colour
+   tokens stay exactly the template's.
+   =========================================================================== */
+
+html[data-surface="kiosk"] {
+  --type-display-size: 104px;  --type-display-lh: 104px;
+  --type-title-1-size: 72px;   --type-title-1-lh: 76px;
+  --type-title-2-size: 52px;   --type-title-2-lh: 58px;
+  --type-title-3-size: 40px;   --type-title-3-lh: 46px;
+  --type-title-4-size: 32px;   --type-title-4-lh: 40px;
+  --type-body-lg-size: 32px;   --type-body-lg-lh: 44px;
+  --type-body-size: 28px;      --type-body-lh: 40px;
+  --type-body-sm-size: 24px;   --type-body-sm-lh: 34px;
+  --type-caption-size: 20px;   --type-caption-lh: 28px;
+
+  --spacing-sp-1: 6px;
+  --spacing-sp-2: 12px;
+  --spacing-sp-3: 18px;
+  --spacing-sp-4: 24px;
+  --spacing-sp-5: 32px;
+  --spacing-sp-6: 40px;
+  --spacing-sp-7: 56px;
+  --spacing-sp-8: 72px;
+  --spacing-sp-9: 112px;
+
+  --kiosk-target: 88px;
+  --kiosk-target-secondary: 72px;
+  --kiosk-key: 120px;
+  --kiosk-gutter: 64px;
+}
