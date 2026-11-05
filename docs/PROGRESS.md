@@ -58,7 +58,36 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the shop projects; CLAUDE.md §0.3 wants admin's whole
   visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3 note).
 
-## 2026-11-05, LATEST (session 4): wallet-balance regression fixed, gates re-queued, kiosk foundation
+## 2026-11-06, LATEST (session 5): five re-gates PASS, item-id GATED, sell switched, gate blockers fixed for every page
+
+- Environment: Docker up; API 3001 (`RATE_LIMIT_DISABLED=1`, log `qa/.api-dev4.log`); shop 3000 in QA mode; admin and kiosk OFF
+  (RAM). New `PW_WEB_SERVERS=api,shop` env (playwright.config.ts) stops Playwright from booting admin/kiosk itself; set it for
+  every shop run. Gate queue: session scratchpad `q5.sh <item>...` restarts the shop dev server (restart-app.ps1) before each
+  gate, logs `gate5-<item>.log`, one line per result in `gate5-summary.txt`.
+- GATED (INDEX ticked): pages/shop-home, shop-auth-register, shop-browse, motion/toast-motion, motion/press-feedback (fresh dev
+  server per gate fixed the session-4 timeouts), and **pages/shop-item-id** (route switched to `app/(rebuilt)/item/[id]`).
+- **Clock pinned** (`qa/tests/visual/redesign/_redesign.ts` `FROZEN_NOW` = 2026-11-06T04:00Z, used by the redesign fixture and
+  `shop-visual.spec.ts` beforeEach): relative dates ("1 month ago", "N days of locker time left") would fail baselines as days
+  pass. The suite passed under it.
+- Step-1 blockers fixed on every remaining page: gate.json `reuses` used `components/<x>` for items that are `elements/<x>`
+  (text-input, select, checkbox-radio-switch, code-display, price, status-pill, rating-stars, avatar); NOTES must have
+  `## What we take` naming each reused path, its own `## What we deliberately do not take`, and `## Our states to design`.
+- `review/before-*.png` captured for sell, listings, history, wallet, profile, refunds-new, error, not-found (old routes, before
+  any switch). The old error boundary was rendered through a temporary harness view (`?view=before`, removed): gate.json's
+  route for error is the NEW component's harness, so a plain `compare --before` would have captured the rebuilt design.
+- pages/shop-listings: NOTES, gate.json, fixtures (populated is HAND-WRITTEN from a real item's shape: the demo seller has no
+  listings locally), visual spec parked `.pending`. Works spec not run yet.
+- pages/shop-sell: works 6/6, baselines read (spec scrolls to top before each capture: a step change scrolls the window and the
+  full-page shot drew the sticky nav over the title), route switched (`app/(rebuilt)/sell`), old shop-visual entry re-baselined
+  on frozen plans/lockers + wallet, compare + verdict. **Gate running.**
+- Watch: `-g "sell"` also matches "seller routes" (listings): use `-g "^.*› sell$"` or check `git status design/baselines` after
+  an `--update-snapshots=all` and restore anything not meant to change.
+- Next: read the sell gate; then listings, history, wallet, profile, refunds-new, error, not-found by the session-3 procedure
+  (works spec -> unpark + baselines + READ -> switch route + old entry -> compare + verdict -> gate); then the kiosk references
+  (keypad, qr-code, screen-header) with `npm run ref` (Dribbble shots 24286538, 311550, 21167239 still to open and check by eye;
+  Google Wallet's brand-guidelines figures have no QR in them, Apple HIG Wallet renders client-side).
+
+## 2026-11-05 (session 4): wallet-balance regression fixed, gates re-queued, kiosk foundation
 
 - Environment re-derived (nothing was running). The session-3 queue had stopped after home and login; home FAILED step 7 only
   on `components/wallet-balance` (3 viewports): `shop-wallet.css` re-defined `.wallet-main`, which the gated balance card also
