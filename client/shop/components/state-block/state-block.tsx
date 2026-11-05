@@ -69,13 +69,15 @@ export interface StateBlockProps {
   secondary?: { label: string; href: string };
   /** A runtime message for developers, kept inside a closed "Details". */
   details?: string;
+  /** An illustration (sprites/empty-state-art) in place of the glyph circle; the default stays the glyph. */
+  art?: ReactNode;
   /** "inline" sits in a section; "page" fills the viewport. */
   size?: "inline" | "page";
   className?: string;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function StateBlock({ variant, title, children, reason, action, secondary, details, size = "inline", className = "", ...data }: StateBlockProps) {
+export function StateBlock({ variant, title, children, reason, action, secondary, details, art, size = "inline", className = "", ...data }: StateBlockProps) {
   const copy = COPY[variant];
   const headingId = useId();
   const loud = variant === "error" || variant === "offline" || variant === "runtime";
@@ -97,9 +99,16 @@ export function StateBlock({ variant, title, children, reason, action, secondary
       role={loud ? "alert" : "status"}
       aria-labelledby={headingId}
     >
-      <span className="state-glyph" aria-hidden>
-        {variant === "offline" ? <Icon glyph={WifiSlash} size="xl" weight="duotone" /> : <Icon name={copy.icon} size="xl" weight="duotone" />}
-      </span>
+      {art ? (
+        // sprites/empty-state-art: a page's own illustration in place of the glyph (design/references/sprites/empty-state-art/).
+        <span className="state-art" aria-hidden data-state-art="">
+          {art}
+        </span>
+      ) : (
+        <span className="state-glyph" aria-hidden>
+          {variant === "offline" ? <Icon glyph={WifiSlash} size="xl" weight="duotone" /> : <Icon name={copy.icon} size="xl" weight="duotone" />}
+        </span>
+      )}
       <h2 id={headingId} className="type-title-3">
         {title ?? copy.title}
       </h2>

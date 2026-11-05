@@ -49,7 +49,8 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- (none)
+- (none) (`sprites/empty-state-art` failed its first gate at 8 typecheck only, from the in-flight boot-loader spec; spec
+  fixed, second gate PASS 9/9.)
 
 ## 2026-11-05, newest: sprites/mascot GATED (PASS 9/9 first gate); icon-set built, gating
 

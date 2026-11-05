@@ -104,3 +104,17 @@
     }
   }
 }
+
+/* sprites/empty-state-art: an illustration in place of the glyph circle, no frame (design/references/sprites/empty-state-art/). */
+@layer components {
+  .state-art {
+    display: grid;
+    place-items: center;
+    margin-bottom: var(--spacing-sp-2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .state-art {
+      animation: state-glyph-in 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+}
