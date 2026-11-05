@@ -64,6 +64,13 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Re-queued (session scratchpad `q.sh`, logs `gate4-<item>.log`): home FAILED again, step 6 run 1 ("home populated" at 390
   and 768 died with "screencast.showOverlays: Target page ... closed", i.e. a timeout) and step 7 (old `shop-visual` "browse
   — loading state" failed; register, browse, item detail flaky). To diagnose when the machine is idle.
+- **Queue result (gate4)**: GATED auth-login, motion/modal-motion, motion/number-change (ticked in INDEX). OWED: home (step 6
+  one timeout + step 7), register and browse (step 1 was the gate.ts reuse bug, fixed in 900ebd0, plus NOTES fixed; browse
+  also failed step 6 once), toast-motion and press-feedback (step 7 only). The step-7 failures are already-gated harnesses
+  all at the END of a 950 s suite (640 s when fresh): the shop dev server bloats and stalls under a long queue, not a
+  regression. **Next queue: restart the shop dev server before EVERY gate, keep admin/kiosk dev servers stopped while shop
+  gates run (RAM: the owner flagged it; 15.7 GB machine), --workers=2 as now.** Order: home, register, browse,
+  toast-motion, press-feedback.
 - **Kiosk started (owner, in session: "start the kiosk while we wait")**: foundation committed (4dbbd34): template tokens,
   fonts and the kiosk touch scale (`client/kiosk/styles/kiosk-scale.css`; decision in
   `docs/decisions/one-template-shop-kiosk-revamp.md`, "Kiosk foundation"). Verified served: `--kiosk-target: 88px`,
