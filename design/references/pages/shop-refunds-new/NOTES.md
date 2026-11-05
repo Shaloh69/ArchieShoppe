@@ -1,22 +1,40 @@
 # pages/shop-refunds-new
 
-/refunds/new
+/refunds/new?orderId=
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
+(ref-01 Carousell: a short request form under the thing it is about; ref-02 Depop: the item as a small receipt) plus the gated
+template items in gate.json `reuses` (receipt-summary, form-layout, text-input, state-block, price, loading/skeletons).
+No separate references.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+## What the real app has
 
-## What we take
+- Today (`review/before-*.png`): an order card, a policy sentence, a reason box and a three-step explainer.
+- API: `GET /api/orders/:id`, `POST /api/refunds { orderId, reason }` (policy FULL under 12 h, PARTIAL 75% under 24 h, DENY after;
+  the server recomputes the amount), refunds are processed by an admin.
 
-## What we deliberately do not take
+## What we take / do not take
 
-## Our states to design
+- Carousell: the request under the thing it is about. Depop: the item as a compact receipt.
+- Not taken: photo evidence upload (the kiosk photographs the return), reason presets (nothing in the API).
 
-## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+## Our states
 
-## Rebuilt, not restyled (CLAUDE.md §1.2; owner 2026-10-30: "Refining all pages, NOT improving it: different layout, adding new content too")
-- Before: capture the current page at every viewport into `review/before-<viewport>.png` before any code.
-- Layout change: what is structurally different from the current page (grid, hierarchy, navigation, order and grouping of content). The same layout in new colours fails the gate.
-- New content: the sections or information this page did not have before, from real data the API serves (or a new endpoint, §5D.2). At least one.
-- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict here.
+Loading; signed out; no order chosen; order not found or not yours; not eligible (already requested, or not waiting at a locker);
+populated with the live policy band; field error; API refusal inside the form; sent (with the amount the API computed).
+
+## Works check (CLAUDE.md §1.2)
+
+`qa/tests/works/shop/pages-refunds-new.works.spec.ts` 5/5 against the real API and DB: the log-in gate; no order chosen;
+another buyer's order is "not found"; a short reason sends nothing; a valid request creates the refund row (REQUESTED, FULL,
+the reason), moves the order to REFUND_REQUESTED and the page shows the amount the API computed, and asking again is not offered.
+
+## Rebuilt, not restyled (CLAUDE.md §1.2)
+
+- Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
+- Layout change: from a two-column order card beside a form to one column: receipt, the policy now, the form, what happens next.
+- New content: the refund amount if you ask right now and how long until the band changes ("In 3 h 20 min it becomes 75%"); the
+  receipt with the exact time paid; every non-happy state (no order, not yours, already requested) in its own words.
+- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
+
+## Reference comparison

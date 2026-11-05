@@ -1,0 +1,8 @@
+{
+  "target": "/harness/pages/shop-error?view=error",
+  "existingRoute": "/harness/pages/shop-error?view=error",
+  "waitFor": "[data-oops-ready]",
+  "reuses": ["pages/shop-home", "components/state-block", "sprites/mascot", "elements/button"],
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "fixtures": []
+}

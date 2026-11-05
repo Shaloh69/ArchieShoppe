@@ -61,6 +61,8 @@ import ShopListingsHarness from "./pages/shop-listings";
 import ShopWalletHarness from "./pages/shop-wallet";
 import ShopHistoryHarness from "./pages/shop-history";
 import ShopProfileHarness from "./pages/shop-profile";
+import ShopRefundsNewHarness from "./pages/shop-refunds-new";
+import ShopErrorHarness from "./pages/shop-error";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -384,5 +386,15 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Profile (preview)",
     reference: "design/references/pages/shop-home/",
     component: ShopProfileHarness,
+  },
+  "pages/shop-refunds-new": {
+    title: "Refund request (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopRefundsNewHarness,
+  },
+  "pages/shop-error": {
+    title: "Error and 404 (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopErrorHarness,
   },
 };

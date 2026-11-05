@@ -1,0 +1,8 @@
+{
+  "target": "/refunds/new",
+  "existingRoute": "/refunds/new",
+  "waitFor": "[data-refund-ready]",
+  "reuses": ["pages/shop-home", "components/receipt-summary", "components/form-layout", "elements/text-input", "components/state-block", "elements/price", "loading/skeletons"],
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "fixtures": []
+}
