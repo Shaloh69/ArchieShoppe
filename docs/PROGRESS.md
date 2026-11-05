@@ -113,7 +113,16 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
     status + icon demos), screen-header (USWDS counters heading, Ant navigation Steps), all viewed and checked. Built
     `client/kiosk/components/{keypad,qr-code,screen-header}/` with harness entries, visual specs (rd-kiosk-1080), works
     specs (keypad against the real verify-personal-code with open:false; QR decoded by jsQR, dev deps jsqr/pngjs added).
-  - Next kiosk items in INDEX order: components/overlay, camera-capture, locker-unlock, idle-prompt, sprites/attract-art,
+  - **Update (later):** GATED kiosk elements/qr-code, components/screen-header, overlay (How it works), camera-capture,
+    locker-unlock; shop pages/shop-history. idle-prompt built (works 2/2, baselines read), gate RUNNING. Shop wallet gate
+    RUNNING (shop queue). OWED: pages/shop-listings (its gate's works step lost a locker slot to a concurrent works run:
+    re-gate when nothing else creates listings). Each kiosk item reuses the existing hooks unchanged (use-camera,
+    use-open-locker) and only replaces the screen; their works specs use Chromium's fake camera and the real
+    kiosk-capture / verify-personal-code endpoints. Solenoid / USB-camera checks wait for the deploy: the board talks to
+    the live API and redesign work never touches the live DB (CLAUDE.md §2). Found and fixed while building: idle-prompt's
+    Start over could never work (its own tap restarted the count first).
+  - Lesson: works specs that create listings must not overlap another gate's works step (only S-01..S-03 free).
+  - Next kiosk items in INDEX order: sprites/attract-art,
     instruction-art, kiosk motion; then the kiosk pages (welcome, buy, buy-login, ..., plus NEW help, out-of-service,
     my-orders, my-listings) composing keypad + screen-header + qr-code. Hardware: the kiosk PC is reachable (`ssh
     unithrift-kiosk`); locker-unlock must be checked on the board when built.
