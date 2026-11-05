@@ -106,7 +106,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | wishlist-toggle | Save / unsave item | `motion/wishlist-toggle/` | [x] | [x] | [x] | [x] |
 | toast-motion | Toast in/out | `motion/toast-motion/` | [x] | [x] | [x] | [x] |
 | modal-motion | Modal in/out | `motion/modal-motion/` | [x] | [x] | [x] | [x] |
-| press-feedback | Hover / press / focus | `motion/press-feedback/` | [x] | [x] | [x] | [ ] |
+| press-feedback | Hover / press / focus | `motion/press-feedback/` | [x] | [x] | [x] | [x] |
 | number-change | Balances and counters changing | `motion/number-change/` | [x] | [x] | [x] | [x] |
 
 ## shop / pages

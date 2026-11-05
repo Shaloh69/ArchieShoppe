@@ -49,11 +49,14 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- `motion/list-entrance`: RESOLVED 2026-11-05, re-gate PASS 9/9 (the first run died with the environment).
-- `motion/topup-success`: first gate 2026-11-05 FAIL at 7 suite only (1-6 and 8 PASS): the suite ran while my new page specs
-  (pages-home, pages-auth-login) had no baselines or pointed at the old routes. Those specs now default to their harness
-  paths. **Re-gate it after the queue** (wishlist-toggle, toast-motion, modal-motion, press-feedback, number-change are
-  still queued in `scratchpad/gatequeue.ps1`; read each log).
+- RESOLVED 2026-11-06 (session 5, gate5 queue, shop dev server restarted before each gate): `pages/shop-home`,
+  `pages/shop-auth-register`, `pages/shop-browse`, `motion/toast-motion`, `motion/press-feedback` all PASS 9/9. Earlier:
+  list-entrance, topup-success, wishlist-toggle, modal-motion, number-change, auth-login PASS. Every template item and the
+  first four shop pages are gated.
+- Still owed (built, never gated): `pages/shop-item-id`, `sell`, `listings`, `history`, `wallet`, `profile`, `refunds-new`,
+  `error`, `not-found` (session-3 entry below has the per-page procedure).
+- Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the shop projects; CLAUDE.md §0.3 wants admin's whole
+  visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3 note).
 
 ## 2026-11-05, LATEST (session 4): wallet-balance regression fixed, gates re-queued, kiosk foundation
 
