@@ -49,9 +49,9 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- `motion/list-entrance`: first gate 2026-11-05 FAIL at 7 suite / 8 typecheck / 9 build only (1-6 PASS): the Claude Code
-  session ended mid-gate and Docker Desktop, the API and all three dev servers went down with it. Environment restarted;
-  re-gating. (topup-success, wishlist-toggle, toast-motion in the same queued run never started.)
+- `motion/list-entrance`: RESOLVED 2026-11-05, re-gate PASS 9/9 (the first run died with the environment).
+- Still to gate (built, queued; the session restart killed the queue): topup-success, wishlist-toggle, toast-motion,
+  modal-motion, press-feedback, number-change.
 
 ## 2026-11-05, newest: all sprites + all loading GATED; motion items being built and gated in INDEX order
 
