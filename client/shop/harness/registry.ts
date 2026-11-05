@@ -43,6 +43,7 @@ import BootLoaderHarness from "./loading/boot-loader";
 import PageLoadingHarness from "./loading/page-loading";
 import SkeletonsHarness from "./loading/skeletons";
 import InlineLoadingHarness from "./loading/inline-loading";
+import PageTransitionsHarness from "./motion/page-transitions";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -276,5 +277,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Button and inline",
     reference: "design/references/loading/inline-loading/",
     component: InlineLoadingHarness,
+  },
+  "motion/page-transitions": {
+    title: "Route transitions",
+    reference: "design/references/motion/page-transitions/",
+    component: PageTransitionsHarness,
   },
 };

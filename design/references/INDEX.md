@@ -92,7 +92,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
 | boot-loader | First load | `loading/boot-loader/` | [ ] | [ ] | [ ] | [ ] |
-| page-loading | Route loading | `loading/page-loading/` | [ ] | [ ] | [ ] | [ ] |
+| page-loading | Route loading | `loading/page-loading/` | [x] | [x] | [x] | [x] |
 | skeletons | Skeletons | `loading/skeletons/` | [ ] | [ ] | [ ] | [ ] |
 | inline-loading | Button / inline | `loading/inline-loading/` | [ ] | [ ] | [ ] | [ ] |
 

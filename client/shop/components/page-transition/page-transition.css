@@ -1,0 +1,45 @@
+/* Reference: design/references/motion/page-transitions/
+
+   Fade through (ref-01): opacity 0 → 1 and scale 0.98 → 1 over 210 ms after a 60 ms hold. Shared z-axis (ref-02): forward
+   from 0.96, back from 1.03, with a fade, 240 ms. Decelerating curve; transform-origin at the top of the page so the
+   heading stays put. Reduced motion and QA mode: none. */
+
+@layer components {
+  .page-transition-page {
+    transform-origin: 50% 0;
+  }
+  .page-transition-page[data-transition="fade-through"] {
+    animation: pt-fade 210ms cubic-bezier(0, 0, 0.2, 1) 60ms both;
+  }
+  .page-transition-page[data-transition="forward"] {
+    animation: pt-forward 240ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+  .page-transition-page[data-transition="back"] {
+    animation: pt-back 240ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+  .page-transition-page :is(h1, [data-page-heading]):focus {
+    outline: none;
+  }
+
+  @keyframes pt-fade {
+    from { opacity: 0; transform: scale(0.98); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pt-forward {
+    from { opacity: 0; transform: scale(0.96); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pt-back {
+    from { opacity: 0; transform: scale(1.03); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .page-transition-page {
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .page-transition-page {
+      animation: none !important;
+    }
+  }
+}

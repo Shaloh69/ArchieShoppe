@@ -70,10 +70,12 @@ test.describe('boot loader', () => {
       held.push(r);
     });
     await page.goto(LIVE, { waitUntil: 'load', timeout: 60_000 });
-    await expect.poll(() => held.length, { timeout: 30_000 }).toBe(1);
+    // one or two checks: the dev build's StrictMode can run the mount effect twice
+    await expect.poll(() => held.length, { timeout: 30_000 }).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
     await context.setOffline(true);
     lost = true;
-    await held[0].abort('internetdisconnected');
+    for (const r of held) await r.abort('internetdisconnected').catch(() => {});
     await expect(boot(page)).toHaveAttribute('data-boot', 'offline', { timeout: 10_000 });
     await expect(page.getByRole('heading', { name: 'You are offline' })).toBeVisible();
     await page.unrouteAll({ behavior: 'ignoreErrors' });
