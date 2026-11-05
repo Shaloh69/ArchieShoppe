@@ -281,7 +281,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | screen-header | Header + steps strip | `components/screen-header/` | [x] | [x] | [x] | [x] |
 | keypad | On-screen alphanumeric keypad | `components/keypad/` | [x] | [x] | [x] | [x] |
 | item-card | Product tile (shared template: components/item-card/) | — | — | — | — | — |
-| overlay | Full-screen overlay / tutorial | `components/overlay/` | [x] | [x] | [x] | [ ] |
+| overlay | Full-screen overlay / tutorial | `components/overlay/` | [x] | [x] | [x] | [x] |
 | toast | Toasts at kiosk scale (shared template: components/toast/) | — | — | — | — | — |
 | camera-capture | Viewfinder and capture | `components/camera-capture/` | [ ] | [ ] | [ ] | [ ] |
 | locker-unlock | Locker door, Open-locker button, 5 s countdown | `components/locker-unlock/` | [ ] | [ ] | [ ] | [ ] |
