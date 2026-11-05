@@ -1,0 +1,10 @@
+{
+  "target": "/profile",
+  "existingRoute": "/profile",
+  "waitFor": "[data-profile-ready]",
+  "reuses": ["pages/shop-home", "elements/avatar", "components/form-layout", "elements/text-input", "components/modal", "components/state-block", "loading/skeletons"],
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "fixtures": [
+    { "name": "purchases", "api": "/api/orders/my/purchases?limit=1", "login": "buyer" }
+  ]
+}

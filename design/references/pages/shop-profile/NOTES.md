@@ -2,21 +2,40 @@
 
 /profile
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
+(ref-01 Carousell: a profile header with photo, name and member-since, numbers under it; ref-02 Depop: a profile with one edit
+action) plus the gated template items in gate.json `reuses` (avatar, form-layout, text-input, modal, state-block, skeletons).
+No separate references.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+## What the real app has
 
-## What we take
+- Today (`review/before-*.png`): a gradient card with an avatar, three stat boxes, an edit modal, an upgrade modal, a logout button.
+- API: `GET /api/auth/me`, `PATCH /api/users/me` (name, new password), `POST /api/users/me/avatar`, `PATCH /api/users/me/role`
+  (buyer to seller), `GET /api/orders/my/purchases` and `GET /api/items/my/listings` (counts), logout.
 
-## What we deliberately do not take
+## What we take / do not take
 
-## Our states to design
+- Carousell: identity first (photo, name, member since), numbers that link to where they come from. Depop: one clear edit area.
+- Not taken: followers, bio, social links, ratings given (not in the data).
 
-## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+## Our states
 
-## Rebuilt, not restyled (CLAUDE.md §1.2; owner 2026-10-30: "Refining all pages, NOT improving it: different layout, adding new content too")
-- Before: capture the current page at every viewport into `review/before-<viewport>.png` before any code.
-- Layout change: what is structurally different from the current page (grid, hierarchy, navigation, order and grouping of content). The same layout in new colours fails the gate.
-- New content: the sections or information this page did not have before, from real data the API serves (or a new endpoint, §5D.2). At least one.
-- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict here.
+Loading (skeleton); signed out (log-in gate); buyer (with the seller offer); seller (with a listings count); saving (busy button);
+field errors (summary with links); API refusal in the form; photo uploading; confirm dialog for becoming a seller.
+
+## Works check (CLAUDE.md §1.2)
+
+`qa/tests/works/shop/pages-profile.works.spec.ts` 7/7 against the real API and DB: the log-in gate; the page shows the API's
+account; a new name is saved (DB row) and shown; a short password is refused with nothing sent and a valid one changes the real
+login; a photo upload sets `avatarUrl`; a buyer becomes a seller (role in the DB) and the offer goes away; Log out ends the session.
+
+## Rebuilt, not restyled (CLAUDE.md §1.2)
+
+- Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
+- Layout change: from a gradient hero with modals for every edit to an identity header, linked numbers, one in-place form for
+  name and password, and the seller offer as its own section; no modal except the seller confirmation.
+- New content: member since, role in words, the wallet balance, purchases and listings counts as links to their pages, a
+  password rule shown before sending, and the seller switch explained (it uses a locker rental paid from the wallet).
+- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
+
+## Reference comparison
