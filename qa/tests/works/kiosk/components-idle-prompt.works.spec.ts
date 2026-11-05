@@ -16,12 +16,13 @@ test.beforeEach(async ({ page }) => {
 
 test('the warning comes at 30 s, counts 15, and Stay restarts', async ({ page }) => {
   const prompt = page.locator('[data-idle-prompt]');
-  await page.clock.runFor(29_000);
+  // The count starts when the page mounts, a moment after the clock is installed: margins around the 30 s mark.
+  await page.clock.runFor(28_000);
   await expect(prompt).toHaveCount(0);
-  await page.clock.runFor(1_500);
-  await expect(prompt).toHaveAttribute('data-idle-prompt', '15');
-  await page.clock.runFor(10_000);
-  await expect(prompt).toHaveAttribute('data-idle-prompt', '5');
+  await page.clock.runFor(4_000);
+  await expect(prompt).toHaveAttribute('data-idle-prompt', /^1[345]$/);
+  await page.clock.runFor(8_000);
+  await expect(prompt).toHaveAttribute('data-idle-prompt', /^[5-7]$/);
   await page.locator('[data-idle-stay]').click();
   await expect(prompt).toHaveCount(0);
   await page.clock.runFor(29_000);

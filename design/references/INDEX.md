@@ -121,7 +121,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | sell | /sell | `pages/shop-sell/` | [x] | [x] | [x] | [x] |
 | listings | /listings | `pages/shop-listings/` | [ ] | [ ] | [ ] | [ ] |
 | history | /history | `pages/shop-history/` | [x] | [x] | [x] | [x] |
-| wallet | /wallet | `pages/shop-wallet/` | [ ] | [ ] | [ ] | [ ] |
+| wallet | /wallet | `pages/shop-wallet/` | [x] | [x] | [x] | [x] |
 | profile | /profile | `pages/shop-profile/` | [ ] | [ ] | [ ] | [ ] |
 | refunds-new | /refunds/new | `pages/shop-refunds-new/` | [ ] | [ ] | [ ] | [ ] |
 | error | error boundary | `pages/shop-error/` | [ ] | [ ] | [ ] | [ ] |
