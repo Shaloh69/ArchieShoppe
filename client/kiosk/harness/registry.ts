@@ -4,6 +4,7 @@ import KeypadHarness from "./components/keypad";
 import QrHarness from "./elements/qr-code";
 import ScreenHeaderHarness from "./components/screen-header";
 import OverlayHarness from "./components/overlay";
+import CameraCaptureHarness from "./components/camera-capture";
 
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
@@ -26,5 +27,6 @@ export const HARNESS: Record<string, HarnessEntry> = {
   "elements/qr-code": { title: "QR block", reference: "design/references/elements/qr-code/", component: QrHarness },
   "components/screen-header": { title: "Screen header", reference: "design/references/components/screen-header/", component: ScreenHeaderHarness },
   "components/overlay": { title: "How it works overlay", reference: "design/references/components/overlay/", component: OverlayHarness },
+  "components/camera-capture": { title: "Camera capture", reference: "design/references/components/camera-capture/", component: CameraCaptureHarness },
   "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
 };
