@@ -1,0 +1,56 @@
+/* Reference: design/references/motion/number-change/
+
+   Each digit is a 1-line-high window over a strip of 0-9; the strip's transform moves to the digit. Only a column whose
+   digit changed has a different transform, so only it transitions (320 ms, decelerating). A new leading column slides in
+   (220 ms). Tabular figures keep every column the same width. First draw (data-rolling="first"), reduced motion and QA
+   mode: no transition. */
+
+@layer components {
+  .rolling-number {
+    display: inline-flex;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+  .rn-digits {
+    display: inline-flex;
+  }
+  .rn-col {
+    display: inline-block;
+    height: 1lh;
+    overflow: hidden;
+    position: relative;
+  }
+  .rn-strip {
+    display: flex;
+    flex-direction: column;
+  }
+  .rolling-number[data-rolling="on"] .rn-strip {
+    transition: transform 320ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  .rn-cell {
+    display: block;
+    height: 1lh;
+    text-align: center;
+  }
+  .rn-col[data-rn-fresh] {
+    animation: rn-in 220ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  @keyframes rn-in {
+    from { opacity: 0; transform: translateY(40%); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .rolling-number .rn-strip,
+  html[data-qa-mode="1"] .rolling-number .rn-col {
+    transition: none !important;
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .rolling-number .rn-strip,
+    .rolling-number .rn-col {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}

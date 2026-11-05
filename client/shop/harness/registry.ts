@@ -50,6 +50,7 @@ import WishlistToggleHarness from "./motion/wishlist-toggle";
 import ToastMotionHarness from "./motion/toast-motion";
 import ModalMotionHarness from "./motion/modal-motion";
 import PressFeedbackHarness from "./motion/press-feedback";
+import NumberChangeHarness from "./motion/number-change";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -318,5 +319,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Hover, press, focus",
     reference: "design/references/motion/press-feedback/",
     component: PressFeedbackHarness,
+  },
+  "motion/number-change": {
+    title: "Numbers that change",
+    reference: "design/references/motion/number-change/",
+    component: NumberChangeHarness,
   },
 };
