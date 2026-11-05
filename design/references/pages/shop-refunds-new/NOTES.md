@@ -47,3 +47,9 @@ the reason), moves the order to REFUND_REQUESTED and the page shows the amount t
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the baselines read): follows the shop-home refs' intent.
+The order as a receipt card, the refund the policy gives right now and when it drops ("in 10 h it becomes 75%: the server works
+out the final amount"), the reason field, and "What happens next" in three steps (send, return it at the kiosk, an admin
+decides); ineligible orders say why and link to the orders. Route switched 2026-11-06 (`app/(rebuilt)/refunds/new`, Suspense
+around the orderId param); old entry re-baselined on the history account's real settled order (the ineligible state).

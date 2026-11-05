@@ -41,3 +41,8 @@ form goes to `/browse?search=...` and the results are the API's; Browse listings
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png` read at 390 / 768 / 1440): the old centred card with a receipt emoji and two
+buttons is replaced by the brand line, the mascot looking with a magnifier, the address that failed, a search that lands in
+Browse, and Browse listings / Go home; nothing calls the API. `app/not-found.tsx` renders it since 2026-11-06; works 3/3 on the
+real 404 (status 404, the path shown, the search, both links).

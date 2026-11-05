@@ -42,3 +42,8 @@ beyond "unaffected".
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png` read; the before is the OLD app/error.tsx rendered in a temporary harness
+view): the old small card with an emoji, the raw error text and Retry is replaced by the brand line, the mascot's worried pose,
+one honest sentence, a Reference to quote, Try again / Go home and the raw message folded under "Details for support"; a
+stale-bundle error reloads itself once (kept from the old page). `app/error.tsx` renders it since 2026-11-06.

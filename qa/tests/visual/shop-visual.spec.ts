@@ -61,6 +61,9 @@ test.describe('shop — buyer routes', () => {
   });
 
   test('profile', async ({ page }) => {
+    // The rebuilt profile (pages/shop-profile), with a frozen wallet and the frozen purchase count.
+    await frozenWallet(page);
+    await withState(page, 'shop/pages/profile', 'populated', { '/api/orders/my/purchases?limit=1': 'purchases' });
     await expectRouteScreenshot(page, '/profile', 'shop-profile.png');
   });
 });
@@ -116,6 +119,8 @@ test.describe('shop — demo history account routes', () => {
 
   test('refunds/new', async ({ page }) => {
     const orderId = await realHistoryOrderId();
+    // The rebuilt refund request (pages/shop-refunds-new) for the history account's real, settled order: its ineligible state.
+    await frozenWallet(page, '1566.00');
     await expectRouteScreenshot(page, `/refunds/new?orderId=${orderId}`, 'shop-refunds-new.png');
   });
 });

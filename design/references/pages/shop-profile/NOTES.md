@@ -48,3 +48,9 @@ login; a photo upload sets `avatarUrl`; a buyer becomes a seller (role in the DB
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the signed-in baselines read): follows the shop-home refs'
+intent. compare runs signed out (the new log-in gate). Signed in: an identity card (avatar, name, email, role and member-since,
+Change photo), number tiles (wallet, purchases, and listings for a seller), the details form on the gated form-layout, a
+"Sell your own things" card that turns a buyer into a seller, and Log out set apart. Route switched 2026-11-06
+(`app/(rebuilt)/profile`); old `shop-visual` "profile" entry re-baselined with a frozen wallet and purchase count.
