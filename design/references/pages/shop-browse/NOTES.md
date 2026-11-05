@@ -14,12 +14,21 @@ skeletons, list-entrance). No separate references.
 - API: `GET /api/items?limit&page&category&condition&minPrice&maxPrice&search&sortBy` -> `{ items, total }`;
   `GET /api/items/summary` (counts per category); `GET /api/lockers` (free slots).
 
-## What we take / do not take
+## What we take
 
 - Carousell: search and filters first, categories as tiles with their real counts, "N items", a card grid. Depop: shop-by tiles.
-- Not taken: promo cards, "Chat" buttons, location chips (nothing in the data).
+- `pages/shop-home`: the page frame (the new shop nav, the live locker line, the paper background and section rhythm).
+- `components/filter-bar`: search, category, condition, price and sort, with the active filters as removable chips.
+- `components/item-card`: every result tile, with its save heart.
+- `components/state-block`: the empty, filtered-empty and error states.
+- `loading/skeletons`: the grid skeleton while the first page loads.
+- `motion/list-entrance`: the stagger when results arrive.
 
-## Our states
+## What we deliberately do not take
+
+- Promo cards, "Chat" buttons, location chips (nothing in the data).
+
+## Our states to design
 
 Loading (grid skeleton); populated (stagger entrance); empty with no filters ("Nothing listed yet", List an item); filtered empty
 (Clear filters); error (offline / error variant, Try again); Load more busy / failed; signed out (heart goes to log in with ?next=).

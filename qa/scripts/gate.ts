@@ -58,7 +58,7 @@ function checkReferences(item: Item): Result {
   const reuses = (existsSync(item.gatePath) ? (JSON.parse(readFileSync(item.gatePath, 'utf8')) as { reuses?: string[] }).reuses : undefined) ?? [];
   for (const r of reuses) {
     const gateFile = path.join(REPO, 'design', 'references', r, 'review', 'GATE.md');
-    if (!existsSync(gateFile) || !/GATE PASS/.test(readFileSync(gateFile, 'utf8'))) problems.push(`reuses ${r}, which has no passing review/GATE.md`);
+    if (!existsSync(gateFile) || !/Verdict: \*\*PASS\*\*/.test(readFileSync(gateFile, 'utf8'))) problems.push(`reuses ${r}, which has no passing review/GATE.md`);
     if (!section(notes, 'What we take').includes(r)) problems.push(`"What we take" does not name the reused item ${r}`);
   }
   if (refs.length < 2 && !reuses.length) problems.push(`${refs.length} reference(s), at least 2 needed (or name the template items in gate.json "reuses")`);

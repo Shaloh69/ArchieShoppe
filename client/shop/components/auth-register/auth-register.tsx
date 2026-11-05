@@ -1,6 +1,6 @@
 "use client";
 
-// Reference: design/references/pages/shop-auth-login/ (same family: Poshmark's one-sheet card, Depop's quiet frame; the
+// Reference: design/references/pages/shop-auth-register/ (its NOTES.md); built from design/references/pages/shop-auth-login/ (same family: Poshmark's one-sheet card, Depop's quiet frame; the
 // follow-up of the login page applies: AuthShell, field checks before sending, one error summary, the shelf pane).
 //
 // Create an account: name, email, password (8+, with a strength line) and its confirmation, buyer or seller as two cards.

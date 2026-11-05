@@ -12,14 +12,21 @@ checked there) and the gated template items listed in gate.json `reuses`.
   three-bar strength meter, Confirm, a Buyer / Seller role choice, toasts for every error, a redirect to /auth/login on success.
 - API: `POST /api/auth/register` `{ fullName (2-100), email, password (8+), role BUYER|SELLER }` -> 201 `{ user }`; 409 "Email already in use".
 
-## What we take / do not take
+## What we take
 
-- From the login page (same follow-up for the whole family): the AuthShell (bar + task pane beside the live shelf pane with the
-  mascot), field checks before anything is sent, one error summary whose links focus the field, Show / Hide.
-- From Poshmark's card: one raised sheet, title first, one dark primary, the switch to the other page under a hairline.
-- Not taken: social sign-up buttons (not offered by the API), a marketing opt-in.
+- `pages/shop-auth-login` (same follow-up for the whole family): the AuthShell (bar + task pane beside the live shelf pane with
+  the mascot), field checks before anything is sent, one error summary whose links focus the field, Show / Hide; through it,
+  Poshmark's card (one raised sheet, title first, one dark primary, the switch to the other page under a hairline).
+- `elements/button`: the dark primary "Create account", its busy state, the quiet "Log in" link-button.
+- `elements/text-input`: Full name, Email, Password and Confirm, with their hint and error lines.
+- `elements/checkbox-radio-switch`: the Buyer / Seller choice as two RadioGroup cards.
+- `components/form-layout`: the field rhythm and the error summary at the top of the form.
 
-## Our states
+## What we deliberately do not take
+
+- Social sign-up buttons (the API offers none), a marketing opt-in, a redirect away on success.
+
+## Our states to design
 
 Default; field errors (empty, short password, mismatch); email taken (409, said on the email field and in the summary); busy; created
 (says the account exists and offers Log in, carrying ?next=); shelf pane loading / failed.
