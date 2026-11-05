@@ -272,14 +272,14 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | status-pill | Status pills (shared template: elements/status-pill/) | — | — | — | — | — |
 | price | Price + fee line (shared template: elements/price/) | — | — | — | — | — |
 | code-display | Code character boxes (shared template: elements/code-display/) | — | — | — | — | — |
-| qr-code | QR block | `elements/qr-code/` | [ ] | [ ] | [ ] | [ ] |
+| qr-code | QR block | `elements/qr-code/` | [x] | [x] | [x] | [ ] |
 
 ## kiosk-only / components
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| screen-header | Header + steps strip | `components/screen-header/` | [ ] | [ ] | [ ] | [ ] |
-| keypad | On-screen alphanumeric keypad | `components/keypad/` | [ ] | [ ] | [ ] | [ ] |
+| screen-header | Header + steps strip | `components/screen-header/` | [x] | [x] | [x] | [ ] |
+| keypad | On-screen alphanumeric keypad | `components/keypad/` | [x] | [x] | [x] | [x] |
 | item-card | Product tile (shared template: components/item-card/) | — | — | — | — | — |
 | overlay | Full-screen overlay / tutorial | `components/overlay/` | [ ] | [ ] | [ ] | [ ] |
 | toast | Toasts at kiosk scale (shared template: components/toast/) | — | — | — | — | — |

@@ -37,3 +37,12 @@ On the real kiosk flows against the local API: the header shows the right step o
 to the previous screen with what was typed kept; Cancel returns to welcome and clears the session; no Back after the locker
 opened (the order is already HELD or the door already unlocked); on the hardware when reachable, the header stays put while
 the locker opens.
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-0*.png`, `current-1080x1920.png` read): ref-01's two parts are both here (the
+strip with numbered markers over their labels, done / current / to do told apart by fill as well as colour, and under it the
+"n of N Step name" line with the number in a filled circle); ref-02's chevrons between steps and the thick underline on the
+current step. Differs on purpose: a bar above them with Back (hidden on the first step and after a locker opened) and Cancel
+at 88 px, the screen title under the line, three or four steps only, our palette (done in the template's positive green),
+steps not tappable. First capture cut four-step labels ("Your ...", "Confi..."): labels moved under their markers so they wrap.

@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 
 import KeypadHarness from "./components/keypad";
 import QrHarness from "./elements/qr-code";
+import ScreenHeaderHarness from "./components/screen-header";
 
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
@@ -22,5 +23,6 @@ export interface HarnessEntry {
 
 export const HARNESS: Record<string, HarnessEntry> = {
   "elements/qr-code": { title: "QR block", reference: "design/references/elements/qr-code/", component: QrHarness },
+  "components/screen-header": { title: "Screen header", reference: "design/references/components/screen-header/", component: ScreenHeaderHarness },
   "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
 };

@@ -1,0 +1,198 @@
+/* Reference: design/references/components/screen-header/ */
+
+@layer components {
+  .screen-header {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+  }
+
+  .sh-bar {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+  }
+
+  .sh-bar > :first-child {
+    justify-self: start;
+  }
+
+  .sh-bar > :last-child {
+    justify-self: end;
+  }
+
+  .sh-brand {
+    font-family: var(--font-title);
+    color: var(--color-paper-12);
+  }
+
+  .sh-spacer {
+    display: block;
+  }
+
+  .sh-button {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    min-height: var(--kiosk-target, 88px);
+    padding: 0 var(--spacing-sp-6) 0 var(--spacing-sp-4);
+    border: 1px solid var(--color-paper-7);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-12);
+    font-family: var(--font-text);
+    font-size: var(--type-body-lg-size);
+    font-weight: 600;
+    touch-action: manipulation;
+  }
+
+  .sh-quiet {
+    padding: 0 var(--spacing-sp-6);
+    border-color: transparent;
+    background-color: var(--color-paper-4);
+  }
+
+  .sh-button:active {
+    background-color: var(--color-paper-5);
+  }
+
+  .sh-button:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 3px;
+  }
+
+  .sh-steps {
+    display: flex;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Marker above its label (ref-01), so a four-step flow's labels wrap instead of being cut. */
+  .sh-step {
+    position: relative;
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-2);
+    min-width: 0;
+    padding-right: var(--spacing-sp-7);
+    padding-bottom: var(--spacing-sp-4);
+    color: var(--color-paper-10);
+  }
+
+  /* The current step underlined by a thick bar (ref-02), the rail under the others hairline. */
+  .sh-step::after {
+    content: "";
+    position: absolute;
+    right: var(--spacing-sp-6);
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    border-radius: 2px;
+    background-color: var(--color-paper-6);
+  }
+
+  .sh-step[data-step="current"]::after {
+    height: 8px;
+    background-color: var(--color-paper-12);
+  }
+
+  .sh-step[data-step="done"]::after {
+    background-color: var(--color-positive-9);
+  }
+
+  .sh-marker {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 56px;
+    height: 56px;
+    border: 2px solid var(--color-paper-7);
+    border-radius: 999px;
+    font-family: var(--font-text);
+    font-size: 26px;
+    font-weight: 700;
+  }
+
+  .sh-step[data-step="current"] {
+    color: var(--color-paper-12);
+  }
+
+  .sh-step[data-step="current"] .sh-marker {
+    border-color: var(--color-paper-12);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+  }
+
+  .sh-step[data-step="done"] {
+    color: var(--color-paper-11);
+  }
+
+  .sh-step[data-step="done"] .sh-marker {
+    border-color: var(--color-positive-9);
+    background-color: var(--color-positive-3);
+    color: var(--color-positive-11);
+  }
+
+  .sh-label {
+    font-family: var(--font-text);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+  }
+
+  /* The chevron between steps, level with the markers. */
+  .sh-chevron {
+    position: absolute;
+    top: 12px;
+    right: var(--spacing-sp-2);
+    color: var(--color-paper-8);
+  }
+
+  /* "2 of 4 Your item" (ref-01's heading line). */
+  .sh-count {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--type-title-3-size);
+    line-height: var(--type-title-3-lh);
+  }
+
+  .sh-count-number {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+  }
+
+  .sh-count-of {
+    color: var(--color-paper-11);
+  }
+
+  .sh-count-name {
+    font-weight: 700;
+    color: var(--color-paper-12);
+  }
+
+  .sh-title {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+  }
+
+  .sh-title h1 {
+    margin: 0;
+    font-family: var(--font-title);
+  }
+}
