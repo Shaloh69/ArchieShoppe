@@ -17,6 +17,13 @@ No separate references.
 
 - Carousell: status first, the next action under it. Depop: separate Purchases and Sales.
 - Not taken: tracking maps, courier steps, chat (pickup is a locker).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/tabs-segmented`: the tabs with their counts.
+- `elements/status-pill`: the status of each row.
+- `elements/code-display`: the six-character codes in their boxes.
+- `components/review-card`: the review form / review shown on a finished order.
+- `components/state-block`: the empty, error and not-found states.
+- `loading/skeletons`: the skeleton while the first data loads.
 
 ## Our states
 

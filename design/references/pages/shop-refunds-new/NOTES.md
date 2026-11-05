@@ -17,6 +17,13 @@ No separate references.
 
 - Carousell: the request under the thing it is about. Depop: the item as a compact receipt.
 - Not taken: photo evidence upload (the kiosk photographs the return), reason presets (nothing in the API).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/receipt-summary`: the order being refunded, as a receipt.
+- `components/form-layout`: the form column, labels, hints and the error summary.
+- `elements/text-input`: every text field, with its inline error.
+- `components/state-block`: the empty, error and not-found states.
+- `elements/price`: every amount, with the fee toggletip where a fee applies.
+- `loading/skeletons`: the skeleton while the first data loads.
 
 ## Our states
 

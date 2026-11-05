@@ -2,10 +2,29 @@
   "target": "/history",
   "existingRoute": "/history",
   "waitFor": "[data-orders-ready]",
-  "reuses": ["pages/shop-home", "components/tabs-segmented", "components/status-pill", "components/code-display", "components/review-card", "components/state-block", "loading/skeletons"],
-  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "reuses": [
+    "pages/shop-home",
+    "components/tabs-segmented",
+    "elements/status-pill",
+    "elements/code-display",
+    "components/review-card",
+    "components/state-block",
+    "loading/skeletons"
+  ],
+  "compareAt": {
+    "ref-01": "1440x900",
+    "ref-02": "1440x900"
+  },
   "fixtures": [
-    { "name": "purchases", "api": "/api/orders/my/purchases?limit=50", "login": "buyer" },
-    { "name": "sales", "api": "/api/orders/my/sales?limit=50", "login": "seller" }
+    {
+      "name": "purchases",
+      "api": "/api/orders/my/purchases?limit=50",
+      "login": "buyer"
+    },
+    {
+      "name": "sales",
+      "api": "/api/orders/my/sales?limit=50",
+      "login": "seller"
+    }
   ]
 }

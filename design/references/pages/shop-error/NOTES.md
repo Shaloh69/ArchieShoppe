@@ -15,6 +15,10 @@ with `pages/shop-not-found`.
 ## What we take / do not take
 
 - Carousell: one honest sentence and Try again. Depop: the brand on top. Not taken: error codes as headlines, blame.
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/state-block`: the empty, error and not-found states.
+- `sprites/mascot`: the mascot pose on the state.
+- `elements/button`: the actions (Try again, Go home).
 
 ## Our states
 

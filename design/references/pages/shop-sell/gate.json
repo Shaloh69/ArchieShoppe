@@ -2,10 +2,29 @@
   "target": "/sell",
   "existingRoute": "/sell",
   "waitFor": "[data-sell-ready]",
-  "reuses": ["pages/shop-home", "components/stepper", "components/form-layout", "components/text-field", "components/select", "components/choice", "components/code-display", "components/state-block", "components/price"],
-  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "reuses": [
+    "pages/shop-home",
+    "components/stepper",
+    "components/form-layout",
+    "elements/text-input",
+    "elements/select",
+    "elements/checkbox-radio-switch",
+    "elements/code-display",
+    "components/state-block",
+    "elements/price"
+  ],
+  "compareAt": {
+    "ref-01": "1440x900",
+    "ref-02": "1440x900"
+  },
   "fixtures": [
-    { "name": "plans", "api": "/api/lockers/plans" },
-    { "name": "lockers", "api": "/api/lockers" }
+    {
+      "name": "plans",
+      "api": "/api/lockers/plans"
+    },
+    {
+      "name": "lockers",
+      "api": "/api/lockers"
+    }
   ]
 }

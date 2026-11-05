@@ -2,7 +2,16 @@
   "target": "/no-such-page",
   "existingRoute": "/no-such-page",
   "waitFor": "[data-oops-ready]",
-  "reuses": ["pages/shop-home", "components/state-block", "sprites/mascot", "elements/button", "elements/text-input"],
-  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "reuses": [
+    "pages/shop-home",
+    "components/state-block",
+    "sprites/mascot",
+    "elements/button",
+    "elements/text-input"
+  ],
+  "compareAt": {
+    "ref-01": "1440x900",
+    "ref-02": "1440x900"
+  },
   "fixtures": []
 }

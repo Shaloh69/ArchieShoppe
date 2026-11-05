@@ -8,7 +8,7 @@
     "components/top-up-form",
     "components/cashout-form",
     "components/tabs-segmented",
-    "components/status-pill",
+    "elements/status-pill",
     "components/state-block",
     "motion/topup-success"
   ],

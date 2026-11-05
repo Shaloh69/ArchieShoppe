@@ -19,6 +19,14 @@ status-pill, state-block, topup-success). No separate references.
 - Carousell: the balance first, lists under it. Depop: the card's primary actions.
 - Not taken: card/saved-payment management, rewards (nothing in the product); the money rule stays visible: money moves only by an
   admin's action.
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/wallet-balance`: the balance card.
+- `components/top-up-form`: the Top up tab.
+- `components/cashout-form`: the Cash out tab.
+- `components/tabs-segmented`: the tabs with their counts.
+- `elements/status-pill`: the status of each row.
+- `components/state-block`: the empty, error and not-found states.
+- `motion/topup-success`: the credited-balance moment when a top-up is approved.
 
 ## Our states
 

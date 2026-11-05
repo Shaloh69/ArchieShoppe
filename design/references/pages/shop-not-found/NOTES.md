@@ -15,6 +15,11 @@ gate.json `reuses` (state-block, mascot, button, text-input). No separate refere
 
 - Carousell: a search box on a dead end. Depop: the brand and a way home. Not taken: suggestions or "popular items" (a dead end
   should not call the API).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/state-block`: the empty, error and not-found states.
+- `sprites/mascot`: the mascot pose on the state.
+- `elements/button`: the actions (Try again, Go home).
+- `elements/text-input`: every text field, with its inline error.
 
 ## Our states
 

@@ -17,6 +17,13 @@ No separate references.
 
 - Carousell: identity first (photo, name, member since), numbers that link to where they come from. Depop: one clear edit area.
 - Not taken: followers, bio, social links, ratings given (not in the data).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `elements/avatar`: the student avatar.
+- `components/form-layout`: the form column, labels, hints and the error summary.
+- `elements/text-input`: every text field, with its inline error.
+- `components/modal`: the confirm dialogs.
+- `components/state-block`: the empty, error and not-found states.
+- `loading/skeletons`: the skeleton while the first data loads.
 
 ## Our states
 

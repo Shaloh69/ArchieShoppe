@@ -18,6 +18,15 @@ No separate references.
 
 - Carousell: short form, labelled fields, a clear total before paying. Depop: a photo is optional and shown back.
 - Not taken: shipping options, "boost" upsells, category trees (the API has four categories).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
+- `components/stepper`: the step strip of the flow.
+- `components/form-layout`: the form column, labels, hints and the error summary.
+- `elements/text-input`: every text field, with its inline error.
+- `elements/select`: the category / option pickers.
+- `elements/checkbox-radio-switch`: the choice cards and toggles.
+- `elements/code-display`: the six-character codes in their boxes.
+- `components/state-block`: the empty, error and not-found states.
+- `elements/price`: every amount, with the fee toggletip where a fee applies.
 
 ## Our states
 
