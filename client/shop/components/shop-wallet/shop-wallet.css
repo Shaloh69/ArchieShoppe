@@ -6,7 +6,7 @@
     background: var(--color-paper-2);
     color: var(--color-paper-12);
   }
-  .wallet-main {
+  .shop-wallet-main {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sp-5);

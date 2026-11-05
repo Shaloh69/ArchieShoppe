@@ -148,7 +148,7 @@ export function ShopWallet() {
   return (
     <div className="wallet" data-wallet-ready={gate}>
       <SiteNav />
-      <main className="wallet-main" id="main">
+      <main className="shop-wallet-main" id="main">
         <header>
           <h1 className="type-title-1">Wallet</h1>
           <p className="type-body text-paper-11">Money moves only when an admin approves a top-up or sends a cash-out.</p>
