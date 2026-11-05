@@ -190,8 +190,11 @@ export default defineConfig({
     },
   ],
 
+  // PW_WEB_SERVERS=api,shop limits which dev servers Playwright may start (RAM: a shop-only gate
+  // must not boot admin and kiosk). Unset keeps every server, as before.
   webServer: [
     {
+      name: 'api',
       // The API the api-audit project exercises. RATE_LIMIT_DISABLED is a dev-only,
       // production-impossible bypass (server/src/index.ts) — without it the audit's 150+
       // requests trip the 100-req/15-min limiter and the run becomes a study of its own
@@ -200,32 +203,35 @@ export default defineConfig({
       url: `${API_URL}/api/health`,
       reuseExistingServer: !process.env.CI,
       timeout: WEB_SERVER_TIMEOUT,
-      stdout: 'pipe',
+      stdout: 'pipe' as const,
       env: { RATE_LIMIT_DISABLED: '1' },
     },
     {
+      name: 'shop',
       command: 'npm run dev --prefix client/shop',
       url: SHOP_URL,
       reuseExistingServer: !process.env.CI,
       timeout: WEB_SERVER_TIMEOUT,
-      stdout: 'pipe',
+      stdout: 'pipe' as const,
       env: qaEnv,
     },
     {
+      name: 'admin',
       command: 'npm run dev --prefix client/admin',
       url: ADMIN_URL,
       reuseExistingServer: !process.env.CI,
       timeout: WEB_SERVER_TIMEOUT,
-      stdout: 'pipe',
+      stdout: 'pipe' as const,
       env: qaEnv,
     },
     {
+      name: 'kiosk',
       command: 'npm run dev --prefix client/kiosk',
       url: KIOSK_URL,
       reuseExistingServer: !process.env.CI,
       timeout: WEB_SERVER_TIMEOUT,
-      stdout: 'pipe',
+      stdout: 'pipe' as const,
       env: qaEnv,
     },
-  ],
+  ].filter((w) => !process.env.PW_WEB_SERVERS || process.env.PW_WEB_SERVERS.split(',').includes(w.name)),
 });

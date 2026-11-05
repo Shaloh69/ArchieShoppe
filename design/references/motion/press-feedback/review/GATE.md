@@ -1,15 +1,11 @@
 # Gate: motion/press-feedback
 
-2026-11-05T14:21:08.304Z, at 3a6d393 + uncommitted changes. Verdict: **FAIL**
+2026-11-05T17:13:52.739Z, at c9a921c + uncommitted changes. Verdict: **FAIL**
 
-## FAIL: 1 references
+## PASS: 1 references
 
 ```
-reuses elements/button, which has no passing review/GATE.md
-reuses elements/chip-badge, which has no passing review/GATE.md
-reuses elements/checkbox-radio-switch, which has no passing review/GATE.md
-reuses components/tabs-segmented, which has no passing review/GATE.md
-reuses components/item-card, which has no passing review/GATE.md
+0 refs:
 ```
 
 ## PASS: 2 cited
@@ -34,44 +30,42 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/motion-press-feedback.works.spec.ts --project=works-shop --reporter=line (14 s)
+npx playwright test qa/tests/works/shop/motion-press-feedback.works.spec.ts --project=works-shop --reporter=line (12 s)
 Running 3 tests using 1 worker
 [1/3] [works-shop] › qa\tests\works\shop\motion-press-feedback.works.spec.ts:53:7 › press feedback › hover and press change every control; every transition is 80-200 ms
 [2/3] [works-shop] › qa\tests\works\shop\motion-press-feedback.works.spec.ts:78:7 › press feedback › Tab draws the focus ring; a mouse press does not
 [3/3] [works-shop] › qa\tests\works\shop\motion-press-feedback.works.spec.ts:110:7 › press feedback › reduced motion: transitions collapse, hover still changes
-  3 passed (12.0s)
-(node:8612) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
+  3 passed (10.4s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 42 files in design/baselines/redesign/shop/motion-press-feedback.visual.spec.ts
-run 1: PASS in 18 s (12 passed (16.2s))
-run 2: PASS in 26 s (12 passed (24.6s))
-run 3: PASS in 17 s (12 passed (14.0s))
+run 1: PASS in 14 s (12 passed (12.5s))
+run 2: PASS in 15 s (12 passed (12.5s))
+run 3: PASS in 15 s (12 passed (12.6s))
 ```
 
 ## FAIL: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (780 s)
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:29644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:27868) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:22720) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:26784) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:3120) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:27132) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
-(node:27048) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
-(Use `node --trace-warnings ...` to show where the warning was created)
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (949 s)
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:34:5 › item not found @pages/shop-item-id 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:41:5 › item no reviews @pages/shop-item-id 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:50:5 › item more in category @pages/shop-item-id 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography 
+  4 skipped
+  268 passed (15.8m)
 ```
 
 ## PASS: 8 typecheck
@@ -79,26 +73,26 @@ npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-sho
 ```
 npx tsc --noEmit -p . (13 s)
 
-npx tsc --noEmit -p . (5 s)
+npx tsc --noEmit -p . (3 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (73 s)
+npx next build (36 s)
+├ ○ /history                               11 kB         434 kB
+├ ƒ /item/[id]                           9.73 kB         418 kB
 ├ ○ /listings                            3.42 kB         453 kB
 ├ ○ /profile                              8.3 kB         420 kB
 ├ ○ /refunds/new                         7.08 kB         405 kB
 ├ ○ /sell                                8.64 kB         449 kB
-└ ○ /wallet                              8.47 kB         492 kB
+├ ○ /wallet                              8.47 kB         492 kB
+├ ○ /wallet/cashout                        139 B         103 kB
+└ ○ /wallet/top-up                         139 B         103 kB
 + First Load JS shared by all             103 kB
   ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
   ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
-  └ other shared chunks (total)          2.32 kB
+  └ other shared chunks (total)          2.33 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-(node:3828) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/shop/hero.ts?id=1793888420043 is not specified and it doesn't parse as CommonJS.
-Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to D:\Projects-Shem\Thesis\2026\ArchieShoppe\client\shop\package.json.
-(Use `node --trace-warnings ...` to show where the warning was created)
 ```
