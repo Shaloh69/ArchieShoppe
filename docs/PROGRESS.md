@@ -122,6 +122,16 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
     the live API and redesign work never touches the live DB (CLAUDE.md §2). Found and fixed while building: idle-prompt's
     Start over could never work (its own tap restarted the count first).
   - Lesson: works specs that create listings must not overlap another gate's works step (only S-01..S-03 free).
+  - **Latest:** GATED shop wallet, history (all of item-id, sell, history, wallet gated); kiosk locker-unlock gated.
+    EVERY shop route now renders its rebuilt page: /profile, /refunds/new, app/error.tsx, app/not-found.tsx switched
+    (0600716), `app/(main)` removed (only (rebuilt) and auth remain), old shop-visual entries re-baselined (suite 24/24
+    twice). Gates QUEUED/RUNNING: shop listings (re-gate), profile, refunds-new, error, not-found (`q5.sh`); kiosk
+    idle-prompt re-gate (its first gate failed only its works step: my test's timing at the 30 s boundary, fixed with
+    margins, 8/8). Read `gate5-summary.txt`; tick INDEX on PASS; on FAIL read the item's review/GATE.md and fix.
+  - After those: the kiosk sprites (attract-art, instruction-art), kiosk motion (screen-transitions, attract-loop,
+    code-entry-feedback, unlock-countdown, capture-countdown, success-celebration, idle-warning), then the kiosk pages
+    composing screen-header + keypad + qr-code + overlay + camera-capture + locker-unlock + idle-prompt (wire the
+    idle-prompt into `components/unithrift/kiosk-idle-guard.tsx`, same 45 s total), each with before-*.png first.
   - Next kiosk items in INDEX order: sprites/attract-art,
     instruction-art, kiosk motion; then the kiosk pages (welcome, buy, buy-login, ..., plus NEW help, out-of-service,
     my-orders, my-listings) composing keypad + screen-header + qr-code. Hardware: the kiosk PC is reachable (`ssh
