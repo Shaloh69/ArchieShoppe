@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shot, test } from '../_redesign';
+import { shotTop as shot, test } from '../_redesign';
 
 /**
  * pages/shop-refunds-new (Phase 5D): signed out, no order, not found, ready, field error, sent, ineligible, at every shop viewport

@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState } from '../_redesign';
+import { shotTop as shot, test, withState } from '../_redesign';
 
 /**
  * pages/shop-profile (Phase 5D): signed out, buyer, seller, field errors, at every shop viewport with the reduced-motion twin,
