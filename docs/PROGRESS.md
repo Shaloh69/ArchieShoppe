@@ -83,9 +83,25 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   without baselines fails the gate's suite step), fixtures frozen, gate.json + NOTES written, before-*.png NOT captured.
 - **pages/shop-listings**: component `components/shop-listings/` (stats, tabs by status with counts, rows with plan time left, Make
   live / Unlist / drop-off code), harness registered, works spec written (5 tests, NOT RUN), no visual spec/fixtures/NOTES/gate.json yet.
+- **Also BUILT (components + harness + works spec WRITTEN, NOT RUN; visual spec parked as `*.visual.spec.ts.pending`; gate.json + NOTES
+  written; fixtures frozen where used; before-*.png NOT captured; routes NOT switched)**: `pages/shop-wallet` (`components/shop-wallet/`,
+  three tabs Activity/Top up/Cash out on the gated balance/top-up/cashout components; `app/(rebuilt)/wallet/top-up` and `/cashout`
+  redirect to the tabs), `pages/shop-history` (`components/shop-history/`), `pages/shop-profile` (`components/shop-profile/`),
+  `pages/shop-refunds-new` (`components/shop-refunds-new/`, prop `orderId`; the route page needs a Suspense + useSearchParams wrapper),
+  `pages/shop-error` and `pages/shop-not-found` (one component `components/shop-error/`: `ShopError` for `app/error.tsx`,
+  `ShopNotFound` for `app/not-found.tsx`). All typecheck clean.
+- **Procedure per page, once the machine is idle (no gate running, shop dev server freshly restarted)**: (1) run its works spec
+  (`npx playwright test --project=works-shop qa/tests/works/shop/pages-<x>.works.spec.ts --workers=1`), fix; (2) rename the
+  `.pending` visual spec, `--update-snapshots=all --workers=1` at rd-shop-390/768/1440 (retries=1), READ the baselines (a CSS fix
+  made after a capture needs `=all`); (3) `npm run compare -- pages/shop-<x> --before` BEFORE switching the route; (4) switch the
+  route into `app/(rebuilt)/...` (error/not-found: `app/error.tsx`/`app/not-found.tsx` render the components), replace the old
+  `shop-visual.spec.ts` entry + baseline for that route (freeze data with fixtures as landing/browse do); (5) `npm run compare --
+  pages/shop-<x>` and write the verdict under "## Reference comparison"; (6) `npm run gate -- pages/shop-<x>` (reuses of earlier
+  pages need those gates PASS first: home, then auth-login, register, browse, item-id, sell, listings, history, wallet, profile,
+  refunds-new, error, not-found). Seed notes: only locker slots S-02/S-03 are free locally, works specs clean up after themselves.
 - Environment: re-derived (Docker, API 3001 with RATE_LIMIT_DISABLED=1, shop/admin/kiosk dev in QA mode).
 - Owed gates: home, auth-login, auth-register, browse (queued), toast-motion, modal-motion, press-feedback, number-change (queued),
-  item-id/sell/listings (unbuilt steps above). Next concrete step: when `gate3-done.flag` exists read the logs; then run the
+  item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found (steps above). Next concrete step: when `gate3-done.flag` exists read the logs; then run the
   item-id switch + compare + gate, run the sell and listings works specs, baselines, compare, gate; then history, wallet, profile,
   refunds-new, error, not-found.
 
