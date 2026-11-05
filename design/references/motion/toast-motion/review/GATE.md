@@ -1,6 +1,6 @@
 # Gate: motion/toast-motion
 
-2026-11-05T16:39:28.944Z, at c9a921c + uncommitted changes. Verdict: **FAIL**
+2026-11-05T18:22:22.405Z, at a5cf18f + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -32,56 +32,56 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/motion-toast-motion.works.spec.ts --project=works-shop --reporter=line (12 s)
+npx playwright test qa/tests/works/shop/motion-toast-motion.works.spec.ts --project=works-shop --reporter=line (8 s)
 Running 3 tests using 1 worker
 [1/3] [works-shop] › qa\tests\works\shop\motion-toast-motion.works.spec.ts:34:7 › toast motion › arrive, leave, reflow
 [2/3] [works-shop] › qa\tests\works\shop\motion-toast-motion.works.spec.ts:72:7 › toast motion › auto-dismiss leaves the same way
 [3/3] [works-shop] › qa\tests\works\shop\motion-toast-motion.works.spec.ts:83:7 › toast motion › reduced motion: gone at once, nothing slides
-  3 passed (9.2s)
+  3 passed (6.7s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 6 files in design/baselines/redesign/shop/motion-toast-motion.visual.spec.ts
-run 1: PASS in 16 s (3 passed (14.1s))
-run 2: PASS in 10 s (3 passed (6.1s))
-run 3: PASS in 10 s (3 passed (7.1s))
+run 1: PASS in 5 s (3 passed (3.7s))
+run 2: PASS in 5 s (3 passed (3.8s))
+run 3: PASS in 5 s (3 passed (3.8s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (1134 s)
-[467/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[468/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
-  2 failed
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\elements-avatar.visual.spec.ts:31:7 › avatar account states @elements/avatar 
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\elements-avatar.visual.spec.ts:31:7 › avatar change states @elements/avatar 
-  7 flaky
-    [rd-shop-390] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:26:5 › item signed in @pages/shop-item-id 
-    [rd-shop-390] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\components-receipt-summary.visual.spec.ts:19:5 › receipt summary harness @components/receipt-summary 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\components-state-block.visual.spec.ts:18:5 › state block harness @components/state-block 
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\elements-button.visual.spec.ts:13:5 › button harness @elements/button 
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\elements-button.visual.spec.ts:20:7 › button primary states @elements/button 
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-auth-login.visual.spec.ts:13:7 › login shelf populated @pages/shop-auth-login 
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (553 s)
+[447/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:34:5 › item not found @pages/shop-item-id
+[448/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:41:5 › item no reviews @pages/shop-item-id
+[449/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:50:5 › item more in category @pages/shop-item-id
+[450/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
+[451/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
+[452/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
+[453/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
+[454/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
+[455/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
+[456/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
+[457/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
+[458/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
+[459/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
   4 skipped
-  446 passed (18.8m)
+  455 passed (9.2m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (13 s)
+npx tsc --noEmit -p . (6 s)
 
-npx tsc --noEmit -p . (5 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (66 s)
+npx next build (41 s)
 ├ ○ /history                               11 kB         434 kB
 ├ ƒ /item/[id]                           9.73 kB         418 kB
 ├ ○ /listings                            3.42 kB         453 kB
@@ -94,7 +94,7 @@ npx next build (66 s)
 + First Load JS shared by all             103 kB
   ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
   ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
-  └ other shared chunks (total)          2.33 kB
+  └ other shared chunks (total)          2.34 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
 ```
