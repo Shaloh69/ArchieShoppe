@@ -113,7 +113,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| home | / | `pages/shop-home/` | [x] | [x] | [x] | [ ] |
+| home | / | `pages/shop-home/` | [x] | [x] | [x] | [x] |
 | auth-login | /auth/login | `pages/shop-auth-login/` | [x] | [x] | [x] | [x] |
 | auth-register | /auth/register | `pages/shop-auth-register/` | [x] | [x] | [x] | [ ] |
 | browse | /browse | `pages/shop-browse/` | [x] | [x] | [x] | [ ] |

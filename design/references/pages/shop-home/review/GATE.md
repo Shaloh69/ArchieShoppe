@@ -1,6 +1,6 @@
 # Gate: pages/shop-home
 
-2026-11-05T15:31:35.939Z, at 97a1806 + uncommitted changes. Verdict: **FAIL**
+2026-11-05T17:49:06.693Z, at 093b457 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -36,65 +36,57 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-home.works.spec.ts --project=works-shop --reporter=line (97 s)
+npx playwright test qa/tests/works/shop/pages-home.works.spec.ts --project=works-shop --reporter=line (11 s)
 Running 4 tests using 1 worker
 [1/4] [works-shop] › qa\tests\works\shop\pages-home.works.spec.ts:23:7 › home › real numbers: summary, lockers, fee; the fresh grid is the API newest
 [2/4] [works-shop] › qa\tests\works\shop\pages-home.works.spec.ts:43:7 › home › search, chips, bands and See all go to browse with their filter
 [3/4] [works-shop] › qa\tests\works\shop\pages-home.works.spec.ts:55:7 › home › a new activated listing comes first; a signed-in buyer stays and sees the order on hold
 [4/4] [works-shop] › qa\tests\works\shop\pages-home.works.spec.ts:74:7 › home › the API failing shows the error state; Try again recovers
-  4 passed (1.5m)
+  4 passed (9.8s)
 ```
 
-## FAIL: 6 stable (3 runs)
+## PASS: 6 stable (3 runs)
 
 ```
 baselines: 24 files in design/baselines/redesign/shop/pages-home.visual.spec.ts
-run 1: FAIL in 72 s (2 failed;   10 passed (47.3s))
-[2/12] [rd-shop-390] › qa\tests\visual\redesign\shop\pages-home.visual.spec.ts:18:7 › home error @pages/shop-home
-[7/12] [rd-shop-768] › qa\tests\visual\redesign\shop\pages-home.visual.spec.ts:18:7 › home error @pages/shop-home
-    Error: screencast.showOverlays: Target page, context or browser has been closed
-    design\screenshots\test-runs\pages-home.visual-home-populated-rd-shop-390\test-failed-1.png
-    Error Context: design\screenshots\test-runs\pages-home.visual-home-populated-rd-shop-390\error-context.md
-    Error: screencast.showOverlays: Target page, context or browser has been closed
-    design\screenshots\test-runs\pages-home.visual-home-populated-rd-shop-768\test-failed-1.png
-    Error Context: design\screenshots\test-runs\pages-home.visual-home-populated-rd-shop-768\error-context.md
-[10/12] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-home.visual.spec.ts:18:7 › home error @pages/shop-home
-  2 failed
+run 1: PASS in 12 s (12 passed (10.5s))
+run 2: PASS in 12 s (12 passed (10.4s))
+run 3: PASS in 14 s (12 passed (11.3s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (792 s)
-[457/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
-[458/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
-[459/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
-[460/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
-[461/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
-[462/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[463/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
-  1 failed
-    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:44:7 › shop — buyer routes › browse — loading state 
-  3 flaky
-    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:28:7 › shop — public routes › auth/register 
-    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:38:7 › shop — buyer routes › browse ────────
-    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:50:7 › shop — buyer routes › item detail ───
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (552 s)
+[447/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:34:5 › item not found @pages/shop-item-id
+[448/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:41:5 › item no reviews @pages/shop-item-id
+[449/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-item-id.visual.spec.ts:50:5 › item more in category @pages/shop-item-id
+[450/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
+[451/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
+[452/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
+[453/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
+[454/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
+[455/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
+[456/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
+[457/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
+[458/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
+[459/459] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
   4 skipped
-  451 passed (13.0m)
+  455 passed (9.2m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (9 s)
+npx tsc --noEmit -p . (10 s)
 
-npx tsc --noEmit -p . (5 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (50 s)
+npx next build (40 s)
 ├ ○ /history                               11 kB         434 kB
 ├ ƒ /item/[id]                           9.73 kB         418 kB
 ├ ○ /listings                            3.42 kB         453 kB
