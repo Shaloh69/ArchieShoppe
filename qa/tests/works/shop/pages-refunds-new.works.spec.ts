@@ -66,7 +66,9 @@ test.describe('refund request', () => {
     const refund = await db().refund.findFirst({ where: { orderId: order.id } });
     expect(refund.status).toBe('REQUESTED');
     expect(refund.policy).toBe('FULL');
-    expect(refund.reason).toContain('not what the listing described');
+    // The Refund table has no reason column: refundService writes the reason to the REFUND_REQUESTED audit row.
+    const audit = await db().auditLog.findFirst({ where: { entity: order.id, action: 'REFUND_REQUESTED' } });
+    expect(String((audit?.metadata as { reason?: string } | null)?.reason)).toContain('not what the listing described');
     expect((await db().order.findUnique({ where: { id: order.id } })).status).toBe('REFUND_REQUESTED');
     await expect(done).toContainText(Number(refund.buyerRefundAmount).toLocaleString('en-PH', { minimumFractionDigits: 2 }));
     await page.goto(`${REFUND}?orderId=${order.id}`, { waitUntil: 'load', timeout: 60_000 });

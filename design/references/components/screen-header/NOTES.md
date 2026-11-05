@@ -9,7 +9,7 @@ Status: references saved and checked by eye 2026-11-06.
 | File | Source URL | Author / product | Captured | Checked |
 |---|---|---|---|---|
 | ref-01-uswds-step-indicator-header.png (1624x326) | https://designsystem.digital.gov/components/step-indicator/ | U.S. Web Design System, Step indicator: counters with a heading | 2026-11-05 | yes, design only: USWDS's counters variant cropped by selector: five numbered circles joined by thick segments (done dark navy, current blue, to do grey outline), labels under each with the current one bold blue, and under it the heading line: a filled circle with the step number, "of 5" and the step name in bold |
-| ref-02-antd-steps-navigation.png (1854x632) | https://ant.design/components/steps | Ant Design, Steps: navigation type | 2026-11-05 | yes, design only: Ant Design's navigation Steps demo cropped to the demo (caption under it trimmed): three rows of steps separated by chevrons, a done step with a check in a tinted circle, the current number in a tinted circle, waiting steps grey; the active step underlined by a thick bar; one row with a subtitle and description per step |
+| ref-02-antd-steps-navigation.png (1854x580) | https://ant.design/components/steps | Ant Design, Steps: navigation type | 2026-11-05 | yes, design only: Ant Design's navigation Steps demo cropped to the demo (caption under it trimmed): three rows of steps separated by chevrons, a done step with a check in a tinted circle, the current number in a tinted circle, waiting steps grey; the active step underlined by a thick bar; one row with a subtitle and description per step |
 
 ## What we take
 
