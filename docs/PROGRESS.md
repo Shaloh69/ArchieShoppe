@@ -49,9 +49,8 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- `loading/boot-loader`: first gate 2026-11-05 FAIL at 5 works only (all else PASS): the offline test expected exactly one
-  held health check, but under gate load the dev StrictMode double effect sent two. Spec fixed (aborts every held
-  request); re-gating.
+- (none) (`loading/boot-loader` failed its first gate at 5 works only: the offline test assumed one held health check,
+  the dev StrictMode double effect sent two; spec fixed, second gate PASS 9/9.)
 
 ## 2026-11-05, newest: sprites/mascot GATED (PASS 9/9 first gate); icon-set built, gating
 

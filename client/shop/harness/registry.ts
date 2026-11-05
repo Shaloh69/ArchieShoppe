@@ -44,6 +44,9 @@ import PageLoadingHarness from "./loading/page-loading";
 import SkeletonsHarness from "./loading/skeletons";
 import InlineLoadingHarness from "./loading/inline-loading";
 import PageTransitionsHarness from "./motion/page-transitions";
+import ListEntranceHarness from "./motion/list-entrance";
+import TopUpSuccessHarness from "./motion/topup-success";
+import WishlistToggleHarness from "./motion/wishlist-toggle";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -282,5 +285,20 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Route transitions",
     reference: "design/references/motion/page-transitions/",
     component: PageTransitionsHarness,
+  },
+  "motion/list-entrance": {
+    title: "List entrance",
+    reference: "design/references/motion/list-entrance/",
+    component: ListEntranceHarness,
+  },
+  "motion/topup-success": {
+    title: "Top-up approved",
+    reference: "design/references/motion/topup-success/",
+    component: TopUpSuccessHarness,
+  },
+  "motion/wishlist-toggle": {
+    title: "Save an item",
+    reference: "design/references/motion/wishlist-toggle/",
+    component: WishlistToggleHarness,
   },
 };

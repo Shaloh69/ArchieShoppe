@@ -1,0 +1,5 @@
+{
+  "target": "/harness/motion/wishlist-toggle",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" }
+}

@@ -1,6 +1,6 @@
 # Gate: loading/boot-loader
 
-2026-11-05T02:38:50.604Z, at 2587c35 + uncommitted changes. Verdict: **FAIL**
+2026-11-05T04:46:40.965Z, at d72d855 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -11,10 +11,10 @@
 ## PASS: 2 cited
 
 ```
-client/shop/harness/registry.ts
 client/shop/components/boot-loader/boot-loader.css
 client/shop/components/boot-loader/boot-loader.tsx
 client/shop/harness/loading/boot-loader.tsx
+client/shop/harness/registry.ts
 ```
 
 ## PASS: 3 evidence
@@ -29,24 +29,18 @@ all captures present
 maxDiffPixelRatio 0.005
 ```
 
-## FAIL: 5 works
+## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/loading-boot-loader.works.spec.ts --project=works-shop --reporter=line (48 s)
-      74 |     await context.setOffline(true);
-      75 |     lost = true;
-      76 |     await held[0].abort('internetdisconnected');
-        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\works\shop\loading-boot-loader.works.spec.ts:73:63
-    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    design\screenshots\test-runs\loading-boot-loader.works--fa4f4-coming-back-online-recovers-works-shop\test-failed-1.png
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: design\screenshots\test-runs\loading-boot-loader.works--fa4f4-coming-back-online-recovers-works-shop\error-context.md
-[5/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:84:7 › boot loader › the roll advances with motion on and holds under reduced motion; no fake wait
-  1 failed
-    [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:65:7 › boot loader › a lost connection shows offline and coming back online recovers 
-  1 did not run
-  3 passed (46.0s)
-(node:17448) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+npx playwright test qa/tests/works/shop/loading-boot-loader.works.spec.ts --project=works-shop --reporter=line (28 s)
+Running 5 tests using 1 worker
+[1/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:25:7 › boot loader › a normal first load reaches the page with the real session, signed in and out
+[2/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:38:7 › boot loader › a held health check shows slow after 8 s, then the page
+[3/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:54:7 › boot loader › 503 shows unreachable; Try again after the API is back reaches the page
+[4/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:65:7 › boot loader › a lost connection shows offline and coming back online recovers
+[5/5] [works-shop] › qa\tests\works\shop\loading-boot-loader.works.spec.ts:86:7 › boot loader › the roll advances with motion on and holds under reduced motion; no fake wait
+  5 passed (26.1s)
+(node:14988) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 ```
 
@@ -54,44 +48,44 @@ npx playwright test qa/tests/works/shop/loading-boot-loader.works.spec.ts --proj
 
 ```
 baselines: 18 files in design/baselines/redesign/shop/loading-boot-loader.visual.spec.ts
-run 1: PASS in 8 s (6 passed (6.7s))
-run 2: PASS in 8 s (6 passed (6.4s))
-run 3: PASS in 7 s (6 passed (5.9s))
+run 1: PASS in 7 s (6 passed (5.5s))
+run 2: PASS in 7 s (6 passed (5.5s))
+run 3: PASS in 7 s (6 passed (5.2s))
 ```
 
 ## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (441 s)
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (464 s)
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:31564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:2960) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:29672) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:17136) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:1824) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:26180) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:3260) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:32984) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:20928) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:16572) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:920) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:29564) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:10644) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(node:28728) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
 (Use `node --trace-warnings ...` to show where the warning was created)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (4 s)
+npx tsc --noEmit -p . (7 s)
 
-npx tsc --noEmit -p . (3 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (43 s)
+npx next build (46 s)
 ├ ○ /listings                            3.44 kB         453 kB
 ├ ○ /profile                             5.27 kB         420 kB
 ├ ○ /refunds/new                         8.13 kB         406 kB
@@ -103,7 +97,7 @@ npx next build (43 s)
   └ other shared chunks (total)          2.18 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-(node:29552) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/shop/hero.ts?id=1793846303710 is not specified and it doesn't parse as CommonJS.
+(node:20092) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/shop/hero.ts?id=1793853972395 is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
 To eliminate this warning, add "type": "module" to D:\Projects-Shem\Thesis\2026\ArchieShoppe\client\shop\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)

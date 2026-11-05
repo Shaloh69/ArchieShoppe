@@ -13,7 +13,7 @@
 // answer, and says the result in a toast with Undo (components/toast).
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Icon } from "@/components/icon/icon";
 import { ItemPhoto, ItemPhotoFrame, type PhotoState } from "@/components/imagery/item-photo";
@@ -22,6 +22,7 @@ import { showToast, toastErrorMessage } from "@/components/toast/toast";
 import { wishlistApi, type ApiItem } from "@/lib/api-client";
 
 import "./item-card.css";
+import "./save-motion.css";
 
 export type CardItem = Pick<ApiItem, "id" | "title" | "category" | "condition" | "price" | "displayPrice" | "serviceFee" | "imageUrl" | "savedCount" | "isSaved">;
 
@@ -92,6 +93,14 @@ export interface SaveButtonProps {
 }
 
 export function SaveButton({ title, state, onToggle, signInHref }: SaveButtonProps) {
+  // design/references/motion/wishlist-toggle/: the moment plays only when the saved state changes after the first draw
+  // (the API answered), never when a saved card first draws; at rest the attribute is absent.
+  const prev = useRef<boolean | null>(null);
+  const [motion, setMotion] = useState<"on" | "off" | undefined>(undefined);
+  useEffect(() => {
+    if (prev.current !== null && prev.current !== state.saved) setMotion(state.saved ? "on" : "off");
+    prev.current = state.saved;
+  }, [state.saved]);
   if (signInHref) {
     return (
       <Link href={signInHref} className="item-card-save" aria-label={`Sign in to save ${title}`} data-card-save="signed-out">
@@ -109,8 +118,10 @@ export function SaveButton({ title, state, onToggle, signInHref }: SaveButtonPro
       aria-busy={state.busy || undefined}
       onClick={onToggle}
       data-card-save={state.saved ? "saved" : "not-saved"}
+      data-save-motion={motion}
     >
       <Icon name="saved" size="sm" selected={state.saved} />
+      <span className="ws-dots" aria-hidden />
     </button>
   );
 }
