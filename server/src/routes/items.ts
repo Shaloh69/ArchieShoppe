@@ -58,6 +58,11 @@ router.get('/', async (req: Request, res: Response) => {
   res.json(result);
 });
 
+// Phase 5D (pages/shop-home, docs/decisions/items-summary.md): real counts for the shop front. Additive, public.
+router.get('/summary', async (_req: Request, res: Response) => {
+  res.json(await itemService.itemsSummary());
+});
+
 router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
   const page = Number(req.query.page) || 1;
   const limit = Number(req.query.limit) || 20;

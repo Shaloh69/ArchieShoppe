@@ -1,0 +1,12 @@
+{
+  "target": "/",
+  "existingRoute": "/",
+  "waitFor": "[data-home-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900" },
+  "fixtures": [
+    { "name": "summary", "api": "/api/items/summary" },
+    { "name": "lockers", "api": "/api/lockers" },
+    { "name": "fee", "api": "/api/config/platform-fee" },
+    { "name": "fresh", "api": "/api/items?sortBy=newest&limit=8" }
+  ]
+}

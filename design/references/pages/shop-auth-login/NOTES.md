@@ -2,10 +2,12 @@
 
 /auth/login
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: 2 references saved and checked.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+| File | Source URL | Author / product | Captured | Checked |
+|---|---|---|---|---|
+| ref-01-poshmark-login.png (1052x1306) | https://poshmark.com/login | Poshmark, log in card only (real product screen, cookie banner and footer left out) | 2026-11-05 | yes, design only: the login card alone: Log In title, Facebook / Google / Apple buttons, "or fill out with", username-or-email and password fields, Stay signed in, Forgot Password?, Login, Don't have an account? Sign Up |
+| ref-02-depop-login.png (2880x1800) | https://www.depop.com/login/ | Depop, log in (real product screen) | 2026-11-05 | yes, design only: the product's own page, quiet: logo bar, mascot sticker, "Sign up or log in", Google / Apple buttons, "or", Continue with email |
 
 ## What we take
 

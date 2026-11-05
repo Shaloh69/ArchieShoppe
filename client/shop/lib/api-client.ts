@@ -188,6 +188,12 @@ export const itemsApi = {
 
   getById: (id: string) => apiFetch<{ item: ApiItem }>(`/api/items/${id}`),
 
+  /** Real counts for the shop front: ACTIVE items per category and per price band (docs/decisions/items-summary.md). */
+  summary: () =>
+    apiFetch<{ total: number; categories: { name: string; count: number }[]; priceBuckets: { max: number; count: number }[] }>(
+      "/api/items/summary",
+    ),
+
   myListings: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return apiFetch<{ total: number; items: ApiItem[] }>(

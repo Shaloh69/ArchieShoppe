@@ -415,3 +415,24 @@ export async function getSubscriptionPlansWithDailyRate() {
     dailyRate: Math.ceil((p.price.toNumber() / p.durationDays) * 100) / 100,
   }));
 }
+
+// --- Summary (Phase 5D, pages/shop-home): real counts for the shop front, additive -------------
+// Counts over ACTIVE items, the same rule as browseItems: per category (every category that has
+// one) and per price band by base price (lte, as browseItems' maxPrice). Public, nothing private.
+export const SUMMARY_PRICE_BANDS = [100, 300, 500, 1000] as const;
+
+export async function itemsSummary() {
+  const active = { status: ItemStatus.ACTIVE };
+  const [total, byCategory, bands] = await Promise.all([
+    prisma.item.count({ where: active }),
+    prisma.item.groupBy({ by: ['category'], where: active, _count: { _all: true } }),
+    Promise.all(SUMMARY_PRICE_BANDS.map((max) => prisma.item.count({ where: { ...active, price: { lte: max } } }))),
+  ]);
+  return {
+    total,
+    categories: byCategory
+      .map((c) => ({ name: c.category, count: c._count._all }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+    priceBuckets: SUMMARY_PRICE_BANDS.map((max, i) => ({ max, count: bands[i] })),
+  };
+}

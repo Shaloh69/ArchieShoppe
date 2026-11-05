@@ -53,7 +53,52 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Still to gate (built, queued; the session restart killed the queue): topup-success, wishlist-toggle, toast-motion,
   modal-motion, press-feedback, number-change.
 
-## 2026-11-05, newest: all sprites + all loading GATED; motion items being built and gated in INDEX order
+## 2026-11-05, NEWEST (owner is now present and short on time): shop pages, fast path
+
+**Owner instruction, 2026-11-05 (in session, quote): "I am running out of time. I want you to do the rebuild and use whatever
+Reference we already have. Making sure they follow the same followup in the other pages also. Complete what's most important
+in the references but not all of them to hasten this."** How to apply from here, for every remaining shop and kiosk page:
+1. **Reuse the references already on disk** (the shop-home pair, the template items in `gate.json` `"reuses"`); do NOT go
+   hunting for two new per-page references. A page gets at most the references already saved (auth-login has Poshmark card +
+   Depop login, both viewed and checked, `ref-01`/`ref-02`); the others cite template items and the home's refs in NOTES.
+2. **Same follow-up for every page** (the shop-home pattern): `before-*.png` (npm run compare -- <id> --before) -> page built as
+   a component + harness preview `/harness/pages/<item>` -> works spec against the real API/DB -> visual spec with frozen
+   fixtures and baselines at 390/768/1440 (read) -> NOTES layout change + new content + verdict -> gate. Only the
+   most important states (populated, empty, error, loading) and the most important actions in the works spec.
+3. Routes are switched to the rebuilt components only when no gate is running, replacing the old `shop-visual.spec.ts`
+   entry and baselines in the same commit (the old baselines are the thing running gates compare against).
+- Still `[ ]`/owed, nothing hidden: this relaxes how many references and how many checks, not the rule that a page is `[x]`
+  only after its Playwright check passes (CLAUDE.md §1.3). Record in NOTES which template items a page reuses.
+
+**State at this checkpoint (all committed unless listed):**
+- `motion/list-entrance` GATED 9/9 (INDEX ticked). Gate queue for topup-success, wishlist-toggle, toast-motion, modal-motion,
+  press-feedback, number-change was started in the background (`scratchpad/gatequeue.ps1`, logs `gate-motion-<item>.log`);
+  topup-success had passed steps 1-6 at last read. **Read each log; tick INDEX on PASS, list under Owed gates on FAIL and redo.**
+  If the session died, the queue died with it: re-run `npm run gate -- motion/<item>` one at a time.
+- `pages/shop-home`: component `components/shop-home/`, harness `/harness/pages/shop-home`, works 4/4 (`HOME_PATH=/harness/pages/shop-home`),
+  visual spec `qa/tests/visual/redesign/shop/pages-home.visual.spec.ts` with fixtures `qa/fixtures/visual/redesign/shop/pages-home/`
+  and baselines written and READ at 390/1440 (populated looks right; the DB has one ACTIVE item so the grid shows one card).
+  **Left**: switch `client/shop/app/page.tsx` to `<ShopHome />` (when no gate runs), replace the old `/` entry + baselines in
+  `qa/tests/visual/shop-visual.spec.ts`, `npm run compare -- pages/shop-home` (side-by-sides + before-after), write the verdict
+  in its NOTES, `npm run gate -- pages/shop-home`. New endpoint `GET /api/items/summary` (server `itemService.itemsSummary`,
+  route in `routes/items.ts`, `qa/tests/api-audit/items-summary.spec.ts` 3/3, `docs/decisions/items-summary.md`) is
+  committed with this checkpoint.
+- `pages/shop-auth-login`: refs saved + viewed (`ref-01-poshmark-login.png` card only, `ref-02-depop-login.png`); NOTES rows still
+  need the Checked cell set to `yes, design only` and the stale `ref-02-poshmark` row removed; `gate.json` and
+  `review/before-*.png` written; built `components/auth-shell/` (AuthShell + ShelfPane: form pane beside the live shop numbers
+  and Tote) and `components/auth-login/` (LoginForm with field checks, ErrorSummary, Forgot link, ?next= honoured;
+  `safeNext`), harness `/harness/pages/shop-auth-login` registered, shop typecheck clean. **Left**: works spec (real login
+  as the demo buyer/seller, wrong password message, empty/invalid email checks with 0 requests, ?next=), visual spec +
+  fixtures + baselines, NOTES text, switch `app/auth/login/page.tsx` and the `app/auth/layout.tsx` together with register
+  (the layout still wraps the old narrow card), gate. The Forgot link points at `/auth/forgot`, which does not exist until
+  `pages/shop-auth-forgot` is built (new endpoints + table).
+- Environment this session: Docker Desktop restarted by hand; API runs with `RATE_LIMIT_DISABLED=1` (log `qa/.api-dev3.log`);
+  shop/admin/kiosk dev servers in QA mode (logs `qa/.<app>-dev.log`). After any gap re-derive them (memory `local-stack-start`).
+- Next concrete step: finish shop-home (switch + compare + gate), then auth-login, then auth-register (reuse AuthShell and
+  LoginForm's field pattern; the same follow-up), browse, item-id, sell, listings, history, wallet, profile, refunds-new,
+  error, not-found, then the NEW pages, admin new pages, kiosk.
+
+## 2026-11-05, earlier: all sprites + all loading GATED; motion items being built and gated in INDEX order
 
 - **GATED (9/9)**: sprites/mascot, icon-set, empty-state-art (2nd gate), onboarding-art; loading/boot-loader (2nd gate),
   page-loading, skeletons, inline-loading. `motion/page-transitions` gate was running (log

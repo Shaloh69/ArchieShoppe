@@ -1,0 +1,130 @@
+{
+  "slots": [
+    {
+      "id": "cmusqvubt000211nyyqzsqgsp",
+      "slotId": "S-01",
+      "status": "EMPTY",
+      "lastEvent": "ITEM_PLACED",
+      "cameraIndex": 0,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-11T23:00:00.039Z",
+      "currentItem": {
+        "id": "cmvtodlj5000jalcqgk4eketa",
+        "title": "Race item",
+        "category": "Tech",
+        "condition": "GOOD",
+        "price": "100",
+        "description": "Created by order-purchase-race.spec.ts.",
+        "imageUrl": null,
+        "extractedFeatures": null,
+        "sellerCode": "XXXXXX",
+        "sellerId": "cmvtodkuy0000alcqoy6p9kgw",
+        "status": "SOLD",
+        "slotId": "S-01",
+        "subscriptionPlanId": "cmusqvud4000d11nyqg4kdk5s",
+        "subscriptionEndsAt": "2026-11-05T15:05:26.829Z",
+        "createdAt": "2026-10-29T15:05:26.850Z",
+        "updatedAt": "2026-10-30T15:10:00.438Z",
+        "seller": {
+          "id": "cmvtodkuy0000alcqoy6p9kgw",
+          "fullName": "Item Creation Audit",
+          "email": "sell-1793286325500-w58gki@demo.uclm.edu.ph"
+        }
+      }
+    },
+    {
+      "id": "cmusqvuc2000411nydva0e8w7",
+      "slotId": "S-02",
+      "status": "EMPTY",
+      "lastEvent": "ITEM_COLLECTED",
+      "cameraIndex": 1,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-31T19:21:48.177Z",
+      "currentItem": null
+    },
+    {
+      "id": "cmusqvuca000611nynd2ek447",
+      "slotId": "S-03",
+      "status": "EMPTY",
+      "lastEvent": "ITEM_PLACED",
+      "cameraIndex": 2,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-11T23:00:00.067Z",
+      "currentItem": null
+    },
+    {
+      "id": "cmusqvuci000811nytu5yql9w",
+      "slotId": "S-04",
+      "status": "OCCUPIED",
+      "lastEvent": "ITEM_PLACED",
+      "cameraIndex": 3,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-03T18:48:11.470Z",
+      "currentItem": {
+        "id": "cmusqvwee000p12vq5nruw0id",
+        "title": "Desk Lamp with Clamp",
+        "category": "Tech",
+        "condition": "Like New",
+        "price": "750",
+        "description": "Bought new last year, barely used. Comes with the original box.",
+        "imageUrl": null,
+        "extractedFeatures": null,
+        "sellerCode": "XXXXXX",
+        "sellerId": "cmusqvwas000612vqd1sujsat",
+        "status": "ACTIVE",
+        "slotId": "S-04",
+        "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+        "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+        "createdAt": "2026-09-22T10:00:00.000Z",
+        "updatedAt": "2026-09-22T10:00:00.000Z",
+        "seller": {
+          "id": "cmusqvwas000612vqd1sujsat",
+          "fullName": "Ivy T.",
+          "email": "student07@demo.uclm.edu.ph"
+        }
+      }
+    },
+    {
+      "id": "cmusqvucq000a11nyyvmmdr7j",
+      "slotId": "S-05",
+      "status": "EMPTY",
+      "lastEvent": "ITEM_COLLECTED",
+      "cameraIndex": 4,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-26T12:46:17.990Z",
+      "currentItem": {
+        "id": "cmvtis1vl000og2yd2e9iouak",
+        "title": "Visual QA Lamp",
+        "category": "Tech",
+        "condition": "GOOD",
+        "price": "275",
+        "description": "Created by qa/tests/visual/kiosk-visual.spec.ts.",
+        "imageUrl": null,
+        "extractedFeatures": null,
+        "sellerCode": "XXXXXX",
+        "sellerId": "cmvtis0ke0005g2ydze8n2ya8",
+        "status": "PENDING",
+        "slotId": "S-05",
+        "subscriptionPlanId": "cmusqvud4000d11nyqg4kdk5s",
+        "subscriptionEndsAt": "2026-11-05T12:28:43.485Z",
+        "createdAt": "2026-10-29T12:28:43.521Z",
+        "updatedAt": "2026-10-29T12:29:06.440Z",
+        "seller": {
+          "id": "cmvtis0ke0005g2ydze8n2ya8",
+          "fullName": "Visual QA Seller",
+          "email": "visual-qa-buyer-flow-seller-i30zw1@demo.uclm.edu.ph"
+        }
+      }
+    },
+    {
+      "id": "cmusqvucv000c11nyep48fax8",
+      "slotId": "S-06",
+      "status": "OUT_OF_SERVICE",
+      "lastEvent": "OUT_OF_SERVICE",
+      "cameraIndex": 5,
+      "kioskDeviceId": "kiosk-device-kiosk-1",
+      "updatedAt": "2026-10-03T18:48:35.880Z",
+      "currentItem": null
+    }
+  ]
+}

@@ -51,6 +51,8 @@ import ToastMotionHarness from "./motion/toast-motion";
 import ModalMotionHarness from "./motion/modal-motion";
 import PressFeedbackHarness from "./motion/press-feedback";
 import NumberChangeHarness from "./motion/number-change";
+import ShopHomeHarness from "./pages/shop-home";
+import ShopAuthLoginHarness from "./pages/shop-auth-login";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -324,5 +326,15 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Numbers that change",
     reference: "design/references/motion/number-change/",
     component: NumberChangeHarness,
+  },
+  "pages/shop-home": {
+    title: "Home (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopHomeHarness,
+  },
+  "pages/shop-auth-login": {
+    title: "Log in (preview)",
+    reference: "design/references/pages/shop-auth-login/",
+    component: ShopAuthLoginHarness,
   },
 };
