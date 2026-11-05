@@ -1,4 +1,4 @@
-﻿# Reference index: every item in the redesign (one overall template)
+# Reference index: every item in the redesign (one overall template)
 
 **Owner ruling, 2026-11-04, supersedes the per-app sets of 2026-10-30:** there is **one overall
 template**, not a set per app (to save time). The **shop** sets below (theming, elements,
