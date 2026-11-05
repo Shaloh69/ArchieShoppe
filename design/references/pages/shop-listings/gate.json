@@ -1,0 +1,22 @@
+{
+  "target": "/listings",
+  "existingRoute": "/listings",
+  "waitFor": "[data-listings-ready]",
+  "reuses": [
+    "pages/shop-home",
+    "components/tabs-segmented",
+    "elements/status-pill",
+    "elements/code-display",
+    "components/modal",
+    "components/state-block",
+    "loading/skeletons",
+    "elements/price"
+  ],
+  "fixtures": [
+    {
+      "name": "listings",
+      "api": "/api/items/my/listings",
+      "login": "seller"
+    }
+  ]
+}

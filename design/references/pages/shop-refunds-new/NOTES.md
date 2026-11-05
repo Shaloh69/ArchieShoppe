@@ -13,10 +13,9 @@ No separate references.
 - API: `GET /api/orders/:id`, `POST /api/refunds { orderId, reason }` (policy FULL under 12 h, PARTIAL 75% under 24 h, DENY after;
   the server recomputes the amount), refunds are processed by an admin.
 
-## What we take / do not take
+## What we take
 
 - Carousell: the request under the thing it is about. Depop: the item as a compact receipt.
-- Not taken: photo evidence upload (the kiosk photographs the return), reason presets (nothing in the API).
 - `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
 - `components/receipt-summary`: the order being refunded, as a receipt.
 - `components/form-layout`: the form column, labels, hints and the error summary.
@@ -25,8 +24,11 @@ No separate references.
 - `elements/price`: every amount, with the fee toggletip where a fee applies.
 - `loading/skeletons`: the skeleton while the first data loads.
 
-## Our states
+## What we deliberately do not take
 
+- photo evidence upload (the kiosk photographs the return), reason presets (nothing in the API).
+
+## Our states to design
 Loading; signed out; no order chosen; order not found or not yours; not eligible (already requested, or not waiting at a locker);
 populated with the live policy band; field error; API refusal inside the form; sent (with the amount the API computed).
 

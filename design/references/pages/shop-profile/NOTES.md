@@ -13,10 +13,9 @@ No separate references.
 - API: `GET /api/auth/me`, `PATCH /api/users/me` (name, new password), `POST /api/users/me/avatar`, `PATCH /api/users/me/role`
   (buyer to seller), `GET /api/orders/my/purchases` and `GET /api/items/my/listings` (counts), logout.
 
-## What we take / do not take
+## What we take
 
 - Carousell: identity first (photo, name, member since), numbers that link to where they come from. Depop: one clear edit area.
-- Not taken: followers, bio, social links, ratings given (not in the data).
 - `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
 - `elements/avatar`: the student avatar.
 - `components/form-layout`: the form column, labels, hints and the error summary.
@@ -25,8 +24,11 @@ No separate references.
 - `components/state-block`: the empty, error and not-found states.
 - `loading/skeletons`: the skeleton while the first data loads.
 
-## Our states
+## What we deliberately do not take
 
+- followers, bio, social links, ratings given (not in the data).
+
+## Our states to design
 Loading (skeleton); signed out (log-in gate); buyer (with the seller offer); seller (with a listings count); saving (busy button);
 field errors (summary with links); API refusal in the form; photo uploading; confirm dialog for becoming a seller.
 

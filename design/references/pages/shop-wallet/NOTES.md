@@ -14,10 +14,9 @@ status-pill, state-block, topup-success). No separate references.
 - API: `GET /api/wallet/balance`, `/transactions`, `/payments` (top-up requests), `/cashouts`, `/payment-options`, `POST /api/wallet/top-up`
   and `/cashout`; held purchases from `GET /api/orders/my/purchases`.
 
-## What we take / do not take
+## What we take
 
 - Carousell: the balance first, lists under it. Depop: the card's primary actions.
-- Not taken: card/saved-payment management, rewards (nothing in the product); the money rule stays visible: money moves only by an
   admin's action.
 - `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
 - `components/wallet-balance`: the balance card.
@@ -28,8 +27,11 @@ status-pill, state-block, topup-success). No separate references.
 - `components/state-block`: the empty, error and not-found states.
 - `motion/topup-success`: the credited-balance moment when a top-up is approved.
 
-## Our states
+## What we deliberately do not take
 
+- card/saved-payment management, rewards (nothing in the product); the money rule stays visible: money moves only by an
+
+## Our states to design
 Loading (skeletons); signed out (log-in gate); balance failed (Try again); Activity empty / populated / failed; Top up tab (form, the
 requests with their status, waiting then approved moment); Cash out tab (form, requests with status).
 

@@ -14,10 +14,9 @@ No separate references.
   plan price from the wallet, assigns a slot, returns `sellerCode`, status DRAFT), `PATCH /api/users/me/role` (buyer to seller),
   `PATCH /api/items/:id/activate` (done from My listings).
 
-## What we take / do not take
+## What we take
 
 - Carousell: short form, labelled fields, a clear total before paying. Depop: a photo is optional and shown back.
-- Not taken: shipping options, "boost" upsells, category trees (the API has four categories).
 - `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
 - `components/stepper`: the step strip of the flow.
 - `components/form-layout`: the form column, labels, hints and the error summary.
@@ -28,8 +27,11 @@ No separate references.
 - `components/state-block`: the empty, error and not-found states.
 - `elements/price`: every amount, with the fee toggletip where a fee applies.
 
-## Our states
+## What we deliberately do not take
 
+- shipping options, "boost" upsells, category trees (the API has four categories).
+
+## Our states to design
 Loading plans; signed out (log-in gate); buyer account (Become a seller); details (empty); field errors (ErrorSummary with links);
 plan step (cards, free-locker line, error when none chosen); review (rental vs the real wallet, "Left after paying" or "Still needed"
 with a Top up link, Pay disabled when short); created (drop-off ticket); API refusal shown in the form; plans failed (Try again).

@@ -1,0 +1,233 @@
+{
+  "total": 6,
+  "items": [
+    {
+      "id": "fxlist0000000000000000001",
+      "title": "Desk Lamp with Clamp",
+      "category": "Tech",
+      "condition": "LIKE_NEW",
+      "price": "750",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": "K7Q2MX"
+    },
+    {
+      "id": "fxlist0000000000000000002",
+      "title": "Scientific Calculator fx-991",
+      "category": "Tech",
+      "condition": "GOOD",
+      "price": "420",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-01",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-06T09:00:00.000Z",
+      "createdAt": "2026-10-07T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": "P3WZ8A"
+    },
+    {
+      "id": "fxlist0000000000000000003",
+      "title": "Denim Jacket, size M",
+      "category": "Clothing",
+      "condition": "GOOD",
+      "price": "350",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "DRAFT",
+      "slotId": "S-05",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-12-06T10:00:00.000Z",
+      "createdAt": "2026-11-05T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-05",
+        "status": "RESERVED"
+      },
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": "H9TR4C"
+    },
+    {
+      "id": "fxlist0000000000000000004",
+      "title": "White Canvas Sneakers, size 8",
+      "category": "Shoes",
+      "condition": "FAIR",
+      "price": "600",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "PENDING",
+      "slotId": "S-06",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-30T10:00:00.000Z",
+      "createdAt": "2026-10-01T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": "M2DX7N"
+    },
+    {
+      "id": "fxlist0000000000000000005",
+      "title": "Bluetooth Speaker",
+      "category": "Tech",
+      "condition": "LIKE_NEW",
+      "price": "900",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "SOLD",
+      "slotId": null,
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-10-20T10:00:00.000Z",
+      "createdAt": "2026-09-10T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": null,
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": "R8LJ5E"
+    },
+    {
+      "id": "fxlist0000000000000000006",
+      "title": "Leather Belt",
+      "category": "Accessories",
+      "condition": "GOOD",
+      "price": "150",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "REMOVED",
+      "slotId": null,
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-10-15T10:00:00.000Z",
+      "createdAt": "2026-09-15T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": null,
+      "subscriptionPlan": {
+        "id": "cmusqvudu000g11nyukk6yj5b",
+        "planKey": "MONTHLY_2",
+        "name": "2 Months",
+        "durationDays": 60,
+        "price": "999",
+        "highlight": false,
+        "createdAt": "2026-10-03T18:48:08.851Z"
+      },
+      "_count": {
+        "wishlist": 0
+      },
+      "sellerCode": null
+    }
+  ]
+}

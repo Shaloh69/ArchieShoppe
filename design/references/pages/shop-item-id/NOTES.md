@@ -33,8 +33,7 @@ state-block, skeletons, wishlist-toggle). No separate references.
 
 - Chat / make-an-offer buttons, location chips, share sheets (nothing in the data or the product).
 
-## Our states
-
+## Our states to design
 Loading (detail skeleton); populated signed out ("Log in to buy", the heart goes to log in); signed in with enough balance ("Buy now");
 signed in without enough balance ("Top up your wallet", the plan says how much is missing); own listing (disabled, says why);
 not found (also an item that is no longer ACTIVE); error (offline / error variant, Try again); no reviews yet; more in category

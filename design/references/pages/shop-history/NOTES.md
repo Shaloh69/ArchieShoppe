@@ -13,10 +13,9 @@ No separate references.
 - API: `GET /api/orders/my/purchases`, `GET /api/orders/my/sales` (the buyer's `personalCode` only in the buyer's responses),
   `POST /api/reviews`, refunds are requested on `/refunds/new?orderId=`.
 
-## What we take / do not take
+## What we take
 
 - Carousell: status first, the next action under it. Depop: separate Purchases and Sales.
-- Not taken: tracking maps, courier steps, chat (pickup is a locker).
 - `pages/shop-home`: the page frame (the new shop nav, the paper background, the section rhythm).
 - `components/tabs-segmented`: the tabs with their counts.
 - `elements/status-pill`: the status of each row.
@@ -25,8 +24,11 @@ No separate references.
 - `components/state-block`: the empty, error and not-found states.
 - `loading/skeletons`: the skeleton while the first data loads.
 
-## Our states
+## What we deliberately do not take
 
+- tracking maps, courier steps, chat (pickup is a locker).
+
+## Our states to design
 Loading (list skeleton); signed out (log-in gate); empty purchases / empty sales (with the next step); populated; failed (Try again);
 held orders strip; a held order with its pickup ticket open; completed without a review (rate in place); refund requested (return code).
 
