@@ -20,37 +20,37 @@
     {
       "name": "balance",
       "api": "/api/wallet/balance",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "transactions",
       "api": "/api/wallet/transactions?limit=30",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "payments",
       "api": "/api/wallet/payments?limit=100",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "purchases",
       "api": "/api/orders/my/purchases?limit=100",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "payments10",
       "api": "/api/wallet/payments?limit=10",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "cashouts",
       "api": "/api/wallet/cashouts?limit=10",
-      "login": "buyer"
+      "login": "history"
     },
     {
       "name": "options",
       "api": "/api/wallet/payment-options",
-      "login": "buyer"
+      "login": "history"
     }
   ]
 }

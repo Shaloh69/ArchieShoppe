@@ -1,6 +1,79 @@
 {
-  "total": 0,
+  "total": 8,
   "page": 1,
   "limit": 30,
-  "transactions": []
+  "transactions": [
+    {
+      "id": "cmusqvx1k006312vqaffqpyil",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-979",
+      "referenceId": "cmusqvx18005z12vq7xbrnv4k",
+      "description": "Payment held for order",
+      "createdAt": "2026-10-01T03:00:00.000Z"
+    },
+    {
+      "id": "cmusqvxkq00br12vqz9iyjwtw",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-276",
+      "referenceId": "cmusqvxkb00bn12vqtibgu0tl",
+      "description": "Payment held for order",
+      "createdAt": "2026-09-11T11:00:00.000Z"
+    },
+    {
+      "id": "cmusqvx9m008j12vqxx8dki9b",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-3038",
+      "referenceId": "cmusqvx9a008f12vqmjh5th11",
+      "description": "Payment held for order",
+      "createdAt": "2026-09-07T15:00:00.000Z"
+    },
+    {
+      "id": "cmusqvxtw00e712vqwugx5lg2",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-2442",
+      "referenceId": "cmusqvxtj00e312vq0f2olaaa",
+      "description": "Payment held for order",
+      "createdAt": "2026-09-02T19:00:00.000Z"
+    },
+    {
+      "id": "cmusqvx8l008712vqm988n9xu",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-2891",
+      "referenceId": "cmusqvx89008312vq4zkbhxwt",
+      "description": "Payment held for order",
+      "createdAt": "2026-09-01T10:00:00.000Z"
+    },
+    {
+      "id": "cmusqvxpo00d112vqu95hhnm9",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "PURCHASE",
+      "amount": "-380",
+      "referenceId": "cmusqvxpb00cx12vqapbhazej",
+      "description": "Payment held for order",
+      "createdAt": "2026-08-23T09:00:00.000Z"
+    },
+    {
+      "id": "cmusqvzaf00tt12vqr00dcvjk",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "TOP_UP",
+      "amount": "100",
+      "referenceId": null,
+      "description": "Wallet top-up via PayMongo",
+      "createdAt": "2026-08-02T08:09:00.000Z"
+    },
+    {
+      "id": "cmusqvzia00vx12vq7erjnsn0",
+      "userId": "cmusqvw9w000112vq7ik03l41",
+      "type": "TOP_UP",
+      "amount": "1000",
+      "referenceId": null,
+      "description": "Wallet top-up via PayMongo",
+      "createdAt": "2026-07-16T11:42:00.000Z"
+    }
+  ]
 }

@@ -159,17 +159,34 @@
     text-align: center;
   }
 
+  /* Side by side only when the CARD is wide enough for a large figure beside the 22rem actions (measured 2026-11-06: at a
+     768 viewport and in the wallet page's 664 px column the figure ran under the buttons and the harness overflowed to
+     896 px). Narrower cards put the actions on their own row under the figure, the same for every state. */
+  .wallet-balance {
+    container-type: inline-size;
+  }
+
   @media (min-width: 768px) {
     .wallet-balance {
       flex-direction: row;
+      flex-wrap: wrap;
       align-items: flex-start;
       justify-content: space-between;
       padding: var(--spacing-sp-6);
     }
 
     .wallet-actions {
-      width: 22rem;
-      flex-shrink: 0;
+      flex: 1 0 100%;
+    }
+
+    @container (min-width: 52rem) {
+      .wallet-main {
+        flex: 1 1 0;
+      }
+
+      .wallet-actions {
+        flex: 0 0 22rem;
+      }
     }
   }
 }

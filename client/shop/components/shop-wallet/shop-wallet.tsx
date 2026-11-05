@@ -86,8 +86,9 @@ function Ledger({ enabled, version }: { enabled: boolean; version: number }) {
               <span className="type-body-sm text-paper-11">{t.description ? `${t.description} · ` : ""}{when(t.createdAt)}</span>
             </span>
             <span className={`ledger-amount tnum ${meta.sign > 0 ? "text-success-11" : ""}`}>
-              {meta.sign > 0 ? "+" : meta.sign < 0 ? "−" : ""}
-              {formatPeso(n)}
+              {/* The API sends debits already negative ("-979"): the sign is drawn here once, from the type. */}
+              {meta.sign > 0 ? "+" : meta.sign < 0 ? "−" : n < 0 ? "−" : ""}
+              {formatPeso(Math.abs(n))}
             </span>
           </li>
         );

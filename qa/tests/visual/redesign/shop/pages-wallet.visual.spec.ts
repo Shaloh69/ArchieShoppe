@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState, type PageState } from '../_redesign';
+import { shotTop as shot, test, withState, type PageState } from '../_redesign';
 
 /**
  * pages/shop-wallet (Phase 5D): signed out, activity (populated / empty / error / loading), Top up tab, Cash out tab, at every shop
@@ -21,13 +21,13 @@ async function frozenMe(page: any) {
   await page.route((u: URL) => u.pathname === '/api/auth/me', async (route: any) => {
     const res = await route.fetch();
     const body = await res.json();
-    body.user.walletBalance = '1000.00';
+    body.user.walletBalance = '1566.00';
     await route.fulfill({ response: res, json: body });
   });
 }
 
 async function open(page: any, state: PageState, query = '') {
-  await loginAs(page, 'buyer');
+  await loginAs(page, 'history');
   await frozenMe(page);
   await withState(page, 'shop/pages/wallet', state, REQ);
   await page.goto(`${WALLET}${query}`, { waitUntil: 'load', timeout: 60_000 });

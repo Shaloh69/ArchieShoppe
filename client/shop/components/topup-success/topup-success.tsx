@@ -31,6 +31,9 @@ export function useTopUpWatch(every = 5000) {
   const [ready, setReady] = useState(false);
   const pending = useRef<Map<string, number>>(new Map());
   const started = useRef(false);
+  // A request made after the watch began whose decision lands between two polls is never seen pending: announce it too, once.
+  const since = useRef(Date.now());
+  const announced = useRef<Set<string>>(new Set());
 
   const poll = useCallback(async () => {
     const { payments } = await walletApi.payments({ limit: "10" });
@@ -41,8 +44,11 @@ export function useTopUpWatch(every = 5000) {
     } else {
       for (const p of manual) {
         if (p.status === "pending" && !pending.current.has(p.id)) pending.current.set(p.id, Number(p.amount));
-        if (!pending.current.has(p.id) || p.status === "pending") continue;
+        if (p.status === "pending" || announced.current.has(p.id)) continue;
+        const missed = !pending.current.has(p.id) && Date.parse(p.createdAt) >= since.current - 1000;
+        if (!pending.current.has(p.id) && !missed) continue;
         pending.current.delete(p.id);
+        announced.current.add(p.id);
         if (p.status === "paid") {
           const { balance } = await walletApi.balance();
           setMoment({ kind: "approved", id: p.id, amount: Number(p.amount), balance: Number(balance), at: p.completedAt ?? new Date().toISOString() });

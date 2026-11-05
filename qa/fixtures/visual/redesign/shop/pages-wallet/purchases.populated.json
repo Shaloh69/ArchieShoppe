@@ -1,6 +1,409 @@
 {
-  "total": 0,
+  "total": 6,
   "page": 1,
   "limit": 100,
-  "orders": []
+  "orders": [
+    {
+      "id": "cmusqvx18005z12vq7xbrnv4k",
+      "itemId": "cmusqvwgr001712vqr5y2v1ie",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvw9j000012vqlwd4kvh5",
+      "amount": "979",
+      "status": "REFUNDED",
+      "slotId": "S-05",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-10-02T03:00:00.000Z",
+      "createdAt": "2026-10-01T03:00:00.000Z",
+      "updatedAt": "2026-10-01T03:00:00.000Z",
+      "item": {
+        "id": "cmusqvwgr001712vqr5y2v1ie",
+        "title": "Corduroy Trousers",
+        "imageUrl": null,
+        "category": "Clothing"
+      },
+      "seller": {
+        "id": "cmusqvw9j000012vqlwd4kvh5",
+        "fullName": "Ana V.",
+        "avatarUrl": null
+      },
+      "refund": {
+        "id": "cmusqvx1r006512vqcc4it7qt",
+        "orderId": "cmusqvx18005z12vq7xbrnv4k",
+        "buyerId": "cmusqvw9w000112vq7ik03l41",
+        "sellerId": "cmusqvw9j000012vqlwd4kvh5",
+        "amount": "979",
+        "policy": "PARTIAL",
+        "buyerRefundAmount": "734.25",
+        "sellerFeeAmount": "244.75",
+        "status": "APPROVED",
+        "classificationResult": {
+          "ocr": {
+            "match": false,
+            "details": null
+          },
+          "message": "Similarity is inside the manual-review band.",
+          "decision": "PENDING",
+          "verified": false,
+          "confidence": 62.72,
+          "method_scores": {
+            "phash_best": 59.28,
+            "sift_combined": 58.58,
+            "sift_best_match": 56.91,
+            "ssim_aggregated": 60.94,
+            "sift_best_inlier": 52.13,
+            "traditional_best": 61.47,
+            "traditional_aggregated": 62.24,
+            "deep_learning_aggregated": 59.19
+          },
+          "attempt_number": 1,
+          "quality_issues": [
+            {
+              "issues": [],
+              "passed": true,
+              "blur_score": 144.5,
+              "brightness": 135.8,
+              "image_index": 0,
+              "coverage_percent": 68.7
+            }
+          ],
+          "good_pair_count": 4,
+          "sift_all_ratios": [
+            55.19,
+            57.07
+          ],
+          "all_traditional_scores": [
+            56.45,
+            53.94,
+            58.96
+          ]
+        },
+        "adminNotes": null,
+        "requestedAt": "2026-10-01T17:00:00.000Z",
+        "processedAt": "2026-10-02T06:00:00.000Z"
+      },
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvx1e006112vq0gn0se4t",
+          "orderId": "cmusqvx18005z12vq7xbrnv4k",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-10-01T03:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cmusqvxkb00bn12vqtibgu0tl",
+      "itemId": "cmusqvwkg002b12vqzpqo1ruw",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvw9j000012vqlwd4kvh5",
+      "amount": "276",
+      "status": "COMPLETED",
+      "slotId": "S-04",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-09-12T11:00:00.000Z",
+      "createdAt": "2026-09-11T11:00:00.000Z",
+      "updatedAt": "2026-09-11T11:00:00.000Z",
+      "item": {
+        "id": "cmusqvwkg002b12vqzpqo1ruw",
+        "title": "Skate Shoes, Barely Used",
+        "imageUrl": null,
+        "category": "Shoes"
+      },
+      "seller": {
+        "id": "cmusqvw9j000012vqlwd4kvh5",
+        "fullName": "Ana V.",
+        "avatarUrl": null
+      },
+      "refund": null,
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvxki00bp12vqwrf21kxx",
+          "orderId": "cmusqvxkb00bn12vqtibgu0tl",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-09-11T11:00:00.000Z"
+        },
+        {
+          "id": "cmusqvxkz00bt12vqd7o91p6p",
+          "orderId": "cmusqvxkb00bn12vqtibgu0tl",
+          "event": "ORDER_COMPLETED",
+          "actor": "SYSTEM",
+          "metadata": null,
+          "createdAt": "2026-09-12T11:07:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cmusqvx9a008f12vqmjh5th11",
+      "itemId": "cmusqvwih001p12vq3vkqytfi",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvwbe000912vqeyloidmz",
+      "amount": "3038",
+      "status": "REFUNDED",
+      "slotId": "S-06",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-09-08T15:00:00.000Z",
+      "createdAt": "2026-09-07T15:00:00.000Z",
+      "updatedAt": "2026-09-07T15:00:00.000Z",
+      "item": {
+        "id": "cmusqvwih001p12vq3vkqytfi",
+        "title": "Wide-Brim Bucket Hat",
+        "imageUrl": null,
+        "category": "Accessories"
+      },
+      "seller": {
+        "id": "cmusqvwbe000912vqeyloidmz",
+        "fullName": "Nico L.",
+        "avatarUrl": null
+      },
+      "refund": {
+        "id": "cmusqvx9s008l12vq0nlamd94",
+        "orderId": "cmusqvx9a008f12vqmjh5th11",
+        "buyerId": "cmusqvw9w000112vq7ik03l41",
+        "sellerId": "cmusqvwbe000912vqeyloidmz",
+        "amount": "3038",
+        "policy": "FULL",
+        "buyerRefundAmount": "2886.1",
+        "sellerFeeAmount": "151.9",
+        "status": "APPROVED",
+        "classificationResult": {
+          "ocr": {
+            "match": false,
+            "details": null
+          },
+          "message": "Returned item matches the placement capture.",
+          "decision": "APPROVED",
+          "verified": true,
+          "confidence": 96.24,
+          "method_scores": {
+            "phash_best": 94.95,
+            "sift_combined": 90.39,
+            "sift_best_match": 97.3,
+            "ssim_aggregated": 93.68,
+            "sift_best_inlier": 95.15,
+            "traditional_best": 94.32,
+            "traditional_aggregated": 99.74,
+            "deep_learning_aggregated": 91.55
+          },
+          "attempt_number": 1,
+          "quality_issues": [
+            {
+              "issues": [],
+              "passed": true,
+              "blur_score": 163.1,
+              "brightness": 142.5,
+              "image_index": 0,
+              "coverage_percent": 62.7
+            }
+          ],
+          "good_pair_count": 2,
+          "sift_all_ratios": [
+            84.69,
+            87.58
+          ],
+          "all_traditional_scores": [
+            86.62,
+            82.77,
+            90.47
+          ]
+        },
+        "adminNotes": null,
+        "requestedAt": "2026-09-08T13:00:00.000Z",
+        "processedAt": "2026-09-09T17:00:00.000Z"
+      },
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvx9g008h12vqhuc31xe8",
+          "orderId": "cmusqvx9a008f12vqmjh5th11",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-09-07T15:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cmusqvxtj00e312vq0f2olaaa",
+      "itemId": "cmusqvwmk002t12vqi5upzt4t",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvw9j000012vqlwd4kvh5",
+      "amount": "2442",
+      "status": "REFUNDED",
+      "slotId": "S-05",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-09-03T19:00:00.000Z",
+      "createdAt": "2026-09-02T19:00:00.000Z",
+      "updatedAt": "2026-09-02T19:00:00.000Z",
+      "item": {
+        "id": "cmusqvwmk002t12vqi5upzt4t",
+        "title": "Canvas Tote Bag",
+        "imageUrl": null,
+        "category": "Accessories"
+      },
+      "seller": {
+        "id": "cmusqvw9j000012vqlwd4kvh5",
+        "fullName": "Ana V.",
+        "avatarUrl": null
+      },
+      "refund": {
+        "id": "cmusqvxu300e912vqxmfcue06",
+        "orderId": "cmusqvxtj00e312vq0f2olaaa",
+        "buyerId": "cmusqvw9w000112vq7ik03l41",
+        "sellerId": "cmusqvw9j000012vqlwd4kvh5",
+        "amount": "2442",
+        "policy": "FULL",
+        "buyerRefundAmount": "2319.9",
+        "sellerFeeAmount": "122.1",
+        "status": "APPROVED",
+        "classificationResult": {
+          "ocr": {
+            "match": false,
+            "details": null
+          },
+          "message": "Returned item matches the placement capture.",
+          "decision": "APPROVED",
+          "verified": true,
+          "confidence": 91.17,
+          "method_scores": {
+            "phash_best": 86.85,
+            "sift_combined": 80.82,
+            "sift_best_match": 91.38,
+            "ssim_aggregated": 89.52,
+            "sift_best_inlier": 81.96,
+            "traditional_best": 89.35,
+            "traditional_aggregated": 83.49,
+            "deep_learning_aggregated": 90.81
+          },
+          "attempt_number": 1,
+          "quality_issues": [
+            {
+              "issues": [],
+              "passed": true,
+              "blur_score": 177.6,
+              "brightness": 99.2,
+              "image_index": 0,
+              "coverage_percent": 62.3
+            }
+          ],
+          "good_pair_count": 3,
+          "sift_all_ratios": [
+            80.23,
+            82.96
+          ],
+          "all_traditional_scores": [
+            82.05,
+            78.41,
+            85.7
+          ]
+        },
+        "adminNotes": null,
+        "requestedAt": "2026-09-02T23:00:00.000Z",
+        "processedAt": "2026-09-03T10:00:00.000Z"
+      },
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvxtq00e512vqxp6cudb6",
+          "orderId": "cmusqvxtj00e312vq0f2olaaa",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-09-02T19:00:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cmusqvx89008312vq4zkbhxwt",
+      "itemId": "cmusqvwia001n12vqbhafpl5w",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvwbe000912vqeyloidmz",
+      "amount": "2891",
+      "status": "COMPLETED",
+      "slotId": "S-04",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-09-02T10:00:00.000Z",
+      "createdAt": "2026-09-01T10:00:00.000Z",
+      "updatedAt": "2026-09-01T10:00:00.000Z",
+      "item": {
+        "id": "cmusqvwia001n12vqbhafpl5w",
+        "title": "Desk Lamp with Clamp",
+        "imageUrl": null,
+        "category": "Tech"
+      },
+      "seller": {
+        "id": "cmusqvwbe000912vqeyloidmz",
+        "fullName": "Nico L.",
+        "avatarUrl": null
+      },
+      "refund": null,
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvx8f008512vqi45jbbzl",
+          "orderId": "cmusqvx89008312vq4zkbhxwt",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-09-01T10:00:00.000Z"
+        },
+        {
+          "id": "cmusqvx8r008912vq93i8826l",
+          "orderId": "cmusqvx89008312vq4zkbhxwt",
+          "event": "ORDER_COMPLETED",
+          "actor": "SYSTEM",
+          "metadata": null,
+          "createdAt": "2026-09-02T10:24:00.000Z"
+        }
+      ]
+    },
+    {
+      "id": "cmusqvxpb00cx12vqapbhazej",
+      "itemId": "cmusqvwl7002j12vqol29p3dd",
+      "buyerId": "cmusqvw9w000112vq7ik03l41",
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "amount": "380",
+      "status": "COMPLETED",
+      "slotId": "S-06",
+      "personalCode": "XXXXXX",
+      "holdEndsAt": "2026-08-24T09:00:00.000Z",
+      "createdAt": "2026-08-23T09:00:00.000Z",
+      "updatedAt": "2026-08-23T09:00:00.000Z",
+      "item": {
+        "id": "cmusqvwl7002j12vqol29p3dd",
+        "title": "Hiking Sandals",
+        "imageUrl": null,
+        "category": "Shoes"
+      },
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "refund": null,
+      "review": null,
+      "events": [
+        {
+          "id": "cmusqvxpi00cz12vqkhc17cjv",
+          "orderId": "cmusqvxpb00cx12vqapbhazej",
+          "event": "ORDER_CREATED",
+          "actor": "cmusqvw9w000112vq7ik03l41",
+          "metadata": null,
+          "createdAt": "2026-08-23T09:00:00.000Z"
+        },
+        {
+          "id": "cmusqvxpv00d312vq602z0ic3",
+          "orderId": "cmusqvxpb00cx12vqapbhazej",
+          "event": "ORDER_COMPLETED",
+          "actor": "SYSTEM",
+          "metadata": null,
+          "createdAt": "2026-08-24T09:06:00.000Z"
+        }
+      ]
+    }
+  ]
 }
