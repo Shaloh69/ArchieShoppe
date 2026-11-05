@@ -1,6 +1,6 @@
 import { test } from '@playwright/test';
 import { withState } from './redesign/_redesign';
-import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId, serveFixture, visualFixture } from './_visual-helpers';
+import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId } from './_visual-helpers';
 
 /**
  * Phase 5 §5.3 — pixel-diff regression baselines for every shop route (Phase 2's own
@@ -48,10 +48,10 @@ test.describe('shop — buyer routes', () => {
   // Frozen item + seller reviews (qa/fixtures/visual/). Live, this showed whichever item
   // was newest (other suites leak items) and a wishlist count other suites toggle.
   test('item detail', async ({ page }) => {
-    const { item } = visualFixture('shop-item.json');
-    await serveFixture(page, `/api/items/${item.id}`, 'shop-item.json');
-    await serveFixture(page, `/api/reviews?sellerId=${item.sellerId}`, 'shop-item-reviews.json');
-    await expectRouteScreenshot(page, `/item/${item.id}`, 'shop-item-detail.png');
+    // The rebuilt item page (pages/shop-item-id), from its frozen API responses.
+    const id = 'cmusqvwee000p12vq5nruw0id';
+    await withState(page, 'shop/pages/item-id', 'populated', { [`/api/items/${id}`]: 'item', '/api/reviews?sellerId=cmusqvwas000612vqd1sujsat': 'reviews', '/api/config/platform-fee': 'fee', '/api/items?category=Tech&limit=5': 'more' });
+    await expectRouteScreenshot(page, `/item/${id}`, 'shop-item-detail.png');
   });
 
   test('profile', async ({ page }) => {

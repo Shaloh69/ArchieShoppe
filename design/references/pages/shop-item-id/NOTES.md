@@ -4,7 +4,7 @@
 
 Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
 (ref-01 Carousell: one listing with its price, condition, seller and a clear primary action; ref-02 Depop: the seller line and
-"more from" strip) plus the gated template items in gate.json `reuses` (item-card, price, modal, review-card, rating, avatar,
+"more from" strip) plus the gated template items in gate.json `reuses` (item-card, price, modal, review-card, rating-stars, avatar,
 state-block, skeletons, wishlist-toggle). No separate references.
 
 ## What the real app has
@@ -15,10 +15,23 @@ state-block, skeletons, wishlist-toggle). No separate references.
   `GET /api/config/platform-fee`, `GET /api/items?category=` (more like this), `POST /api/orders { itemId }` (409/400 refusals),
   `POST /api/wishlist/:id`, `GET /api/orders/my-purchases` (to know if a review is owed).
 
-## What we take / do not take
+## What we take
 
 - Carousell: price and condition first, the seller with a rating, one primary action. Depop: "more in" strip under the item.
-- Not taken: chat / make-an-offer buttons, location chips, share sheets (nothing in the data or the product).
+- `pages/shop-home`: the page frame (the new shop nav, the paper background, section rhythm, the live locker line).
+- `components/item-card`: the "More in <category>" tiles.
+- `elements/price`: the price with its fee toggletip (item price, service fee, total).
+- `components/modal`: the confirm-purchase dialog.
+- `components/review-card`: the seller's reviews.
+- `elements/rating-stars`: the seller's average and count.
+- `elements/avatar`: the seller.
+- `components/state-block`: not found and error.
+- `loading/skeletons`: the detail skeleton.
+- `motion/wishlist-toggle`: the save heart.
+
+## What we deliberately do not take
+
+- Chat / make-an-offer buttons, location chips, share sheets (nothing in the data or the product).
 
 ## Our states
 
@@ -50,3 +63,13 @@ Not driven here: writing a review (the order must be COMPLETED, which needs the 
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png` and `current-*.png` read at 390 / 768 / 1440): follows the shop-home refs'
+intent (Carousell: price and condition first, the seller with a rating, one primary action; Depop: the seller line). The old
+photo + buy-box card stack is gone: one story column with How you get it (three numbered steps naming the real locker), About
+this item with a facts grid (condition, category, locker, listed, saved by), The seller with the rating breakdown and every
+review card, and one buy bar on every viewport ("Log in to buy" signed out, "Buy now" signed in). Differs on purpose: no
+chat / offer / share. In full-page captures the fixed buy bar sits at the viewport's bottom edge, over the middle of the
+page; that is how a full-page screenshot draws a fixed bar, not a layout overlap (the live page scrolls under it).
+Route switched 2026-11-06: `app/(rebuilt)/item/[id]/page.tsx`; old `shop-visual` "item detail" entry re-baselined on frozen
+fixtures (read, passed twice without an update).

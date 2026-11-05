@@ -49,6 +49,7 @@ pnpm-debug.log*
 
 .next/
 .next-gate/
+.next-3100/
 out/
 build/
 dist/
