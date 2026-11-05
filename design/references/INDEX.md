@@ -75,8 +75,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | review-card | Seller review | `components/review-card/` | [x] | [x] | [x] | [x] |
 | notification-item | One notification row + unread state | `components/notification-item/` | [x] | [x] | [x] | [x] |
 | tutorial | How-it-works modal | `components/tutorial/` | [x] | [x] | [x] | [x] |
-| connection-banner | Offline banner | `components/connection-banner/` | [ ] | [ ] | [ ] | [ ] |
-| seller-banner | Become-a-seller prompt | `components/seller-banner/` | [ ] | [ ] | [ ] | [ ] |
+| connection-banner | Offline banner | `components/connection-banner/` | [x] | [x] | [x] | [x] |
+| seller-banner | Become-a-seller prompt | `components/seller-banner/` | [x] | [ ] | [ ] | [ ] |
 
 ## template / sprites
 

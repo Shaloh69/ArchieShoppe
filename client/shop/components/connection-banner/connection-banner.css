@@ -1,0 +1,150 @@
+/* Reference: design/references/components/connection-banner/
+
+   A full-width block under the top bar that pushes the page down (Material ref-01): a round glyph
+   tile at the left in the state's colour, a bold line and a detail, the action at the bottom right.
+   From 768 one row inside the page column (1200 px, as the top bar), at the bar's level with a rule
+   under it (Material ref-02). The tile is the tone's step 3 with its step 11 glyph (AA on paper);
+   the band itself is the tone's step 2 so the state reads before the words do. */
+
+@layer components {
+  .connection-banner {
+    --cb-ground: var(--color-caution-2);
+    --cb-rule: var(--color-caution-6);
+    --cb-tile: var(--color-caution-4);
+    --cb-glyph: var(--color-caution-11);
+
+    background-color: var(--cb-ground);
+    border-bottom: 1px solid var(--cb-rule);
+    color: var(--color-paper-12);
+  }
+
+  .connection-banner[data-connection-banner="server"] {
+    --cb-ground: var(--color-critical-2);
+    --cb-rule: var(--color-critical-6);
+    --cb-tile: var(--color-critical-4);
+    --cb-glyph: var(--color-critical-11);
+  }
+
+  .connection-banner[data-connection-banner="back"] {
+    --cb-ground: var(--color-positive-2);
+    --cb-rule: var(--color-positive-6);
+    --cb-tile: var(--color-positive-4);
+    --cb-glyph: var(--color-positive-11);
+  }
+
+  .connection-inner {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "glyph text"
+      "action action";
+    column-gap: var(--spacing-sp-3);
+    row-gap: var(--spacing-sp-2);
+    max-width: 1200px;
+    margin-inline: auto;
+    padding: var(--spacing-sp-4) var(--spacing-sp-4) var(--spacing-sp-3);
+  }
+
+  /* Back online has no action: the block closes up. */
+  .connection-banner[data-connection-banner="back"] .connection-inner {
+    grid-template-areas: "glyph text";
+    align-items: center;
+    padding-bottom: var(--spacing-sp-4);
+  }
+
+  .connection-glyph {
+    grid-area: glyph;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 999px;
+    background-color: var(--cb-tile);
+    color: var(--cb-glyph);
+  }
+
+  .connection-text {
+    grid-area: text;
+    align-self: center;
+    min-width: 0;
+  }
+
+  .connection-title {
+    margin: 0;
+    font-family: var(--font-text);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 600;
+  }
+
+  .connection-detail {
+    margin: 2px 0 0;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+    overflow-wrap: anywhere;
+  }
+
+  .connection-reached {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .connection-action {
+    grid-area: action;
+    justify-self: end;
+  }
+
+  @media (min-width: 768px) {
+    .connection-inner {
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      grid-template-areas: "glyph text action";
+      align-items: center;
+      column-gap: var(--spacing-sp-4);
+      padding: var(--spacing-sp-3) var(--spacing-sp-6);
+    }
+
+    .connection-banner[data-connection-banner="back"] .connection-inner {
+      grid-template-columns: auto minmax(0, 1fr);
+      padding-bottom: var(--spacing-sp-3);
+    }
+
+    .connection-glyph {
+      width: 36px;
+      height: 36px;
+    }
+  }
+
+  /* ── motion: the block opens down from the bar; reduced motion only fades ── */
+
+  @keyframes connection-in {
+    from {
+      opacity: 0;
+      transform: translateY(-8px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+
+  @keyframes connection-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  .connection-banner[data-placement="page"] {
+    animation: connection-in 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .connection-banner[data-placement="page"] {
+      animation-name: connection-fade;
+    }
+  }
+}

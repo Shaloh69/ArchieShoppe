@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. `components/notification-item` and `components/tutorial` are GATED too. Next: `components/connection-banner` (no references yet). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. `components/notification-item`, `components/tutorial` and `components/connection-banner` are GATED too. Next: build `components/seller-banner` (references and NOTES done). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,27 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, newest: components/tutorial GATED (PASS 9/9)
+## 2026-11-05, newest: components/connection-banner GATED (PASS 9/9); seller-banner refs + NOTES
+
+- **connection-banner refs**: Material Design 2 Banners docs, two figure images (the offline banner with an icon on a phone,
+  and the one-line offline strip in a wide layout), both opened and checked; downloaded from the figure's own image URL.
+- **Component**: `client/shop/components/connection-banner/` (`useConnection` polls `GET /api/health` and the browser's
+  offline/online events; states online (nothing drawn), offline (device), server (online but UniThrift not answering, after two
+  failures or a non-ok answer), back (hides by itself); "Last reached the shop h:mm"; Try again checks at once). No new endpoint.
+  Harness `?live=connection&every=<ms>`; works 5/5 (setOffline, routed health abort and 500, Try again busy/real request, pushes
+  content, Tab). Not mounted in the shop layout yet (goes under the new top bar when pages are rebuilt); kiosk keeps its guard.
+- **Gate history**: first gate failed only at 5 works: a delayed health route handler was still running at `unroute` and
+  broke context teardown (spec race, not the component); fixed with `unrouteAll({ behavior: 'wait' })`, 15/15 on
+  `--repeat-each=3`, second gate PASS 9/9.
+- **seller-banner refs**: Atlassian Section message "Discovery" example (element capture at 2x) and Dribbble 9332492 (Upgrade
+  Card UI Design), both checked; NOTES + gate.json written. Rejected: Dribbble 2950378 (800 px GIF), Primer Banner stories,
+  Material banner studies. Real facts: `PATCH /api/users/me/role` (instant BUYER→SELLER, 400 otherwise, audit ROLE_UPGRADED),
+  fee from `GET /api/config/platform-fee`, locker prices from `GET /api/lockers/plans`.
+- Owed gates: none. Next concrete step: build `components/seller-banner` from its NOTES (invite / confirm / done / error /
+  facts loading and failed; dismissal flag `ut_seller_banner_dismissed`; harness `?live=seller`; works spec per NOTES with a
+  throwaway BUYER), then compare + gate.
+
+## 2026-11-05, previous: components/tutorial GATED (PASS 9/9)
 
 - **tutorial refs**: Dribbble 5673428 (Onboarding modal) and 14559212 (Progress Bar Modal wizard), both opened and checked; downloaded
   by browser-found CDN URL (`npm run ref` found no image on either page).
