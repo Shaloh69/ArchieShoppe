@@ -1,3 +1,4 @@
+import type { Page } from '@playwright/test';
 import { loginAs } from '../../_visual-helpers';
 import { shot, test, withState, type PageState } from '../_redesign';
 
@@ -7,6 +8,12 @@ import { shot, test, withState, type PageState } from '../_redesign';
  */
 
 const SELL = process.env.SELL_PATH ?? '/harness/pages/shop-sell';
+/** Step changes scroll the window; a full-page capture would draw the sticky nav at that offset, over the content. */
+async function snap(page: Page, name: string) {
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await shot(page, name);
+}
+
 const REQ = { '/api/lockers/plans': 'plans', '/api/lockers': 'lockers' };
 const ready = (s: string) => `[data-sell-ready="${s}"]`;
 
@@ -30,7 +37,7 @@ async function asSeller(page: any, state: PageState = 'populated') {
 test('sell signed out', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
   await page.locator(ready('signed-out')).waitFor({ timeout: 30_000 });
-  await shot(page, 'shop-sell-signed-out');
+  await snap(page, 'shop-sell-signed-out');
 });
 
 test('sell buyer gate', { tag: '@pages/shop-sell' }, async ({ page }) => {
@@ -38,13 +45,13 @@ test('sell buyer gate', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await frozenWallet(page);
   await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
   await page.locator(ready('buyer')).waitFor({ timeout: 30_000 });
-  await shot(page, 'shop-sell-buyer');
+  await snap(page, 'shop-sell-buyer');
 });
 
 test('sell details', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await asSeller(page);
   await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
-  await shot(page, 'shop-sell-details');
+  await snap(page, 'shop-sell-details');
 });
 
 test('sell field errors', { tag: '@pages/shop-sell' }, async ({ page }) => {
@@ -52,7 +59,7 @@ test('sell field errors', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
   await page.locator('[data-sell-next]').click();
   await page.getByRole('alert').first().waitFor();
-  await shot(page, 'shop-sell-field-errors');
+  await snap(page, 'shop-sell-field-errors');
 });
 
 async function toPlan(page: any) {
@@ -67,7 +74,7 @@ async function toPlan(page: any) {
 
 test('sell plan', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await toPlan(page);
-  await shot(page, 'shop-sell-plan');
+  await snap(page, 'shop-sell-plan');
 });
 
 test('sell review', { tag: '@pages/shop-sell' }, async ({ page }) => {
@@ -75,7 +82,7 @@ test('sell review', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await page.locator('[data-sell-plans] input[type="radio"]').first().check();
   await page.locator('[data-sell-next]').click();
   await page.locator('[data-sell-review]').waitFor();
-  await shot(page, 'shop-sell-review');
+  await snap(page, 'shop-sell-review');
 });
 
 test('sell created', { tag: '@pages/shop-sell' }, async ({ page }) => {
@@ -90,13 +97,13 @@ test('sell created', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await page.locator('[data-sell-review]').waitFor();
   await page.locator('[data-sell-next="pay"]').click();
   await page.locator('[data-sell-created]').waitFor({ timeout: 30_000 });
-  await shot(page, 'shop-sell-created');
+  await snap(page, 'shop-sell-created');
 });
 
 for (const state of ['error', 'loading'] as PageState[]) {
   test(`sell plans ${state}`, { tag: '@pages/shop-sell' }, async ({ page }) => {
     await asSeller(page, state);
     await page.locator(ready(state === 'error' ? 'failed' : 'loading')).waitFor({ timeout: 30_000 });
-    await shot(page, `shop-sell-${state}`);
+    await snap(page, `shop-sell-${state}`);
   });
 }

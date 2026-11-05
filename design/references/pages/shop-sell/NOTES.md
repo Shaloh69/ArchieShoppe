@@ -48,9 +48,21 @@ form and the step stays.
 - Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
 - Layout change: from a single card with emoji step badges to the gated stepper above one focused form section per step, with
   field-level errors gathered in an ErrorSummary, a price-vs-wallet review and the code shown as the kiosk ticket.
-- New content: free lockers right now; a per-day price on every plan; the wallet balance, what is left after paying (or what is
+- New content: free lockers right now; how many days each plan lists the item for, beside its price, with "Best value" on the plan the API highlights; the wallet balance, what is left after paying (or what is
   still needed with a Top up link); a photo preview; the "Become a seller" action in place of a dead end; the drop-off code as a
   ticket that says when it opens the locker.
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the seller-state baselines in
+`design/baselines/redesign/shop/pages-sell.visual.spec.ts/` read at 390 / 768 / 1440): follows the shop-home refs' intent
+(Carousell: a short labelled form and a clear total before paying; Depop: the optional photo). compare runs signed out, so its
+"after" is the new log-in gate: the old page showed the whole form to anyone and failed only on submit. Signed in, the old
+single card with numbered circles and a two-column field grid is replaced by the gated stepper (a labelled rail at 768 and up,
+segments with "n of 4" on a phone), one focused section per step, plan cards with days, price and the API's "Best value",
+a "Check and pay" receipt that sets the rental against the real wallet and what is left, and the drop-off code as the kiosk
+ticket with its locker. Differs on purpose: no shipping, boosts or category trees. In full-page captures at 390 the fixed tab
+bar is drawn at the viewport's bottom edge over the form; that is the capture, not the layout.
+Route switched 2026-11-06: `app/(rebuilt)/sell/page.tsx`; old `shop-visual` "sell" entry re-baselined on frozen fixtures and a
+frozen wallet (read, passed twice without an update).

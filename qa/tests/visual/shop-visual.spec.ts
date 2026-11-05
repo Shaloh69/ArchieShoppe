@@ -1,4 +1,4 @@
-import { test } from '@playwright/test';
+import { test, type Page } from '@playwright/test';
 import { FROZEN_NOW, withState } from './redesign/_redesign';
 import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId } from './_visual-helpers';
 
@@ -13,6 +13,16 @@ import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHisto
  * against diffing against "real fluctuating admin metrics"; the seeded demo accounts are
  * the fixed dataset this suite is meant to run against.
  */
+
+// The demo accounts' wallets move between suites: freeze what a rebuilt page reads of it.
+async function frozenWallet(page: Page) {
+  await page.route((u) => u.pathname === '/api/auth/me', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    body.user.walletBalance = '1000.00';
+    await route.fulfill({ response: res, json: body });
+  });
+}
 
 // Rebuilt pages show relative dates; pin the clock as the redesign specs do (redesign/_redesign.ts FROZEN_NOW).
 test.beforeEach(async ({ page }) => {
@@ -70,6 +80,9 @@ test.describe('shop — seller routes', () => {
   });
 
   test('sell', async ({ page }) => {
+    // The rebuilt sell page (pages/shop-sell), from its frozen API responses and a frozen wallet.
+    await frozenWallet(page);
+    await withState(page, 'shop/pages/sell', 'populated', { '/api/lockers/plans': 'plans', '/api/lockers': 'lockers' });
     await expectRouteScreenshot(page, '/sell', 'shop-sell.png');
   });
 
