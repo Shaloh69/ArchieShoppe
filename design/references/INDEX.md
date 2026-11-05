@@ -117,7 +117,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | auth-login | /auth/login | `pages/shop-auth-login/` | [x] | [x] | [x] | [x] |
 | auth-register | /auth/register | `pages/shop-auth-register/` | [x] | [x] | [x] | [x] |
 | browse | /browse | `pages/shop-browse/` | [x] | [x] | [x] | [x] |
-| item-id | /item/[id] | `pages/shop-item-id/` | [ ] | [ ] | [ ] | [ ] |
+| item-id | /item/[id] | `pages/shop-item-id/` | [x] | [x] | [x] | [x] |
 | sell | /sell | `pages/shop-sell/` | [ ] | [ ] | [ ] | [ ] |
 | listings | /listings | `pages/shop-listings/` | [ ] | [ ] | [ ] | [ ] |
 | history | /history | `pages/shop-history/` | [ ] | [ ] | [ ] | [ ] |
