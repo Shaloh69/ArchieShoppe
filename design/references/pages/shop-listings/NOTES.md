@@ -52,3 +52,12 @@ ACTIVE in the DB; Unlist asks first, then the item is REMOVED and its locker slo
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the signed-in baselines in
+`design/baselines/redesign/shop/pages-listings.visual.spec.ts/` read at 390 / 768 / 1440): follows the shop-home refs' intent
+(Carousell's manage-listings rows with photo, price, status and the actions on the row; Depop's seller numbers on top). compare
+runs signed out, so its "after" is the new log-in gate; the old page showed an empty table to anyone. Signed in, the search +
+select bar over a sideways-scrolling table is replaced by three stat tiles, status tabs with counts in the URL, and one card
+per listing with its plan days left, "is what you receive", the drop-off code as the kiosk ticket, Make live and Unlist (asks
+first). Differs on purpose: no boosts, views or bulk edit. Full-page captures at 390 draw the fixed tab bar mid-page.
+Route switched 2026-11-06 (`app/(rebuilt)/listings`); old `shop-visual` "listings" entry re-baselined on the frozen list.

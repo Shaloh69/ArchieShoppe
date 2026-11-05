@@ -52,3 +52,13 @@ and the balance rises; a cash-out request is a row in the DB and lowers the bala
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the signed-in baselines in
+`design/baselines/redesign/shop/pages-wallet.visual.spec.ts/` read at 390 / 768 / 1440, frozen from the seeded history
+account): follows the shop-home refs' intent. compare runs signed out, so its "after" is the log-in gate; the old page drew
+₱0.00 and "Couldn't load top-up options" to anyone, i.e. a balance that never loaded shown as zero. Signed in: the gated
+balance card (Top up / Cash out on it), then Activity / Top up / Cash out tabs; Activity is the signed ledger, Top up is the
+GCash form with the steps and "Your top-up requests", Cash out the same for cash-outs. Building it found and fixed three bugs:
+debits drawn with two minus signs, the balance card's figure running under its buttons in a narrow column (and overflowing
+its own harness at 768), and an approval landing between two polls never showing its moment. Route switched 2026-11-06
+(`app/(rebuilt)/wallet`; `/wallet/top-up` and `/wallet/cashout` redirect to the tabs); old entry re-baselined.

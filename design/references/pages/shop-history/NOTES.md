@@ -49,3 +49,12 @@ form is gated in `components/review-card`.
 - Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
 
 ## Reference comparison
+
+Verdict (2026-11-06, `review/before-after-*.png`, `current-*.png` and the signed-in baselines in
+`design/baselines/redesign/shop/pages-history.visual.spec.ts/` read at 390 / 768 / 1440, frozen from the seeded accounts with
+real orders: student02's 6 purchases, student10's 14 sales): follows the shop-home refs' intent. compare runs signed out, so
+its "after" is the log-in gate; the old page showed "No history yet" to anyone. Signed in: "Orders" with Purchases / Sales tabs
+and counts, one card per order with the other student, the date, what was paid (buyer) or what the sale pays out (seller, by
+`orderService.saleSplit`, worded by status), the pickup or return code as the kiosk ticket, Request a refund and Rate the
+seller. Building it found and fixed a money-copy bug: sales showed the buyer's total, fee included, as "is yours"
+(`docs/decisions/sales-item-price.md`). Route switched 2026-11-06 (`app/(rebuilt)/history`); old entry re-baselined.

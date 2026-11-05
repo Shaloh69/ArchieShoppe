@@ -1,5 +1,5 @@
 import { test, type Page } from '@playwright/test';
-import { FROZEN_NOW, withState } from './redesign/_redesign';
+import { FROZEN_NOW, frozenWallet, withState } from './redesign/_redesign';
 import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHistoryOrderId } from './_visual-helpers';
 
 /**
@@ -14,15 +14,6 @@ import { expectLoadingStateScreenshot, expectRouteScreenshot, loginAs, realHisto
  * the fixed dataset this suite is meant to run against.
  */
 
-// The demo accounts' wallets move between suites: freeze what a rebuilt page reads of it.
-async function frozenWallet(page: Page) {
-  await page.route((u) => u.pathname === '/api/auth/me', async (route) => {
-    const res = await route.fetch();
-    const body = await res.json();
-    body.user.walletBalance = '1000.00';
-    await route.fulfill({ response: res, json: body });
-  });
-}
 
 // Rebuilt pages show relative dates; pin the clock as the redesign specs do (redesign/_redesign.ts FROZEN_NOW).
 test.beforeEach(async ({ page }) => {
@@ -87,6 +78,9 @@ test.describe('shop — seller routes', () => {
   });
 
   test('listings', async ({ page }) => {
+    // The rebuilt listings page (pages/shop-listings), from its frozen API responses and a frozen wallet.
+    await frozenWallet(page);
+    await withState(page, 'shop/pages/listings', 'populated', { '/api/items/my/listings': 'listings' });
     await expectRouteScreenshot(page, '/listings', 'shop-listings.png');
   });
 });
@@ -99,10 +93,24 @@ test.describe('shop — demo history account routes', () => {
   });
 
   test('history', async ({ page }) => {
+    // The rebuilt orders page (pages/shop-history), from the history account's frozen purchases.
+    await frozenWallet(page);
+    await withState(page, 'shop/pages/history', 'populated', { '/api/orders/my/purchases?limit=50': 'purchases' });
     await expectRouteScreenshot(page, '/history', 'shop-history.png');
   });
 
   test('wallet', async ({ page }) => {
+    // The rebuilt wallet page (pages/shop-wallet), from the history account's frozen wallet responses.
+    await frozenWallet(page, '1566.00');
+    await withState(page, 'shop/pages/wallet', 'populated', {
+      '/api/wallet/balance': 'balance',
+      '/api/wallet/transactions?limit=30': 'transactions',
+      '/api/wallet/payments?limit=100': 'payments',
+      '/api/wallet/payments?limit=10': 'payments10',
+      '/api/orders/my/purchases?limit=100': 'purchases',
+      '/api/wallet/cashouts?limit=10': 'cashouts',
+      '/api/wallet/payment-options': 'options',
+    });
     await expectRouteScreenshot(page, '/wallet', 'shop-wallet.png');
   });
 
