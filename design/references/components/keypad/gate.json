@@ -1,3 +1,6 @@
 {
-  "app": "kiosk"
+  "app": "kiosk",
+  "target": "/harness/components/keypad",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1080x1920", "ref-02": "1080x1920" }
 }

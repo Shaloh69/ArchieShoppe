@@ -1,5 +1,7 @@
 import type { ComponentType } from "react";
 
+import KeypadHarness from "./components/keypad";
+
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
  * (CLAUDE.md §1.2: "Components and elements are gated in isolation (a harness page per app
@@ -17,4 +19,6 @@ export interface HarnessEntry {
   component: ComponentType;
 }
 
-export const HARNESS: Record<string, HarnessEntry> = {};
+export const HARNESS: Record<string, HarnessEntry> = {
+  "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
+};

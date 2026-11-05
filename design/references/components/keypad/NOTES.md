@@ -41,3 +41,16 @@ Typing the real six-character pickup code of a HELD order and submitting verifie
 on the real API (the next screen is the order's locker); a wrong code shows the API's message and changes nothing; Backspace
 and Clear edit what was typed; only characters of the code alphabet can be entered; the physical keyboard also types (USB
 keyboards on the kiosk PC).
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-01-*.png`, `side-by-side-ref-02-*.png`, `current-1080x1920.png` read): matches
+the references' intent: a pale tray of large raised white keys (ref-01), the label set in each key, digits on their own row
+behind a hairline divider and the function keys (Clear, Delete) in a quieter, darker tone on a row of their own (ref-02).
+Differs on purpose: only the 32-character code alphabet in alphabetical blocks (no QWERTY, Space, Enter, Shift, special
+characters or Turkish letters), labels centred and larger (48 px on 120 px keys, read at arm's length), the code shown as six
+slots in two groups of three above the keys, and states drawn on those slots (next slot marked, checking greyed, wrong in red
+with one shake, reduced motion: colour only). Building it found a real bug: a fast USB keyboard lost characters (each key
+read a value from an older render); keys now read and write the latest value through a ref.
+
+`app/` routes: none yet; `components/code-entry` pages (kiosk-buy, sell-code, return) will compose it.
