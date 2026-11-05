@@ -1,0 +1,49 @@
+{
+  "plans": [
+    {
+      "id": "cmusqvud4000d11nyqg4kdk5s",
+      "planKey": "WEEKLY_1",
+      "name": "1 Week",
+      "durationDays": 7,
+      "price": "149",
+      "highlight": false,
+      "createdAt": "2026-10-03T18:48:08.824Z"
+    },
+    {
+      "id": "cmusqvudf000e11nyte6vv691",
+      "planKey": "WEEKLY_2",
+      "name": "2 Weeks",
+      "durationDays": 14,
+      "price": "279",
+      "highlight": false,
+      "createdAt": "2026-10-03T18:48:08.836Z"
+    },
+    {
+      "id": "cmusqvudm000f11nym4e0mf0b",
+      "planKey": "MONTHLY_1",
+      "name": "1 Month",
+      "durationDays": 30,
+      "price": "549",
+      "highlight": true,
+      "createdAt": "2026-10-03T18:48:08.843Z"
+    },
+    {
+      "id": "cmusqvudu000g11nyukk6yj5b",
+      "planKey": "MONTHLY_2",
+      "name": "2 Months",
+      "durationDays": 60,
+      "price": "999",
+      "highlight": false,
+      "createdAt": "2026-10-03T18:48:08.851Z"
+    },
+    {
+      "id": "cmusqvue3000h11ny9lwchmv2",
+      "planKey": "MONTHLY_3",
+      "name": "3 Months",
+      "durationDays": 90,
+      "price": "1399",
+      "highlight": false,
+      "createdAt": "2026-10-03T18:48:08.859Z"
+    }
+  ]
+}

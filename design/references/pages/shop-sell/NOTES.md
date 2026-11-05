@@ -2,21 +2,44 @@
 
 /sell
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
+(ref-01 Carousell: a plain listing form, one primary action per step; ref-02 Depop: the listing preview idea) plus the gated
+template items in gate.json `reuses` (stepper, form-layout, text-field, select, choice, code-display, state-block, price).
+No separate references.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+## What the real app has
 
-## What we take
+- Today (`review/before-*.png`): a four-step card wizard with emoji step icons, plan cards, a review card and a gradient code block.
+- API: `GET /api/lockers/plans`, `GET /api/lockers` (free slots), `POST /api/items` (multipart: `data` JSON + `image`; debits the
+  plan price from the wallet, assigns a slot, returns `sellerCode`, status DRAFT), `PATCH /api/users/me/role` (buyer to seller),
+  `PATCH /api/items/:id/activate` (done from My listings).
 
-## What we deliberately do not take
+## What we take / do not take
 
-## Our states to design
+- Carousell: short form, labelled fields, a clear total before paying. Depop: a photo is optional and shown back.
+- Not taken: shipping options, "boost" upsells, category trees (the API has four categories).
 
-## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+## Our states
 
-## Rebuilt, not restyled (CLAUDE.md §1.2; owner 2026-10-30: "Refining all pages, NOT improving it: different layout, adding new content too")
-- Before: capture the current page at every viewport into `review/before-<viewport>.png` before any code.
-- Layout change: what is structurally different from the current page (grid, hierarchy, navigation, order and grouping of content). The same layout in new colours fails the gate.
-- New content: the sections or information this page did not have before, from real data the API serves (or a new endpoint, §5D.2). At least one.
-- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict here.
+Loading plans; signed out (log-in gate); buyer account (Become a seller); details (empty); field errors (ErrorSummary with links);
+plan step (cards, free-locker line, error when none chosen); review (rental vs the real wallet, "Left after paying" or "Still needed"
+with a Top up link, Pay disabled when short); created (drop-off ticket); API refusal shown in the form; plans failed (Try again).
+
+## Works check (CLAUDE.md §1.2)
+
+`qa/tests/works/shop/pages-sell.works.spec.ts` 6/6 against the real API and DB: the log-in gate; a buyer becomes a seller (role in
+the DB); empty details send nothing and the plan step wants a plan; the whole flow creates a DRAFT item with a slot and the code
+shown, and takes exactly the plan price from the wallet; a short wallet cannot pay and no item exists; an API refusal is said in the
+form and the step stays.
+
+## Rebuilt, not restyled (CLAUDE.md §1.2)
+
+- Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
+- Layout change: from a single card with emoji step badges to the gated stepper above one focused form section per step, with
+  field-level errors gathered in an ErrorSummary, a price-vs-wallet review and the code shown as the kiosk ticket.
+- New content: free lockers right now; a per-day price on every plan; the wallet balance, what is left after paying (or what is
+  still needed with a Top up link); a photo preview; the "Become a seller" action in place of a dead end; the drop-off code as a
+  ticket that says when it opens the locker.
+- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
+
+## Reference comparison

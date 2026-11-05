@@ -1,0 +1,107 @@
+import type { Page } from '@playwright/test';
+import { db, expect, loginUI, test } from '../_works';
+
+/**
+ * pages/shop-sell works check, against the real local API and DB (design/references/pages/shop-sell/NOTES.md).
+ * 1 signed out: the log-in gate; 2 a buyer account can become a seller (role changes in the DB); 3 empty details are refused
+ * with nothing sent, a valid form moves on, and the plan step wants a plan; 4 the whole flow creates a DRAFT item with a slot
+ * and a seller code equal to the ticket shown, and takes exactly the plan price from the wallet; 5 a short wallet cannot pay and
+ * nothing is created; 6 an API refusal is said in the form and the step stays.
+ */
+
+test.describe.configure({ mode: 'serial', timeout: 180_000 });
+
+const SELL = process.env.SELL_PATH ?? '/harness/pages/shop-sell';
+const ready = (page: Page, state = 'ready') => expect(page.locator('[data-sell-ready]')).toHaveAttribute('data-sell-ready', state, { timeout: 30_000 });
+
+async function fillDetails(page: Page, title = 'Works sell item') {
+  await page.getByLabel('Title').fill(title);
+  await page.getByLabel('Description').fill('Works fixture description.');
+  await page.getByLabel('Price').fill('140');
+  await page.locator('[data-sell-next]').click();
+}
+
+test.describe('sell', () => {
+  test('signed out shows the log-in gate', async ({ page }) => {
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page, 'signed-out');
+    await expect(page.locator('[data-sell-gate="signed-out"]')).toBeVisible();
+  });
+
+  test('a buyer account can become a seller', async ({ page, buyer }) => {
+    await loginUI(page, buyer);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page, 'buyer');
+    await page.getByRole('button', { name: 'Become a seller' }).click();
+    await expect(page.locator('[data-sell-form="details"]')).toBeVisible({ timeout: 20_000 });
+    expect((await db().user.findUnique({ where: { id: buyer.id } })).role).toBe('SELLER');
+  });
+
+  test('empty details are refused with nothing sent; the plan step wants a plan', async ({ page, seller }) => {
+    const sent: string[] = [];
+    page.on('request', (r) => r.method() === 'POST' && r.url().includes('/api/items') && sent.push(r.url()));
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator('[data-sell-next]').click();
+    await expect(page.getByRole('alert').first()).toContainText(/title|describe|price/i);
+    await expect(page.locator('[data-sell-form="details"]')).toBeVisible();
+    await fillDetails(page);
+    await expect(page.locator('[data-sell-form="plan"]')).toBeVisible();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.getByRole('alert').first()).toContainText(/how long|locker/i);
+    expect(sent).toEqual([]);
+  });
+
+  test('the whole flow creates a DRAFT with a slot and the code shown, and charges the plan price', async ({ page, api, seller, world }) => {
+    const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
+    const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    await world.fund(seller, Number(plan.price) + 100);
+    const before = await world.balance(seller);
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await fillDetails(page, 'Works sell flow');
+    await page.locator(`[data-sell-plans] input[type="radio"]`).first().check();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.locator('[data-sell-cost]')).toHaveAttribute('data-sell-cost', Number(plan.price).toFixed(2));
+    await expect(page.locator('[data-sell-balance]')).toHaveAttribute('data-sell-balance', before.toFixed(2));
+    await page.locator('[data-sell-next="pay"]').click();
+    const done = page.locator('[data-sell-created]');
+    await expect(done).toBeVisible({ timeout: 45_000 });
+    const itemId = (await done.getAttribute('data-sell-created'))!;
+    const item = await db().item.findUnique({ where: { id: itemId } });
+    expect(item.status).toBe('DRAFT');
+    expect(item.slotId).toBeTruthy();
+    expect(item.sellerId).toBe(seller.id);
+    await expect(page.locator('[data-sell-ticket]')).toContainText(item.sellerCode.split('').join(''));
+    expect(await world.balance(seller)).toBeCloseTo(before - Number(plan.price), 2);
+  });
+
+  test('a short wallet cannot pay and nothing is created', async ({ page, seller }) => {
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await fillDetails(page, 'Works sell poor');
+    await page.locator(`[data-sell-plans] input[type="radio"]`).first().check();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.locator('[data-sell-short]')).toBeVisible();
+    await expect(page.locator('[data-sell-next="pay"]')).toBeDisabled();
+    expect(await db().item.count({ where: { sellerId: seller.id } })).toBe(0);
+  });
+
+  test('an API refusal is said in the form and the step stays', async ({ page, seller, world }) => {
+    await world.fund(seller, 400);
+    await page.route(/\/api\/items$/, (r) => (r.request().method() === 'POST' ? r.fulfill({ status: 400, json: { message: 'No locker slots are available' } }) : r.continue()));
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await fillDetails(page, 'Works sell refused');
+    await page.locator(`[data-sell-plans] input[type="radio"]`).first().check();
+    await page.locator('[data-sell-next]').click();
+    await page.locator('[data-sell-next="pay"]').click();
+    await expect(page.getByRole('alert').first()).toContainText('No locker slots are available');
+    await expect(page.locator('[data-sell-form="review"]')).toBeVisible();
+    expect(await db().item.count({ where: { sellerId: seller.id } })).toBe(0);
+  });
+});

@@ -55,6 +55,40 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   paths. **Re-gate it after the queue** (wishlist-toggle, toast-motion, modal-motion, press-feedback, number-change are
   still queued in `scratchpad/gatequeue.ps1`; read each log).
 
+## 2026-11-05, LATEST (session 3): routes switched, item-id/sell/listings built, gates re-queued
+
+- **Routes switched** (commit 3a6d393): `/`, `/auth/login`, `/auth/register`, `/browse` now render the rebuilt components. New route
+  group `app/(rebuilt)/` (own layout, no old ShopNav) holds `browse`; every rebuilt `(main)` page moves into it as it is switched, and
+  `(main)` goes when empty. `app/auth/layout.tsx` is a pass-through. Old `shop-visual.spec.ts` entries kept for the real routes with
+  NEW baselines; `/` and `/browse` serve frozen fixtures (live data moved between suites). `_visual-helpers.loginAs` matches the new forms.
+- **Gates**: motion/wishlist-toggle PASS, topup-success PASS (both ticked in INDEX). First re-gate of shop-home FAILED suite only on
+  the real `/` baseline drifting (fixed by freezing it); auth-login failed stable/suite and register/browse failed step 1-2 because
+  they `reuses` pages whose gates had failed. ROOT CAUSE of the mass timeouts: the shop dev server had grown to 3.8 GB and I was running
+  Playwright alongside gates. **Rules for next time: never run Playwright while a gate runs; restart the shop dev server
+  (`scratchpad/restart-app.ps1 -App shop`) before a gate batch.** Queue `scratchpad/gatequeue3.sh` (logs `gate3-<item>.log`, flag
+  `gate3-done.flag`): home, login, register, browse (in that order: later ones reuse earlier ones), then toast-motion, modal-motion,
+  press-feedback, number-change. Read each log; tick INDEX on PASS; failures go under Owed gates.
+- **Pre-existing, not mine (owed, admin)**: `admin-visual.spec.ts` `/users` and `/analytics/verification` baselines are stale against
+  admin code (a Verification filter and counts added after the baseline; the gate's suite step does not run the admin project).
+  Admin baselines are never updated to pass a gate (CLAUDE.md section 0.3): decide with the owner / re-baseline deliberately.
+- **pages/shop-item-id**: BUILT, not gated. `components/shop-item/` (ShopItem: photo + title/price, "How you get it" with the buyer's
+  real balance, About, Seller + LiveReviews, More in category, buy bar, ConfirmDialog), harness `/harness/pages/shop-item-id?id=`,
+  works 7/7 (real buy, race refusal, top-up, own listing, wishlist row), visual baselines at 390/768/1440 read (20 files + reduced
+  motion), NOTES + gate.json written, before-*.png captured. **Left**: switch `app/(main)/item/[id]/page.tsx` into
+  `app/(rebuilt)/item/[id]/page.tsx` (`<ShopItem id={params.id} />`), replace the old `item detail` entry/baseline in
+  shop-visual.spec.ts, `npm run compare -- pages/shop-item-id`, write the verdict, gate (after home passes: it reuses it).
+- **pages/shop-sell**: component `components/shop-sell/` (4-step wizard on the gated stepper/form-layout/choice/code-display; review
+  shows plan price vs the real wallet; Become a seller; drop-off ticket), harness, works spec written (6 tests, NOT RUN yet),
+  visual spec parked as `qa/tests/visual/redesign/shop/pages-sell.visual.spec.ts.pending` (rename after baselines exist; a spec
+  without baselines fails the gate's suite step), fixtures frozen, gate.json + NOTES written, before-*.png NOT captured.
+- **pages/shop-listings**: component `components/shop-listings/` (stats, tabs by status with counts, rows with plan time left, Make
+  live / Unlist / drop-off code), harness registered, works spec written (5 tests, NOT RUN), no visual spec/fixtures/NOTES/gate.json yet.
+- Environment: re-derived (Docker, API 3001 with RATE_LIMIT_DISABLED=1, shop/admin/kiosk dev in QA mode).
+- Owed gates: home, auth-login, auth-register, browse (queued), toast-motion, modal-motion, press-feedback, number-change (queued),
+  item-id/sell/listings (unbuilt steps above). Next concrete step: when `gate3-done.flag` exists read the logs; then run the
+  item-id switch + compare + gate, run the sell and listings works specs, baselines, compare, gate; then history, wallet, profile,
+  refunds-new, error, not-found.
+
 ## 2026-11-05, NEWEST (owner is now present and short on time): shop pages, fast path
 
 **Owner instruction, 2026-11-05 (in session, quote): "I am running out of time. I want you to do the rebuild and use whatever

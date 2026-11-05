@@ -1,0 +1,349 @@
+"use client";
+
+// Reference: design/references/pages/shop-sell/ (reuses the shop-home pair, owner 2026-11-05) and the gated template items
+// components/stepper, form-layout, text-field, select, choice, code-display, price, state-block.
+//
+// Sell an item: a four-step wizard (details, locker plan, review and pay, seller code). The review step shows what the rental
+// costs against the seller's real wallet balance, and the last step is the drop-off ticket for the new listing.
+
+import Link from "next/link";
+import { useCallback, useEffect, useMemo, useState } from "react";
+
+import { Button, ButtonLink } from "@/components/button/button";
+import { RadioGroup } from "@/components/choice/choice";
+import { CodeTicket, listingTicket } from "@/components/code-display/code-display";
+import { ErrorSummary, FormActions, FormField, FormLayout, FormSection, type FormErrorItem } from "@/components/form-layout/form-layout";
+import { SiteNav } from "@/components/nav/nav";
+import { formatPeso } from "@/components/price/price";
+import { Select } from "@/components/select/select";
+import { Stepper } from "@/components/stepper/stepper";
+import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
+import { TextArea, TextField } from "@/components/text-field/text-field";
+import { showToast } from "@/components/toast/toast";
+import { useAuth } from "@/contexts/auth-context";
+import { itemsApi, lockersApi, usersApi, type ApiItem, type ApiLockerPlan } from "@/lib/api-client";
+import { categories, conditions } from "@/lib/unithrift-mocks";
+
+import "./shop-sell.css";
+
+const STEPS = [
+  { key: "details", label: "Item" },
+  { key: "plan", label: "Locker plan" },
+  { key: "review", label: "Review" },
+  { key: "code", label: "Seller code" },
+];
+
+interface Draft {
+  title: string;
+  description: string;
+  price: string;
+  category: string;
+  condition: string;
+  image: File | null;
+}
+
+const EMPTY: Draft = { title: "", description: "", price: "", category: categories[0], condition: conditions[0].value, image: null };
+
+function checkDetails(d: Draft): FormErrorItem[] {
+  const errors: FormErrorItem[] = [];
+  if (!d.title.trim()) errors.push({ name: "title", message: "Give the item a title." });
+  if (!d.description.trim()) errors.push({ name: "description", message: "Describe the item in a sentence or two." });
+  const p = Number(d.price);
+  if (!d.price.trim() || !Number.isFinite(p) || p <= 0) errors.push({ name: "price", message: "Enter a price above ₱0." });
+  else if (p > 100000) errors.push({ name: "price", message: "The price can be at most ₱100,000." });
+  return errors;
+}
+
+function useShelf() {
+  const [plans, setPlans] = useState<ApiLockerPlan[] | null>(null);
+  const [free, setFree] = useState<number | null>(null);
+  const [error, setError] = useState<unknown>();
+  const load = useCallback(() => {
+    setError(undefined);
+    Promise.all([lockersApi.plans(), lockersApi.all()]).then(
+      ([p, l]) => {
+        setPlans(p.plans);
+        setFree(l.slots.filter((s) => s.status === "EMPTY").length);
+      },
+      setError,
+    );
+  }, []);
+  useEffect(load, [load]);
+  return { plans, free, error, retry: load };
+}
+
+export function ShopSell() {
+  const { user, loading, refreshUser } = useAuth();
+  const shelf = useShelf();
+  const [step, setStep] = useState(0);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [planId, setPlanId] = useState("");
+  const [errors, setErrors] = useState<FormErrorItem[]>([]);
+  const [focusKey, setFocusKey] = useState(0);
+  const [refusal, setRefusal] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [created, setCreated] = useState<ApiItem | null>(null);
+  const [preview, setPreview] = useState<string | null>(null);
+  const [upgrading, setUpgrading] = useState(false);
+
+  useEffect(() => {
+    if (!draft.image) return setPreview(null);
+    const url = URL.createObjectURL(draft.image);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [draft.image]);
+
+  const plan = useMemo(() => shelf.plans?.find((p) => p.id === planId) ?? null, [shelf.plans, planId]);
+  const balance = user ? Number(user.walletBalance) : 0;
+  const cost = plan ? Number(plan.price) : 0;
+  const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
+  const errorOf = (name: string) => errors.find((e) => e.name === name)?.message;
+  const fail = (list: FormErrorItem[]) => {
+    setErrors(list);
+    setFocusKey((k) => k + 1);
+  };
+
+  const next = () => {
+    setRefusal("");
+    if (step === 0) {
+      const list = checkDetails(draft);
+      if (list.length) return fail(list);
+    }
+    if (step === 1 && !plan) return fail([{ name: "plan", message: "Choose how long you want the locker." }]);
+    setErrors([]);
+    setStep((s) => s + 1);
+  };
+
+  const submit = async () => {
+    if (!plan) return;
+    setBusy(true);
+    setRefusal("");
+    try {
+      const form = new FormData();
+      form.append(
+        "data",
+        JSON.stringify({ title: draft.title.trim(), description: draft.description.trim(), price: Number(draft.price), category: draft.category, condition: draft.condition, subscriptionPlanId: plan.id }),
+      );
+      if (draft.image) form.append("image", draft.image);
+      const { item } = await itemsApi.create(form);
+      setCreated(item);
+      setStep(3);
+      void refreshUser();
+      showToast({ tone: "success", title: "Listing created", detail: `Locker ${item.slotId ?? ""} is yours` });
+    } catch (e) {
+      setRefusal((e as Error).message || "The listing was not created.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const again = () => {
+    setDraft(EMPTY);
+    setPlanId("");
+    setCreated(null);
+    setErrors([]);
+    setRefusal("");
+    setStep(0);
+  };
+
+  const upgrade = async () => {
+    setUpgrading(true);
+    try {
+      await usersApi.upgradeToSeller();
+      await refreshUser();
+    } catch (e) {
+      showToast({ tone: "error", title: "Could not switch your account", detail: (e as Error).message });
+    } finally {
+      setUpgrading(false);
+    }
+  };
+
+  const gate = loading ? "loading" : !user ? "signed-out" : user.role === "BUYER" ? "buyer" : "seller";
+  const ticket = created ? listingTicket(created) : null;
+
+  return (
+    <div className="sell" data-sell-ready={gate === "seller" ? (shelf.error ? "failed" : shelf.plans ? "ready" : "loading") : gate}>
+      <SiteNav />
+      <main className="sell-main" id="main">
+        <header className="sell-head">
+          <h1 className="type-title-1">Sell an item</h1>
+          <p className="type-body text-paper-11">List it, rent a locker, drop it off. The price goes to your wallet when the buyer collects it.</p>
+        </header>
+
+        {gate === "signed-out" && (
+          <StateBlock variant="empty" title="Log in to sell" action={{ label: "Log in", href: "/auth/login?next=/sell" }} data-sell-gate="signed-out">
+            Listing an item needs an account, so the locker and the sale are yours.
+          </StateBlock>
+        )}
+        {gate === "buyer" && (
+          <StateBlock variant="empty" title="Your account is a buyer account" action={{ label: "Become a seller", onClick: upgrade, busy: upgrading }} data-sell-gate="buyer">
+            Switch to a seller account to list items. You keep everything you have bought.
+          </StateBlock>
+        )}
+
+        {gate === "seller" && shelf.error !== undefined && (
+          <StateBlock variant={variantOf(shelf.error)} title="The locker plans did not load" reason={reasonOf(shelf.error)} action={{ label: "Try again", onClick: shelf.retry }} data-sell-state="failed" />
+        )}
+
+        {gate === "seller" && !shelf.error && (
+          <>
+            <Stepper steps={STEPS} current={step} label="Listing steps" onStep={step < 3 ? (i) => setStep(i) : undefined} data-sell-stepper={step} />
+
+            {step < 3 && (
+              <FormLayout
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (step === 2) void submit();
+                  else next();
+                }}
+                aria-label="Sell an item"
+                noValidate
+                data-sell-form={STEPS[step].key}
+              >
+                <ErrorSummary errors={errors} message={refusal} focusKey={focusKey} />
+
+                {step === 0 && (
+                  <FormSection legend="About the item" hint="Buyers see this. Be plain about the condition.">
+                    <FormField>
+                      <TextField label="Title" name="title" value={draft.title} onChange={(e) => set("title", e.target.value)} error={errorOf("title")} maxLength={120} />
+                    </FormField>
+                    <FormField>
+                      <TextArea label="Description" name="description" value={draft.description} onChange={(e) => set("description", e.target.value)} error={errorOf("description")} rows={3} maxChars={600} />
+                    </FormField>
+                    <FormField width="short">
+                      <TextField label="Price" name="price" inputMode="decimal" prefix="₱" value={draft.price} onChange={(e) => set("price", e.target.value)} error={errorOf("price")} hint="What you receive. The buyer also pays a service fee." />
+                    </FormField>
+                    <FormField width="medium">
+                      <Select label="Category" name="category" value={draft.category} onChange={(e) => set("category", e.target.value)} options={categories.map((c) => ({ value: c, label: c }))} />
+                    </FormField>
+                    <FormField width="medium">
+                      <Select label="Condition" name="condition" value={draft.condition} onChange={(e) => set("condition", e.target.value)} options={conditions.map((c) => ({ value: c.value, label: c.label }))} />
+                    </FormField>
+                    <FormField>
+                      <label className="sell-photo" data-sell-photo={draft.image ? "chosen" : "none"}>
+                        <span className="type-body font-semibold">Photo <span className="text-paper-11 font-normal">(optional)</span></span>
+                        <span className="type-body-sm text-paper-11">Your camera also photographs the item at the locker. A photo of your own helps it sell.</span>
+                        <input
+                          type="file"
+                          name="photo"
+                          accept="image/*"
+                          onChange={(e) => {
+                            const f = e.target.files?.[0] ?? null;
+                            if (f && !f.type.startsWith("image/")) return fail([{ name: "photo", message: "Choose a photo file (JPG or PNG)." }]);
+                            set("image", f);
+                          }}
+                        />
+                        {errorOf("photo") && (
+                          <span role="alert" className="type-body-sm text-critical-11">
+                            {errorOf("photo")}
+                          </span>
+                        )}
+                        {preview && (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={preview} alt="Your photo" className="sell-photo-preview" />
+                        )}
+                      </label>
+                    </FormField>
+                  </FormSection>
+                )}
+
+                {step === 1 && (
+                  <FormSection
+                    legend="Rent a locker"
+                    hint={shelf.free === null ? undefined : shelf.free > 0 ? `${shelf.free} locker${shelf.free === 1 ? "" : "s"} free right now.` : "No locker is free right now. You can still choose a plan; the listing needs a free one."}
+                  >
+                    {shelf.plans ? (
+                      <RadioGroup
+                        legend="How long should it stay listed?"
+                        name="plan"
+                        variant="cards"
+                        value={planId}
+                        onValueChange={setPlanId}
+                        error={errorOf("plan")}
+                        options={shelf.plans.map((p) => ({ value: p.id, label: p.name, meta: `${p.durationDays} days · ${formatPeso(Number(p.price))}`, tag: p.highlight ? "Best value" : undefined, hint: `${formatPeso(Number(p.price) / p.durationDays)} a day` }))}
+                        data-sell-plans=""
+                      />
+                    ) : (
+                      <p className="type-body text-paper-11">Loading plans…</p>
+                    )}
+                  </FormSection>
+                )}
+
+                {step === 2 && plan && (
+                  <FormSection legend="Check and pay" hint="The locker rental is taken from your wallet now. Nothing else is charged.">
+                    <dl className="sell-review surface-raised" data-sell-review="">
+                      <div>
+                        <dt>Item</dt>
+                        <dd>{draft.title}</dd>
+                      </div>
+                      <div>
+                        <dt>Your price</dt>
+                        <dd className="tnum">{formatPeso(Number(draft.price))}</dd>
+                      </div>
+                      <div>
+                        <dt>Locker plan</dt>
+                        <dd>
+                          {plan.name}, {plan.durationDays} days
+                        </dd>
+                      </div>
+                      <div data-sell-cost={cost.toFixed(2)}>
+                        <dt>Rental, paid now</dt>
+                        <dd className="tnum">{formatPeso(cost)}</dd>
+                      </div>
+                      <div>
+                        <dt>Your wallet</dt>
+                        <dd className="tnum" data-sell-balance={balance.toFixed(2)}>
+                          {formatPeso(balance)}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt>{balance >= cost ? "Left after paying" : "Still needed"}</dt>
+                        <dd className="tnum">{formatPeso(Math.abs(balance - cost))}</dd>
+                      </div>
+                    </dl>
+                    {balance < cost && (
+                      <p className="type-body-sm text-critical-11" role="alert" data-sell-short="">
+                        Your wallet is short. <Link href="/wallet" className="underline">Top up</Link> and come back.
+                      </p>
+                    )}
+                  </FormSection>
+                )}
+
+                <FormActions>
+                  {step > 0 && (
+                    <Button variant="secondary" onClick={() => setStep(step - 1)} disabled={busy} data-sell-back="">
+                      Back
+                    </Button>
+                  )}
+                  <Button type="submit" size="lg" loading={busy} disabled={step === 2 && balance < cost} data-sell-next={step === 2 ? "pay" : "next"}>
+                    {step === 2 ? `Pay ${formatPeso(cost)} and get my code` : "Continue"}
+                  </Button>
+                </FormActions>
+              </FormLayout>
+            )}
+
+            {step === 3 && created && (
+              <section className="sell-done" aria-labelledby="sell-done-title" data-sell-created={created.id}>
+                <h2 id="sell-done-title" className="type-title-2">
+                  Your listing is saved
+                </h2>
+                <p className="type-body text-paper-11">
+                  Locker {created.slotId} is reserved. Take the item there and type this code at the kiosk. Then make the listing live from My listings.
+                </p>
+                {ticket && <CodeTicket {...ticket} data-sell-ticket="" />}
+                <div className="sell-done-actions">
+                  <ButtonLink href="/listings" size="lg" data-sell-listings="">
+                    See my listings
+                  </ButtonLink>
+                  <Button variant="secondary" onClick={again} data-sell-again="">
+                    List another item
+                  </Button>
+                </div>
+              </section>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}
