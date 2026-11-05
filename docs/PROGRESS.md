@@ -11,7 +11,7 @@ The current design is scrapped; everything is rebuilt from per-item references u
 owner rules that hold regardless (`CLAUDE.md` §1.1 references, §1.2 one item at a time
 behind an extensive Playwright gate). §5D.0 (clean slate, per-app structure, rules) is done; §5D.1
 (gate tooling) is done except one `[~]` (state fixtures not yet exercised by a page); the first
-items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. `components/notification-item`, `components/tutorial` and `components/connection-banner` are GATED too. Next: build `components/seller-banner` (references and NOTES done). References are per app; missing pages are added; every item must be
+items `theming/palette`, `typography`, `spacing-radius-shadow`, `iconography` and `imagery` are GATED (all of shop/theming), and `elements/button`, `text-input`, `select`, `checkbox-radio-switch`, `chip-badge`, `status-pill`, `avatar`, `tooltip`, `price`, `code-display` and `rating-stars` are GATED (all eleven shop elements), and `components/nav`, `modal`, `toast` and `item-card` are GATED. `filter-bar`, `tabs-segmented`, `form-layout`, `stepper` and `state-block` are GATED. `components/wallet-balance` and `components/top-up-form` are GATED too. `components/cashout-form`, `receipt-summary`, `order-timeline` and `review-card` are GATED too. `components/notification-item`, `components/tutorial`, `components/connection-banner` and `components/seller-banner` are GATED too (every template component). Next: `sprites/mascot` (no references yet). References are per app; missing pages are added; every item must be
 proven to work; a page that needs a new endpoint gets one, API-tested first. `phases/PHASE-5D-full-redesign.md`, `design/references/INDEX.md`.
 Everything below about Phase 5B's §5B.7 is history.
 
@@ -51,7 +51,21 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, newest: components/connection-banner GATED (PASS 9/9); seller-banner refs + NOTES
+## 2026-11-05, newest: components/seller-banner GATED (PASS 9/9 first gate): all template components done
+
+- **Component**: `client/shop/components/seller-banner/` (SellerBanner invite / confirm / done, facts loading / failed, error;
+  `useSellerFacts` reads `GET /api/config/platform-fee` + `GET /api/lockers/plans`; LiveSellerBanner only for a BUYER,
+  dismissal `ut_seller_banner_dismissed`), harness `?live=seller`, works 5/5 (real upgrade: DB role + ROLE_UPGRADED audit;
+  Cancel / Not now / Close send nothing; hidden for SELLER and signed out; the API's 400 and offline change nothing).
+- **Copy checked against the server, not assumed**: the fee is the buyer's (`priceWithFee`), the seller is paid the full
+  base price when the order completes (`saleSplit` / `completeOrder`), not at pickup. NOTES corrected before building.
+- Fixed on the way: logical `margin-inline-*` lost to the 768 reset (the build lowers them to `:dir()` selectors); measured
+  with getComputedStyle, switched to physical margins.
+- Old `components/unithrift/become-seller-banner.tsx` is still what `(main)/layout.tsx` mounts until pages are rebuilt.
+- Owed gates: none. Next concrete step: `sprites/mascot` (INDEX "template / sprites", first row): find and check two real
+  single-design references, NOTES + gate.json, then build, spec, baselines, compare, gate.
+
+## 2026-11-05, previous: components/connection-banner GATED (PASS 9/9); seller-banner refs + NOTES
 
 - **connection-banner refs**: Material Design 2 Banners docs, two figure images (the offline banner with an icon on a phone,
   and the one-line offline strip in a wide layout), both opened and checked; downloaded from the figure's own image URL.

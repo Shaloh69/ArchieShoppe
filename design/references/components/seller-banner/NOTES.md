@@ -17,8 +17,10 @@ own srcset (1504w). Rejected: Dribbble 2950378 (an 800 px GIF), Primer Banner up
 
 - `PATCH /api/users/me/role` (authenticated): a BUYER becomes a SELLER at once (no review), 400 "Role upgrade only available
   for BUYER accounts" for anyone else, writes a `ROLE_UPGRADED` audit row. `usersApi.upgradeToSeller()` in the shop.
-- `GET /api/config/platform-fee` (public) `{ feePct }`: the share UniThrift keeps; `GET /api/lockers/plans` (public): the
-  locker rental plans with their prices. Both are read, never typed (G5).
+- `GET /api/config/platform-fee` (public) `{ feePct }`: the service fee the **buyer** pays on top of the price
+  (`orderService.ts` `priceWithFee`: total = price + fee; the seller is credited the price, not price minus fee).
+  `GET /api/lockers/plans` (public) `{ plans: [{ name, durationDays, price (pesos) }] }`: the locker rental the seller
+  pays when listing. Both are read, never typed (G5).
 - Today `components/unithrift/become-seller-banner.tsx`: a floating card over the page on a 50 % coin flip per page change,
   once per session, with the mascot, "Become a Seller", "List your items and earn…", "Join" that upgrades on one press.
 
@@ -28,8 +30,11 @@ own srcset (1504w). Rejected: Dribbble 2950378 (an 800 px GIF), Primer Banner up
   a short body, the action under the text. Ours sits in the page (Browse, Profile), never over it.
 - ref-02: **an illustration at the left, a title, one line, one solid button under the text, a close X at the top right**.
   Ours: the shop's glyph tile (no stock illustration), "Sell on UniThrift", one line, "Start selling", Not now / close.
-- New content (real numbers): **what selling costs, from the API**: "UniThrift keeps {feePct}% of each sale" and "lockers from
-  ₱{cheapest plan}", plus the three steps (list, drop off in a locker, get paid to your wallet).
+- New content (real numbers): **what selling costs, from the API**: "You keep your full price; buyers pay the {feePct}% service
+  fee" and "a locker from ₱{cheapest plan} for {its name}", plus the three steps (list, drop off in a locker, the full price
+  to your wallet when the sale completes). Not "UniThrift keeps {feePct}%": the fee is the buyer's, and the payout is the base
+  price at completion (admin complete, or the hold ending), not at pickup (checked in `orderService.ts` `saleSplit` /
+  `completeOrder`).
 
 ## What we deliberately do not take
 
@@ -65,3 +70,16 @@ On `?live=seller` (the real banner for whoever is signed in):
 4. **Not shown** to a SELLER, an ADMIN or a signed-out visitor.
 5. **Failures**: the API's 400 (an account that is already a seller in the DB while the page still thinks BUYER) shows its
    reason and changes nothing; offline shows the offline line and Try again.
+
+## Reference comparison
+
+Side-by-sides: `review/side-by-side-ref-01-atlassian-section-message-discovery.png` (1440), `review/side-by-side-ref-02-dribbble-upgrade-card.png` (768); current captures at 390, 768, 1440 in `review/`. Read 2026-11-05.
+
+- **ref-01 matches in intent:** an in-flow block in a calm tint (ours the notice scale), a small glyph tile at the top left, a bold title, a short body, the action under the text and aligned with it.
+- **ref-01 deliberately differs:** no purple and no link as the action (a solid "Start selling" and a quiet "Not now"); the body carries three numbered steps and a facts line read from the API; a close X at the top right.
+- **ref-02 matches in intent:** a picture at the left, a title, one line, one solid button under the text, a close X at the top right.
+- **ref-02 deliberately differs:** a glyph tile instead of the stock target illustration, no gradient or glow on the button, no floating shadow card on a coloured ground; the card sits in the page; on a phone the actions span the block, primary on top.
+
+Works (`qa/tests/works/shop/components-seller-banner.works.spec.ts`, 5/5 against the real local API and DB): a throwaway BUYER sees the fee and the cheapest locker equal to `GET /api/config/platform-fee` and `GET /api/lockers/plans`; Start selling → Yes sends one `PATCH /api/users/me/role`, the DB role is SELLER, one `ROLE_UPGRADED` audit row, "You're a seller now" links to `/sell` and the session refreshes to SELLER; Cancel sends nothing, Not now and Close write `ut_seller_banner_dismissed` and stay hidden across a reload with no request; not shown to a SELLER or a signed-out visitor; with the DB row already SELLER the API's 400 reason is shown and no audit row is written, offline shows "You're offline." with nothing changed, and Try again then completes the upgrade.
+
+Not mounted in the shop yet: the old `components/unithrift/become-seller-banner.tsx` (random floating card) stays in `(main)/layout.tsx` until the pages are rebuilt on the new one.

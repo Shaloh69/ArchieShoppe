@@ -1,0 +1,164 @@
+/* Reference: design/references/components/seller-banner/
+
+   An in-flow block in a calm tint (Atlassian's discovery section message, ref-01): a glyph tile at the top left, a bold
+   title, a short body, the actions under the text; a close X at the top right (Dribbble 9332492, ref-02). The tint is the
+   notice scale (step 2 ground, step 6 rule, step 4 tile, step 11 glyph), the shop's quiet "something you can do" colour,
+   so it never reads as a warning. On a phone the actions span the width, primary on top; from 768 they sit on one row. */
+
+@layer components {
+  .seller-banner {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-5) var(--spacing-sp-4);
+    border: 1px solid var(--color-notice-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-notice-2);
+    color: var(--color-paper-12);
+  }
+
+  .seller-banner[data-seller-banner="done"] {
+    border-color: var(--color-positive-6);
+    background-color: var(--color-positive-2);
+  }
+
+  .seller-glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 48px;
+    height: 48px;
+    border-radius: var(--radius-control);
+    background-color: var(--color-notice-4);
+    color: var(--color-notice-11);
+  }
+
+  .seller-banner[data-seller-banner="done"] .seller-glyph {
+    background-color: var(--color-positive-4);
+    color: var(--color-positive-11);
+  }
+
+  .seller-body {
+    min-width: 0;
+    /* room for the close X */
+    padding-inline-end: var(--spacing-sp-8);
+  }
+
+  .seller-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: var(--type-title-3-size);
+    line-height: var(--type-title-3-lh);
+    font-weight: 700;
+  }
+
+  .seller-line {
+    margin: var(--spacing-sp-1) 0 0;
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    color: var(--color-paper-11);
+  }
+
+  .seller-steps {
+    display: grid;
+    gap: var(--spacing-sp-2);
+    margin: var(--spacing-sp-3) 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+  }
+
+  .seller-steps li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+  }
+
+  .seller-step-n {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 999px;
+    background-color: var(--color-paper-1);
+    box-shadow: inset 0 0 0 1px var(--color-notice-6);
+    font-size: 12px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-notice-11);
+  }
+
+  .seller-facts {
+    margin: var(--spacing-sp-3) 0 0;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    color: var(--color-paper-11);
+  }
+
+  .seller-facts [data-seller-fee],
+  .seller-facts [data-seller-locker] {
+    font-weight: 600;
+    color: var(--color-paper-12);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .seller-facts-skeleton {
+    display: block;
+    width: min(100%, 420px);
+    height: 16px;
+    margin-top: var(--spacing-sp-3);
+    border-radius: var(--radius-control);
+    background-color: var(--color-notice-4);
+  }
+
+  .seller-error {
+    margin: var(--spacing-sp-3) 0 0;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 600;
+    color: var(--color-critical-11);
+  }
+
+  .seller-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin-top: var(--spacing-sp-4);
+    /* the actions span the block on a phone, under the glyph too */
+    /* physical sides: the build lowers logical ones to :dir() selectors that the 768 reset could not beat */
+    margin-left: calc(-48px - var(--spacing-sp-4));
+    margin-right: calc(-1 * var(--spacing-sp-8));
+  }
+
+  .seller-close {
+    position: absolute;
+    top: var(--spacing-sp-2);
+    right: var(--spacing-sp-2);
+  }
+
+  @media (min-width: 768px) {
+    .seller-banner {
+      padding: var(--spacing-sp-5) var(--spacing-sp-6);
+    }
+
+    .seller-steps {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--spacing-sp-4);
+    }
+
+    .seller-steps li {
+      align-items: flex-start;
+    }
+
+    .seller-actions {
+      flex-direction: row;
+      align-items: center;
+      margin-left: 0;
+      margin-right: 0;
+    }
+  }
+}

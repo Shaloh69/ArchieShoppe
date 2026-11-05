@@ -34,6 +34,7 @@ import ReviewCardHarness from "./components/review-card";
 import NotificationItemHarness from "./components/notification-item";
 import TutorialHarness from "./components/tutorial";
 import ConnectionBannerHarness from "./components/connection-banner";
+import SellerBannerHarness from "./components/seller-banner";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -222,5 +223,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Connection banner",
     reference: "design/references/components/connection-banner/",
     component: ConnectionBannerHarness,
+  },
+  "components/seller-banner": {
+    title: "Become a seller",
+    reference: "design/references/components/seller-banner/",
+    component: SellerBannerHarness,
   },
 };
