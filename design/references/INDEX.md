@@ -287,7 +287,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | locker-unlock | Locker door, Open-locker button, 5 s countdown | `components/locker-unlock/` | [x] | [x] | [x] | [x] |
 | receipt-summary | Order summary / receipt (shared template: components/receipt-summary/) | — | — | — | — | — |
 | state-block | Empty / error / out of service (shared template: components/state-block/) | — | — | — | — | — |
-| idle-prompt | Idle-timeout prompt | `components/idle-prompt/` | [ ] | [ ] | [ ] | [ ] |
+| idle-prompt | Idle-timeout prompt | `components/idle-prompt/` | [x] | [x] | [x] | [ ] |
 | connection-banner | Offline banner (shared template: components/connection-banner/) | — | — | — | — | — |
 
 ## kiosk-only / sprites
