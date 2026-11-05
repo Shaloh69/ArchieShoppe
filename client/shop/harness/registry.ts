@@ -54,6 +54,7 @@ import NumberChangeHarness from "./motion/number-change";
 import ShopHomeHarness from "./pages/shop-home";
 import ShopAuthLoginHarness from "./pages/shop-auth-login";
 import ShopAuthRegisterHarness from "./pages/shop-auth-register";
+import ShopBrowseHarness from "./pages/shop-browse";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -342,5 +343,10 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Register (preview)",
     reference: "design/references/pages/shop-auth-login/",
     component: ShopAuthRegisterHarness,
+  },
+  "pages/shop-browse": {
+    title: "Browse (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopBrowseHarness,
   },
 };

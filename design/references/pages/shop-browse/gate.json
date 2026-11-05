@@ -1,0 +1,11 @@
+{
+  "target": "/browse",
+  "existingRoute": "/browse",
+  "waitFor": "[data-browse-ready]",
+  "reuses": ["pages/shop-home", "components/filter-bar", "components/item-card", "components/state-block", "loading/skeletons", "motion/list-entrance"],
+  "fixtures": [
+    { "name": "summary", "api": "/api/items/summary" },
+    { "name": "lockers", "api": "/api/lockers" },
+    { "name": "browse", "api": "/api/items?limit=12&page=1" }
+  ]
+}
