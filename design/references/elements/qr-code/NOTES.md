@@ -32,3 +32,13 @@ at kiosk scale with a 4-module quiet zone.
 
 The code decodes (a Playwright test decodes the rendered canvas/SVG with a QR decoder) to exactly the configured shop URL for
 that screen; the printed short URL matches it; with no URL configured the unavailable state shows and no code is drawn.
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-0*.png` and `current-1080x1920.png` read): takes ref-02's active code (black on
+white, a quiet zone inside a hairline-bordered rounded card, a mark in a cleared centre) and ref-01's idea that a state is
+drawn where the code sits so the layout never jumps (loading keeps the card and shows a still plate). Differs on purpose: no
+expired/refresh or scanned states (the kiosk's codes are fixed shop URLs, nothing expires or is polled), an unavailable
+state instead (no URL configured: no code drawn, says to ask the attendant), a caption with what scanning does and the short
+URL under the card, our palette. Works: each rendered code is decoded by jsQR from its screenshot (centre mark included) to
+exactly its URL, and the configured cell to the kiosk's own NEXT_PUBLIC_SHOP_URL.
