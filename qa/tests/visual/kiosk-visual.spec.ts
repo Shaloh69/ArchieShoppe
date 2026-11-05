@@ -98,15 +98,20 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
 
       await page.getByRole('button', { name: 'Confirm' }).click();
       await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
+      // Recorded before the screenshot (fixed 2026-11-06): a failed screenshot used to leave orderId unset, so cleanup took the
+      // no-order path, could not delete an item an order holds, and leaked it; every leaked item moved the next run's locker
+      // slot and failed its baseline again.
+      orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
       await settle(page);
       // The pickup code is a fresh order's each run; its boxes are what this checks, not
       // the characters (§5B.7 made it the screen's largest element).
       await expect(page).toHaveScreenshot('kiosk-buy-success.png', {
         fullPage: true,
-        mask: [page.getByTestId('pickup-code')],
+        // The fixture's item gets whichever locker is free and its order a fresh code: mask both wherever they are drawn
+        // (the toast repeats the code). Fixed 2026-11-06; until then this baseline failed whenever the slot moved.
+        mask: [page.getByTestId('pickup-code'), page.locator('[data-toast]'), page.getByText(/^S-0\d$/)],
       });
 
-      orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
     } finally {
       // Self-healing regardless of where the test fails, same principle
       // refunds-flow.spec.ts's own afterEach already established (docs/PROGRESS.md) -- a
@@ -142,7 +147,11 @@ test.describe('kiosk — /sell deep flow (real throwaway item)', () => {
       // covers pressing it with no board attached.
       await expect(page).toHaveURL(/\/sell\/slot/, { timeout: 15_000 });
       await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-sell-slot.png', { fullPage: true });
+      // The fixture's item gets whichever locker is free (fixed 2026-11-06, as the buy flow): mask the slot wherever it is drawn.
+      await expect(page).toHaveScreenshot('kiosk-sell-slot.png', {
+        fullPage: true,
+        mask: [page.locator('[data-toast]'), page.getByText(/^S-0\d$/), page.getByText(/Your slot is #S-0\d/)],
+      });
 
       await page.goto(
         `/sell/place?slot=${fixture.slotId}&item=${encodeURIComponent(fixture.itemTitle)}&code=${fixture.sellerCode}`,
