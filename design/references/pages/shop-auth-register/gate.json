@@ -1,0 +1,11 @@
+{
+  "target": "/auth/register",
+  "existingRoute": "/auth/register",
+  "waitFor": "[data-register-form]",
+  "reuses": ["pages/shop-auth-login", "elements/button", "elements/text-input", "elements/checkbox-radio-switch", "components/form-layout"],
+  "fixtures": [
+    { "name": "summary", "api": "/api/items/summary" },
+    { "name": "lockers", "api": "/api/lockers" },
+    { "name": "fee", "api": "/api/config/platform-fee" }
+  ]
+}

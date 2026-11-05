@@ -128,3 +128,22 @@
     color: var(--color-paper-11);
   }
 }
+
+@layer components {
+  .auth-strength {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    margin-top: var(--spacing-sp-1);
+    color: var(--color-paper-11);
+  }
+  .auth-strength-bar {
+    width: 4rem;
+    height: 0.25rem;
+    border-radius: var(--radius-pill);
+    background: linear-gradient(90deg, var(--auth-bar, var(--color-critical-9)) var(--auth-fill, 33%), var(--color-paper-5) 0);
+  }
+  .auth-strength[data-strength="1"] { --auth-bar: var(--color-critical-9); --auth-fill: 33%; }
+  .auth-strength[data-strength="2"] { --auth-bar: var(--color-caution-9); --auth-fill: 66%; }
+  .auth-strength[data-strength="3"] { --auth-bar: var(--color-positive-9); --auth-fill: 100%; }
+}

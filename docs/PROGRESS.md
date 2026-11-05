@@ -94,6 +94,7 @@ in the references but not all of them to hasten this."** How to apply from here,
   fixtures + baselines, NOTES text, switch `app/auth/login/page.tsx` and the `app/auth/layout.tsx` together with register
   (the layout still wraps the old narrow card), gate. The Forgot link points at `/auth/forgot`, which does not exist until
   `pages/shop-auth-forgot` is built (new endpoints + table).
+- `pages/shop-auth-login` UPDATE: works 5/5, visual baselines (read), NOTES written (commit after a5a6381). `pages/shop-auth-register` built the same way (`components/auth-register/`, harness, works 2/2, baselines read, NOTES, gate.json with reuses). Page specs default to their harness paths (HOME_PATH / LOGIN_PATH / REGISTER_PATH override). **Left for both**: switch `app/auth/login/page.tsx`, `app/auth/register/page.tsx` and `app/auth/layout.tsx` (make it a pass-through) in one commit when no gate runs, replace their old entries in `qa/tests/visual/shop-visual.spec.ts` + baselines, `npm run compare`, `npm run gate`.
 - Environment this session: Docker Desktop restarted by hand; API runs with `RATE_LIMIT_DISABLED=1` (log `qa/.api-dev3.log`);
   shop/admin/kiosk dev servers in QA mode (logs `qa/.<app>-dev.log`). After any gap re-derive them (memory `local-stack-start`).
 - Next concrete step: finish shop-home (switch + compare + gate), then auth-login, then auth-register (reuse AuthShell and
