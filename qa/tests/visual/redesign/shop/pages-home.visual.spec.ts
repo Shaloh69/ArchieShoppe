@@ -6,7 +6,7 @@ import { shot, test, withState, type PageState } from '../_redesign';
  * Reference: design/references/pages/shop-home/
  */
 
-const HOME = process.env.HOME_PATH ?? '/';
+const HOME = process.env.HOME_PATH ?? '/harness/pages/shop-home';
 const REQUESTS = {
   '/api/items/summary': 'summary',
   '/api/lockers': 'lockers',

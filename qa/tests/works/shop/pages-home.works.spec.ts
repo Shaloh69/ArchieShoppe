@@ -12,7 +12,7 @@ import { expect, loginUI, test } from '../_works';
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
-const HOME = process.env.HOME_PATH ?? '/';
+const HOME = process.env.HOME_PATH ?? '/harness/pages/shop-home';
 
 async function open(page: Page) {
   await page.goto(HOME, { waitUntil: 'load', timeout: 60_000 });

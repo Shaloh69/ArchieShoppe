@@ -6,7 +6,7 @@ import { shot, test, withState, type PageState } from '../_redesign';
  * Reference: design/references/pages/shop-auth-login/
  */
 
-const LOGIN = process.env.LOGIN_PATH ?? '/auth/login';
+const LOGIN = process.env.LOGIN_PATH ?? '/harness/pages/shop-auth-login';
 const REQUESTS = { '/api/items/summary': 'summary', '/api/lockers': 'lockers', '/api/config/platform-fee': 'fee' };
 
 for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {

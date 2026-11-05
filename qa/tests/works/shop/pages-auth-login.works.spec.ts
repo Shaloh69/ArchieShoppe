@@ -11,7 +11,7 @@ import { expect, test } from '../_works';
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
-const LOGIN = process.env.LOGIN_PATH ?? '/auth/login';
+const LOGIN = process.env.LOGIN_PATH ?? '/harness/pages/shop-auth-login';
 
 async function open(page: Page, query = '') {
   await page.goto(`${LOGIN}${query}`, { waitUntil: 'load', timeout: 60_000 });
