@@ -2,21 +2,43 @@
 
 /wallet
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
+(ref-01 Carousell: a plain account area with one balance figure and simple lists; ref-02 Depop: a balance card with a clear
+primary action) plus the gated template items in gate.json `reuses` (wallet-balance, top-up-form, cashout-form, tabs-segmented,
+status-pill, state-block, topup-success). No separate references.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+## What the real app has
 
-## What we take
+- Today (`review/before-*.png`): a gradient balance card, a top-up block, a cash-out form with a history table, a ledger table with
+  unsigned amounts and coloured chips.
+- API: `GET /api/wallet/balance`, `/transactions`, `/payments` (top-up requests), `/cashouts`, `/payment-options`, `POST /api/wallet/top-up`
+  and `/cashout`; held purchases from `GET /api/orders/my/purchases`.
 
-## What we deliberately do not take
+## What we take / do not take
 
-## Our states to design
+- Carousell: the balance first, lists under it. Depop: the card's primary actions.
+- Not taken: card/saved-payment management, rewards (nothing in the product); the money rule stays visible: money moves only by an
+  admin's action.
 
-## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+## Our states
 
-## Rebuilt, not restyled (CLAUDE.md §1.2; owner 2026-10-30: "Refining all pages, NOT improving it: different layout, adding new content too")
-- Before: capture the current page at every viewport into `review/before-<viewport>.png` before any code.
-- Layout change: what is structurally different from the current page (grid, hierarchy, navigation, order and grouping of content). The same layout in new colours fails the gate.
-- New content: the sections or information this page did not have before, from real data the API serves (or a new endpoint, §5D.2). At least one.
-- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict here.
+Loading (skeletons); signed out (log-in gate); balance failed (Try again); Activity empty / populated / failed; Top up tab (form, the
+requests with their status, waiting then approved moment); Cash out tab (form, requests with status).
+
+## Works check (CLAUDE.md §1.2)
+
+`qa/tests/works/shop/pages-wallet.works.spec.ts` 5/5 against the real API and DB: the log-in gate; the balance and a "+" top-up row
+are the API's; a top-up request is a pending row that leaves the balance alone and, once an admin approves it, the page says so
+and the balance rises; a cash-out request is a row in the DB and lowers the balance; the tab is the URL.
+
+## Rebuilt, not restyled (CLAUDE.md §1.2)
+
+- Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
+- Layout change: from stacked cards and two tables to the balance card, then three tabs (Activity, Top up, Cash out) on one page,
+  each with its form or ledger and the requests it made; `/wallet/top-up` and `/wallet/cashout` redirect to the tabs.
+- New content: signed ledger amounts in plain words ("Top-up approved +", "Locker rental -"); the balance card's "waiting" and
+  "on hold" rows from real top-up requests and held purchases; the live "waiting for an admin" then "credited" moment; the
+  top-up request history with each request's status.
+- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
+
+## Reference comparison

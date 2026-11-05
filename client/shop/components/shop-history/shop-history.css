@@ -1,0 +1,70 @@
+/* Reference: design/references/pages/shop-history/ */
+
+@layer components {
+  .orders {
+    min-height: 100dvh;
+    background: var(--color-paper-2);
+    color: var(--color-paper-12);
+  }
+  .orders-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    max-width: 48rem;
+    margin-inline: auto;
+    padding: var(--spacing-sp-6) var(--spacing-sp-4) var(--spacing-sp-9);
+  }
+  .orders-held {
+    margin: 0;
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+  }
+  .orders-list {
+    display: grid;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .order {
+    display: grid;
+    grid-template-columns: 5rem minmax(0, 1fr);
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+  }
+  .order-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-1);
+    min-width: 0;
+  }
+  .order-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sp-2);
+  }
+  .order-code,
+  .order-review {
+    margin-top: var(--spacing-sp-2);
+  }
+  .order-code summary,
+  .order-review summary {
+    cursor: pointer;
+    min-height: 2.75rem;
+    display: flex;
+    align-items: center;
+  }
+  .order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sp-3);
+    margin-top: var(--spacing-sp-2);
+  }
+  .order-link {
+    color: var(--color-paper-12);
+    text-decoration: underline;
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "target": "/wallet",
+  "existingRoute": "/wallet",
+  "waitFor": "[data-wallet-ready]",
+  "reuses": [
+    "pages/shop-home",
+    "components/wallet-balance",
+    "components/top-up-form",
+    "components/cashout-form",
+    "components/tabs-segmented",
+    "components/status-pill",
+    "components/state-block",
+    "motion/topup-success"
+  ],
+  "compareAt": {
+    "ref-01": "1440x900",
+    "ref-02": "1440x900"
+  },
+  "fixtures": [
+    {
+      "name": "balance",
+      "api": "/api/wallet/balance",
+      "login": "buyer"
+    },
+    {
+      "name": "transactions",
+      "api": "/api/wallet/transactions?limit=30",
+      "login": "buyer"
+    },
+    {
+      "name": "payments",
+      "api": "/api/wallet/payments?limit=100",
+      "login": "buyer"
+    },
+    {
+      "name": "purchases",
+      "api": "/api/orders/my/purchases?limit=100",
+      "login": "buyer"
+    },
+    {
+      "name": "payments10",
+      "api": "/api/wallet/payments?limit=10",
+      "login": "buyer"
+    },
+    {
+      "name": "cashouts",
+      "api": "/api/wallet/cashouts?limit=10",
+      "login": "buyer"
+    },
+    {
+      "name": "options",
+      "api": "/api/wallet/payment-options",
+      "login": "buyer"
+    }
+  ]
+}

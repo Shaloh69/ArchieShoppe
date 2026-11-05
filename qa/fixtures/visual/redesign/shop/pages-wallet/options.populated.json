@@ -1,0 +1,9 @@
+{
+  "mode": "MANUAL",
+  "channel": "GCash",
+  "accountName": "ArcheShoppe",
+  "accountNumber": "09275605517",
+  "confirmWindow": "within 24 hours",
+  "minAmount": 100,
+  "maxAmount": 10000
+}

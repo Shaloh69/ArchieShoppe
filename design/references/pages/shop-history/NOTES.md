@@ -2,21 +2,41 @@
 
 /history
 
-Status: no references yet. See `design/references/README.md` for what counts as a reference.
+Status: built from references already on disk (owner, 2026-11-05: "use whatever Reference we already have"): `pages/shop-home/`
+(ref-01 Carousell: an account list of items with a status and one action; ref-02 Depop: purchases and sales as two lists) plus the
+gated template items in gate.json `reuses` (tabs-segmented, status-pill, code-display, review-card, state-block, skeletons).
+No separate references.
 
-| File | Source URL | Author / product | Captured |
-|---|---|---|---|
+## What the real app has
 
-## What we take
+- Today (`review/before-*.png`): two tabs of expandable cards with a star-rating modal and a plain refund link.
+- API: `GET /api/orders/my/purchases`, `GET /api/orders/my/sales` (the buyer's `personalCode` only in the buyer's responses),
+  `POST /api/reviews`, refunds are requested on `/refunds/new?orderId=`.
 
-## What we deliberately do not take
+## What we take / do not take
 
-## Our states to design
+- Carousell: status first, the next action under it. Depop: separate Purchases and Sales.
+- Not taken: tracking maps, courier steps, chat (pickup is a locker).
 
-## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
+## Our states
 
-## Rebuilt, not restyled (CLAUDE.md §1.2; owner 2026-10-30: "Refining all pages, NOT improving it: different layout, adding new content too")
-- Before: capture the current page at every viewport into `review/before-<viewport>.png` before any code.
-- Layout change: what is structurally different from the current page (grid, hierarchy, navigation, order and grouping of content). The same layout in new colours fails the gate.
-- New content: the sections or information this page did not have before, from real data the API serves (or a new endpoint, §5D.2). At least one.
-- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict here.
+Loading (list skeleton); signed out (log-in gate); empty purchases / empty sales (with the next step); populated; failed (Try again);
+held orders strip; a held order with its pickup ticket open; completed without a review (rate in place); refund requested (return code).
+
+## Works check (CLAUDE.md §1.2)
+
+`qa/tests/works/shop/pages-history.works.spec.ts` 5/5 against the real API and DB: the log-in gate; the empty state; a purchase's
+status and pickup code are the API's and Request a refund goes to the form for that order; the seller sees the same order under
+Sales and the buyer's code is nowhere on the page; the tab is the URL. Rating a seller needs a COMPLETED order (the kiosk); that
+form is gated in `components/review-card`.
+
+## Rebuilt, not restyled (CLAUDE.md §1.2)
+
+- Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.
+- Layout change: from expandable accordion cards and a rating modal to a tabbed list of order cards with the pickup ticket open on
+  held orders, the next action on the card, and the review form in place.
+- New content: a "ready at a locker" strip with the count; the pickup code as a ticket with its deadline; who it was bought from or
+  sold to; the sale's real item price ("is yours when the buyer collects it"); the buyer's code is never shown to the seller.
+- Evidence: `review/before-after-<viewport>.png` side by side, read, verdict below.
+
+## Reference comparison

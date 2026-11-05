@@ -58,6 +58,8 @@ import ShopBrowseHarness from "./pages/shop-browse";
 import ShopItemHarness from "./pages/shop-item-id";
 import ShopSellHarness from "./pages/shop-sell";
 import ShopListingsHarness from "./pages/shop-listings";
+import ShopWalletHarness from "./pages/shop-wallet";
+import ShopHistoryHarness from "./pages/shop-history";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -366,5 +368,15 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "My listings (preview)",
     reference: "design/references/pages/shop-home/",
     component: ShopListingsHarness,
+  },
+  "pages/shop-wallet": {
+    title: "Wallet (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopWalletHarness,
+  },
+  "pages/shop-history": {
+    title: "Orders (preview)",
+    reference: "design/references/pages/shop-home/",
+    component: ShopHistoryHarness,
   },
 };
