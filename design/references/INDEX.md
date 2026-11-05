@@ -82,8 +82,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| mascot | Mascot poses for the shop | `sprites/mascot/` | [ ] | [ ] | [ ] | [ ] |
-| icon-set | Icon set | `sprites/icon-set/` | [ ] | [ ] | [ ] | [ ] |
+| mascot | Mascot poses for the shop | `sprites/mascot/` | [x] | [x] | [x] | [x] |
+| icon-set | Icon set | `sprites/icon-set/` | [x] | [x] | [x] | [ ] |
 | empty-state-art | Empty-state illustrations | `sprites/empty-state-art/` | [ ] | [ ] | [ ] | [ ] |
 | onboarding-art | Tutorial illustrations | `sprites/onboarding-art/` | [ ] | [ ] | [ ] | [ ] |
 

@@ -9,7 +9,8 @@
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import type { ButtonHTMLAttributes } from "react";
 
-import { ICONS, type IconName } from "./map";
+// The meanings: the gated map plus the rest of the set (sprites/icon-set, set.ts).
+import { ALL_ICONS, type AnyIconName as IconName } from "./set";
 
 export type IconSize = "xs" | "sm" | "md" | "lg" | "xl";
 export type IconWeight = "regular" | "bold" | "fill" | "duotone";
@@ -56,7 +57,7 @@ export interface IconProps {
 }
 
 export function Icon({ name, glyph, size = "md", weight, selected, label, className = "", ...data }: IconProps) {
-  const Glyph = glyph ?? (name ? ICONS[name] : undefined);
+  const Glyph = glyph ?? (name ? ALL_ICONS[name] : undefined);
   if (!Glyph) return null;
   const w = resolveWeight(size, weight, selected);
   const a11y = label ? { role: "img", "aria-label": label } : { "aria-hidden": true as const };

@@ -1,0 +1,5 @@
+{
+  "target": "/harness/sprites/mascot",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "1440x900", "ref-02": "1440x900", "ref-03": "1440x900" }
+}

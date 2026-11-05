@@ -51,7 +51,23 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 
 - (none)
 
-## 2026-11-05, newest: components/seller-banner GATED (PASS 9/9 first gate): all template components done
+## 2026-11-05, newest: sprites/mascot GATED (PASS 9/9 first gate); icon-set built, gating
+
+- **mascot refs**: Dribbble 15738978 (chatbot mascot with feelings: still + its 12 s video drawn as a 12-frame sheet with
+  timing, ref-03) and 15100377 (Scratch Labs character), all opened and checked. ffmpeg is not installed: video frames were
+  drawn in the browser (video.currentTime stepped onto a canvas).
+- **Component**: `client/shop/components/mascot/` (Tote, a canvas tote in the spot style: 8 poses idle/wave/point/search/
+  carry/celebrate/oops/rest, 5 sizes, CSS-only motion, one-shot wave/celebrate call onDone once per play, instant without
+  motion), harness `?live=mascot`, works 5/5 (no backend). Not mounted by any page yet; the kiosk keeps the old
+  design-system mascot until its pages are rebuilt.
+- **icon-set**: refs Moon Studio 26404660 (duotone commerce sheet) and 25141089 (system outline families), checked.
+  `client/shop/components/icon/set.ts`: 24 new meanings (64 in all) + grouped catalogue + search; `<Icon>` now looks up
+  map.ts + set.ts (the gated iconography harness still iterates map.ts only, 40). Works 5/5, baselines written; gate next.
+- Helper for refs: `qa/.dribbble.mjs <shot-url>...` (untracked) prints each shot's own CDN files; download with curl and look.
+- Owed gates: none. Next concrete step: `npm run gate -- sprites/icon-set`, then `sprites/empty-state-art` (refs saved and
+  NOTES written: blu 20278049, Merixstudio 9535057; build ten spot arts + StateBlock `art` slot + live cell from the API).
+
+## 2026-11-05, previous: components/seller-banner GATED (PASS 9/9 first gate): all template components done
 
 - **Component**: `client/shop/components/seller-banner/` (SellerBanner invite / confirm / done, facts loading / failed, error;
   `useSellerFacts` reads `GET /api/config/platform-fee` + `GET /api/lockers/plans`; LiveSellerBanner only for a BUYER,

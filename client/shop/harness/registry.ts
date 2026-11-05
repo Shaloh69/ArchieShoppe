@@ -35,6 +35,8 @@ import NotificationItemHarness from "./components/notification-item";
 import TutorialHarness from "./components/tutorial";
 import ConnectionBannerHarness from "./components/connection-banner";
 import SellerBannerHarness from "./components/seller-banner";
+import MascotHarness from "./sprites/mascot";
+import IconSetHarness from "./sprites/icon-set";
 
 /**
  * Phase 5D §5D.1: the shop harness, one entry per element, component or theming item
@@ -228,5 +230,15 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Become a seller",
     reference: "design/references/components/seller-banner/",
     component: SellerBannerHarness,
+  },
+  "sprites/mascot": {
+    title: "Tote, the mascot",
+    reference: "design/references/sprites/mascot/",
+    component: MascotHarness,
+  },
+  "sprites/icon-set": {
+    title: "The icon set",
+    reference: "design/references/sprites/icon-set/",
+    component: IconSetHarness,
   },
 };
