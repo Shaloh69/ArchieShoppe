@@ -55,7 +55,25 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   paths. **Re-gate it after the queue** (wishlist-toggle, toast-motion, modal-motion, press-feedback, number-change are
   still queued in `scratchpad/gatequeue.ps1`; read each log).
 
-## 2026-11-05, LATEST (session 3): routes switched, item-id/sell/listings built, gates re-queued
+## 2026-11-05, LATEST (session 4): wallet-balance regression fixed, gates re-queued, kiosk foundation
+
+- Environment re-derived (nothing was running). The session-3 queue had stopped after home and login; home FAILED step 7 only
+  on `components/wallet-balance` (3 viewports): `shop-wallet.css` re-defined `.wallet-main`, which the gated balance card also
+  uses, and made every card taller. Renamed to `.shop-wallet-main` (commit "fix(shop): shop-wallet class"); the balance
+  harness passes again at 390/768/1440. Lesson: page CSS must use its own prefix (`shop-<page>-*`), never a component's.
+- Re-queued (session scratchpad `q.sh`, logs `gate4-<item>.log`): home FAILED again, step 6 run 1 ("home populated" at 390
+  and 768 died with "screencast.showOverlays: Target page ... closed", i.e. a timeout) and step 7 (old `shop-visual` "browse
+  — loading state" failed; register, browse, item detail flaky). To diagnose when the machine is idle.
+- **Kiosk started (owner, in session: "start the kiosk while we wait")**: foundation committed (4dbbd34): template tokens,
+  fonts and the kiosk touch scale (`client/kiosk/styles/kiosk-scale.css`; decision in
+  `docs/decisions/one-template-shop-kiosk-revamp.md`, "Kiosk foundation"). Verified served: `--kiosk-target: 88px`,
+  `type-display-size: 104px`, Bricolage/Figtree variables on `<body>`. Next for the kiosk: references for its own items in
+  INDEX order (qr-code, screen-header, keypad, overlay, camera-capture, locker-unlock, idle-prompt, art, motion) with
+  `npm run ref` (Playwright, so only when no gate runs). Candidates found, NOT captured or checked yet: Dribbble shots
+  24286538 (PIN Code Screen), 311550 (Enter code), 21167239 (Smart Locker web app); Google Wallet generic pass brand
+  guidelines (QR block); Apple HIG Wallet pass figures (QR).
+
+## 2026-11-05, earlier (session 3): routes switched, item-id/sell/listings built, gates re-queued
 
 - **Routes switched** (commit 3a6d393): `/`, `/auth/login`, `/auth/register`, `/browse` now render the rebuilt components. New route
   group `app/(rebuilt)/` (own layout, no old ShopNav) holds `browse`; every rebuilt `(main)` page moves into it as it is switched, and
