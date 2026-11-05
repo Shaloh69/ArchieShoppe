@@ -1,0 +1,5 @@
+{
+  "target": "/harness/motion/press-feedback",
+  "waitFor": "[data-harness-ready]",
+  "reuses": ["elements/button", "elements/chip-badge", "elements/checkbox-radio-switch", "components/tabs-segmented", "components/item-card"]
+}
