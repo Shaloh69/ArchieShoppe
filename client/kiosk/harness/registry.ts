@@ -8,6 +8,7 @@ import CameraCaptureHarness from "./components/camera-capture";
 import LockerUnlockHarness from "./components/locker-unlock";
 import IdlePromptHarness from "./components/idle-prompt";
 import InstructionArtHarness from "./sprites/instruction-art";
+import AttractArtHarness from "./sprites/attract-art";
 
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
@@ -34,5 +35,6 @@ export const HARNESS: Record<string, HarnessEntry> = {
   "components/locker-unlock": { title: "Locker unlock", reference: "design/references/components/locker-unlock/", component: LockerUnlockHarness },
   "components/idle-prompt": { title: "Idle prompt", reference: "design/references/components/idle-prompt/", component: IdlePromptHarness },
   "sprites/instruction-art": { title: "Instruction art", reference: "design/references/sprites/instruction-art/", component: InstructionArtHarness },
+  "sprites/attract-art": { title: "Attract art", reference: "design/references/sprites/attract-art/", component: AttractArtHarness },
   "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
 };

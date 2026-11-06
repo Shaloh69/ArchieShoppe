@@ -32,3 +32,11 @@ loop (motion/attract-loop) may later move the door and the tote.
 
 The scene is an img named for what it shows, drawn as vector (sharp on the 1080 x 1920 panel), in the spot inks (tokens
 resolve, never the black fallback), with six locker doors labelled S-01 to S-06 like the real bank.
+
+## Reference comparison
+
+Verdict (2026-11-06, `review/side-by-side-ref-0*.png`, `current-1080x1920.png` read): ref-02's large calm backdrop naming the
+place, here the kiosk's own 2 x 3 locker bank in paper fills, with ref-01's walking figure and bag on one ground line in front
+and a small check for done. Differs on purpose: the template's spot style (one-line ink, fills out of register) instead of
+unDraw's outline-free violet, the accent only on the open door and the tote, slot names on every door. First drawing had S-02's
+door swing over S-01 and an empty band under the rows: S-01 now opens past the bank's edge and the doors fill the bank.

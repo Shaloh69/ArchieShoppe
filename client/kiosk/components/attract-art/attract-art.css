@@ -1,0 +1,10 @@
+/* Reference: design/references/sprites/attract-art/ */
+
+@layer components {
+  .attract-art {
+    display: block;
+    width: 100%;
+    max-width: 900px;
+    height: auto;
+  }
+}
