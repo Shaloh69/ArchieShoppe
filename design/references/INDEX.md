@@ -119,13 +119,13 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | browse | /browse | `pages/shop-browse/` | [x] | [x] | [x] | [x] |
 | item-id | /item/[id] | `pages/shop-item-id/` | [x] | [x] | [x] | [x] |
 | sell | /sell | `pages/shop-sell/` | [x] | [x] | [x] | [x] |
-| listings | /listings | `pages/shop-listings/` | [ ] | [ ] | [ ] | [ ] |
+| listings | /listings | `pages/shop-listings/` | [x] | [x] | [x] | [x] |
 | history | /history | `pages/shop-history/` | [x] | [x] | [x] | [x] |
 | wallet | /wallet | `pages/shop-wallet/` | [x] | [x] | [x] | [x] |
-| profile | /profile | `pages/shop-profile/` | [ ] | [ ] | [ ] | [ ] |
-| refunds-new | /refunds/new | `pages/shop-refunds-new/` | [ ] | [ ] | [ ] | [ ] |
-| error | error boundary | `pages/shop-error/` | [ ] | [ ] | [ ] | [ ] |
-| not-found | 404 | `pages/shop-not-found/` | [ ] | [ ] | [ ] | [ ] |
+| profile | /profile | `pages/shop-profile/` | [x] | [x] | [x] | [x] |
+| refunds-new | /refunds/new | `pages/shop-refunds-new/` | [x] | [x] | [x] | [x] |
+| error | error boundary | `pages/shop-error/` | [x] | [x] | [x] | [x] |
+| not-found | 404 | `pages/shop-not-found/` | [x] | [x] | [x] | [x] |
 | saved | NEW /saved: wishlist (GET/DELETE /api/wishlist exist, no page today) | `pages/shop-saved/` | [ ] | [ ] | [ ] | [ ] |
 | order-id | NEW /history/[id]: order detail, timeline, pickup code (GET /api/orders/:id exists, unused) | `pages/shop-order-id/` | [ ] | [ ] | [ ] | [ ] |
 | refund-id | NEW /refunds/[id]: refund status tracker (GET /api/refunds/:id exists, unused) | `pages/shop-refund-id/` | [ ] | [ ] | [ ] | [ ] |
@@ -297,7 +297,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | mascot | Mascot poses at kiosk scale (shared template: sprites/mascot/) | — | — | — | — | — |
 | icon-set | Icon set (shared template: sprites/icon-set/) | — | — | — | — | — |
 | attract-art | Idle-screen artwork | `sprites/attract-art/` | [ ] | [ ] | [ ] | [ ] |
-| instruction-art | How to place / take an item | `sprites/instruction-art/` | [x] | [x] | [x] | [ ] |
+| instruction-art | How to place / take an item | `sprites/instruction-art/` | [x] | [x] | [x] | [x] |
 
 ## kiosk-only / loading
 
