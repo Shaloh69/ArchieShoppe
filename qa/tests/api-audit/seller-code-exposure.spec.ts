@@ -67,6 +67,23 @@ test.describe('API audit — an ACTIVE item never exposes its sellerCode', () =>
     expect((await wishlist.json()).items.some((i: { id: string }) => i.id === itemId)).toBe(true);
     expect(await wishlist.text()).not.toContain(code);
 
+    // Security fix, 2026-11-06: the public locker reads returned the slot's current item with its code, and the list
+    // its seller's email. The item's slot must show it (so this is not vacuous), never with the code or the email.
+    const sellerEmail: string = (await (await request.get(`${API_URL}/api/auth/me`, { headers: seller })).json()).user.email;
+    const lockers = await request.get(`${API_URL}/api/lockers`);
+    expect(lockers.status()).toBe(200);
+    const lockersText = await lockers.text();
+    expect(lockersText).not.toContain(code);
+    expect(lockersText).not.toContain(sellerEmail);
+    expect(lockersText).not.toContain('"sellerCode"');
+    if (item.slotId) {
+      const slot = await request.get(`${API_URL}/api/lockers/${item.slotId}`);
+      expect(slot.status()).toBe(200);
+      const slotText = await slot.text();
+      expect(slotText).not.toContain(code);
+      expect(slotText).not.toContain('"sellerCode"');
+    }
+
     // The seller still gets it, on detail and on their own listings.
     const own = await request.get(`${API_URL}/api/items/${itemId}`, { headers: seller });
     expect((await own.json()).item.sellerCode).toBe(code);

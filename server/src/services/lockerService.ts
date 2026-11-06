@@ -1,17 +1,29 @@
 import { LockerStatus } from '@prisma/client';
 import { prisma } from '../config/db';
+import { withoutSellerCode } from '../utils/sellerCode';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 
+/**
+ * Security fix, 2026-11-06: GET /api/lockers and /api/lockers/:slotId are public, and both
+ * returned the slot's current item with its sellerCode (which opens that locker through
+ * POST /api/items/verify-seller-code) and the list its seller's email. No client reads either
+ * from these routes; the seller gets the code from their own listings, as since 2026-10-26.
+ */
+function publicSlot<T extends { currentItem: ({ sellerCode?: unknown } & Record<string, unknown>) | null }>(slot: T) {
+  return { ...slot, currentItem: slot.currentItem ? withoutSellerCode(slot.currentItem) : null };
+}
+
 export async function getAllSlots() {
-  return prisma.lockerSlot.findMany({
+  const slots = await prisma.lockerSlot.findMany({
     orderBy: { slotId: 'asc' },
     include: {
       currentItem: {
-        include: { seller: { select: { id: true, fullName: true, email: true } } },
+        include: { seller: { select: { id: true, fullName: true } } },
       },
     },
   });
+  return slots.map(publicSlot);
 }
 
 export async function getSlot(slotId: string) {
@@ -23,7 +35,7 @@ export async function getSlot(slotId: string) {
     },
   });
   if (!slot) throw Object.assign(new Error('Locker slot not found'), { status: 404 });
-  return slot;
+  return publicSlot(slot);
 }
 
 export async function updateSlotStatus(
