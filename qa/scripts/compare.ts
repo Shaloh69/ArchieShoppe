@@ -45,7 +45,7 @@ async function main() {
         throw new Error(`${path.relative(REPO, out)} already exists: the before capture is taken once, before any code`);
       }
       const page = await qaPage(browser, vp, item.app === 'kiosk');
-      if (gate.login) await signIn(page, origin, gate.login);
+      if (gate.login) await signIn(page, origin, gate.login, item.app === 'kiosk' ? '/buy/login' : '/auth/login');
       await page.goto(origin + (before ? gate.existingRoute! : gate.target), { waitUntil: 'load', timeout: 60_000 });
       await settle(page, before ? undefined : gate.waitFor);
       await page.screenshot({ path: out, fullPage: true, animations: 'disabled' });

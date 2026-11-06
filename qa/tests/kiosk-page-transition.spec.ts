@@ -83,14 +83,14 @@ test('browser back is a back move, and the screen is usable after', async ({ pag
   expect(await motionOf(page)).toBe('forward');
 });
 
-test('route kinds: Cancel to the step before is back, Cancel out of a flow is reset to /welcome', async ({ page }) => {
+test('route kinds: Back to the step before is back, Cancel out of a flow is reset to /welcome', async ({ page }) => {
   await gotoSettled(page, '/buy');
   await page.locator('a[href="/buy/login"]').click();
   await page.waitForURL('**/buy/login', { timeout: 15_000 });
   await expectSettled(page);
 
-  // /buy/login's Cancel is router.push('/buy'), not a history pop: the map's `parent` makes it `back`.
-  await page.getByRole('button', { name: 'Cancel' }).click();
+  // /buy/login's Back is router.push('/buy'), not a history pop: the map's `parent` makes it `back`.
+  await page.getByRole('button', { name: 'Back' }).click();
   await page.waitForURL((u) => u.pathname === '/buy', { timeout: 15_000 });
   await expectSettled(page);
   await expectSoft(page);

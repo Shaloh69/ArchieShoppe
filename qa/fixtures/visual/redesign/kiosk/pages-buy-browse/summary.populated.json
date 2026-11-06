@@ -1,0 +1,39 @@
+{
+  "total": 4,
+  "categories": [
+    {
+      "name": "Tech",
+      "count": 1
+    },
+    {
+      "name": "Clothing",
+      "count": 1
+    },
+    {
+      "name": "Accessories",
+      "count": 1
+    },
+    {
+      "name": "Shoes",
+      "count": 1
+    }
+  ],
+  "priceBuckets": [
+    {
+      "max": 100,
+      "count": 0
+    },
+    {
+      "max": 300,
+      "count": 1
+    },
+    {
+      "max": 500,
+      "count": 1
+    },
+    {
+      "max": 1000,
+      "count": 1
+    }
+  ]
+}

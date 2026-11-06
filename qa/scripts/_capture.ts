@@ -41,15 +41,16 @@ export async function qaPage(browser: Browser, viewport: { width: number; height
   return page;
 }
 
-export async function signIn(page: Page, origin: string, who: string) {
+/** Signs in through the app's own form: `/auth/login` in the shop and admin, `/buy/login` at the kiosk (no /auth there). */
+export async function signIn(page: Page, origin: string, who: string, loginPath = '/auth/login') {
   const account = ACCOUNTS[who];
   if (!account) throw new Error(`login must be one of ${Object.keys(ACCOUNTS).join(', ')} (got "${who}")`);
-  await page.goto(`${origin}/auth/login`, { waitUntil: 'load', timeout: 60_000 });
+  await page.goto(`${origin}${loginPath}`, { waitUntil: 'load', timeout: 60_000 });
   await page.locator('input[type="email"], input[name="email"]').first().fill(account.email);
   await page.locator('input[type="password"]').first().fill(account.password);
   await page.locator('button[type="submit"], button:has-text("Sign in")').first().click();
-  await page.waitForURL((u) => !u.pathname.startsWith('/auth/login'), { timeout: 30_000 }).catch(() => {
-    throw new Error(`login as "${who}" did not leave /auth/login: is the API up and the DB seeded?`);
+  await page.waitForURL((u) => !u.pathname.startsWith(loginPath), { timeout: 30_000 }).catch(() => {
+    throw new Error(`login as "${who}" did not leave ${loginPath}: is the API up and the DB seeded?`);
   });
 }
 

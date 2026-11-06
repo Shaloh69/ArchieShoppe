@@ -1,5 +1,19 @@
 {
-  "target": "/harness/pages/kiosk-buy-login",
+  "target": "/buy/login",
   "existingRoute": "/buy/login",
+  "waitFor": "[data-buy-login]",
+  "reuses": [
+    "components/screen-header",
+    "components/form-layout",
+    "elements/text-input",
+    "elements/button",
+    "elements/qr-code",
+    "motion/screen-transitions",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
   "fixtures": []
 }

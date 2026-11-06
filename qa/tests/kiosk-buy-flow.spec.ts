@@ -132,9 +132,9 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
 
   // ── Real browser from here: log in through the kiosk UI, buy the real item. ──
   await page.goto('/buy/login');
-  await page.getByLabel('Email').fill(buyerEmail);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(buyerEmail);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
   await expect(page).toHaveURL(/\/buy\/browse/, { timeout: 10_000 });
   // The item id from the API setup, not a fragile DOM-structure query — the "View" link's

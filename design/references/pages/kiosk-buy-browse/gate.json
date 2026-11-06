@@ -1,5 +1,25 @@
 {
-  "target": "/harness/pages/kiosk-buy-browse",
+  "target": "/buy/browse",
   "existingRoute": "/buy/browse",
-  "fixtures": []
+  "login": "buyer",
+  "waitFor": "[data-buy-browse]",
+  "reuses": [
+    "components/screen-header",
+    "components/item-card",
+    "components/filter-bar",
+    "components/state-block",
+    "elements/chip-badge",
+    "elements/price",
+    "motion/screen-transitions",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery"
+  ],
+  "fixtures": [
+    { "name": "items", "api": "/api/items?sortBy=newest&limit=50" },
+    { "name": "summary", "api": "/api/items/summary" }
+  ]
 }

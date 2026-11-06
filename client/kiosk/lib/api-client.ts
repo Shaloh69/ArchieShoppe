@@ -181,6 +181,12 @@ export const itemsApi = {
 
   getById: (id: string) => apiFetch<{ item: ApiItem }>(`/api/items/${id}`),
 
+  /** Phase 5D: counts over ACTIVE items, per category and per price band (GET /api/items/summary, public). */
+  summary: () =>
+    apiFetch<{ total: number; categories: { name: string; count: number }[]; priceBuckets: { max: number; count: number }[] }>(
+      "/api/items/summary",
+    ),
+
   // Kiosk sell flow — no auth required
   // `open: false` checks the code without opening the locker; the "Open locker" button
   // calls it again with `open: true` (5 s per press, 2026-10-29).
@@ -311,6 +317,12 @@ export interface ApiKioskAdSlide {
   heading: string;
   content: Record<string, unknown> | null;
 }
+
+/** Phase 5D: a seller's rating for the kiosk item screen (GET /api/reviews?sellerId=, public). */
+export const reviewsApi = {
+  forSeller: (sellerId: string) =>
+    apiFetch<{ reviews: unknown[]; avgRating: number; totalReviews: number }>(`/api/reviews?sellerId=${encodeURIComponent(sellerId)}`),
+};
 
 export const kioskAdSlidesApi = {
   active: () => apiFetch<{ slides: ApiKioskAdSlide[] }>("/api/kiosk-ad-slides"),
@@ -446,6 +458,10 @@ export interface ApiItem {
   price: string;
   displayPrice: number; // price + 5% service fee — what the buyer pays
   serviceFee: number; // the 5% service fee amount
+  /** Item detail only: how many students saved it, and whether / when it was photographed on drop-off. */
+  savedCount?: number;
+  verifiedOnPlacement?: boolean;
+  verifiedAt?: string | null;
   description: string;
   imageUrl?: string;
   sellerCode?: string; // shown in My Listings so seller can deposit at kiosk

@@ -1,0 +1,129 @@
+/* Reference: design/references/pages/kiosk-buy-login/
+   Touch scale: the header, one raised form card with 88 px fields and a 112 px Sign in, two cards side by side (what you can
+   do once in; sign up by QR), the shared-screen line at the foot. */
+
+@layer components {
+  .bl {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+  }
+
+  .bl-form {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    padding: var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .bl-refused {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border: 2px solid var(--color-critical-8);
+    border-radius: var(--radius-card);
+    background-color: var(--color-critical-2);
+    color: var(--color-critical-11);
+    font-weight: 600;
+  }
+
+  .bl-submit {
+    min-height: 112px;
+    margin-top: var(--spacing-sp-2);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--color-paper-11);
+    touch-action: manipulation;
+  }
+
+  .bl-submit:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-paper-11);
+  }
+
+  .bl-submit:disabled {
+    background-color: var(--color-paper-5);
+    color: var(--color-paper-11);
+    box-shadow: none;
+  }
+
+  .bl-submit:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .bl-cards {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: var(--spacing-sp-5);
+  }
+
+  .bl-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+  }
+
+  .bl-card h2 {
+    margin: 0;
+    font-family: var(--font-title);
+  }
+
+  .bl-new {
+    align-items: center;
+  }
+
+  .bl-new h2 {
+    align-self: flex-start;
+  }
+
+  .bl-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bl-list li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+  }
+
+  .bl-list-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 64px;
+    height: 64px;
+    border-radius: 999px;
+    background-color: var(--color-tag-3);
+    color: var(--color-tag-12);
+  }
+
+  .bl-shared {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-2);
+    margin: auto 0 0;
+    text-align: center;
+  }
+}

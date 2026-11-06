@@ -1,0 +1,139 @@
+{
+  "total": 4,
+  "page": 1,
+  "limit": 50,
+  "items": [
+    {
+      "id": "cmusqvwee000p12vq5nruw0id",
+      "title": "Desk Lamp with Clamp",
+      "category": "Tech",
+      "condition": "Like New",
+      "price": "750",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-04",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-22T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-04",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 810.0,
+      "serviceFee": 60.0,
+      "savedCount": 5,
+      "isSaved": false
+    },
+    {
+      "id": "visual-browse-1",
+      "title": "Corduroy jacket, size M",
+      "category": "Clothing",
+      "condition": "GOOD",
+      "price": "420",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-02",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-21T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-02",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 453.6,
+      "serviceFee": 33.6,
+      "savedCount": 5,
+      "isSaved": false
+    },
+    {
+      "id": "visual-browse-2",
+      "title": "Canvas tote with leather straps",
+      "category": "Accessories",
+      "condition": "LIKE_NEW",
+      "price": "180",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-05",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-20T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-05",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 194.4,
+      "serviceFee": 14.4,
+      "savedCount": 5,
+      "isSaved": false
+    },
+    {
+      "id": "visual-browse-3",
+      "title": "White sneakers, size 8",
+      "category": "Shoes",
+      "condition": "FAIR",
+      "price": "1350",
+      "description": "Bought new last year, barely used. Comes with the original box.",
+      "imageUrl": null,
+      "extractedFeatures": null,
+      "sellerId": "cmusqvwas000612vqd1sujsat",
+      "status": "ACTIVE",
+      "slotId": "S-01",
+      "subscriptionPlanId": "cmusqvudu000g11nyukk6yj5b",
+      "subscriptionEndsAt": "2026-11-21T10:00:00.000Z",
+      "createdAt": "2026-09-19T10:00:00.000Z",
+      "updatedAt": "2026-09-22T10:00:00.000Z",
+      "seller": {
+        "id": "cmusqvwas000612vqd1sujsat",
+        "fullName": "Ivy T.",
+        "avatarUrl": null
+      },
+      "slot": {
+        "slotId": "S-01",
+        "status": "OCCUPIED"
+      },
+      "_count": {
+        "wishlist": 5
+      },
+      "displayPrice": 1458.0,
+      "serviceFee": 108.0,
+      "savedCount": 5,
+      "isSaved": false
+    }
+  ]
+}

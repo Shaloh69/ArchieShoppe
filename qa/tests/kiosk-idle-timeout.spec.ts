@@ -67,13 +67,13 @@ test('kiosk idle timeout logs the buyer out for real, not just navigates away (n
 
   // ── Real browser: log in on the kiosk, confirm the real funded session is live. ──
   await page.goto('/buy/login');
-  await page.getByLabel('Email').fill(buyerEmail);
-  await page.getByLabel('Password').fill(password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(buyerEmail);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
   await expect(page).toHaveURL(/\/buy\/browse/, { timeout: 15_000 });
-  // client/kiosk/lib/unithrift-format.ts's peso() uses maximumFractionDigits: 0 — no decimals.
-  await expect(page.getByText(`Balance ₱${fundedPesos}`)).toBeVisible({ timeout: 10_000 });
+  // The rebuilt /buy/browse (Phase 5D) shows the wallet with its centavos, on data-balance.
+  await expect(page.locator('[data-balance]')).toHaveAttribute('data-balance', Number(fundedPesos).toFixed(2), { timeout: 10_000 });
 
   // ── Genuinely idle: no mouse move, no key, no touch, no click — exactly the events
   // useIdleTimeout resets on. A real wait past the real 45s guard, not a mocked clock. ──
@@ -82,9 +82,10 @@ test('kiosk idle timeout logs the buyer out for real, not just navigates away (n
   await expect(page).toHaveURL(/\/welcome/, { timeout: 10_000 });
 
   // ── The actual privacy assertion: the NEXT visit to /buy/browse must not still be this
-  // buyer's session. A navigate-only "fix" would still show the real ₱437 balance here;
-  // a real logout() means silentRefresh() now fails and the page falls back to ₱0. ──
+  // buyer's session. A navigate-only "fix" would still show the real balance here; a real
+  // logout() means silentRefresh() now fails, and the rebuilt screen sends a signed-out
+  // visitor to /buy/login (the old one drew "₱0" instead). ──
   await page.goto('/buy/browse');
-  await expect(page.getByText(`Balance ₱${fundedPesos}`)).not.toBeVisible();
-  await expect(page.getByText('Balance ₱0')).toBeVisible({ timeout: 10_000 });
+  await page.waitForURL('**/buy/login', { timeout: 15_000 });
+  await expect(page.locator('[data-balance]')).toHaveCount(0);
 });

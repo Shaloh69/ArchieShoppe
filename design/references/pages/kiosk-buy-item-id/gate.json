@@ -1,5 +1,22 @@
 {
-  "target": "/harness/pages/kiosk-buy-item-id",
-  "existingRoute": "/buy/item/x",
+  "target": "/buy/item/cmusqvwee000p12vq5nruw0id",
+  "existingRoute": "/buy/item/cmusqvwee000p12vq5nruw0id",
+  "login": "buyer",
+  "waitFor": "[data-buy-item]",
+  "reuses": [
+    "components/screen-header",
+    "pages/shop-item-id",
+    "elements/price",
+    "elements/rating-stars",
+    "elements/status-pill",
+    "elements/button",
+    "motion/screen-transitions",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery"
+  ],
   "fixtures": []
 }

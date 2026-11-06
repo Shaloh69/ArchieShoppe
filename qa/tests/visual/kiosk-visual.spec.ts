@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { expectLoadingStateScreenshot, settle } from './_visual-helpers';
+import { settle } from './_visual-helpers';
 import { cleanupKioskBuyItem, cleanupKioskBuyOrder, createKioskBuyFixture, createKioskSellFixture } from './_kiosk-fixture';
 
 /**
@@ -38,7 +38,7 @@ test.describe('kiosk — entry screens (directly reachable)', () => {
   const routes: Array<[path: string, name: string]> = [
     // /welcome was rebuilt (Phase 5D): its baselines are qa/tests/visual/redesign/kiosk/pages-welcome.visual.spec.ts, on frozen data.
     // /buy was rebuilt (Phase 5D): qa/tests/visual/redesign/kiosk/pages-buy.visual.spec.ts.
-    ['/buy/login', 'kiosk-buy-login.png'],
+    // /buy/login and /buy/browse were rebuilt (Phase 5D): qa/tests/visual/redesign/kiosk/pages-buy-login and pages-buy-browse.
     ['/sell', 'kiosk-sell.png'],
     ['/sell/code', 'kiosk-sell-code.png'],
     // No ?slot/?code/?orderId params: lands on its "enter pickup code" stage, the real
@@ -57,9 +57,6 @@ test.describe('kiosk — entry screens (directly reachable)', () => {
 
 // Phase 5B §5B.5: the kiosk-scale <KioskLoading/> that replaced HeroUI's stock spinner.
 // /buy/browse renders its own loading state before any auth check resolves, so no fixture.
-test('buy/browse — loading state', async ({ page }) => {
-  await expectLoadingStateScreenshot(page, '/buy/browse', '**/api/items**', 'kiosk-buy-browse-loading.png');
-});
 
 test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
   test('buy/browse, buy/item, buy/confirm, buy/success', async ({ page }) => {
@@ -77,13 +74,12 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
 
     try {
       await page.goto('/buy/login', { waitUntil: 'load' });
-      await page.getByLabel('Email').fill(fixture.buyerEmail);
-      await page.getByLabel('Password').fill(fixture.buyerPassword);
-      await page.getByRole('button', { name: 'Login' }).click();
+      await page.getByLabel('Email', { exact: true }).fill(fixture.buyerEmail);
+      await page.getByLabel('Password', { exact: true }).fill(fixture.buyerPassword);
+      await page.getByRole('button', { name: 'Sign in', exact: true }).click();
 
       await expect(page).toHaveURL(/\/buy\/browse/, { timeout: 15_000 });
-      await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-buy-browse.png', { fullPage: true });
+      // The rebuilt /buy/browse has its own frozen baselines (pages-buy-browse.visual.spec.ts); this flow only walks through it.
 
       await page.locator(`a[href="/buy/item/${fixture.itemId}"]`).waitFor({ timeout: 10_000 });
       await page.locator(`a[href="/buy/item/${fixture.itemId}"]`).click();

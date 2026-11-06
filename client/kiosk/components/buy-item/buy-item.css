@@ -1,0 +1,225 @@
+/* Reference: design/references/pages/kiosk-buy-item-id/
+   Touch scale: the header, then the photo (1:1, 400 px) beside the price block (rows that add up, the wallet before and after),
+   the facts as a list with glyphs, the seller's words, one full-width Buy at the foot. */
+
+@layer components {
+  .bi {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+  }
+
+  .bi-top {
+    display: grid;
+    grid-template-columns: 400px minmax(0, 1fr);
+    gap: var(--spacing-sp-6);
+    align-items: start;
+  }
+
+  .bi-photo {
+    width: 400px;
+    border-radius: var(--radius-panel);
+  }
+
+  .bi-facts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+  }
+
+  .bi-cond {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+  }
+
+  .bi-pill {
+    padding: 2px var(--spacing-sp-3);
+    border-radius: var(--radius-tight);
+    background-color: var(--color-tag-3);
+    color: var(--color-tag-12);
+    font-weight: 600;
+  }
+
+  .bi-sum {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    padding: var(--spacing-sp-4) var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-1);
+  }
+
+  .bi-sum > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sp-4);
+  }
+
+  .bi-sum dt,
+  .bi-sum dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bi-sum-total {
+    margin-top: var(--spacing-sp-1);
+    padding-top: var(--spacing-sp-3);
+    border-top: 1px solid var(--color-paper-6);
+  }
+
+  .bi-sum-total dd {
+    font-family: var(--font-title);
+    font-weight: 700;
+  }
+
+  .bi-wallet {
+    margin: 0;
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-control);
+  }
+
+  .bi-wallet[data-fit="yes"] {
+    background-color: var(--color-positive-2);
+    color: var(--color-positive-12);
+  }
+
+  .bi-wallet[data-fit="no"] {
+    background-color: var(--color-caution-2);
+    color: var(--color-caution-12);
+  }
+
+  .bi-where {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    list-style: none;
+  }
+
+  .bi-where li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+  }
+
+  .bi-where li > svg {
+    color: var(--color-paper-11);
+  }
+
+  .bi-star {
+    display: inline;
+    color: var(--color-tag-8);
+    vertical-align: -2px;
+  }
+
+  .bi-desc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+
+  .bi-desc h2,
+  .bi-desc p {
+    margin: 0;
+  }
+
+  .bi-desc h2 {
+    font-family: var(--font-title);
+  }
+
+  .bi-actions {
+    margin-top: auto;
+  }
+
+  .bi-buy {
+    width: 100%;
+    min-height: 112px;
+    padding: 0 var(--spacing-sp-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--color-paper-11);
+    touch-action: manipulation;
+  }
+
+  .bi-buy:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-paper-11);
+  }
+
+  .bi-buy:disabled {
+    background-color: var(--color-paper-5);
+    color: var(--color-paper-11);
+    box-shadow: none;
+  }
+
+  .bi-quiet {
+    min-height: var(--kiosk-target);
+    padding: 0 var(--spacing-sp-6);
+    border: 2px solid var(--color-paper-8);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    font-weight: 600;
+  }
+
+  .bi-buy:focus-visible,
+  .bi-quiet:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .bi-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-8) var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-11);
+    text-align: center;
+  }
+
+  .bi-state p {
+    margin: 0;
+    max-width: 760px;
+  }
+
+  .bi-state-actions {
+    display: flex;
+    gap: var(--spacing-sp-4);
+    width: 100%;
+    max-width: 760px;
+  }
+
+  .bi-state-actions .bi-buy {
+    flex: 1;
+  }
+
+  .bi-bone {
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-4);
+  }
+
+  .bi-bone-photo {
+    width: 400px;
+    aspect-ratio: 1;
+  }
+
+  .bi-bone-line {
+    height: 88px;
+  }
+}

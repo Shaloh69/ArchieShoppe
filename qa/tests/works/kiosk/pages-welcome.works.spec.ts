@@ -128,9 +128,9 @@ test('a touch brings up the tasks; each opens its flow; back to the start, by bu
 
 test('a session the refresh cookie restores on reload is signed out here', async ({ page, buyer }) => {
   await page.goto('/buy/login', { waitUntil: 'load' });
-  await page.getByLabel('Email').fill(buyer.email);
-  await page.getByLabel('Password').fill(buyer.password);
-  await page.getByRole('button', { name: 'Login' }).click();
+  await page.getByLabel('Email', { exact: true }).fill(buyer.email);
+  await page.getByLabel('Password', { exact: true }).fill(buyer.password);
+  await page.getByRole('button', { name: 'Sign in', exact: true }).click();
   await page.waitForURL('**/buy/browse', { timeout: 15_000 });
   const cookies = await page.context().cookies();
   expect(cookies.length, 'login set a refresh cookie').toBeGreaterThan(0);
