@@ -1,11 +1,28 @@
 /* Reference: design/references/pages/kiosk-welcome/
-   The rebuilt kiosk frame: the whole portrait screen is the page (paper-2), content inside the kiosk gutter. */
+   The rebuilt kiosk frame: the whole portrait screen is the page (paper-2), content inside the kiosk gutter.
+   When components/kiosk-fit has shrunk the page to the real screen (e.g. the 768x1024 kiosk panel) three things change, and only then
+   (at 1080x1920 none applies, so every baseline is untouched):
+   - the frame stays one centred 1080 column and the page behind it is the same paper, so nothing stretches;
+   - a safe margin of 28 physical pixels keeps the header, logo and buttons off the screen's edge (a panel's bezel and overscan);
+   - screens are as tall as the real screen (--kiosk-page-vh), so the action pinned to the foot sits at the foot. */
 @layer components {
+  html[data-surface="kiosk"] body:has(.kiosk-frame) {
+    background-color: var(--color-paper-2);
+  }
+
   .kiosk-frame {
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
+    width: 100%;
+    max-width: 1080px;
+    margin-inline: auto;
+    min-height: var(--kiosk-vh, 100vh);
     background-color: var(--color-paper-2);
     color: var(--color-paper-12);
+  }
+
+  html[data-kiosk-fit]:not([data-kiosk-fit="1"]) .kiosk-frame {
+    padding-block: var(--kiosk-safe);
+    padding-inline: var(--kiosk-safe);
   }
 }

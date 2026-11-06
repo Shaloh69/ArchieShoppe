@@ -6,9 +6,9 @@
   .ce {
     display: flex;
     flex-direction: column;
-    gap: var(--spacing-sp-5);
-    min-height: 100vh;
-    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+    gap: var(--spacing-sp-4);
+    min-height: var(--kiosk-page-vh, 100vh);
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-5);
   }
 
   .ce-code {

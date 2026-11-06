@@ -31,8 +31,8 @@ components/screen-header). It is the seller's twin of the gated /buy pickup-code
 - Empty (Check disabled), typed, checking (request held), refused (the API's reason in words, boxes shake and clear, the reason
   stays until typing resumes), accepted (green boxes, the item, its locker and the days, then the move on after 1.4 s), the API down
   ("Could not reach UniThrift just now"). Reduced motion: the rest frames. A USB keyboard types and Enter checks.
-- Known, inherited from the shared code screen and the gated /buy: the page is 1939 to 1947 px tall, 19 to 27 px past the 1920 kiosk
-  screen. Owed as one follow-up for all three code screens (/buy, /sell/code, /return), not fixed per page.
+- Fixed 2026-11-07 (it was inherited from the shared code screen and the gated /buy: 1939 to 1947 px tall, 19 to 27 px past the 1920 kiosk
+  screen): the shared code screen now has tighter gaps, and every /buy and /sell/code baseline is exactly 1920 px. /return gets it when rebuilt.)
 
 ## Works check (CLAUDE.md §1.2)
 
