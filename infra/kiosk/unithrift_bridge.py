@@ -91,14 +91,64 @@ REPLAY_MAX_EVENTS = 200
 REPLAY_MAX_AGE_S = 300
 
 # Single-instance guard. Two bridges fight over one COM port and the device's single
-# espConnections slot on the server. A bound socket is the check that cannot be fooled:
-# enumerating processes lies when the bridge runs as SYSTEM.
+# espConnections slot on the server. Enumerating processes lies when the bridge runs as SYSTEM.
+#
+# On Windows this is a named mutex: the OS releases it the moment the process dies, so it can
+# never go stale, and nothing else on the machine can take it. It used to be a bound socket on
+# 127.0.0.1:49678, which sits in Windows' dynamic port range (49152-65535): when any other program
+# happened to get 49678 as its temporary port, every bridge start refused with "another bridge is
+# already running" and the lockers stopped answering (found 2026-11-07 on the dev machine, where
+# the bridge end-to-end tests failed exactly that way). Global\ covers every session (the SYSTEM
+# task and a logged-in user); a process without the right to create global objects falls back to
+# its own session's namespace. The socket remains the check on other systems.
 SINGLE_INSTANCE_PORT = 49678
+SINGLE_INSTANCE_MUTEX = "UniThriftKioskBridge"
 _instance_lock = None
+
+
+def _claim_windows_mutex():
+    import ctypes
+    from ctypes import wintypes
+
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    kernel32.CreateMutexW.argtypes = [wintypes.LPVOID, wintypes.BOOL, wintypes.LPCWSTR]
+    kernel32.CreateMutexW.restype = wintypes.HANDLE
+    error_already_exists, error_access_denied = 183, 5
+    for scope in ("Global\\", "Local\\"):
+        handle = kernel32.CreateMutexW(None, False, scope + SINGLE_INSTANCE_MUTEX)
+        err = ctypes.get_last_error()
+        if handle and err == error_already_exists:
+            kernel32.CloseHandle(handle)
+            return False
+        if handle:
+            return handle  # held for the life of the process; Windows closes it on exit
+        if err == error_access_denied and scope == "Global\\":
+            # Either a bridge running as SYSTEM holds it (we may not open it), or this process may not create global objects.
+            # Opening by name tells them apart: "not found" means nobody holds it, so try this session's namespace instead.
+            kernel32.OpenMutexW.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.LPCWSTR]
+            kernel32.OpenMutexW.restype = wintypes.HANDLE
+            synchronize, error_file_not_found = 0x00100000, 2
+            other = kernel32.OpenMutexW(synchronize, False, scope + SINGLE_INSTANCE_MUTEX)
+            open_err = ctypes.get_last_error()
+            if other:
+                kernel32.CloseHandle(other)
+                return False
+            if open_err != error_file_not_found:
+                return False
+        # Could not create the object in this namespace: try the next one.
+    return None
 
 
 def claim_single_instance():
     global _instance_lock
+    if sys.platform == "win32":
+        held = _claim_windows_mutex()
+        if held is False:
+            return False
+        if held:
+            _instance_lock = held
+            return True
+        # Neither namespace was usable: fall through to the socket check rather than run unguarded.
     sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     try:
         # No SO_REUSEADDR on purpose: the point is to FAIL when the port is taken.

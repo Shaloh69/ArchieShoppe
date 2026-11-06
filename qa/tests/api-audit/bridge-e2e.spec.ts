@@ -27,7 +27,8 @@ test.describe.configure({ mode: 'serial' });
 
 const WS_BASE = API_URL.replace(/^http/, 'ws');
 const BRIDGE = path.resolve(__dirname, '../../../infra/kiosk/unithrift_bridge.py');
-const PYTHON = process.env.PYTHON ?? 'python';
+// Windows dev machines often have only the py launcher (`python` is a Store alias there).
+const PYTHON = process.env.PYTHON ?? (process.platform === 'win32' ? 'py' : 'python');
 
 type Json = Record<string, unknown>;
 
