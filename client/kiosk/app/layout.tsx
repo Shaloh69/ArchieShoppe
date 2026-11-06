@@ -8,6 +8,7 @@ import { KioskIdleGuard } from "@/components/unithrift/kiosk-idle-guard";
 import { KioskConnectionGuard } from "@/components/unithrift/kiosk-connection-guard";
 import { fontSans, fontDisplay, fontMono, fontTitle, fontText } from "@/config/fonts";
 import { RouteTransition } from "./route-transition";
+import { KioskFit } from "@/components/kiosk-fit/kiosk-fit";
 
 export const metadata: Metadata = {
   title: "UniThrift Kiosk",
@@ -47,6 +48,7 @@ export default function RootLayout({
       >
         {/* Forced light: the beige tokens have no dark variant, and the old "dark" default
             ran HeroUI's dark palette under them (Input labels #ECEDEE on beige, ~1.1:1). */}
+        <KioskFit />
         <Providers themeProps={{ attribute: "class", defaultTheme: "light", forcedTheme: "light" }}>
           <KioskConnectionGuard>
             <KioskIdleGuard>
