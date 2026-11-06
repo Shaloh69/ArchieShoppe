@@ -1,0 +1,5 @@
+{
+  "target": "/harness/pages/kiosk-welcome",
+  "existingRoute": "/welcome",
+  "fixtures": []
+}

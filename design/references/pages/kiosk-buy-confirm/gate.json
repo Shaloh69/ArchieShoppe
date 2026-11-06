@@ -1,0 +1,5 @@
+{
+  "target": "/harness/pages/kiosk-buy-confirm",
+  "existingRoute": "/buy/confirm",
+  "fixtures": []
+}

@@ -1,0 +1,5 @@
+{
+  "target": "/harness/pages/kiosk-not-found",
+  "existingRoute": "/no-such-screen",
+  "fixtures": []
+}

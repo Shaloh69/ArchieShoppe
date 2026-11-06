@@ -1,0 +1,5 @@
+{
+  "target": "/harness/pages/kiosk-sell-place",
+  "existingRoute": "/sell/place",
+  "fixtures": []
+}

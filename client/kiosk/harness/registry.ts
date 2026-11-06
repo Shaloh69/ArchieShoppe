@@ -16,6 +16,7 @@ import UnlockCountdownHarness from "./motion/unlock-countdown";
 import CaptureCountdownHarness from "./motion/capture-countdown";
 import SuccessCelebrationHarness from "./motion/success-celebration";
 import IdleWarningHarness from "./motion/idle-warning";
+import KioskErrorHarness from "./pages/kiosk-error";
 
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
@@ -51,4 +52,5 @@ export const HARNESS: Record<string, HarnessEntry> = {
   "motion/success-celebration": { title: "Success celebration", reference: "design/references/motion/success-celebration/", component: SuccessCelebrationHarness },
   "motion/idle-warning": { title: "Idle warning", reference: "design/references/motion/idle-warning/", component: IdleWarningHarness },
   "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
+  "pages/kiosk-error": { title: "Error screen", reference: "design/references/pages/kiosk-error/", component: KioskErrorHarness },
 };

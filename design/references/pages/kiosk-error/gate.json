@@ -1,0 +1,5 @@
+{
+  "target": "/harness/pages/kiosk-error",
+  "existingRoute": "/harness/pages/kiosk-error?view=before",
+  "fixtures": []
+}
