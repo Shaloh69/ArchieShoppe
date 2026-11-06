@@ -49,12 +49,10 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- Session 6: GATED motion/screen-transitions, attract-loop, capture-countdown, success-celebration (all PASS 9/9).
-  **OWED: motion/code-entry-feedback, motion/unlock-countdown, motion/idle-warning.** None is a code failure: their gates
-  died on environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch at startup, which also made the
-  whole kiosk suite fail; then port 3003 busy mid-restart). Fixed since: the idle-warning works spec's clock timing
-  (71246dc); scratchpad `restart-app.ps1` now retries the restart up to 3 times when the server answers 500. On a healthy
-  server the whole kiosk suite passes 45/45 and each item's works spec and visual set pass. Re-gate them with `q6k.sh`.
+- None owed at the end of session 6 (2026-11-06): all seven kiosk motion items GATED (PASS 9/9). Their earlier failures were
+  environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch; port 3003 busy mid-restart) and two
+  test-timing bugs in the idle-warning works spec (now waits for hydration, holds the fake clock for its rest check).
+  Scratchpad `restart-app.ps1` retries the restart up to 3 times when the server answers 500.
 - None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
   browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
   wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
@@ -89,8 +87,8 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Works: 7 specs, 17 tests pass (code-entry against a real order's code, capture with the fake camera and a real
   CameraCapture row; those two create listings and ran serially). Baselines written and read; compare + verdicts
   written; `gate --static` OK for all seven; INDEX Refs/Built/Works [x]. Commit d6aefc7.
-- **Gates RUNNING** (`q6k.sh`, in INDEX order). Read `gate6-summary.txt`; tick INDEX Gated on PASS; on FAIL read the item's
-  `review/GATE.md`, fix, re-gate, and list it under Owed gates.
+- **All seven GATED** (commits fd6480a: unique class and keyframe names after the gate caught collisions with the gated
+  attract-art sprite and old unlayered globals; 71246dc and 366e098: idle-warning spec timing).
 
 ## 2026-11-06 (session 5): ALL existing shop pages rebuilt, switched and GATED; kiosk components + instruction art GATED
 
@@ -3816,8 +3814,7 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 > **CURRENT (2026-11-06, session 6), read this first; everything below in this section is history.** Phase 5D.
-> 1. Read scratchpad `gate6-summary.txt` (or each item's `review/GATE.md`) for the seven kiosk motion gates; tick INDEX
->    Gated on PASS; fix and re-gate any FAIL (list it under Owed gates).
+> 1. The seven kiosk motion items are GATED (session 6). Nothing owed.
 > 2. Then the kiosk pages in INDEX order (welcome, buy, buy-login, buy-browse, buy-item-id, buy-confirm, buy-success,
 >    sell-code, sell-slot, sell-place, return, error, not-found, then NEW help, out-of-service, my-orders, my-listings):
 >    `review/before-1080x1920.png` FIRST for every existing page (old route, before any code), then a different layout and

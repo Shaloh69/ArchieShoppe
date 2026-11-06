@@ -1,6 +1,6 @@
 # Gate: motion/idle-warning
 
-2026-11-06T14:19:28.810Z, at 4de8033 + uncommitted changes. Verdict: **FAIL**
+2026-11-06T14:23:13.067Z, at 366e098 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -30,40 +30,30 @@ all captures present
 maxDiffPixelRatio 0.005
 ```
 
-## FAIL: 5 works
+## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/kiosk/motion-idle-warning.works.spec.ts --project=works-kiosk --reporter=line (12 s)
-      21 |   await expect(prompt).toHaveCount(0);
-      22 |   for (let i = 0; i < 20 && !(await prompt.count()); i++) await page.clock.runFor(500);
-    > 23 |   await expect(prompt).toHaveAttribute('data-idle-prompt', /^1[45]$/);
-         |                        ^
-      24 |   expect(await animationsOf(prompt)).toEqual(['idle-dim:400']);
-      25 |   expect(await animationsOf(page.locator('.idle-card'))).toEqual(['idle-rise:320+80']);
-      26 |   expect(await animationsOf(page.locator('.idle-count'))).toEqual(['idle-tick:200']);
-        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\works\kiosk\motion-idle-warning.works.spec.ts:23:24
-    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    design\screenshots\test-runs\motion-idle-warning.works--105a7-and-the-last-five-pulse-red-works-kiosk\test-failed-1.png
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: design\screenshots\test-runs\motion-idle-warning.works--105a7-and-the-last-five-pulse-red-works-kiosk\error-context.md
-  1 failed
-    [works-kiosk] › qa\tests\works\kiosk\motion-idle-warning.works.spec.ts:12:5 › the prompt dims in, rises, ticks, and the last five pulse red 
-  2 passed (10.6s)
+npx playwright test qa/tests/works/kiosk/motion-idle-warning.works.spec.ts --project=works-kiosk --reporter=line (7 s)
+Running 3 tests using 3 workers
+[1/3] [works-kiosk] › qa\tests\works\kiosk\motion-idle-warning.works.spec.ts:12:5 › the prompt dims in, rises, ticks, and the last five pulse red
+[2/3] [works-kiosk] › qa\tests\works\kiosk\motion-idle-warning.works.spec.ts:49:5 › reduced motion: the prompt and its count, nothing moves
+[3/3] [works-kiosk] › qa\tests\works\kiosk\motion-idle-warning.works.spec.ts:64:5 › wired into the kiosk: a real route warns at 30 s and returns to /welcome at 45 s
+  3 passed (5.9s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 6 files in design/baselines/redesign/kiosk/motion-idle-warning.visual.spec.ts
-run 1: PASS in 6 s (3 passed (4.5s))
-run 2: PASS in 6 s (3 passed (4.3s))
-run 3: PASS in 6 s (3 passed (4.3s))
+run 1: PASS in 6 s (3 passed (4.0s))
+run 2: PASS in 5 s (3 passed (3.8s))
+run 3: PASS in 5 s (3 passed (3.8s))
 ```
 
 ## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (71 s)
+npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (69 s)
 [32/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\elements-qr-code.visual.spec.ts:9:5 › qr block harness @elements/qr-code
 [33/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:8:5 › attract-loop slide-0 @motion/attract-loop
 [34/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:15:5 › attract-loop slide-1 @motion/attract-loop
@@ -78,7 +68,7 @@ npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snap
 [43/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-unlock-countdown.visual.spec.ts:8:5 › unlock-countdown frames @motion/unlock-countdown
 [44/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-attract-art.visual.spec.ts:8:5 › attract art harness @sprites/attract-art
 [45/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-instruction-art.visual.spec.ts:8:5 › instruction art harness @sprites/instruction-art
-  45 passed (1.2m)
+  45 passed (1.1m)
 ```
 
 ## PASS: 8 typecheck
@@ -92,11 +82,7 @@ npx tsc --noEmit -p . (4 s)
 ## PASS: 9 build
 
 ```
-npx next build (27 s)
-├ ○ /buy/login                           11.3 kB         401 kB
-├ ○ /buy/success                         4.77 kB         395 kB
-├ ƒ /harness/[[...item]]                 14.9 kB         305 kB
-├ ○ /return                              1.73 kB         396 kB
+npx next build (29 s)
 ├ ○ /sell                                  135 B         103 kB
 ├ ○ /sell/code                           2.56 kB         397 kB
 ├ ○ /sell/place                          3.54 kB         394 kB
@@ -108,4 +94,8 @@ npx next build (27 s)
   └ other shared chunks (total)          2.17 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
+(node:22136) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/kiosk/hero.ts?id=1793974974007 is not specified and it doesn't parse as CommonJS.
+Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
+To eliminate this warning, add "type": "module" to D:\Projects-Shem\Thesis\2026\ArchieShoppe\client\kiosk\package.json.
+(Use `node --trace-warnings ...` to show where the warning was created)
 ```

@@ -317,7 +317,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | unlock-countdown | Locker open 5 s | `motion/unlock-countdown/` | [x] | [x] | [x] | [x] |
 | capture-countdown | 3-2-1 capture | `motion/capture-countdown/` | [x] | [x] | [x] | [x] |
 | success-celebration | Task done | `motion/success-celebration/` | [x] | [x] | [x] | [x] |
-| idle-warning | Idle timeout warning | `motion/idle-warning/` | [x] | [x] | [x] | [ ] |
+| idle-warning | Idle timeout warning | `motion/idle-warning/` | [x] | [x] | [x] | [x] |
 | press-feedback | Touch press feedback (shared template: motion/press-feedback/) | — | — | — | — | — |
 
 ## kiosk / pages
