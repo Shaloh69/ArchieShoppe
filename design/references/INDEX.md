@@ -325,9 +325,9 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
 | welcome | /welcome | `pages/kiosk-welcome/` | [x] | [x] | [x] | [x] |
-| buy | /buy (pickup code) | `pages/kiosk-buy/` | [ ] | [ ] | [ ] | [ ] |
-| buy-login | /buy/login | `pages/kiosk-buy-login/` | [ ] | [ ] | [ ] | [ ] |
-| buy-browse | /buy/browse | `pages/kiosk-buy-browse/` | [ ] | [ ] | [ ] | [ ] |
+| buy | /buy (pickup code) | `pages/kiosk-buy/` | [x] | [x] | [x] | [x] |
+| buy-login | /buy/login | `pages/kiosk-buy-login/` | [x] | [x] | [x] | [x] |
+| buy-browse | /buy/browse | `pages/kiosk-buy-browse/` | [x] | [x] | [x] | [x] |
 | buy-item-id | /buy/item/[id] | `pages/kiosk-buy-item-id/` | [ ] | [ ] | [ ] | [ ] |
 | buy-confirm | /buy/confirm | `pages/kiosk-buy-confirm/` | [ ] | [ ] | [ ] | [ ] |
 | buy-success | /buy/success (open locker) | `pages/kiosk-buy-success/` | [ ] | [ ] | [ ] | [ ] |

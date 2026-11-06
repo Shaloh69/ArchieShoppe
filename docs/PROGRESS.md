@@ -53,8 +53,8 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   only on stale generated types (`.next/types`, `.next-gate/types` of moved routes): the scratchpad queue `q7k2.sh` now clears
   both before every gate. **pages/kiosk-buy** first gate FAILED only at 7 suite, because the full suite picked up the
   buy-login visual spec written ahead with no baselines (my error: unrouted screens' specs are parked `.pending` now); steps
-  1-6, 8, 9 passed. **Re-gate running** with buy-login and buy-browse (`q7k2.sh pages/kiosk-buy pages/kiosk-buy-login
-  pages/kiosk-buy-browse`, logs `gate7-<item>.log`). Read the logs; tick INDEX on PASS; on FAIL list here and redo.
+  1-6, 8, 9 passed. **All three then GATED (PASS 9/9 each, 2026-11-07)**: buy, buy-login, buy-browse. Nothing owed. (Was: re-gate (`q7k2.sh pages/kiosk-buy pages/kiosk-buy-login
+  pages/kiosk-buy-browse`, logs `gate7-<item>.log`).)
 - None owed at the end of session 6 (2026-11-06): all seven kiosk motion items GATED (PASS 9/9). Their earlier failures were
   environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch; port 3003 busy mid-restart) and two
   test-timing bugs in the idle-warning works spec (now waits for hydration, holds the fake clock for its rest check).
@@ -3874,8 +3874,7 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
-> 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome. Gates running: buy, buy-login, buy-browse (see Owed
->    gates). Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
+> 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome, buy, buy-login, buy-browse. Nothing owed. Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
 >    and works spec still to write). Next: route /buy/item/[id] (remove `app/(old)/buy/item`, add `app/(rebuilt)/buy/item/[id]`,
 >    unpark the spec, retire the old `kiosk-buy-item-detail` baseline and update the deep flow in kiosk-visual and
 >    kiosk-buy-flow: the old 'Confirm purchase' button is now "Buy for ₱…" `[data-bi-buy]`), then buy-confirm, buy-success.
