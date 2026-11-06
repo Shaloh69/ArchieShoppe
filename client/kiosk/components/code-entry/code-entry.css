@@ -1,0 +1,139 @@
+/* Reference: design/references/pages/kiosk-buy/
+   The kiosk's code screens at touch scale: header, the boxes and their line, the keypad tray, one full-width Check (ink, the
+   template's primary), links under it. The line under the boxes keeps its height in every state so nothing jumps. */
+
+@layer components {
+  .ce {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+  }
+
+  .ce-code {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+  }
+
+  .ce-line {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 112px;
+    text-align: center;
+  }
+
+  .ce-line p {
+    margin: 0;
+  }
+
+  .ce-wrong {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    color: var(--color-critical-11);
+    font-weight: 600;
+  }
+
+  .ce-found {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-3) var(--spacing-sp-5);
+    border: 2px solid var(--color-positive-8);
+    border-radius: var(--radius-card);
+    background-color: var(--color-positive-3);
+    color: var(--color-positive-12);
+    text-align: left;
+  }
+
+  .ce-found p {
+    margin: 0;
+  }
+
+  .ce-found > svg {
+    color: var(--color-positive-9);
+  }
+
+  .ce-pad {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    margin-top: auto;
+  }
+
+  .ce-check {
+    min-height: 112px;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--color-paper-11);
+    touch-action: manipulation;
+  }
+
+  .ce-check:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-paper-11);
+  }
+
+  .ce-check:disabled {
+    background-color: var(--color-paper-5);
+    color: var(--color-paper-11);
+    box-shadow: none;
+  }
+
+  .ce-check:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .ce-foot {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--spacing-sp-4);
+  }
+
+  /* A link under the Check button: a quiet pill at the secondary target size. */
+  .ce-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    min-height: var(--kiosk-target-secondary);
+    padding: 0 var(--spacing-sp-5);
+    border: 2px solid var(--color-paper-7);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-12);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .ce-link:active {
+    background-color: var(--color-paper-4);
+  }
+
+  .ce-link:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .ce-found {
+      animation: ce-found-in 320ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+  }
+
+  @keyframes ce-found-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .ce * {
+    animation: none !important;
+  }
+}
