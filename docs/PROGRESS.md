@@ -52,8 +52,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
   browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
   wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
-  camera-capture, locker-unlock, idle-prompt, instruction-art). kiosk sprites/attract-art: gate was running at the last
-  write: read `gate5-summary.txt` (session scratchpad) or re-run `npm run gate -- sprites/attract-art`.
+  camera-capture, locker-unlock, idle-prompt, instruction-art, attract-art).
 - Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the gated app's projects; CLAUDE.md §0.3 wants admin's
   whole visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3).
 

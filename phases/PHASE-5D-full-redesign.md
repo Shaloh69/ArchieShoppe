@@ -286,7 +286,7 @@ after a backup.
       each with two checked references, works and gated. Everything the shop already has is reused
       at touch scale, not rebuilt (`INDEX.md` rows marked —).
       2026-11-06: qr-code, screen-header, keypad, overlay, camera-capture, locker-unlock, idle-prompt and
-      instruction-art GATED; attract-art built (gate running). Left: the kiosk-only motion items.
+      instruction-art and attract-art GATED. Left: the kiosk-only motion items.
 - [ ] `kiosk/pages`: every page, existing and NEW, works and gated (existing pages rebuilt
       with a different layout and new content, before/after captured; built from the template via
       `gate.json` `reuses`), including the open-locker button and its 5 s countdown on the real

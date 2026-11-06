@@ -296,7 +296,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 |---|---|---|---|---|---|---|
 | mascot | Mascot poses at kiosk scale (shared template: sprites/mascot/) | — | — | — | — | — |
 | icon-set | Icon set (shared template: sprites/icon-set/) | — | — | — | — | — |
-| attract-art | Idle-screen artwork | `sprites/attract-art/` | [x] | [x] | [x] | [ ] |
+| attract-art | Idle-screen artwork | `sprites/attract-art/` | [x] | [x] | [x] | [x] |
 | instruction-art | How to place / take an item | `sprites/instruction-art/` | [x] | [x] | [x] | [x] |
 
 ## kiosk-only / loading
