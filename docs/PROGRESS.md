@@ -60,6 +60,21 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the gated app's projects; CLAUDE.md §0.3 wants admin's
   whole visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3).
 
+## 2026-11-06, 22:30: DEPLOY ATTEMPTED, NOT DONE (upload too slow); owner's standing go-ahead to deploy after finishing
+
+- Owner: "Go always deploy after finishing." (standing authorization; never covers the integration -> main merge).
+- Done: local production `next build` of shop, admin and kiosk (`NEXT_DIST_DIR=.next-gate`, empty NEXT_PUBLIC_*), server
+  `tsc` clean; **live MySQL backup** `E:\UniThrift\backups\mysql\unithrift_2026-11-06_2229.sql` (921,751 bytes, task
+  result 0, mirrored to D:). Only migration pending on live: `20261105020000_notifications` (additive table).
+- **Not done: the transfer.** The incremental bundle `3fc519f..redesign/phase-5d-full-redesign` is 211 MB (baseline and
+  reference PNGs); this machine's uplink to the server was ~583 ms ping and a 2 MB scp did not finish in minutes, so
+  every attempt reset. Partial files on the server were removed. **Live is unchanged: `3fc519f`, all tasks Running.**
+- To finish on a better connection: `git bundle create unithrift.bundle 3fc519f..redesign/phase-5d-full-redesign`, scp to
+  `E:/UniThrift/unithrift.bundle`, then over ssh `powershell -ExecutionPolicy Bypass -File
+  E:\UniThrift\repo\infra\server\deploy.ps1 -Branch redesign/phase-5d-full-redesign`; verify `deployed-commit.txt`,
+  `/api/health`, the notifications migration, and the shop's / and /browse through the tunnel. Take a fresh backup
+  first if any real orders came in meanwhile.
+
 ## 2026-11-06, LATEST (session 6): the seven kiosk motion items built, works-proven, gates running
 
 - Environment: the machine had restarted (Docker Desktop, MySQL, API and kiosk were all down). Started Docker Desktop, waited
