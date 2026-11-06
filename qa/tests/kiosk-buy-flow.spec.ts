@@ -146,8 +146,8 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
   // these two routes had never been hit yet this dev-server session — the default 5s
   // expect timeout flaked on exactly that compile, not on anything this test is for.
   await expect(page).toHaveURL(/\/buy\/item\//, { timeout: 15_000 });
-  await expect(page.getByText('Includes')).toBeVisible(); // honest service-fee breakdown
-  await page.getByRole('button', { name: 'Confirm purchase' }).click();
+  await expect(page.getByText('Service fee', { exact: true })).toBeVisible(); // honest service-fee breakdown
+  await page.locator('[data-bi-buy]').click();
 
   await expect(page).toHaveURL(/\/buy\/confirm/, { timeout: 15_000 });
   await page.getByRole('button', { name: 'Confirm' }).click();

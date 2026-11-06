@@ -328,7 +328,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | buy | /buy (pickup code) | `pages/kiosk-buy/` | [x] | [x] | [x] | [x] |
 | buy-login | /buy/login | `pages/kiosk-buy-login/` | [x] | [x] | [x] | [x] |
 | buy-browse | /buy/browse | `pages/kiosk-buy-browse/` | [x] | [x] | [x] | [x] |
-| buy-item-id | /buy/item/[id] | `pages/kiosk-buy-item-id/` | [ ] | [ ] | [ ] | [ ] |
+| buy-item-id | /buy/item/[id] | `pages/kiosk-buy-item-id/` | [x] | [x] | [x] | [x] |
 | buy-confirm | /buy/confirm | `pages/kiosk-buy-confirm/` | [ ] | [ ] | [ ] | [ ] |
 | buy-success | /buy/success (open locker) | `pages/kiosk-buy-success/` | [ ] | [ ] | [ ] | [ ] |
 | sell-code | /sell/code | `pages/kiosk-sell-code/` | [ ] | [ ] | [ ] | [ ] |

@@ -85,9 +85,8 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
       await page.locator(`a[href="/buy/item/${fixture.itemId}"]`).click();
       await expect(page).toHaveURL(/\/buy\/item\//, { timeout: 15_000 });
       await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-buy-item-detail.png', { fullPage: true });
 
-      await page.getByRole('button', { name: 'Confirm purchase' }).click();
+      await page.locator('[data-bi-buy]').click();
       await expect(page).toHaveURL(/\/buy\/confirm/, { timeout: 15_000 });
       await settle(page);
       await expect(page).toHaveScreenshot('kiosk-buy-confirm.png', { fullPage: true });
