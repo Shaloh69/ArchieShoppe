@@ -311,8 +311,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 
 | Item | What | Folder | Refs | Built | Works | Gated |
 |---|---|---|---|---|---|---|
-| screen-transitions | Forward / back / reset | `motion/screen-transitions/` | [x] | [x] | [x] | [ ] |
-| attract-loop | Idle attract loop | `motion/attract-loop/` | [x] | [x] | [x] | [ ] |
+| screen-transitions | Forward / back / reset | `motion/screen-transitions/` | [x] | [x] | [x] | [x] |
+| attract-loop | Idle attract loop | `motion/attract-loop/` | [x] | [x] | [x] | [x] |
 | code-entry-feedback | Typed / accepted / rejected | `motion/code-entry-feedback/` | [x] | [x] | [x] | [ ] |
 | unlock-countdown | Locker open 5 s | `motion/unlock-countdown/` | [x] | [x] | [x] | [ ] |
 | capture-countdown | 3-2-1 capture | `motion/capture-countdown/` | [x] | [x] | [x] | [ ] |

@@ -49,7 +49,8 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- Session 6: the seven kiosk motion items are gating (results in scratchpad `gate6-summary.txt`); none failed yet.
+- Session 6: GATED motion/screen-transitions, motion/attract-loop. **OWED: motion/code-entry-feedback** (its gate never ran its
+  test steps: port 3003 busy while the kiosk dev server restarted, EADDRINUSE in 3 s; re-gate alone). Others still gating.
 - None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
   browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
   wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
