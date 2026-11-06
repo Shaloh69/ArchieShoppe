@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/pages/kiosk-buy-login/
    Touch scale: the header, one raised form card with 88 px fields and a 112 px Sign in, two cards side by side (what you can
    do once in; sign up by QR), the shared-screen line at the foot. */

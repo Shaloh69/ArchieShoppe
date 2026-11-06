@@ -35,7 +35,13 @@ export default function RootLayout({
       lang="en"
       {...qaModeAttributes}
     >
-      <head />
+      <head>
+        {/* The CSS layer order, declared first so no stylesheet can set it. In the production build a component stylesheet's
+            @layer components block came ahead of Tailwind's, which put components UNDER base: its reset (margin 0, padding 0)
+            then beat every component's padding and margin (the kiosk lost its side gutters and its centring on the real
+            screen while the dev server, where the order is right, looked correct). */}
+        <style dangerouslySetInnerHTML={{ __html: "@layer properties, theme, base, components, utilities;" }} />
+      </head>
       <body
         className={clsx(
           "min-h-screen bg-surface-bg-0 text-text-1 font-sans antialiased",

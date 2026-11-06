@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/motion/attract-loop/
 
    Each slide (ref-01): the picture arrives first (scale 0.92 → 1 and a fade, 520 ms), then the words rise 16 px and fade

@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/pages/kiosk-buy-browse/
    Touch scale: the header, a wallet line, category chips (88 px, a count after the label, ink when pressed, as the template's
    chips) and a two-way order switch, then one column of 224 px rows (photo 1:1, words, price and fit). */

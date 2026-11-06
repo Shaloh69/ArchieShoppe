@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/pages/kiosk-welcome/
    One portrait 1080x1920 screen at touch scale (styles/kiosk-scale.css): the kiosk gutter on both sides, targets of
    --kiosk-target or more, the template's paper, ink and marigold. IDLE: brand bar, the attract loop filling the middle, the

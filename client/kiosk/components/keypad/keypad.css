@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/components/keypad/ (ref-01 big keys on a tray, the action row apart; ref-02 digits behind
    their own divider, function keys quieter). Kiosk touch scale: client/kiosk/styles/kiosk-scale.css (--kiosk-key 120 px). */
 

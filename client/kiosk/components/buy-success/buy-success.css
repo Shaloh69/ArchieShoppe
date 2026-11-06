@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/pages/kiosk-buy-success/
    Touch scale: the header, the celebration, the order (item, locker, the code as six large boxes), the locker ring and its Open
    locker button, then Leave / Continue to photo at the foot. Button rules follow the gated buy-confirm screen. */

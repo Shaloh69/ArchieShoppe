@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/pages/kiosk-buy-confirm/
    Touch scale: the header, the item in one row, the wallet ledger (now, minus this, after), what happens next, then Pay and a
    quiet Back at the foot. Button, state and bone rules follow the gated buy-item screen. */

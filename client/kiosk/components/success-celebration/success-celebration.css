@@ -1,3 +1,4 @@
+@layer properties, theme, base, components, utilities; /* the order is declared here too so the first stylesheet loaded fixes it: see app/layout.tsx */
 /* Reference: design/references/motion/success-celebration/
 
    Ref-01's order, at kiosk scale: the outline ring draws (320 ms), the circle fills from the centre (200 ms, from 280 ms),
