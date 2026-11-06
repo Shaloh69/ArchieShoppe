@@ -281,12 +281,13 @@ after a backup.
 
 ## 5D.5 — Kiosk, same order (portrait 1080x1920 only; the revamp applies)
 
-- [~] Kiosk items with no shop equivalent (screen-header, keypad, overlay, camera-capture,
+- [x] Kiosk items with no shop equivalent (screen-header, keypad, overlay, camera-capture,
       locker-unlock, idle-prompt, qr-code, attract-art, instruction-art, and the kiosk-only motion):
       each with two checked references, works and gated. Everything the shop already has is reused
       at touch scale, not rebuilt (`INDEX.md` rows marked —).
       2026-11-06: qr-code, screen-header, keypad, overlay, camera-capture, locker-unlock, idle-prompt and
-      instruction-art and attract-art GATED. Left: the kiosk-only motion items.
+      instruction-art and attract-art GATED. Session 6: all seven kiosk-only motion items GATED (screen-transitions,
+      attract-loop, code-entry-feedback, unlock-countdown, capture-countdown, success-celebration, idle-warning).
 - [ ] `kiosk/pages`: every page, existing and NEW, works and gated (existing pages rebuilt
       with a different layout and new content, before/after captured; built from the template via
       `gate.json` `reuses`), including the open-locker button and its 5 s countdown on the real
