@@ -17,11 +17,11 @@ async function watch(page: import('@playwright/test').Page) {
     const w = window as unknown as { seen: string[] };
     w.seen = [];
     const note = (el: Element) => {
-      const anims = [el, ...el.querySelectorAll('svg, circle')].flatMap((n) => n.getAnimations().map((a) => `${(a as CSSAnimation).animationName}:${(a.effect as KeyframeEffect).getTiming().duration}`));
+      const anims = [el, ...Array.from(el.querySelectorAll('svg, circle'))].flatMap((n) => n.getAnimations().map((a: Animation) => `${(a as CSSAnimation).animationName}:${(a.effect as KeyframeEffect).getTiming().duration}`));
       w.seen.push(`${el.getAttribute('data-cam-count') ?? 'flash'}=${anims.join(',')}`);
     };
     new MutationObserver((ms) => {
-      for (const m of ms) for (const n of m.addedNodes) {
+      for (const m of ms) for (const n of Array.from(m.addedNodes)) {
         if (!(n instanceof Element)) continue;
         if (n.matches('[data-cam-count], [data-cam-flash]')) note(n);
         n.querySelectorAll?.('[data-cam-count], [data-cam-flash]').forEach(note);

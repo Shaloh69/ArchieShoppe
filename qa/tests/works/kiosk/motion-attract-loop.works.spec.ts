@@ -18,15 +18,15 @@ test('slides cycle with their entrance, and a touch wakes once', async ({ page }
   expect(await animationsOf(page.locator('[data-attract-start]'))).toEqual(['attract-breathe:2400']);
 
   await expect(loop).toHaveAttribute('data-attract-slide', 'sell', { timeout: 3_000 });
-  expect(await animationsOf(page.locator('.attract-art'))).toEqual(['attract-art-in:520']);
-  expect(await animationsOf(page.locator('.attract-words'))).toEqual(['attract-words-in:420+160']);
-  await expect(page.locator('.attract-title')).toHaveText('Sell what you no longer use');
+  expect(await animationsOf(page.locator('.aloop-art'))).toEqual(['attract-art-in:520']);
+  expect(await animationsOf(page.locator('.aloop-words'))).toEqual(['attract-words-in:420+160']);
+  await expect(page.locator('.aloop-title')).toHaveText('Sell what you no longer use');
   await expect(loop).toHaveAttribute('data-attract-slide', 'return', { timeout: 3_000 });
   await expect(loop).toHaveAttribute('data-attract-slide', 'pickup', { timeout: 3_000 });
 
-  await page.locator('.attract-title').dblclick();
+  await page.locator('.aloop-title').dblclick();
   await expect(loop).toHaveAttribute('data-attract', 'waking');
-  expect(await animationsOf(page.locator('.attract-slide'))).toEqual(['attract-wake:300']);
+  expect(await animationsOf(page.locator('.aloop-slide'))).toEqual(['attract-wake:300']);
   await expect(page.locator('[data-live-wakes]')).toHaveAttribute('data-live-wakes', '1');
   const slide = await loop.getAttribute('data-attract-slide');
   await page.waitForTimeout(2_000);
@@ -48,7 +48,7 @@ test('reduced motion: slides still change, nothing moves', async ({ page }) => {
   await page.goto('/harness/motion/attract-loop?view=live&ms=1200', { waitUntil: 'load', timeout: 60_000 });
   const loop = page.locator('[data-attract]');
   await expect(loop).toHaveAttribute('data-attract-slide', 'sell', { timeout: 3_000 });
-  expect(await animationsOf(page.locator('.attract-art'))).toEqual([]);
+  expect(await animationsOf(page.locator('.aloop-art'))).toEqual([]);
   expect(await animationsOf(page.locator('[data-attract-start]'))).toEqual([]);
 });
 

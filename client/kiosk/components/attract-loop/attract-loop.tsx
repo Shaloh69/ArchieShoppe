@@ -61,7 +61,7 @@ export function AttractLoop({ slides, intervalMs = ATTRACT_INTERVAL_MS, onWake, 
   const slide = slides[index];
   return (
     <section
-      className="attract"
+      className="aloop"
       data-attract={waking ? "waking" : "idle"}
       data-attract-slide={slide.id}
       aria-roledescription="carousel"
@@ -71,21 +71,21 @@ export function AttractLoop({ slides, intervalMs = ATTRACT_INTERVAL_MS, onWake, 
         if (e.key === "Enter" || e.key === " ") wake();
       }}
     >
-      <div key={slide.id} className="attract-slide" aria-live="polite">
-        <div className="attract-art">{slide.art}</div>
-        <div className="attract-words">
-          <h2 className="attract-title type-display">{slide.title}</h2>
-          <p className="attract-line type-body-lg">{slide.line}</p>
+      <div key={slide.id} className="aloop-slide" aria-live="polite">
+        <div className="aloop-art">{slide.art}</div>
+        <div className="aloop-words">
+          <h2 className="aloop-title type-display">{slide.title}</h2>
+          <p className="aloop-line type-body-lg">{slide.line}</p>
         </div>
       </div>
 
-      <div className="attract-dots" aria-hidden>
+      <div className="aloop-dots" aria-hidden>
         {slides.map((s, i) => (
-          <span key={s.id} className="attract-dot" data-on={i === index ? "" : undefined} />
+          <span key={s.id} className="aloop-dot" data-on={i === index ? "" : undefined} />
         ))}
       </div>
 
-      <button type="button" className="attract-start type-body-lg" data-attract-start="" onClick={wake}>
+      <button type="button" className="aloop-start type-body-lg" data-attract-start="" onClick={wake}>
         {startLabel}
       </button>
     </section>

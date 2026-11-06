@@ -27,7 +27,7 @@ Status: references saved 2026-11-06, each opened and looked at (frame strips of 
 
 ## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
 
-On `?live=1` (the real `Keypad` and `CodeSlots` against `verify-personal-code` with open:false, a real HELD order): each typed box runs `code-slot-pop` 180 ms; a code the API refuses runs `code-slots-shake` 360 ms and `code-slot-wrong` 160 ms, shows the API's message and clears; the order's real code turns the boxes green with `code-slot-accept` 220 ms at 0/50/100/150/200/250 ms and the API names the order's locker; under reduced motion the states change with no animation.
+On `?live=1` (the real `Keypad` and `CodeSlots` against `verify-personal-code` with open:false, a real HELD order): each typed box runs `kp-slot-pop` 180 ms; a code the API refuses runs `kp-slots-shake` 360 ms and `kp-slot-wrong` 160 ms, shows the API's message and clears; the order's real code turns the boxes green with `kp-slot-accept` 220 ms at 0/50/100/150/200/250 ms and the API names the order's locker; under reduced motion the states change with no animation.
 
 ## Reference comparison
 
