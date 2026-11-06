@@ -49,6 +49,7 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
+- Session 6: the seven kiosk motion items are gating (results in scratchpad `gate6-summary.txt`); none failed yet.
 - None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
   browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
   wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
@@ -56,7 +57,37 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
 - Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the gated app's projects; CLAUDE.md §0.3 wants admin's
   whole visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3).
 
-## 2026-11-06, LATEST (session 5): ALL existing shop pages rebuilt, switched and GATED; kiosk components + instruction art GATED
+## 2026-11-06, LATEST (session 6): the seven kiosk motion items built, works-proven, gates running
+
+- Environment: the machine had restarted (Docker Desktop, MySQL, API and kiosk were all down). Started Docker Desktop, waited
+  for `unithrift-mysql-dev`, API with `RATE_LIMIT_DISABLED=1` (log `qa/.api-dev7.log`: the old `.api-dev6.log` is held open
+  by a dead ts-node-dev wrapper, "Device or resource busy"), kiosk in QA mode via scratchpad `restart-app.ps1`.
+  Session scratchpad: `q6k.sh <item>...` (kiosk gate queue, `PW_WEB_SERVERS=api,kiosk`, logs `gate6-<item>.log`, summary
+  `gate6-summary.txt`).
+- References (15 frame strips, every one opened and looked at; untracked helper `qa/.gifframes.mjs` added: Chromium
+  ImageDecoder on a routed https page, since ffmpeg is not installed; both frame helpers take `[endS] [startS]`):
+  screen-transitions (M2 shared x-axis, M2 fade through, Yu-Hsin kiosk PIN flow), attract-loop (Yu-Hsin kiosk attract,
+  SimpleBank ATM idle), code-entry-feedback (Larussa PIN reject/accept, amelysa passcode), unlock-countdown (Skjoelsvik
+  drain, Negi ring), capture-countdown (Shots camera 3-2-1, Motionder flash), success-celebration (Ghosh payment success,
+  Yu-Hsin kiosk done + Goodbye), idle-warning (Karu session expire, Mahto expiry bar). Rejected on sight: two camera
+  shots (marketing page text around one, a phone on rocks with no countdown in the other).
+- Built (all cite their folders): `client/kiosk/components/screen-transition/` (CSS enter-only, reuses
+  `resolveRouteMotion` with the kiosk map + new screens; NOT yet swapped into `app/route-transition.tsx`: do it with the
+  pages), `components/attract-loop/` (+ `slides.tsx`, three messages on the gated sprites; goes on /welcome with the
+  pages), `components/success-celebration/`; motion layered on the gated keypad (typed pop, wrong tint, new `accepted`
+  state, `WRONG_CLEAR_MS`), locker-unlock (open swell, per-second tick), camera-capture (number entrance, ring sweep,
+  shutter flash) and idle-prompt (dim, rise, tick, last-5 red pulse). Every rest frame unchanged: the four gated
+  components' visual sets (15/15) and works specs pass.
+- **idle-prompt is wired into `components/unithrift/kiosk-idle-guard.tsx`** (useIdleWarning: 30 s + 15 s = the same 45 s,
+  never on /welcome or /harness, logout + /welcome at zero). Proven on the real /buy route by the idle-warning works spec.
+- Real bug found and fixed: the camera countdown drew a "0" for one frame before the shutter.
+- Works: 7 specs, 17 tests pass (code-entry against a real order's code, capture with the fake camera and a real
+  CameraCapture row; those two create listings and ran serially). Baselines written and read; compare + verdicts
+  written; `gate --static` OK for all seven; INDEX Refs/Built/Works [x]. Commit d6aefc7.
+- **Gates RUNNING** (`q6k.sh`, in INDEX order). Read `gate6-summary.txt`; tick INDEX Gated on PASS; on FAIL read the item's
+  `review/GATE.md`, fix, re-gate, and list it under Owed gates.
+
+## 2026-11-06 (session 5): ALL existing shop pages rebuilt, switched and GATED; kiosk components + instruction art GATED
 
 - Environment: Docker up; API 3001 (`RATE_LIMIT_DISABLED=1`, log `qa/.api-dev4.log`); shop 3000 in QA mode; admin and kiosk OFF
   (RAM). New `PW_WEB_SERVERS=api,shop` env (playwright.config.ts) stops Playwright from booting admin/kiosk itself; set it for
@@ -3778,6 +3809,18 @@ known-good pin, the relay module's channel 1 driver has failed.
 Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
+
+> **CURRENT (2026-11-06, session 6), read this first; everything below in this section is history.** Phase 5D.
+> 1. Read scratchpad `gate6-summary.txt` (or each item's `review/GATE.md`) for the seven kiosk motion gates; tick INDEX
+>    Gated on PASS; fix and re-gate any FAIL (list it under Owed gates).
+> 2. Then the kiosk pages in INDEX order (welcome, buy, buy-login, buy-browse, buy-item-id, buy-confirm, buy-success,
+>    sell-code, sell-slot, sell-place, return, error, not-found, then NEW help, out-of-service, my-orders, my-listings):
+>    `review/before-1080x1920.png` FIRST for every existing page (old route, before any code), then a different layout and
+>    new content (G13), composing screen-header, keypad (+ code-entry motion), qr-code, overlay, camera-capture (+ capture
+>    countdown), locker-unlock (+ unlock countdown), idle-prompt, attract-loop (/welcome) and success-celebration; swap
+>    `app/route-transition.tsx` to `ScreenTransition` and update the old kiosk page-transition specs that read
+>    `data-route-motion`. help needs the NEW attendant-alert endpoint (API-tested first, additive).
+> 3. Never let two works specs that create listings overlap (only S-01..S-03 are free locally).
 
 **Still here, not Phase 6, regardless of what any earlier part of this file says.** §5B.0
 (audit), §5B.1 (mascot), §5B.1a (component-level template refind + revamp), §5B.2 (kiosk
