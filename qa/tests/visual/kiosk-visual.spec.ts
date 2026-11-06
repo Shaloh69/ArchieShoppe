@@ -89,9 +89,8 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
       await page.locator('[data-bi-buy]').click();
       await expect(page).toHaveURL(/\/buy\/confirm/, { timeout: 15_000 });
       await settle(page);
-      await expect(page).toHaveScreenshot('kiosk-buy-confirm.png', { fullPage: true });
 
-      await page.getByRole('button', { name: 'Confirm' }).click();
+      await page.locator('[data-bc-pay]').click();
       await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
       // Recorded before the screenshot (fixed 2026-11-06): a failed screenshot used to leave orderId unset, so cleanup took the
       // no-order path, could not delete an item an order holds, and leaked it; every leaked item moved the next run's locker

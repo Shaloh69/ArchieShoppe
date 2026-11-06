@@ -150,7 +150,7 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
   await page.locator('[data-bi-buy]').click();
 
   await expect(page).toHaveURL(/\/buy\/confirm/, { timeout: 15_000 });
-  await page.getByRole('button', { name: 'Confirm' }).click();
+  await page.locator('[data-bc-pay]').click();
 
   await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
   await expect(page.getByText(/^Slot: S-0/)).toBeVisible(); // a real slot id rendered

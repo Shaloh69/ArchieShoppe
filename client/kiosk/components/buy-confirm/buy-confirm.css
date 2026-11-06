@@ -1,0 +1,203 @@
+/* Reference: design/references/pages/kiosk-buy-confirm/
+   Touch scale: the header, the item in one row, the wallet ledger (now, minus this, after), what happens next, then Pay and a
+   quiet Back at the foot. Button, state and bone rules follow the gated buy-item screen. */
+
+@layer components {
+  .bc {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+  }
+
+  .bc-item {
+    display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
+    gap: var(--spacing-sp-5);
+    align-items: center;
+  }
+
+  .bc-photo {
+    width: 240px;
+    border-radius: var(--radius-panel);
+  }
+
+  .bc-item p {
+    margin: 0;
+  }
+
+  .bc-title {
+    margin-bottom: var(--spacing-sp-2) !important;
+    font-family: var(--font-title);
+  }
+
+  .bc-locker {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    margin-top: var(--spacing-sp-3) !important;
+  }
+
+  .bc-ledger {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+  }
+
+  .bc-ledger > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sp-4);
+  }
+
+  .bc-ledger dt,
+  .bc-ledger dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .bc-ledger-after {
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-control);
+  }
+
+  .bc-ledger-after[data-fit="yes"] {
+    background-color: var(--color-positive-2);
+    color: var(--color-positive-12);
+  }
+
+  .bc-ledger-after[data-fit="no"] {
+    background-color: var(--color-caution-2);
+    color: var(--color-caution-12);
+  }
+
+  .bc-ledger-after dd {
+    font-family: var(--font-title);
+    font-weight: 700;
+  }
+
+  .bc-next {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .bc-next li {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+  }
+
+  .bc-n {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-4);
+    font-weight: 700;
+  }
+
+  .bc-refusal {
+    margin: 0;
+    padding: var(--spacing-sp-4) var(--spacing-sp-5);
+    border-radius: var(--radius-control);
+    background-color: var(--color-caution-2);
+    color: var(--color-caution-12);
+  }
+
+  .bc-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    margin-top: auto;
+  }
+
+  .bc-pay {
+    width: 100%;
+    min-height: 112px;
+    padding: 0 var(--spacing-sp-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--color-paper-11);
+    touch-action: manipulation;
+  }
+
+  .bc-pay:active:not(:disabled) {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-paper-11);
+  }
+
+  .bc-pay:disabled {
+    background-color: var(--color-paper-5);
+    color: var(--color-paper-11);
+    box-shadow: none;
+  }
+
+  .bc-quiet {
+    min-height: var(--kiosk-target);
+    padding: 0 var(--spacing-sp-6);
+    border: 2px solid var(--color-paper-8);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    font-weight: 600;
+  }
+
+  .bc-pay:focus-visible,
+  .bc-quiet:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .bc-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-8) var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-11);
+    text-align: center;
+  }
+
+  .bc-state p {
+    margin: 0;
+    max-width: 760px;
+  }
+
+  .bc-state-actions {
+    display: flex;
+    gap: var(--spacing-sp-4);
+    width: 100%;
+    max-width: 760px;
+  }
+
+  .bc-state-actions .bc-pay {
+    flex: 1;
+  }
+
+  .bc-bone {
+    height: 160px;
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-4);
+  }
+
+  .bc-bone-tall {
+    height: 280px;
+  }
+}

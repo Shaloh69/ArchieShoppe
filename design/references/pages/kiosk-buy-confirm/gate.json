@@ -1,5 +1,22 @@
 {
-  "target": "/harness/pages/kiosk-buy-confirm",
-  "existingRoute": "/buy/confirm",
+  "target": "/buy/confirm?itemId=cmusqvwee000p12vq5nruw0id",
+  "existingRoute": "/buy/confirm?itemId=cmusqvwee000p12vq5nruw0id",
+  "login": "buyer",
+  "waitFor": "[data-buy-confirm]",
+  "reuses": [
+    "components/screen-header",
+    "components/receipt-summary",
+    "components/stepper",
+    "components/order-timeline",
+    "elements/price",
+    "elements/button",
+    "motion/screen-transitions",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery"
+  ],
   "fixtures": []
 }
