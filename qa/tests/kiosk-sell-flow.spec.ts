@@ -108,7 +108,7 @@ test('kiosk /sell: real seller code on the alphanumeric keypad, real unlock, rea
   for (const ch of sellerCode) {
     await page.getByRole('button', { name: ch, exact: true }).click();
   }
-  await page.getByRole('button', { name: 'Verify' }).click();
+  await page.getByRole('button', { name: 'Check code' }).click();
 
   // No ESP32 attached to this dev machine (same as kiosk-buy-flow.spec.ts) — the honest
   // outcome is a reported unlock failure with a retry path, not a fabricated success.

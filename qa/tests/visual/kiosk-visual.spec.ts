@@ -39,8 +39,8 @@ test.describe('kiosk — entry screens (directly reachable)', () => {
     // /welcome was rebuilt (Phase 5D): its baselines are qa/tests/visual/redesign/kiosk/pages-welcome.visual.spec.ts, on frozen data.
     // /buy was rebuilt (Phase 5D): qa/tests/visual/redesign/kiosk/pages-buy.visual.spec.ts.
     // /buy/login and /buy/browse were rebuilt (Phase 5D): qa/tests/visual/redesign/kiosk/pages-buy-login and pages-buy-browse.
-    ['/sell', 'kiosk-sell.png'],
-    ['/sell/code', 'kiosk-sell-code.png'],
+    // /sell only redirects to /sell/code (rebuilt, Phase 5D); the redirect is checked in pages-sell-code.works.spec.ts.
+    // /sell/code was rebuilt (Phase 5D): qa/tests/visual/redesign/kiosk/pages-sell-code.visual.spec.ts.
     // No ?slot/?code/?orderId params: lands on its "enter pickup code" stage, the real
     // default a buyer walking up cold actually sees.
     ['/return', 'kiosk-return.png'],
@@ -127,7 +127,7 @@ test.describe('kiosk — /sell deep flow (real throwaway item)', () => {
       for (const ch of fixture.sellerCode) {
         await page.getByRole('button', { name: ch, exact: true }).click();
       }
-      await page.getByRole('button', { name: 'Verify' }).click();
+      await page.getByRole('button', { name: 'Check code' }).click();
 
       // The ready state: the code is checked and nothing has opened yet; the seller opens
       // the locker with the "Open locker (5 s)" button (2026-10-29). kiosk-sell-flow.spec.ts
