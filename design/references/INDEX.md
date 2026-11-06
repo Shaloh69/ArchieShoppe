@@ -330,7 +330,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | buy-browse | /buy/browse | `pages/kiosk-buy-browse/` | [x] | [x] | [x] | [x] |
 | buy-item-id | /buy/item/[id] | `pages/kiosk-buy-item-id/` | [x] | [x] | [x] | [x] |
 | buy-confirm | /buy/confirm | `pages/kiosk-buy-confirm/` | [x] | [x] | [x] | [x] |
-| buy-success | /buy/success (open locker) | `pages/kiosk-buy-success/` | [ ] | [ ] | [ ] | [ ] |
+| buy-success | /buy/success (open locker) | `pages/kiosk-buy-success/` | [x] | [x] | [x] | [x] |
 | sell-code | /sell/code | `pages/kiosk-sell-code/` | [ ] | [ ] | [ ] | [ ] |
 | sell-slot | /sell/slot (open locker) | `pages/kiosk-sell-slot/` | [ ] | [ ] | [ ] | [ ] |
 | sell-place | /sell/place (photo) | `pages/kiosk-sell-place/` | [ ] | [ ] | [ ] | [ ] |

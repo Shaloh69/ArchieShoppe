@@ -153,14 +153,14 @@ test('kiosk /buy: real login, real purchase, honest unlock state, and the pickup
   await page.locator('[data-bc-pay]').click();
 
   await expect(page).toHaveURL(/\/buy\/success/, { timeout: 15_000 });
-  await expect(page.getByText(/^Slot: S-0/)).toBeVisible(); // a real slot id rendered
+  await expect(page.locator('[data-bs-slot]')).toHaveText(/^S-0/); // a real slot id rendered
   // No physical ESP32 on this dev machine — the page must say so honestly, not claim
   // "Locker Unlocked" for a command that never reached any hardware.
-  await expect(page.getByRole('heading', { name: 'Order Confirmed' })).toBeVisible();
+  await expect(page.getByText('Payment done, order confirmed')).toBeVisible();
   // Nothing opens until the buyer presses the button (2026-10-29); with no board attached
   // the press must say so, not claim the locker opened.
-  await page.getByRole('button', { name: /Open locker/ }).click();
-  await expect(page.getByText(/couldn't reach the locker hardware/)).toBeVisible();
+  await page.locator('[data-unlock-press]').click();
+  await expect(page.locator('[data-unlock]')).toHaveAttribute('data-unlock', 'unreachable');
 
   const url = new URL(page.url());
   const personalCode = url.searchParams.get('code')!;

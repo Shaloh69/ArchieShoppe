@@ -59,7 +59,7 @@ test.describe('kiosk — entry screens (directly reachable)', () => {
 // /buy/browse renders its own loading state before any auth check resolves, so no fixture.
 
 test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
-  test('buy/browse, buy/item, buy/confirm, buy/success', async ({ page }) => {
+  test('buy/browse, buy/item, buy/confirm, buy/success (walk-through)', async ({ page }) => {
     const fixture = await createKioskBuyFixture();
     let orderId: string | undefined;
 
@@ -97,14 +97,7 @@ test.describe('kiosk — /buy deep flow (real throwaway item + buyer)', () => {
       // slot and failed its baseline again.
       orderId = new URL(page.url()).searchParams.get('orderId') ?? undefined;
       await settle(page);
-      // The pickup code is a fresh order's each run; its boxes are what this checks, not
-      // the characters (§5B.7 made it the screen's largest element).
-      await expect(page).toHaveScreenshot('kiosk-buy-success.png', {
-        fullPage: true,
-        // The fixture's item gets whichever locker is free and its order a fresh code: mask both wherever they are drawn
-        // (the toast repeats the code). Fixed 2026-11-06; until then this baseline failed whenever the slot moved.
-        mask: [page.getByTestId('pickup-code'), page.locator('[data-toast]'), page.getByText(/^S-0\d$/)],
-      });
+      // The rebuilt /buy/success has its own frozen baselines (pages-buy-success.visual.spec.ts); this flow only walks through it.
 
     } finally {
       // Self-healing regardless of where the test fails, same principle

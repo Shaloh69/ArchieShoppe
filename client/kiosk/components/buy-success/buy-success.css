@@ -1,0 +1,187 @@
+/* Reference: design/references/pages/kiosk-buy-success/
+   Touch scale: the header, the celebration, the order (item, locker, the code as six large boxes), the locker ring and its Open
+   locker button, then Leave / Continue to photo at the foot. Button rules follow the gated buy-confirm screen. */
+
+@layer components {
+  .bs {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-6);
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter) var(--spacing-sp-6);
+  }
+
+  /* One 1080x1920 screen with no scrolling: the shared celebration and ring are drawn smaller here, the words in the title size. */
+  .bs {
+    gap: var(--spacing-sp-4);
+  }
+
+  .bs .sc {
+    gap: var(--spacing-sp-3);
+  }
+
+  .bs .sc-mark {
+    width: 128px;
+    height: 128px;
+  }
+
+  .bs .sc-title {
+    font-size: var(--type-title-2-size) !important;
+    line-height: var(--type-title-2-lh) !important;
+  }
+
+  .bs .lu-text h2 {
+    font-size: var(--type-title-3-size) !important;
+    line-height: var(--type-title-3-lh) !important;
+  }
+
+  .bs .lu-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+
+  .bs .lu-slot {
+    font-size: 60px;
+  }
+
+  .bs .lu-seconds {
+    font-size: 76px;
+  }
+
+  .bs .lu-centre svg {
+    width: 72px;
+    height: 72px;
+  }
+
+  .bs .lu {
+    gap: var(--spacing-sp-3);
+  }
+
+  .bs .lu-ring,
+  .bs .lu-ring svg:first-child {
+    width: 200px;
+    height: 200px;
+  }
+
+  .bs-order {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-4) var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+  }
+
+  .bs-order p {
+    margin: 0;
+  }
+
+  .bs-order-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sp-4);
+  }
+
+  .bs-item {
+    font-family: var(--font-title);
+  }
+
+  .bs-slot {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-2);
+    flex: none;
+  }
+
+  .bs-label {
+    margin-top: var(--spacing-sp-2) !important;
+    color: var(--color-paper-11);
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+  }
+
+  .bs-code {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--spacing-sp-3);
+  }
+
+  .bs-char {
+    display: grid;
+    place-items: center;
+    min-height: 128px;
+    border: 3px solid var(--color-paper-12);
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-2);
+    font-family: var(--font-mono, ui-monospace, monospace);
+    font-weight: 700;
+  }
+
+  .bs-asked {
+    margin: 0;
+    padding: var(--spacing-sp-4) var(--spacing-sp-5);
+    border-radius: var(--radius-control);
+    background-color: var(--color-caution-2);
+    color: var(--color-caution-12);
+  }
+
+  .bs-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    margin-top: auto;
+  }
+
+  .bs-primary {
+    width: 100%;
+    min-height: 112px;
+    padding: 0 var(--spacing-sp-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+    box-shadow: 0 4px 0 var(--color-paper-11);
+    touch-action: manipulation;
+  }
+
+  .bs-primary:active {
+    transform: translateY(3px);
+    box-shadow: 0 1px 0 var(--color-paper-11);
+  }
+
+  .bs-quiet {
+    min-height: var(--kiosk-target);
+    padding: 0 var(--spacing-sp-6);
+    border: 2px solid var(--color-paper-8);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    font-weight: 600;
+  }
+
+  .bs-primary:focus-visible,
+  .bs-quiet:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .bs-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+    padding: var(--spacing-sp-8) var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-11);
+    text-align: center;
+  }
+
+  .bs-state p {
+    margin: 0;
+    max-width: 760px;
+  }
+}

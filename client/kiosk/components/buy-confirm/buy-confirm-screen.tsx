@@ -15,7 +15,6 @@ import { useAuth } from "@/contexts/auth-context";
 import { useArrivalSignIn } from "@/components/buy-login/arrival-sign-in";
 import { itemsApi, ordersApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
-import { notifySuccess } from "@/lib/unithrift-toast";
 import { ScreenHeader } from "@/components/screen-header/screen-header";
 import { ItemPhoto } from "@/components/imagery/item-photo";
 import { formatPeso } from "@/components/price/format";
@@ -101,7 +100,6 @@ function Content() {
     setRefusal(null);
     try {
       const { order } = await ordersApi.create(item.id);
-      notifySuccess({ title: "Payment done, order confirmed", description: `${formatPeso(total)} was taken from your wallet. Your item is in slot ${order.slotId}; keep pickup code ${order.personalCode}.` });
       const params = new URLSearchParams({ orderId: order.id, slot: order.slotId, code: order.personalCode, status: order.status, item: item.title, new: "1" });
       router.push(`/buy/success?${params.toString()}`);
     } catch (e) {

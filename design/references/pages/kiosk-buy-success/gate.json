@@ -1,5 +1,19 @@
 {
-  "target": "/harness/pages/kiosk-buy-success",
-  "existingRoute": "/buy/success",
+  "target": "/buy/success?orderId=ord-visual&slot=S-02&code=K7M2QP&item=Linen%20tote%20bag&status=HELD&new=1",
+  "existingRoute": "/buy/success?orderId=ord-visual&slot=S-02&code=K7M2QP&item=Linen%20tote%20bag&status=HELD&new=1",
+  "waitFor": "[data-buy-success]",
+  "reuses": [
+    "components/screen-header",
+    "components/locker-unlock",
+    "motion/success-celebration",
+    "motion/unlock-countdown",
+    "motion/screen-transitions",
+    "elements/button",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
   "fixtures": []
 }
