@@ -1,6 +1,6 @@
 # Gate: motion/code-entry-feedback
 
-2026-11-06T09:57:45.458Z, at fd6480a + uncommitted changes. Verdict: **FAIL**
+2026-11-06T14:14:25.097Z, at 4de8033 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -29,71 +29,58 @@ all captures present
 maxDiffPixelRatio 0.005
 ```
 
-## FAIL: 5 works
+## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/kiosk/motion-code-entry-feedback.works.spec.ts --project=works-kiosk --reporter=line (3 s)
-[kiosk] > unithrift-kiosk@0.0.1 dev
-[kiosk] > next dev --turbopack --port 3003
-[kiosk] 
-[kiosk] 
-Error: Process from config.webServer exited early.
-[kiosk]  ⨯ Failed to start server
-[kiosk] Error: listen EADDRINUSE: address already in use :::3003
-[kiosk]     at <unknown> (Error: listen EADDRINUSE: address already in use :::3003)
-[kiosk]     at new Promise (<anonymous>) {
-[kiosk]   code: 'EADDRINUSE',
-[kiosk]   errno: -4091,
-[kiosk]   syscall: 'listen',
-[kiosk]   address: '::',
-[kiosk]   port: 3003
-[kiosk] }
+npx playwright test qa/tests/works/kiosk/motion-code-entry-feedback.works.spec.ts --project=works-kiosk --reporter=line (9 s)
+Running 2 tests using 2 workers
+[1/2] [works-kiosk] › qa\tests\works\kiosk\motion-code-entry-feedback.works.spec.ts:14:5 › typed pops, a refused code shakes and clears, a real code turns green
+[2/2] [works-kiosk] › qa\tests\works\kiosk\motion-code-entry-feedback.works.spec.ts:57:5 › reduced motion: the states change, nothing moves
+  2 passed (7.8s)
 ```
 
-## FAIL: 6 stable (3 runs)
+## PASS: 6 stable (3 runs)
 
 ```
 baselines: 2 files in design/baselines/redesign/kiosk/motion-code-entry-feedback.visual.spec.ts
-run 1: FAIL in 3 s (no summary)
-Error: Process from config.webServer exited early.
-[kiosk]  ⨯ Failed to start server
-[kiosk] Error: listen EADDRINUSE: address already in use :::3003
-[kiosk]     at <unknown> (Error: listen EADDRINUSE: address already in use :::3003)
+run 1: PASS in 5 s (1 passed (3.1s))
+run 2: PASS in 5 s (1 passed (3.2s))
+run 3: PASS in 5 s (1 passed (3.3s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (3 s)
-[kiosk] > unithrift-kiosk@0.0.1 dev
-[kiosk] > next dev --turbopack --port 3003
-[kiosk] 
-[kiosk] 
-Error: Process from config.webServer exited early.
-[kiosk]  ⨯ Failed to start server
-[kiosk] Error: listen EADDRINUSE: address already in use :::3003
-[kiosk]     at <unknown> (Error: listen EADDRINUSE: address already in use :::3003)
-[kiosk]     at new Promise (<anonymous>) {
-[kiosk]   code: 'EADDRINUSE',
-[kiosk]   errno: -4091,
-[kiosk]   syscall: 'listen',
-[kiosk]   address: '::',
-[kiosk]   port: 3003
-[kiosk] }
+npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (77 s)
+[32/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\elements-qr-code.visual.spec.ts:9:5 › qr block harness @elements/qr-code
+[33/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:8:5 › attract-loop slide-0 @motion/attract-loop
+[34/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:15:5 › attract-loop slide-1 @motion/attract-loop
+[35/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:22:5 › attract-loop slide-2 @motion/attract-loop
+[36/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-capture-countdown.visual.spec.ts:8:5 › capture-countdown frames @motion/capture-countdown
+[37/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-code-entry-feedback.visual.spec.ts:8:5 › code-entry-feedback frames @motion/code-entry-feedback
+[38/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:8:5 › idle-warning arrive @motion/idle-warning
+[39/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:15:5 › idle-warning urgent @motion/idle-warning
+[40/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:22:5 › idle-warning held-urgent @motion/idle-warning
+[41/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-screen-transitions.visual.spec.ts:8:5 › screen-transitions frames @motion/screen-transitions
+[42/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-success-celebration.visual.spec.ts:8:5 › success-celebration frames @motion/success-celebration
+[43/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-unlock-countdown.visual.spec.ts:8:5 › unlock-countdown frames @motion/unlock-countdown
+[44/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-attract-art.visual.spec.ts:8:5 › attract art harness @sprites/attract-art
+[45/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-instruction-art.visual.spec.ts:8:5 › instruction art harness @sprites/instruction-art
+  45 passed (1.3m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (3 s)
+npx tsc --noEmit -p . (7 s)
 
-npx tsc --noEmit -p . (3 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (32 s)
+npx next build (27 s)
 ├ ○ /buy/login                           11.3 kB         401 kB
 ├ ○ /buy/success                         4.77 kB         395 kB
 ├ ƒ /harness/[[...item]]                 14.9 kB         305 kB

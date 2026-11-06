@@ -6,17 +6,20 @@
 // the real timing hook (30 s + 15 s) behind a stand-in screen for the works spec's fake clock.
 
 import { useSearchParams } from "next/navigation";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 
 import { IdlePrompt, useIdleWarning } from "@/components/idle-prompt/idle-prompt";
 
 function Live() {
   const [timeouts, setTimeouts] = useState(0);
   const { left, restart, endNow } = useIdleWarning(() => setTimeouts((n) => n + 1));
+  // Set once hydrated (the idle count starts then): the works spec waits for it before moving its fake clock.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   return (
     <>
       <h1 className="type-title-1">A kiosk screen</h1>
-      <p className="type-body" data-live-timeouts={timeouts}>
+      <p className="type-body" data-live-timeouts={timeouts} data-live-mounted={mounted ? "" : undefined}>
         timeouts {timeouts}
       </p>
       <IdlePrompt left={left} onStay={restart} onStartOver={endNow} />

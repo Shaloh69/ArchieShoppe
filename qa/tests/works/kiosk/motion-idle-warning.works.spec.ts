@@ -13,7 +13,7 @@ test('the prompt dims in, rises, ticks, and the last five pulse red', async ({ p
   await motionOn(page);
   await page.clock.install({ time: new Date('2026-11-06T04:00:00.000Z') });
   await page.goto('/harness/motion/idle-warning?view=live', { waitUntil: 'load', timeout: 60_000 });
-  await page.locator('[data-live-timeouts]').waitFor();
+  await page.locator('[data-live-mounted]').waitFor({ state: 'attached' });
   // The live cell is in the server HTML before hydration starts the idle count: step the clock until the prompt shows
   // (it must not show before 30 s of fake time), instead of one jump that can start before the count does.
   const prompt = page.locator('[data-idle-prompt]');
@@ -51,7 +51,7 @@ test('reduced motion: the prompt and its count, nothing moves', async ({ page })
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.clock.install({ time: new Date('2026-11-06T04:00:00.000Z') });
   await page.goto('/harness/motion/idle-warning?view=live', { waitUntil: 'load', timeout: 60_000 });
-  await page.locator('[data-live-timeouts]').waitFor();
+  await page.locator('[data-live-mounted]').waitFor({ state: 'attached' });
   const shown = page.locator('[data-idle-prompt]');
   await page.clock.runFor(29_000);
   for (let i = 0; i < 20 && !(await shown.count()); i++) await page.clock.runFor(500);

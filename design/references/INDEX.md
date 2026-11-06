@@ -313,8 +313,8 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 |---|---|---|---|---|---|---|
 | screen-transitions | Forward / back / reset | `motion/screen-transitions/` | [x] | [x] | [x] | [x] |
 | attract-loop | Idle attract loop | `motion/attract-loop/` | [x] | [x] | [x] | [x] |
-| code-entry-feedback | Typed / accepted / rejected | `motion/code-entry-feedback/` | [x] | [x] | [x] | [ ] |
-| unlock-countdown | Locker open 5 s | `motion/unlock-countdown/` | [x] | [x] | [x] | [ ] |
+| code-entry-feedback | Typed / accepted / rejected | `motion/code-entry-feedback/` | [x] | [x] | [x] | [x] |
+| unlock-countdown | Locker open 5 s | `motion/unlock-countdown/` | [x] | [x] | [x] | [x] |
 | capture-countdown | 3-2-1 capture | `motion/capture-countdown/` | [x] | [x] | [x] | [x] |
 | success-celebration | Task done | `motion/success-celebration/` | [x] | [x] | [x] | [x] |
 | idle-warning | Idle timeout warning | `motion/idle-warning/` | [x] | [x] | [x] | [ ] |

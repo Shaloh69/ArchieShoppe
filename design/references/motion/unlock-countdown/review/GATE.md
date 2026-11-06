@@ -1,6 +1,6 @@
 # Gate: motion/unlock-countdown
 
-2026-11-06T10:00:47.478Z, at 6d097a6 + uncommitted changes. Verdict: **FAIL**
+2026-11-06T14:16:55.287Z, at 4de8033 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -32,58 +32,55 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/kiosk/motion-unlock-countdown.works.spec.ts --project=works-kiosk --reporter=line (5 s)
+npx playwright test qa/tests/works/kiosk/motion-unlock-countdown.works.spec.ts --project=works-kiosk --reporter=line (6 s)
 Running 2 tests using 2 workers
 [1/2] [works-kiosk] › qa\tests\works\kiosk\motion-unlock-countdown.works.spec.ts:14:5 › open swells, each second ticks in, the arc drains
 [2/2] [works-kiosk] › qa\tests\works\kiosk\motion-unlock-countdown.works.spec.ts:44:5 › reduced motion: the numbers count, nothing moves
-  2 passed (3.4s)
+  2 passed (4.2s)
 ```
 
-## FAIL: 6 stable (3 runs)
+## PASS: 6 stable (3 runs)
 
 ```
 baselines: 2 files in design/baselines/redesign/kiosk/motion-unlock-countdown.visual.spec.ts
-run 1: FAIL in 5 s (1 failed)
-    Error: expect(page).toHaveScreenshot(expected) failed
-    Expected: design\baselines\redesign\kiosk\motion-unlock-countdown.visual.spec.ts\kiosk-motion-unlock-countdown-frames-rd-kiosk-1080.png
-    design\screenshots\test-runs\motion-unlock-countdown.visual-unlock-countdown-frames-rd-kiosk-1080\test-failed-1.png
-    Error Context: design\screenshots\test-runs\motion-unlock-countdown.visual-unlock-countdown-frames-rd-kiosk-1080\error-context.md
-  1 failed
+run 1: PASS in 5 s (1 passed (3.3s))
+run 2: PASS in 5 s (1 passed (3.2s))
+run 3: PASS in 5 s (1 passed (3.3s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (125 s)
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\components-screen-header.visual.spec.ts:15:5 › screen header harness @components/screen-header 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\components-screen-header.visual.spec.ts:20:5 › screen header back button states @components/screen-header 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\elements-qr-code.visual.spec.ts:9:5 › qr block harness @elements/qr-code 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:8:5 › attract-loop slide-0 @motion/attract-loop 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:15:5 › attract-loop slide-1 @motion/attract-loop 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:22:5 › attract-loop slide-2 @motion/attract-loop 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-capture-countdown.visual.spec.ts:8:5 › capture-countdown frames @motion/capture-countdown 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-code-entry-feedback.visual.spec.ts:8:5 › code-entry-feedback frames @motion/code-entry-feedback 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:8:5 › idle-warning arrive @motion/idle-warning 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:15:5 › idle-warning urgent @motion/idle-warning 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-screen-transitions.visual.spec.ts:8:5 › screen-transitions frames @motion/screen-transitions 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-success-celebration.visual.spec.ts:8:5 › success-celebration frames @motion/success-celebration 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-unlock-countdown.visual.spec.ts:8:5 › unlock-countdown frames @motion/unlock-countdown 
-    [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-instruction-art.visual.spec.ts:8:5 › instruction art harness @sprites/instruction-art 
-  16 passed (2.1m)
+npx playwright test --project=visual-kiosk --project=rd-kiosk-1080 --update-snapshots=none --reporter=line --workers=2 --retries=1 (73 s)
+[32/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\elements-qr-code.visual.spec.ts:9:5 › qr block harness @elements/qr-code
+[33/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:8:5 › attract-loop slide-0 @motion/attract-loop
+[34/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:15:5 › attract-loop slide-1 @motion/attract-loop
+[35/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-attract-loop.visual.spec.ts:22:5 › attract-loop slide-2 @motion/attract-loop
+[36/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-capture-countdown.visual.spec.ts:8:5 › capture-countdown frames @motion/capture-countdown
+[37/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-code-entry-feedback.visual.spec.ts:8:5 › code-entry-feedback frames @motion/code-entry-feedback
+[38/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:8:5 › idle-warning arrive @motion/idle-warning
+[39/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:15:5 › idle-warning urgent @motion/idle-warning
+[40/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-idle-warning.visual.spec.ts:22:5 › idle-warning held-urgent @motion/idle-warning
+[41/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-screen-transitions.visual.spec.ts:8:5 › screen-transitions frames @motion/screen-transitions
+[42/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-success-celebration.visual.spec.ts:8:5 › success-celebration frames @motion/success-celebration
+[43/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\motion-unlock-countdown.visual.spec.ts:8:5 › unlock-countdown frames @motion/unlock-countdown
+[44/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-attract-art.visual.spec.ts:8:5 › attract art harness @sprites/attract-art
+[45/45] [rd-kiosk-1080] › qa\tests\visual\redesign\kiosk\sprites-instruction-art.visual.spec.ts:8:5 › instruction art harness @sprites/instruction-art
+  45 passed (1.2m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (3 s)
+npx tsc --noEmit -p . (9 s)
 
-npx tsc --noEmit -p . (3 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (20 s)
+npx next build (30 s)
 ├ ○ /buy/login                           11.3 kB         401 kB
 ├ ○ /buy/success                         4.77 kB         395 kB
 ├ ƒ /harness/[[...item]]                 14.9 kB         305 kB
