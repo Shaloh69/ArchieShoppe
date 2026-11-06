@@ -22,14 +22,21 @@ export const MIN_SCALE = 0.4;
 /** Margin kept clear on every side of a fitted screen, in physical pixels. */
 export const SAFE_PX = 28;
 
+/** The scale at which the full-height design plus its safe margin just fits the screen's height. */
+export function heightFit(height: number): number {
+  return (height - 2 * SAFE_PX) / DESIGN_H;
+}
+
 /**
- * The zoom for a viewport: shrink so the 1080x1920 design plus a safe margin on every side fits, never enlarge. A screen at least
- * 1080x1920 is left exactly as designed (1), which is what every baseline is taken at.
+ * The zoom for a viewport. A screen at least 1080x1920 is left exactly as designed (1), which is what every baseline is taken at.
+ * Smaller screens get min(width fit, 1.19 x height fit): up to 19% bigger than the exact height fit, because that fit is too small to
+ * read on a 3:4 panel (measured on the kiosk, owner 2026-11-07), and the vertical spacing is squeezed (SQUASH) to make the extra height
+ * up instead of the page scrolling. Never above 1, never below MIN_SCALE.
  */
 export function fitScale(width: number, height: number): number {
   if (!width || !height) return 1;
   if (width >= DESIGN_W && height >= DESIGN_H) return 1;
-  const s = Math.min(1, (width - 2 * SAFE_PX) / DESIGN_W, (height - 2 * SAFE_PX) / DESIGN_H);
+  const s = Math.min(1, (width - 2 * SAFE_PX) / DESIGN_W, heightFit(height) * 1.19);
   return Math.max(MIN_SCALE, s);
 }
 
@@ -51,7 +58,10 @@ export function readScaleOverride(): number | null {
   }
 }
 
-const VARS = ["--kiosk-zoom", "--kiosk-vh", "--kiosk-safe", "--kiosk-page-vh"];
+const VARS = ["--kiosk-zoom", "--kiosk-vh", "--kiosk-safe", "--kiosk-page-vh", "--kiosk-squash"];
+
+/** How much of the designed vertical spacing is kept once the scale is above the exact fit (see KioskFit). */
+export const SQUASH = 0.3;
 
 export function KioskFit() {
   useLayoutEffect(() => {
@@ -76,6 +86,10 @@ export function KioskFit() {
       root.style.setProperty("--kiosk-vh", `${vh}px`);
       root.style.setProperty("--kiosk-safe", `${safe}px`);
       root.style.setProperty("--kiosk-page-vh", `${vh - 2 * safe}px`);
+      // Above the exact fit the full-height design no longer fits the screen, so the gaps and paddings (the spacing tokens in
+      // styles/kiosk-scale.css) give up part of their height instead of the page scrolling. The type stays at its scale.
+      if (s > heightFit(h) + 0.001) root.style.setProperty("--kiosk-squash", String(SQUASH));
+      else root.style.removeProperty("--kiosk-squash");
       root.dataset.kioskFit = s.toFixed(3);
     };
     apply();

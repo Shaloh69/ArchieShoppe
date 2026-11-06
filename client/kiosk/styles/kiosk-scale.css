@@ -25,15 +25,15 @@ html[data-surface="kiosk"] {
   --type-body-sm-size: 24px;   --type-body-sm-lh: 34px;
   --type-caption-size: 20px;   --type-caption-lh: 28px;
 
-  --spacing-sp-1: 6px;
-  --spacing-sp-2: 12px;
-  --spacing-sp-3: 18px;
-  --spacing-sp-4: 24px;
-  --spacing-sp-5: 32px;
-  --spacing-sp-6: 40px;
-  --spacing-sp-7: 56px;
-  --spacing-sp-8: 72px;
-  --spacing-sp-9: 112px;
+  --spacing-sp-1: calc(6px * var(--kiosk-squash, 1));
+  --spacing-sp-2: calc(12px * var(--kiosk-squash, 1));
+  --spacing-sp-3: calc(18px * var(--kiosk-squash, 1));
+  --spacing-sp-4: calc(24px * var(--kiosk-squash, 1));
+  --spacing-sp-5: calc(32px * var(--kiosk-squash, 1));
+  --spacing-sp-6: calc(40px * var(--kiosk-squash, 1));
+  --spacing-sp-7: calc(56px * var(--kiosk-squash, 1));
+  --spacing-sp-8: calc(72px * var(--kiosk-squash, 1));
+  --spacing-sp-9: calc(112px * var(--kiosk-squash, 1));
 
   /* The template's icon sizes at touch scale (components/icon/, a kiosk copy of the gated shop icon). */
   --spacing-icon-xs: 24px;
