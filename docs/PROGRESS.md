@@ -49,16 +49,15 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- RESOLVED 2026-11-06 (session 5, gate5 queue, shop dev server restarted before each gate): `pages/shop-home`,
-  `pages/shop-auth-register`, `pages/shop-browse`, `motion/toast-motion`, `motion/press-feedback` all PASS 9/9. Earlier:
-  list-entrance, topup-success, wishlist-toggle, modal-motion, number-change, auth-login PASS. Every template item and the
-  first four shop pages are gated.
-- Still owed (built, never gated): `pages/shop-item-id`, `sell`, `listings`, `history`, `wallet`, `profile`, `refunds-new`,
-  `error`, `not-found` (session-3 entry below has the per-page procedure).
-- Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the shop projects; CLAUDE.md §0.3 wants admin's whole
-  visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3 note).
+- None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
+  browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
+  wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
+  camera-capture, locker-unlock, idle-prompt, instruction-art). kiosk sprites/attract-art: gate was running at the last
+  write: read `gate5-summary.txt` (session scratchpad) or re-run `npm run gate -- sprites/attract-art`.
+- Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the gated app's projects; CLAUDE.md §0.3 wants admin's
+  whole visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3).
 
-## 2026-11-06, LATEST (session 5): five re-gates PASS, item-id GATED, sell switched, gate blockers fixed for every page
+## 2026-11-06, LATEST (session 5): ALL existing shop pages rebuilt, switched and GATED; kiosk components + instruction art GATED
 
 - Environment: Docker up; API 3001 (`RATE_LIMIT_DISABLED=1`, log `qa/.api-dev4.log`); shop 3000 in QA mode; admin and kiosk OFF
   (RAM). New `PW_WEB_SERVERS=api,shop` env (playwright.config.ts) stops Playwright from booting admin/kiosk itself; set it for
