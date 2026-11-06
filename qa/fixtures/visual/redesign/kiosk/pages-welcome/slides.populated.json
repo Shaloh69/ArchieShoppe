@@ -1,0 +1,73 @@
+{
+  "slides": [
+    {
+      "id": "kiosk-ad-how-it-works",
+      "kind": "HOW_IT_WORKS",
+      "order": 0,
+      "active": true,
+      "durationMs": 16000,
+      "heading": "How UniThrift Works",
+      "content": {
+        "steps": [
+          {
+            "n": "1",
+            "body": "Sellers post an item from their phone and rent one of six physical slots.",
+            "title": "List & rent a locker"
+          },
+          {
+            "n": "2",
+            "body": "A camera photographs the item the moment it's placed — the reference photo for later.",
+            "title": "Photographed on drop-off"
+          },
+          {
+            "n": "3",
+            "body": "Pay from your wallet, then unlock the locker right here with your pickup code.",
+            "title": "Buyer picks up with a code"
+          }
+        ]
+      },
+      "createdAt": "2026-10-03T18:51:17.265Z",
+      "updatedAt": "2026-11-06T15:29:24.311Z"
+    },
+    {
+      "id": "kiosk-ad-recent-items",
+      "kind": "RECENT_ITEMS",
+      "order": 1,
+      "active": true,
+      "durationMs": 16000,
+      "heading": "Recently Listed on Campus",
+      "content": {
+        "limit": 4
+      },
+      "createdAt": "2026-10-03T18:51:17.265Z",
+      "updatedAt": "2026-10-03T18:51:17.265Z"
+    },
+    {
+      "id": "kiosk-ad-safety",
+      "kind": "SAFETY",
+      "order": 2,
+      "active": true,
+      "durationMs": 16000,
+      "heading": "Built for Campus Safety",
+      "content": {
+        "body": "Every item is photographed on drop-off and handed over through a locked, verified locker — no off-campus meetups, no cash in hand.",
+        "title": "Skip the risky meet-up."
+      },
+      "createdAt": "2026-10-03T18:51:17.265Z",
+      "updatedAt": "2026-10-03T18:59:18.621Z"
+    },
+    {
+      "id": "kiosk-ad-qr",
+      "kind": "QR",
+      "order": 3,
+      "active": true,
+      "durationMs": 16000,
+      "heading": "Browse From Your Phone",
+      "content": {
+        "caption": "Scan to browse the full UniThrift catalogue anytime, from your own phone."
+      },
+      "createdAt": "2026-10-03T18:51:17.265Z",
+      "updatedAt": "2026-10-03T18:59:33.014Z"
+    }
+  ]
+}

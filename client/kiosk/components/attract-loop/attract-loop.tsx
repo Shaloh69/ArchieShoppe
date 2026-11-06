@@ -19,6 +19,8 @@ export interface AttractSlide {
   title: string;
   line: string;
   art: ReactNode;
+  /** How long this slide stays (the admin's per-slide duration on /kiosk-ads); intervalMs when absent. */
+  durationMs?: number;
 }
 
 export const ATTRACT_INTERVAL_MS = 4500;
@@ -45,11 +47,18 @@ export function AttractLoop({ slides, intervalMs = ATTRACT_INTERVAL_MS, onWake, 
   const [waking, setWaking] = useState(false);
   const woke = useRef(false);
 
+  // One timer per slide, re-armed on every advance, so each slide keeps its own duration.
+  const holdMs = slides[index % slides.length]?.durationMs ?? intervalMs;
   useEffect(() => {
     if (paused || waking || slides.length < 2 || qaMode()) return;
-    const t = window.setInterval(() => setIndex((i) => (i + 1) % slides.length), intervalMs);
-    return () => window.clearInterval(t);
-  }, [paused, waking, slides.length, intervalMs]);
+    const t = window.setTimeout(() => setIndex((i) => (i + 1) % slides.length), holdMs);
+    return () => window.clearTimeout(t);
+  }, [paused, waking, slides.length, holdMs, index]);
+
+  // The slide list can change under the loop (the admin's slides arrive after the fallback): stay in range.
+  useEffect(() => {
+    if (index >= slides.length) setIndex(0);
+  }, [index, slides.length]);
 
   const wake = useCallback(() => {
     if (woke.current) return; // one touch, not two overlapping wakes from a double tap
@@ -58,7 +67,7 @@ export function AttractLoop({ slides, intervalMs = ATTRACT_INTERVAL_MS, onWake, 
     window.setTimeout(() => onWake?.(), WAKE_MS);
   }, [onWake]);
 
-  const slide = slides[index];
+  const slide = slides[index % slides.length];
   return (
     <section
       className="aloop"

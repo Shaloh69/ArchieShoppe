@@ -1,0 +1,353 @@
+/* Reference: design/references/pages/kiosk-welcome/
+   One portrait 1080x1920 screen at touch scale (styles/kiosk-scale.css): the kiosk gutter on both sides, targets of
+   --kiosk-target or more, the template's paper, ink and marigold. IDLE: brand bar, the attract loop filling the middle, the
+   locker strip at the bottom. CHOOSE: the question, four task cards in a 2x2 grid, the shop's QR as one wide card, two quiet
+   buttons. */
+
+@layer components {
+  .wl {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    padding: 0 var(--kiosk-gutter);
+    background-color: var(--color-paper-2);
+  }
+
+  .wl-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 152px;
+  }
+
+  .wl-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    font-family: var(--font-title);
+    color: var(--color-paper-12);
+  }
+
+  .wl-help,
+  .wl-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-2);
+    min-height: var(--kiosk-target);
+    padding: 0 var(--spacing-sp-6);
+    border: 2px solid var(--color-paper-8);
+    border-radius: var(--radius-pill);
+    background-color: var(--color-paper-1);
+    color: var(--color-paper-12);
+    font-weight: 600;
+  }
+
+  .wl-help:active,
+  .wl-quiet:active {
+    background-color: var(--color-paper-4);
+  }
+
+  .wl-help:focus-visible,
+  .wl-quiet:focus-visible,
+  .wl-task:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  .wl-loop {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-sp-5) 0 var(--spacing-sp-7);
+  }
+
+  /* The locker strip: six cells, each its slot and a word, the word's tone also a dot (never colour alone). */
+  .wl-lockers {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-4);
+    margin-bottom: var(--spacing-sp-8);
+    padding: var(--spacing-sp-5) var(--spacing-sp-6) var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .wl-lockers-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sp-4);
+  }
+
+  .wl-lockers-head h2,
+  .wl-lockers-head p,
+  .wl-lockers-note {
+    margin: 0;
+  }
+
+  .wl-locker-row {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--spacing-sp-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wl-locker {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-1);
+    min-height: 132px;
+    border: 2px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-3);
+    color: var(--color-paper-12);
+  }
+
+  .wl-locker-id {
+    font-family: var(--font-title);
+  }
+
+  .wl-locker-word {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sp-1);
+    font-weight: 600;
+  }
+
+  .wl-locker-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background-color: var(--color-paper-9);
+  }
+
+  .wl-locker[data-tone="free"] {
+    border-color: var(--color-positive-8);
+    background-color: var(--color-positive-3);
+    color: var(--color-positive-12);
+  }
+  .wl-locker[data-tone="free"] .wl-locker-dot {
+    background-color: var(--color-positive-9);
+  }
+  .wl-locker[data-tone="open"] {
+    border-color: var(--color-tag-8);
+    background-color: var(--color-tag-3);
+  }
+  .wl-locker[data-tone="open"] .wl-locker-dot {
+    background-color: var(--color-tag-9);
+  }
+  .wl-locker[data-tone="closed"] {
+    border-color: var(--color-caution-8);
+    background-color: var(--color-caution-3);
+    color: var(--color-caution-12);
+  }
+  .wl-locker[data-tone="closed"] .wl-locker-dot {
+    background-color: var(--color-caution-9);
+  }
+  .wl-locker[data-tone="bone"] {
+    border-color: transparent;
+    background-color: var(--color-paper-4);
+  }
+
+  /* CHOOSE */
+  .wl-choose {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    padding-bottom: var(--spacing-sp-4);
+  }
+
+  .wl-choose-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+
+  .wl-choose-head h1,
+  .wl-choose-head p {
+    margin: 0;
+  }
+
+  .wl-choose-head h1 {
+    font-family: var(--font-title);
+  }
+
+  .wl-tasks {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-sp-5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .wl-task {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    height: 100%;
+    min-height: 340px;
+    padding: var(--spacing-sp-5) var(--spacing-sp-5) var(--spacing-sp-5);
+    border: 2px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-raised);
+    color: var(--color-paper-12);
+    text-decoration: none;
+  }
+
+  .wl-task:active {
+    border-color: var(--color-paper-8);
+    background-color: var(--color-paper-3);
+    box-shadow: none;
+  }
+
+  .wl-task-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-4);
+    margin-bottom: var(--spacing-sp-1);
+  }
+
+  .wl-task-icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 88px;
+    height: 88px;
+    border-radius: 999px;
+    background-color: var(--color-tag-9);
+    color: var(--color-on-tag);
+  }
+
+  .wl-task-title {
+    font-family: var(--font-title);
+  }
+
+  .wl-task-need {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: auto;
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-control);
+    background-color: var(--color-paper-3);
+  }
+
+  .wl-task-need-label {
+    color: var(--color-paper-11);
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-lh);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+
+  .wl-qr {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-6);
+    padding: var(--spacing-sp-5) var(--spacing-sp-6);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-raised);
+  }
+
+  .wl-qr > .qr-block {
+    flex: none;
+  }
+
+  .wl-qr-words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+
+  .wl-qr-words h2,
+  .wl-qr-words p {
+    margin: 0;
+  }
+
+  .wl-qr-words h2 {
+    font-family: var(--font-title);
+  }
+
+  .wl-foot {
+    display: flex;
+    justify-content: center;
+    gap: var(--spacing-sp-4);
+  }
+
+  .wl-foot-note {
+    margin: calc(-1 * var(--spacing-sp-3)) 0 0;
+    text-align: center;
+  }
+
+  /* RECENT_ITEMS slide art: up to three real listings. */
+  .wl-recent {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--spacing-sp-4);
+    width: 100%;
+    align-items: start;
+  }
+
+  .wl-recent-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    text-align: left;
+  }
+
+  .wl-recent-card figcaption {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .wl-recent-title {
+    overflow: hidden;
+    color: var(--color-paper-11);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .wl-recent-price {
+    color: var(--color-paper-12);
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* CHOOSE arrives as the attract loop's waking ends: the cards rise in turn (ref: SimpleBank's choices coming up). */
+  @media (prefers-reduced-motion: no-preference) {
+    .wl[data-welcome="choose"] .wl-choose-head,
+    .wl[data-welcome="choose"] .wl-tasks > li,
+    .wl[data-welcome="choose"] .wl-qr {
+      animation: wl-rise 360ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    .wl[data-welcome="choose"] .wl-tasks > li:nth-child(1) { animation-delay: 60ms; }
+    .wl[data-welcome="choose"] .wl-tasks > li:nth-child(2) { animation-delay: 110ms; }
+    .wl[data-welcome="choose"] .wl-tasks > li:nth-child(3) { animation-delay: 160ms; }
+    .wl[data-welcome="choose"] .wl-tasks > li:nth-child(4) { animation-delay: 210ms; }
+    .wl[data-welcome="choose"] .wl-qr { animation-delay: 260ms; }
+  }
+
+  @keyframes wl-rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .wl * {
+    animation: none !important;
+  }
+}

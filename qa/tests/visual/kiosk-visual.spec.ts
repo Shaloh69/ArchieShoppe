@@ -36,7 +36,7 @@ test.describe.configure({ mode: 'serial' });
 
 test.describe('kiosk — entry screens (directly reachable)', () => {
   const routes: Array<[path: string, name: string]> = [
-    ['/welcome', 'kiosk-welcome.png'],
+    // /welcome was rebuilt (Phase 5D): its baselines are qa/tests/visual/redesign/kiosk/pages-welcome.visual.spec.ts, on frozen data.
     ['/buy', 'kiosk-buy.png'],
     ['/buy/login', 'kiosk-buy-login.png'],
     ['/sell', 'kiosk-sell.png'],

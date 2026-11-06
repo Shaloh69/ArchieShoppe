@@ -35,6 +35,13 @@ html[data-surface="kiosk"] {
   --spacing-sp-8: 72px;
   --spacing-sp-9: 112px;
 
+  /* The template's icon sizes at touch scale (components/icon/, a kiosk copy of the gated shop icon). */
+  --spacing-icon-xs: 24px;
+  --spacing-icon-sm: 32px;
+  --spacing-icon-md: 40px;
+  --spacing-icon-lg: 56px;
+  --spacing-icon-xl: 80px;
+
   --kiosk-target: 88px;
   --kiosk-target-secondary: 72px;
   --kiosk-key: 120px;

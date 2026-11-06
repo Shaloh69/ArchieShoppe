@@ -1,5 +1,25 @@
 {
-  "target": "/harness/pages/kiosk-welcome",
+  "target": "/welcome",
   "existingRoute": "/welcome",
-  "fixtures": []
+  "waitFor": "[data-welcome-ready]",
+  "reuses": [
+    "motion/attract-loop",
+    "motion/screen-transitions",
+    "sprites/attract-art",
+    "sprites/instruction-art",
+    "sprites/icon-set",
+    "elements/qr-code",
+    "elements/price",
+    "components/overlay",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery"
+  ],
+  "fixtures": [
+    { "name": "lockers", "api": "/api/lockers" },
+    { "name": "slides", "api": "/api/kiosk-ad-slides" },
+    { "name": "fresh", "api": "/api/items?sortBy=newest&limit=4" }
+  ]
 }
