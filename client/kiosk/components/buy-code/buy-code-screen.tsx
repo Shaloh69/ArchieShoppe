@@ -4,8 +4,8 @@
 //
 // /buy: the pickup code. A buyer who paid (on their phone or at this kiosk) types the 6-character code; the check only looks
 // (open: false), the locker opens on the next screen when they press Open. An accepted code shows its item and locker here
-// first; a refused one says why in words. A paid order with a refund approved for return uses the same code and goes to the
-// same next screen, which then asks for the return.
+// first; a refused one says why in words. A paid order whose buyer asked for a refund uses the same code to put the item
+// back, and goes to the same next screen, which then asks for the return.
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -46,7 +46,7 @@ export function BuyCodeScreen() {
     const returning = order.status === "REFUND_REQUESTED";
     return {
       title: returning ? `Return to locker ${order.slotId}` : `${order.item?.title ?? "Your order"} is in locker ${order.slotId}`,
-      detail: returning ? "Your refund was approved: put the item back in this locker." : "Next, go to the locker and press Open.",
+      detail: returning ? "You asked for a refund: put the item back in this locker." : "Next, go to the locker and press Open.",
       next: () => router.push(`/buy/success?${params.toString()}`),
     };
   };

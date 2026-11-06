@@ -1,5 +1,18 @@
 {
-  "target": "/harness/pages/kiosk-buy",
+  "target": "/buy",
   "existingRoute": "/buy",
+  "waitFor": "[data-code-entry]",
+  "reuses": [
+    "components/screen-header",
+    "components/keypad",
+    "motion/code-entry-feedback",
+    "motion/screen-transitions",
+    "elements/button",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
   "fixtures": []
 }

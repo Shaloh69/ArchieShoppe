@@ -32,7 +32,7 @@ type Load<T> = { state: "loading" } | { state: "ready"; data: T } | { state: "fa
 export const TASKS = [
   { key: "pickup", href: "/buy", icon: "locker", title: "Pick up an order", line: "Your locker opens with your pickup code.", need: "The 6-character pickup code from your order" },
   { key: "dropoff", href: "/sell/code", icon: "sell", title: "Drop off an item", line: "Put what you listed into its locker.", need: "Your seller code, under My listings on the website" },
-  { key: "return", href: "/return", icon: "refund", title: "Return an item", line: "After your refund request is approved.", need: "The pickup code of the order you are returning" },
+  { key: "return", href: "/return", icon: "refund", title: "Return an item", line: "After you ask for a refund on the website.", need: "The pickup code of the order you are returning" },
   { key: "shop", href: "/buy/login", icon: "browse", title: "Shop right here", line: "Browse what is in the lockers and pay.", need: "Your UniThrift email and password" },
 ] as const;
 

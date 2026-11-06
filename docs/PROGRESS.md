@@ -49,6 +49,10 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
+- Session 7 (2026-11-06, night): **pages/kiosk-welcome** first gate FAILED at 8 typecheck and 9 build only (1-7 PASS: works,
+  3 stable runs, the full suite), from the kiosk dev server's stale `.next/types` for the pre-move route paths (app/buy,
+  app/sell, app/return, app/welcome). Stale folders removed, `tsc` exit 0; **re-gate running** (scratchpad `q7k.sh`, log
+  `gate7-pages-kiosk-welcome.log`). After every route move: delete the moved paths under `client/kiosk/.next/types/app/`.
 - None owed at the end of session 6 (2026-11-06): all seven kiosk motion items GATED (PASS 9/9). Their earlier failures were
   environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch; port 3003 busy mid-restart) and two
   test-timing bugs in the idle-warning works spec (now waits for hydration, holds the fake clock for its rest check).
@@ -59,6 +63,36 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   camera-capture, locker-unlock, idle-prompt, instruction-art, attract-art).
 - Owed tooling (flag, not mine to bypass): the gate's step 7 runs only the gated app's projects; CLAUDE.md §0.3 wants admin's
   whole visual suite in every gate, and `admin-visual` `/users` + `/analytics/verification` baselines are stale (session 3).
+
+## 2026-11-06, LATEST (session 7): kiosk pages started: before captures, route groups, ScreenTransition, /welcome rebuilt
+
+- Environment: Docker and MySQL were up; API started with `RATE_LIMIT_DISABLED=1` (log `qa/.api-dev9.log`), kiosk in QA mode
+  via the session scratchpad's `restart-app.ps1`; gate queue `q7k.sh <item>...` (logs `gate7-<item>.log`, `gate7-summary.txt`).
+- **Security fix (owner told): `a8b2bc2`.** The public `GET /api/lockers` and `/api/lockers/:slotId` returned each slot's item
+  with its `sellerCode` (it opens that locker through verify-seller-code) and the list the seller's email. Both stripped;
+  pinned in `api-audit/seller-code-exposure.spec.ts`; docs/decisions/seller-code-hidden-from-locker-reads.md. **Live still runs
+  `3fc519f` with the leak** until the next deploy.
+- `review/before-1080x1920.png` for all 13 existing kiosk pages (`4b3b9f4`): welcome, buy, buy-login, sell-code, return,
+  not-found by `compare --before`; browse, item, confirm, success, sell-slot, sell-place are the old suite's real-data
+  baselines at that commit (slot and code boxes masked); the old error boundary through a temporary harness
+  (`harness/pages/kiosk-error.tsx`, replaced by the rebuilt screen later). Each page has a starter gate.json.
+- Kiosk app restructured (`04ab3b0`): `app/(old)` keeps the padded gradient for screens not yet rebuilt, `app/(rebuilt)` is
+  the full-screen frame, `app/(harness)` keeps the exact frame the gated harness baselines were captured in. **`app/route-
+  transition.tsx` now renders the gated `ScreenTransition`** (FrozenRoute deleted); `kiosk-page-transition.spec.ts` rewritten
+  for `data-screen-motion` on the real routes (4/4). Old + redesign kiosk visual suites 45/45, kiosk functional specs 20/20.
+- Kiosk copies of template parts (per-app rule): `components/icon/` (Phosphor 2.1.10 installed in the kiosk, icon sizes at
+  touch scale in `kiosk-scale.css`), `components/imagery/item-photo.tsx`, `components/price/format.ts` (`formatPeso`, always
+  the centavos: the kiosk's old `peso()` rounds to the whole peso, the bug the shop fixed 2026-10-31; it goes as screens are
+  rebuilt). AttractLoop keeps each slide's own `durationMs` (the admin's); rest frames unchanged.
+- **pages/kiosk-welcome rebuilt and switched** (`a056fb7`): IDLE (brand + Help, the attract loop on the admin's slides, the
+  six lockers' live state) and, on a touch, CHOOSE (four task cards saying what you need, the shop QR, How it works, back to
+  the start after 30 s). Real bug fixed: the arrival sign-out ran once at mount, so a session the refresh cookie restored
+  after a full reload stayed signed in for the next person. Works 5/5; 10 baselines read; compare + verdict; old
+  kiosk-visual `/welcome` entry retired.
+- Found for later: the old `/buy/browse` shows "Log in" ticked and ₱0 to a signed-out visitor (no guard): the buy-browse
+  rebuild must send a signed-out visitor to /buy/login.
+- Built, not yet routed (`5dfb4f5`): `components/code-entry/` (shared by /buy, /sell/code, /return) and
+  `components/buy-code/buy-code-screen.tsx`. Route `/buy` switches after welcome's re-gate (its suite still runs old /buy).
 
 ## 2026-11-06, 22:30: DEPLOY ATTEMPTED, NOT DONE (upload too slow); owner's standing go-ahead to deploy after finishing
 
@@ -75,7 +109,7 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   `/api/health`, the notifications migration, and the shop's / and /browse through the tunnel. Take a fresh backup
   first if any real orders came in meanwhile.
 
-## 2026-11-06, LATEST (session 6): the seven kiosk motion items built, works-proven, gates running
+## 2026-11-06 (session 6): the seven kiosk motion items built, works-proven, gates running
 
 - Environment: the machine had restarted (Docker Desktop, MySQL, API and kiosk were all down). Started Docker Desktop, waited
   for `unithrift-mysql-dev`, API with `RATE_LIMIT_DISABLED=1` (log `qa/.api-dev7.log`: the old `.api-dev6.log` is held open
@@ -3828,8 +3862,11 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
-> **CURRENT (2026-11-06, session 6), read this first; everything below in this section is history.** Phase 5D.
-> 1. The seven kiosk motion items are GATED (session 6). Nothing owed.
+> **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
+> 1. Kiosk pages under way (session 7 entry at the top): befores captured for all 13, route groups + ScreenTransition done,
+>    welcome rebuilt (re-gate running; see Owed gates). Next: route /buy to `components/buy-code/` (move `app/(old)/buy/page.tsx`
+>    out, add `app/(rebuilt)/buy/page.tsx`, delete `.next/types/app/(old)/buy` if present), update `kiosk-buy-flow.spec.ts`,
+>    NOTES + gate.json reuses + visual/works specs, gate; then buy-login, and on in INDEX order.
 > 2. Then the kiosk pages in INDEX order (welcome, buy, buy-login, buy-browse, buy-item-id, buy-confirm, buy-success,
 >    sell-code, sell-slot, sell-place, return, error, not-found, then NEW help, out-of-service, my-orders, my-listings):
 >    `review/before-1080x1920.png` FIRST for every existing page (old route, before any code), then a different layout and

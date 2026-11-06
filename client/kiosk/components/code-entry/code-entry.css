@@ -18,6 +18,12 @@
     gap: var(--spacing-sp-4);
   }
 
+  /* The gated slots share their row's width (flex 1 1 0): the row needs one, or empty slots collapse to nothing. */
+  .ce-code > .code-slots {
+    width: 100%;
+    max-width: 840px;
+  }
+
   .ce-line {
     display: flex;
     align-items: center;
