@@ -10,7 +10,7 @@ import {
 
 export const walletBalance = 940;
 
-export const categories = ["Clothing", "Accessories", "Shoes", "Tech"];
+export const categories = ["Clothing", "Accessories", "Shoes", "Tech", "Others"];
 
 /**
  * Real server enum (`server/src/services/itemService.ts` `createItemSchema`:

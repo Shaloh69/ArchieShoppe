@@ -61,7 +61,7 @@ test('category counts are the summary; a category and Cheapest are the API rows'
   const summary = await (await api.get('/api/items/summary')).json();
   const counts: Record<string, number> = Object.fromEntries(summary.categories.map((c: { name: string; count: number }) => [c.name, c.count]));
   await expect(page.locator('[data-category="all"] .bb-chip-count')).toHaveText(String(summary.total));
-  for (const c of ['Clothing', 'Accessories', 'Shoes', 'Tech']) {
+  for (const c of ['Clothing', 'Accessories', 'Shoes', 'Tech', 'Others']) {
     await expect(page.locator(`[data-category="${c}"] .bb-chip-count`)).toHaveText(String(counts[c] ?? 0));
   }
 

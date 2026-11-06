@@ -10,7 +10,7 @@ import {
 
 export const walletBalance = 940;
 
-export const categories = ["Clothing", "Accessories", "Shoes", "Tech"];
+export const categories = ["Clothing", "Accessories", "Shoes", "Tech", "Others"];
 export const conditions = [
   { value: "NEW", label: "Brand New" },
   { value: "LIKE_NEW", label: "Like New" },

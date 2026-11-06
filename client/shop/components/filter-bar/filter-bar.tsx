@@ -38,7 +38,7 @@ export interface Filters {
 export const NO_FILTERS: Filters = { search: "", category: "", condition: "", minPrice: "", maxPrice: "", sortBy: "" };
 
 /** The sell form's categories: the only ones the DB holds. */
-export const CATEGORIES = ["Clothing", "Accessories", "Shoes", "Tech"] as const;
+export const CATEGORIES = ["Clothing", "Accessories", "Shoes", "Tech", "Others"] as const;
 export const CONDITIONS = ["NEW", "LIKE_NEW", "GOOD", "FAIR"] as const;
 export const SORTS: Record<string, string> = { newest: "Newest", price_asc: "Price: low to high", price_desc: "Price: high to low" };
 

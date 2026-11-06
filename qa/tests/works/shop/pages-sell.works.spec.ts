@@ -78,6 +78,26 @@ test.describe('sell', () => {
     expect(await world.balance(seller)).toBeCloseTo(before - Number(plan.price), 2);
   });
 
+  test('the Others category is offered and is what the created item is saved with', async ({ page, api, seller, world }) => {
+    const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
+    const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    await world.fund(seller, Number(plan.price) + 100);
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const options = await page.getByLabel('Category').locator('option').allTextContents();
+    expect(options).toEqual(['Clothing', 'Accessories', 'Shoes', 'Tech', 'Others']);
+    await page.getByLabel('Category').selectOption('Others');
+    await fillDetails(page, 'Works sell others');
+    await page.locator(`[data-sell-plans] input[type="radio"]`).first().check();
+    await page.locator('[data-sell-next]').click();
+    await page.locator('[data-sell-next="pay"]').click();
+    const done = page.locator('[data-sell-created]');
+    await expect(done).toBeVisible({ timeout: 45_000 });
+    const item = await db().item.findUnique({ where: { id: (await done.getAttribute('data-sell-created'))! } });
+    expect(item.category).toBe('Others');
+  });
+
   test('a short wallet cannot pay and nothing is created', async ({ page, seller }) => {
     await loginUI(page, seller);
     await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
