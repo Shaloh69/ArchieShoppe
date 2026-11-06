@@ -14,9 +14,13 @@ test('the prompt dims in, rises, ticks, and the last five pulse red', async ({ p
   await page.clock.install({ time: new Date('2026-11-06T04:00:00.000Z') });
   await page.goto('/harness/motion/idle-warning?view=live', { waitUntil: 'load', timeout: 60_000 });
   await page.locator('[data-live-timeouts]').waitFor();
-  await page.clock.runFor(31_000);
+  // The live cell is in the server HTML before hydration starts the idle count: step the clock until the prompt shows
+  // (it must not show before 30 s of fake time), instead of one jump that can start before the count does.
   const prompt = page.locator('[data-idle-prompt]');
-  await expect(prompt).toHaveAttribute('data-idle-prompt', /^1[345]$/);
+  await page.clock.runFor(29_000);
+  await expect(prompt).toHaveCount(0);
+  for (let i = 0; i < 20 && !(await prompt.count()); i++) await page.clock.runFor(500);
+  await expect(prompt).toHaveAttribute('data-idle-prompt', /^1[45]$/);
   expect(await animationsOf(prompt)).toEqual(['idle-dim:400']);
   expect(await animationsOf(page.locator('.idle-card'))).toEqual(['idle-rise:320+80']);
   expect(await animationsOf(page.locator('.idle-count'))).toEqual(['idle-tick:200']);
@@ -26,7 +30,9 @@ test('the prompt dims in, rises, ticks, and the last five pulse red', async ({ p
   await expect(prompt).toHaveAttribute('data-idle-prompt', /^[2-5]$/);
   expect(await page.locator('.idle-count').getAttribute('data-urgent')).toBe('');
   expect(await animationsOf(page.locator('.idle-count'))).toEqual(['idle-urgent:700']);
-  // Settles back to the amber ring between ticks.
+  // Settles back to the amber ring between ticks: hold the fake clock (it otherwise keeps flowing, and a new second would
+  // restart the pulse mid-measurement), then let the 700 ms animation finish in real time.
+  await page.clock.pauseAt(await page.evaluate(() => Date.now() + 50));
   await page.waitForTimeout(900);
   const rest = await page.locator('.idle-count').evaluate((n) => [getComputedStyle(n).transform.replace('matrix(1, 0, 0, 1, 0, 0)', 'none'), getComputedStyle(n).borderTopColor]);
   const amber = await page.evaluate(() => {
@@ -46,7 +52,10 @@ test('reduced motion: the prompt and its count, nothing moves', async ({ page })
   await page.clock.install({ time: new Date('2026-11-06T04:00:00.000Z') });
   await page.goto('/harness/motion/idle-warning?view=live', { waitUntil: 'load', timeout: 60_000 });
   await page.locator('[data-live-timeouts]').waitFor();
-  await page.clock.runFor(42_000);
+  const shown = page.locator('[data-idle-prompt]');
+  await page.clock.runFor(29_000);
+  for (let i = 0; i < 20 && !(await shown.count()); i++) await page.clock.runFor(500);
+  await page.clock.runFor(11_000);
   await expect(page.locator('[data-idle-prompt]')).toHaveAttribute('data-idle-prompt', /^[2-4]$/);
   expect(await animationsOf(page.locator('[data-idle-prompt]'))).toEqual([]);
   expect(await animationsOf(page.locator('.idle-count'))).toEqual([]);
