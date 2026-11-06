@@ -19,8 +19,8 @@ export const DESIGN_W = 1080;
 export const DESIGN_H = 1920;
 /** Never shrink below this: at 0.4 a 112 px button is still 45 px and body text 11 px, the smallest that is still usable on a touch screen. */
 export const MIN_SCALE = 0.4;
-/** Margin kept clear on every side of a fitted screen, in physical pixels. */
-export const SAFE_PX = 28;
+/** Margin kept clear on every side of a fitted screen, in physical pixels: none (owner 2026-11-07, it made the screens squeeze). */
+export const SAFE_PX = 0;
 
 /** The scale at which the full-height design plus its safe margin just fits the screen's height. */
 export function heightFit(height: number): number {
@@ -28,16 +28,15 @@ export function heightFit(height: number): number {
 }
 
 /**
- * The zoom for a viewport. A screen at least 1080x1920 is left exactly as designed (1), which is what every baseline is taken at.
- * Smaller screens get min(width fit, 1.19 x height fit): up to 19% bigger than the exact height fit, because that fit is too small to
- * read on a 3:4 panel (measured on the kiosk, owner 2026-11-07), and the vertical spacing is squeezed (SQUASH) to make the extra height
- * up instead of the page scrolling. Never above 1, never below MIN_SCALE.
+ * The zoom for a viewport: the largest at which the whole 1080x1920 design fits the screen without scrolling, min(width / 1080,
+ * height / 1920), never above 1 and never below MIN_SCALE. A screen at least 1080x1920 is left exactly as designed (1), which is
+ * what every baseline is taken at. No margins, no side bands and no squeezed spacing are added (owner 2026-11-07: they made it
+ * squeeze); the layout uses the whole screen. A larger size can be chosen on the kiosk with ?scale= (see readScaleOverride).
  */
 export function fitScale(width: number, height: number): number {
   if (!width || !height) return 1;
   if (width >= DESIGN_W && height >= DESIGN_H) return 1;
-  const s = Math.min(1, (width - 2 * SAFE_PX) / DESIGN_W, heightFit(height) * 1.19);
-  return Math.max(MIN_SCALE, s);
+  return Math.max(MIN_SCALE, Math.min(1, width / DESIGN_W, heightFit(height)));
 }
 
 /**
@@ -61,7 +60,7 @@ export function readScaleOverride(): number | null {
 const VARS = ["--kiosk-zoom", "--kiosk-vh", "--kiosk-safe", "--kiosk-page-vh", "--kiosk-squash"];
 
 /** How much of the designed vertical spacing is kept once the scale is above the exact fit (see KioskFit). */
-export const SQUASH = 0.3;
+export const SQUASH = 1;
 
 export function KioskFit() {
   useLayoutEffect(() => {
