@@ -46,8 +46,12 @@ const EMPTY: Draft = { title: "", description: "", price: "", category: categori
 
 function checkDetails(d: Draft): FormErrorItem[] {
   const errors: FormErrorItem[] = [];
+  // The same limits as the API's createItemSchema (server/src/services/itemService.ts): title 3 to 200, description 10 to 2000.
+  // Checking only "not empty" here let a short description through to a bare "Validation error" from the server.
   if (!d.title.trim()) errors.push({ name: "title", message: "Give the item a title." });
+  else if (d.title.trim().length < 3) errors.push({ name: "title", message: "The title needs at least 3 characters." });
   if (!d.description.trim()) errors.push({ name: "description", message: "Describe the item in a sentence or two." });
+  else if (d.description.trim().length < 10) errors.push({ name: "description", message: "The description needs at least 10 characters: a sentence about the item." });
   const p = Number(d.price);
   if (!d.price.trim() || !Number.isFinite(p) || p <= 0) errors.push({ name: "price", message: "Enter a price above ₱0." });
   else if (p > 100000) errors.push({ name: "price", message: "The price can be at most ₱100,000." });
@@ -131,7 +135,26 @@ export function ShopSell() {
       void refreshUser();
       showToast({ tone: "success", title: "Listing created", detail: `Locker ${item.slotId ?? ""} is yours` });
     } catch (e) {
-      setRefusal((e as Error).message || "The listing was not created.");
+      // A 400 from the API carries which fields it refused (fieldErrors): name them on the form instead of a bare
+      // "Validation error", and go back to the step that holds them. Nothing is charged on a refusal.
+      const fields = (e as { errors?: Record<string, string[] | undefined> }).errors;
+      const named = fields ? Object.keys(fields).filter((k) => fields[k]?.length) : [];
+      if (named.length) {
+        const words: Record<string, string> = {
+          title: "The title needs 3 to 200 characters.",
+          description: "The description needs 10 to 2000 characters: a sentence about the item.",
+          price: "Enter a price above ₱0 and at most ₱100,000.",
+          category: "Choose a category.",
+          condition: "Choose the condition.",
+          subscriptionPlanId: "Choose how long you want the locker.",
+        };
+        const list = named.map((k) => ({ name: k === "subscriptionPlanId" ? "plan" : k, message: words[k] ?? fields![k]![0] }));
+        setStep(list.some((x) => x.name !== "plan") ? 0 : 1);
+        fail(list);
+        setRefusal("The listing was not created and nothing was charged. Fix the fields marked below.");
+      } else {
+        setRefusal((e as Error).message || "The listing was not created.");
+      }
     } finally {
       setBusy(false);
     }

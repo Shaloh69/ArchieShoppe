@@ -78,6 +78,42 @@ test.describe('sell', () => {
     expect(await world.balance(seller)).toBeCloseTo(before - Number(plan.price), 2);
   });
 
+  test('a description under 10 characters is refused on the form with nothing sent (it used to reach the API as "Validation error")', async ({ page, seller }) => {
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    let posted = 0;
+    page.on('request', (r) => r.method() === 'POST' && /\/api\/items$/.test(r.url()) && posted++);
+    await page.getByLabel('Title').fill('Ab');
+    await page.getByLabel('Description').fill('Good bag');
+    await page.getByLabel('Price').fill('140');
+    await page.locator('[data-sell-next]').click();
+    await expect(page.getByText('The title needs at least 3 characters.').first()).toBeVisible();
+    await expect(page.getByText('The description needs at least 10 characters', { exact: false }).first()).toBeVisible();
+    expect(posted).toBe(0);
+  });
+
+  test('a field the API refuses is named on the form, not a bare "Validation error", and nothing is charged', async ({ page, api, seller, world }) => {
+    const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
+    const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    await world.fund(seller, Number(plan.price) + 100);
+    const before = await world.balance(seller);
+    await page.route(/\/api\/items$/, (r) =>
+      r.request().method() === 'POST' ? r.fulfill({ status: 400, json: { message: 'Validation error', errors: { description: ['String must contain at least 10 character(s)'] } } }) : r.continue(),
+    );
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await fillDetails(page, 'Works sell field refusal');
+    await page.locator(`[data-sell-plans] input[type="radio"]`).first().check();
+    await page.locator('[data-sell-next]').click();
+    await page.locator('[data-sell-next="pay"]').click();
+    await expect(page.getByText('The description needs 10 to 2000 characters', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText('nothing was charged', { exact: false }).first()).toBeVisible();
+    await expect(page.getByLabel('Description')).toBeVisible();
+    expect(await world.balance(seller)).toBeCloseTo(before, 2);
+  });
+
   test('the Others category is offered and is what the created item is saved with', async ({ page, api, seller, world }) => {
     const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
     const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
