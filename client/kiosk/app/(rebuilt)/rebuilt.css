@@ -1,0 +1,11 @@
+/* Reference: design/references/pages/kiosk-welcome/
+   The rebuilt kiosk frame: the whole portrait screen is the page (paper-2), content inside the kiosk gutter. */
+@layer components {
+  .kiosk-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background-color: var(--color-paper-2);
+    color: var(--color-paper-12);
+  }
+}

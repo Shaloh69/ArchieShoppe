@@ -50,11 +50,9 @@ export default function RootLayout({
         <Providers themeProps={{ attribute: "class", defaultTheme: "light", forcedTheme: "light" }}>
           <KioskConnectionGuard>
             <KioskIdleGuard>
-              <main className="min-h-screen bg-gradient-to-b from-surface-bg-0 via-surface-bg-1 to-surface-bg-2 px-3 py-4 sm:px-4 md:px-8 md:py-6">
-                <div className="mx-auto w-full max-w-[1700px]">
-                  <RouteTransition>{children}</RouteTransition>
-                </div>
-              </main>
+              {/* The frame is the route group's: app/(old)/layout.tsx keeps today's padded gradient for screens not yet
+                  rebuilt, app/(rebuilt)/layout.tsx is the rebuilt full-screen frame. */}
+              <RouteTransition>{children}</RouteTransition>
             </KioskIdleGuard>
           </KioskConnectionGuard>
         </Providers>
