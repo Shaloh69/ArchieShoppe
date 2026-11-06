@@ -49,8 +49,12 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- Session 6: GATED motion/screen-transitions, motion/attract-loop. **OWED: motion/code-entry-feedback** (its gate never ran its
-  test steps: port 3003 busy while the kiosk dev server restarted, EADDRINUSE in 3 s; re-gate alone). Others still gating.
+- Session 6: GATED motion/screen-transitions, attract-loop, capture-countdown, success-celebration (all PASS 9/9).
+  **OWED: motion/code-entry-feedback, motion/unlock-countdown, motion/idle-warning.** None is a code failure: their gates
+  died on environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch at startup, which also made the
+  whole kiosk suite fail; then port 3003 busy mid-restart). Fixed since: the idle-warning works spec's clock timing
+  (71246dc); scratchpad `restart-app.ps1` now retries the restart up to 3 times when the server answers 500. On a healthy
+  server the whole kiosk suite passes 45/45 and each item's works spec and visual set pass. Re-gate them with `q6k.sh`.
 - None owed at the end of session 5 (2026-11-06): every item started this session passed its gate (shop home, register,
   browse, item-id, sell, listings, history, wallet, profile, refunds-new, error, not-found; template re-gates
   wallet-balance, topup-success, toast-motion, press-feedback; kiosk qr-code, screen-header, keypad, overlay,
