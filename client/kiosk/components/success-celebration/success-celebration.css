@@ -1,0 +1,124 @@
+/* Reference: design/references/motion/success-celebration/
+
+   Ref-01's order, at kiosk scale: the outline ring draws (320 ms), the circle fills from the centre (200 ms, from 280 ms),
+   eight rays burst out 12 px and fade (480 ms, from 420 ms), the check draws (340 ms, from 480 ms), the words rise 16 px
+   (400 ms, from 600 ms). Ref-02: the same green circle and check; Goodbye fades in on its own. Rest frame: the filled
+   circle with its white check, no rays. QA mode and reduced motion: the rest frame. */
+
+@layer components {
+  .sc {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-6);
+    text-align: center;
+  }
+
+  .sc-mark {
+    overflow: visible;
+  }
+
+  .sc-ring {
+    fill: none;
+    stroke: var(--color-positive-9);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 478;
+    stroke-dashoffset: 0;
+  }
+
+  .sc-fill {
+    fill: var(--color-positive-9);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+
+  .sc-rays line {
+    stroke: var(--color-positive-9);
+    stroke-width: 8;
+    stroke-linecap: round;
+  }
+
+  .sc-rays {
+    opacity: 0;
+    transform-origin: 120px 120px;
+  }
+
+  .sc-check {
+    fill: none;
+    stroke: #ffffff;
+    stroke-width: 14;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    stroke-dasharray: 110;
+    stroke-dashoffset: 0;
+  }
+
+  .sc-words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    max-width: 860px;
+  }
+
+  .sc-title,
+  .sc-line {
+    margin: 0;
+  }
+
+  .sc-title {
+    font-family: var(--font-title);
+    color: var(--color-paper-12);
+  }
+
+  .sc-line {
+    color: var(--color-paper-11);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sc-ring {
+      animation: sc-ring 320ms cubic-bezier(0.4, 0, 0.2, 1) both;
+    }
+    .sc-fill {
+      animation: sc-fill 200ms cubic-bezier(0.2, 0, 0, 1) 280ms both;
+    }
+    .sc-rays {
+      animation: sc-rays 480ms cubic-bezier(0.2, 0, 0, 1) 420ms both;
+    }
+    .sc-check {
+      animation: sc-check 340ms cubic-bezier(0.4, 0, 0.2, 1) 480ms both;
+    }
+    .sc-words {
+      animation: sc-words 400ms cubic-bezier(0.2, 0, 0, 1) 600ms both;
+    }
+    .sc[data-success="goodbye"] .sc-words {
+      animation: sc-words 400ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+  }
+
+  @keyframes sc-ring {
+    from { stroke-dashoffset: 478; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes sc-fill {
+    from { transform: scale(0); }
+    to { transform: none; }
+  }
+  @keyframes sc-rays {
+    0% { opacity: 1; transform: scale(0.82); }
+    60% { opacity: 1; }
+    100% { opacity: 0; transform: scale(1.1); }
+  }
+  @keyframes sc-check {
+    from { stroke-dashoffset: 110; }
+    to { stroke-dashoffset: 0; }
+  }
+  @keyframes sc-words {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .sc * {
+    animation: none !important;
+  }
+}

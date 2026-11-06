@@ -1,0 +1,64 @@
+/* Reference: design/references/motion/screen-transitions/
+
+   Shared x-axis (ref-01): forward arrives from 72 px to the right, back from 72 px to the left, 400 ms on an emphasised
+   decelerating curve; the opacity holds at 0 for the first quarter (the old screen's own fade-out in the reference), then
+   fades in. Fade through (ref-02), used for a reset to /welcome: a 420 ms fade from scale 0.96 after the same hold. A move
+   between unrelated screens (top) is a shorter 300 ms fade through. Only the screen's content moves (ref-03): the body
+   background behind it stays. Reduced motion and QA mode: none. Clip sideways so a slide never shows a scrollbar. */
+
+@layer components {
+  .screen-transition {
+    overflow-x: clip;
+  }
+
+  .screen-transition-screen {
+    transform-origin: 50% 0;
+  }
+
+  .screen-transition-screen[data-screen-motion="forward"] {
+    animation: st-forward 400ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  }
+  .screen-transition-screen[data-screen-motion="back"] {
+    animation: st-back 400ms cubic-bezier(0.05, 0.7, 0.1, 1) both;
+  }
+  .screen-transition-screen[data-screen-motion="reset"] {
+    animation: st-reset 420ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+  .screen-transition-screen[data-screen-motion="top"] {
+    animation: st-top 300ms cubic-bezier(0, 0, 0.2, 1) both;
+  }
+
+  .screen-transition-screen :is(h1, [data-page-heading]):focus {
+    outline: none;
+  }
+
+  @keyframes st-forward {
+    0% { opacity: 0; transform: translateX(72px); }
+    25% { opacity: 0; }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes st-back {
+    0% { opacity: 0; transform: translateX(-72px); }
+    25% { opacity: 0; }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes st-reset {
+    0% { opacity: 0; transform: scale(0.96); }
+    25% { opacity: 0; transform: scale(0.96); }
+    100% { opacity: 1; transform: none; }
+  }
+  @keyframes st-top {
+    0% { opacity: 0; transform: scale(0.98); }
+    25% { opacity: 0; }
+    100% { opacity: 1; transform: none; }
+  }
+
+  html[data-qa-mode="1"] .screen-transition-screen {
+    animation: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .screen-transition-screen {
+      animation: none !important;
+    }
+  }
+}

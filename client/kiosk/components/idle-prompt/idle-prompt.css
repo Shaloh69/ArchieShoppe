@@ -79,4 +79,39 @@
     outline: 4px solid var(--color-paper-12);
     outline-offset: 3px;
   }
+  /* Reference: design/references/motion/idle-warning/
+     Ref-01: the screen dims (scrim 0 → its colour, 400 ms) and the warning rises 24 px into place (320 ms, after 80 ms).
+     Every second the number drops in (200 ms). Ref-02 (the bar turns red near the end): in the last 5 seconds each tick
+     starts red and swollen (scale 1.08) and settles to the amber ring in 700 ms, so the rest frame stays amber. QA mode and
+     reduced motion: the rest frame. */
+  @media (prefers-reduced-motion: no-preference) {
+    .idle-scrim {
+      animation: idle-dim 400ms ease-out both;
+    }
+    .idle-card {
+      animation: idle-rise 320ms cubic-bezier(0.2, 0, 0, 1) 80ms both;
+    }
+    .idle-count {
+      animation: idle-tick 200ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    .idle-count[data-urgent] {
+      animation: idle-urgent 700ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+  }
+
+  @keyframes idle-dim {
+    from { background-color: transparent; }
+  }
+  @keyframes idle-rise {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes idle-tick {
+    from { opacity: 0.2; transform: translateY(-12px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes idle-urgent {
+    from { border-color: var(--color-critical-9); color: var(--color-critical-11); transform: scale(1.08); }
+    to { transform: none; }
+  }
 }

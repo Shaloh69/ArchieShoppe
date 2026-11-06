@@ -6,7 +6,8 @@
 // The kiosk photographs an item in its locker: on drop-off (PLACEMENT, the reference buyers see and a return is compared with)
 // and on a return (RETURN). The camera itself is hooks/use-camera.ts (the slot's own USB camera, unchanged). The student
 // presses Take photo and a 3-2-1 countdown lets them step back; the frame goes to POST /api/lockers/:slot/kiosk-capture,
-// where the CV pipeline checks it. No camera never blocks a drop-off: "Continue without a photo".
+// where the CV pipeline checks it. No camera never blocks a drop-off: "Continue without a photo". The countdown's motion (each
+// number, its ring, the shutter flash): design/references/motion/capture-countdown/ (camera-capture.css).
 
 import { useEffect, useRef, useState } from "react";
 
@@ -123,11 +124,18 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
             <span className="cam-slot type-body font-semibold" data-cam-slot="">
               Locker {slotId}
             </span>
-            {state === "countdown" && (
-              <span className="cam-count" aria-live="assertive" data-cam-count={forceState ? countdownFrom : count}>
+            {/* Only 3, 2, 1 are drawn: at 0 the shutter fires on the next effect, and a "0" flashed for one frame before it
+                (found by motion/capture-countdown's works spec, 2026-11-06). */}
+            {state === "countdown" && (forceState ? countdownFrom : count) !== 0 && (
+              // Keyed by the number so each one plays its entrance and its ring (motion/capture-countdown).
+              <span key={forceState ? countdownFrom : count} className="cam-count" aria-live="assertive" data-cam-count={forceState ? countdownFrom : count}>
+                <svg className="cam-count-ring" viewBox="0 0 200 200" aria-hidden>
+                  <circle cx="100" cy="100" r="94" />
+                </svg>
                 {forceState ? countdownFrom : count}
               </span>
             )}
+            {state === "uploading" && <span className="cam-flash" aria-hidden data-cam-flash="" />}
             <span className="cam-tip type-body-lg" role="status" data-cam-tip="">
               {tip}
             </span>

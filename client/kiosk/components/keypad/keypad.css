@@ -128,10 +128,44 @@
     background-color: var(--color-critical-1);
   }
 
+  /* Accepted (motion/code-entry-feedback ref-01's "Unlocked"): the boxes turn green. */
+  .code-slots[data-code-slots="accepted"] .code-slot {
+    border-color: var(--color-positive-9);
+    color: var(--color-positive-11);
+    background-color: var(--color-positive-1);
+  }
+
+  /* Reference: design/references/motion/code-entry-feedback/
+     Typed (ref-02): the box a character lands in pops, scale 1.12 → 1 in 180 ms, as the reference's dot fills on the key
+     flash. Rejected (ref-01): the row shakes (360 ms, kept from the gated keypad) and every box tints red in 160 ms.
+     Accepted (ref-01): the boxes turn green one after another, 50 ms apart, each with a 220 ms pop. The rest state of every
+     state is the plain style above, so QA mode and reduced motion show it without moving. */
   @media (prefers-reduced-motion: no-preference) {
+    .code-slots[data-code-slots="typing"] .code-slot[data-filled] {
+      animation: code-slot-pop 180ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
     .code-slots[data-code-slots="wrong"] {
       animation: code-slots-shake 360ms ease-in-out 1;
     }
+    .code-slots[data-code-slots="wrong"] .code-slot {
+      animation: code-slot-wrong 160ms ease-out both;
+    }
+    .code-slots[data-code-slots="accepted"] .code-slot {
+      animation: code-slot-accept 220ms cubic-bezier(0.2, 0, 0, 1) calc(var(--slot-i, 0) * 50ms) both;
+    }
+  }
+
+  @keyframes code-slot-pop {
+    from { transform: scale(1.12); }
+    to { transform: none; }
+  }
+  @keyframes code-slot-wrong {
+    from { border-color: var(--color-paper-7); background-color: var(--color-paper-1); color: var(--color-paper-12); }
+  }
+  @keyframes code-slot-accept {
+    0% { transform: scale(1); border-color: var(--color-paper-7); background-color: var(--color-paper-1); color: var(--color-paper-12); }
+    50% { transform: scale(1.08); }
+    100% { transform: none; }
   }
 
   @keyframes code-slots-shake {

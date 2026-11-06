@@ -5,7 +5,8 @@
 // itself at the end).
 //
 // Warns before the kiosk goes back to the start: after `idleMs` without a touch it shows the last `warnMs` as a countdown; a
-// touch keeps going, Start over or zero calls onTimeout once (the guard logs a buyer out and goes to /welcome).
+// touch keeps going, Start over or zero calls onTimeout once (the guard logs a buyer out and goes to /welcome). Its motion
+// (the dim, the rise, the tick, the last-5 pulse): design/references/motion/idle-warning/ (idle-prompt.css).
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -13,6 +14,8 @@ import "./idle-prompt.css";
 
 export const IDLE_MS = 30_000;
 export const WARN_MS = 15_000;
+/** The last seconds, when each tick pulses red (motion/idle-warning, ref-02's bar turning red near the end). */
+export const URGENT_FROM = 5;
 
 /** Idle timing: `warning` is null while counting idle time, else the whole seconds left. */
 export function useIdleWarning(onTimeout: () => void, { idleMs = IDLE_MS, warnMs = WARN_MS, enabled = true } = {}) {
@@ -80,7 +83,8 @@ export function IdlePrompt({ left, signedIn = false, onStay, onStartOver }: Idle
   return (
     <div className="idle-scrim" data-idle-prompt={left}>
       <div className="idle-card" role="alertdialog" aria-modal="true" aria-labelledby="idle-title" aria-describedby="idle-line">
-        <span className="idle-count" aria-hidden>
+        {/* Keyed by the second: each number plays its tick, and in the last 5 its red pulse (motion/idle-warning). */}
+        <span key={left} className="idle-count" data-urgent={left <= URGENT_FROM ? "" : undefined} aria-hidden>
           {left}
         </span>
         <h2 id="idle-title" className="type-title-1">

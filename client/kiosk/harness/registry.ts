@@ -9,6 +9,13 @@ import LockerUnlockHarness from "./components/locker-unlock";
 import IdlePromptHarness from "./components/idle-prompt";
 import InstructionArtHarness from "./sprites/instruction-art";
 import AttractArtHarness from "./sprites/attract-art";
+import ScreenTransitionsHarness from "./motion/screen-transitions";
+import AttractLoopHarness from "./motion/attract-loop";
+import CodeEntryFeedbackHarness from "./motion/code-entry-feedback";
+import UnlockCountdownHarness from "./motion/unlock-countdown";
+import CaptureCountdownHarness from "./motion/capture-countdown";
+import SuccessCelebrationHarness from "./motion/success-celebration";
+import IdleWarningHarness from "./motion/idle-warning";
 
 /**
  * Phase 5D §5D.1: the kiosk harness, one entry per element, component or theming item
@@ -36,5 +43,12 @@ export const HARNESS: Record<string, HarnessEntry> = {
   "components/idle-prompt": { title: "Idle prompt", reference: "design/references/components/idle-prompt/", component: IdlePromptHarness },
   "sprites/instruction-art": { title: "Instruction art", reference: "design/references/sprites/instruction-art/", component: InstructionArtHarness },
   "sprites/attract-art": { title: "Attract art", reference: "design/references/sprites/attract-art/", component: AttractArtHarness },
+  "motion/screen-transitions": { title: "Screen transitions", reference: "design/references/motion/screen-transitions/", component: ScreenTransitionsHarness },
+  "motion/attract-loop": { title: "Attract loop", reference: "design/references/motion/attract-loop/", component: AttractLoopHarness },
+  "motion/code-entry-feedback": { title: "Code entry feedback", reference: "design/references/motion/code-entry-feedback/", component: CodeEntryFeedbackHarness },
+  "motion/unlock-countdown": { title: "Unlock countdown", reference: "design/references/motion/unlock-countdown/", component: UnlockCountdownHarness },
+  "motion/capture-countdown": { title: "Capture countdown", reference: "design/references/motion/capture-countdown/", component: CaptureCountdownHarness },
+  "motion/success-celebration": { title: "Success celebration", reference: "design/references/motion/success-celebration/", component: SuccessCelebrationHarness },
+  "motion/idle-warning": { title: "Idle warning", reference: "design/references/motion/idle-warning/", component: IdleWarningHarness },
   "components/keypad": { title: "Keypad", reference: "design/references/components/keypad/", component: KeypadHarness },
 };

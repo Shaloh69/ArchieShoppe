@@ -6,7 +6,7 @@
 // The on-screen keypad for a six-character pickup or drop-off code. Only the code alphabet (server/src/utils/codeGenerator.ts:
 // uppercase without I and O, digits 2-9) in alphabetical blocks, faster to scan than QWERTY for a code read off a phone; the
 // digits on their own row behind a divider; Backspace and Clear in a quieter tone so a wrong tap is less likely. A USB keyboard
-// on the kiosk PC types too.
+// on the kiosk PC types too. Typed / rejected / accepted motion: design/references/motion/code-entry-feedback/ (keypad.css).
 
 import { useEffect, useRef } from "react";
 
@@ -26,7 +26,10 @@ export function cleanCode(raw: string, max = 6): string {
     .slice(0, max);
 }
 
-export type SlotsState = "typing" | "checking" | "wrong";
+/** How long a rejected code stays on screen (its shake and red) before it clears (motion/code-entry-feedback). */
+export const WRONG_CLEAR_MS = 900;
+
+export type SlotsState = "typing" | "checking" | "wrong" | "accepted";
 
 /** The code as six boxes: filled ones show their character, the next empty one is marked. */
 export function CodeSlots({ value, length = 6, state = "typing", label = "Code" }: { value: string; length?: number; state?: SlotsState; label?: string }) {
@@ -36,7 +39,8 @@ export function CodeSlots({ value, length = 6, state = "typing", label = "Code" 
         const ch = value[i];
         const next = state === "typing" && i === value.length;
         return (
-          <span key={i} className="code-slot" data-filled={ch ? "" : undefined} data-next={next ? "" : undefined} aria-hidden>
+          // Keyed by fill so a slot remounts when it is filled and plays its typed pop (motion/code-entry-feedback).
+          <span key={ch ? `f${i}` : `e${i}`} className="code-slot" style={{ ["--slot-i" as string]: i }} data-filled={ch ? "" : undefined} data-next={next ? "" : undefined} aria-hidden>
             {ch ?? ""}
           </span>
         );

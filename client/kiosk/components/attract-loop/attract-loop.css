@@ -1,0 +1,133 @@
+/* Reference: design/references/motion/attract-loop/
+
+   Each slide (ref-01): the picture arrives first (scale 0.92 → 1 and a fade, 520 ms), then the words rise 16 px and fade
+   (420 ms, 160 ms later). The start pill breathes (opacity 1 → 0.55 → 1 over 2.4 s, ref-02's resting pill). Waking (ref-02
+   reversed): the slide lifts 40 px and fades in 300 ms. QA mode and reduced motion: nothing moves, the pill stays solid. */
+
+@layer components {
+  .attract {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-7);
+    width: 100%;
+    cursor: pointer;
+    text-align: center;
+    user-select: none;
+  }
+
+  .attract-slide {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-6);
+    min-height: 860px;
+    width: 100%;
+  }
+
+  .attract-art {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    max-width: 820px;
+    height: 600px;
+  }
+
+  .attract-art > svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .attract-words {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    max-width: 860px;
+  }
+
+  .attract-title,
+  .attract-line {
+    margin: 0;
+  }
+
+  .attract-title {
+    font-family: var(--font-title);
+    color: var(--color-paper-12);
+  }
+
+  .attract-line {
+    color: var(--color-paper-11);
+  }
+
+  .attract-dots {
+    display: flex;
+    gap: var(--spacing-sp-3);
+  }
+
+  .attract-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 999px;
+    background-color: var(--color-paper-6);
+    transition: width 300ms cubic-bezier(0.2, 0, 0, 1), background-color 300ms;
+  }
+
+  .attract-dot[data-on] {
+    width: 44px;
+    background-color: var(--color-paper-12);
+  }
+
+  .attract-start {
+    min-height: var(--kiosk-target, 88px);
+    padding: 0 var(--spacing-sp-8);
+    border-radius: 999px;
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 700;
+  }
+
+  .attract-start:focus-visible {
+    outline: 4px solid var(--color-paper-12);
+    outline-offset: 4px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .attract-slide .attract-art {
+      animation: attract-art-in 520ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    .attract-slide .attract-words {
+      animation: attract-words-in 420ms cubic-bezier(0.2, 0, 0, 1) 160ms both;
+    }
+    .attract[data-attract="idle"] .attract-start {
+      animation: attract-breathe 2400ms ease-in-out infinite;
+    }
+    .attract[data-attract="waking"] .attract-slide,
+    .attract[data-attract="waking"] .attract-dots {
+      animation: attract-wake 300ms cubic-bezier(0.3, 0, 0.8, 0.15) both;
+    }
+  }
+
+  @keyframes attract-art-in {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes attract-words-in {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes attract-breathe {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.55; }
+  }
+  @keyframes attract-wake {
+    from { opacity: 1; transform: none; }
+    to { opacity: 0; transform: translateY(-40px); }
+  }
+
+  html[data-qa-mode="1"] .attract *,
+  html[data-qa-mode="1"] .attract {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,3 +1,9 @@
 {
-  "app": "kiosk"
+  "app": "kiosk",
+  "target": "/harness/motion/success-celebration",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": {
+    "ref-01": "1080x1920",
+    "ref-02": "1080x1920"
+  }
 }

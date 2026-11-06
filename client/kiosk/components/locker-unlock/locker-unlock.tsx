@@ -5,6 +5,7 @@
 //
 // The locker's door and its Open locker button. The opening itself is hooks/use-open-locker.ts (unchanged): pressing sends
 // UNLOCK_SLOT through the API to the ESP32 and the solenoid releases for OPEN_SECONDS. The ring counts those seconds down.
+// Its motion (the open moment, the drain, the tick): design/references/motion/unlock-countdown/ (locker-unlock.css).
 
 import { OPEN_SECONDS, type useOpenLocker } from "@/hooks/use-open-locker";
 
@@ -56,7 +57,10 @@ export function LockerUnlock({ slotId, locker, whatToDo, onHelp }: LockerUnlockP
           {view === "open" ? (
             <>
               <span className="lu-label">Door unlocked</span>
-              <span className="lu-seconds">{secondsLeft}</span>
+              {/* Keyed by the second so each new number plays its tick (motion/unlock-countdown). */}
+              <span key={secondsLeft} className="lu-seconds">
+                {secondsLeft}
+              </span>
             </>
           ) : view === "unreachable" ? (
             <svg viewBox="0 0 24 24" width="96" height="96" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
