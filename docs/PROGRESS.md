@@ -49,10 +49,12 @@ The owner allows starting the next item while one is still gating, on one condit
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
 
-- Session 7 (2026-11-06, night): **pages/kiosk-welcome** first gate FAILED at 8 typecheck and 9 build only (1-7 PASS: works,
-  3 stable runs, the full suite), from the kiosk dev server's stale `.next/types` for the pre-move route paths (app/buy,
-  app/sell, app/return, app/welcome). Stale folders removed, `tsc` exit 0; **re-gate running** (scratchpad `q7k.sh`, log
-  `gate7-pages-kiosk-welcome.log`). After every route move: delete the moved paths under `client/kiosk/.next/types/app/`.
+- Session 7: **pages/kiosk-welcome GATED** (PASS 9/9 twice; the second at `1bff1a6` after a copy fix). Its first gate failed
+  only on stale generated types (`.next/types`, `.next-gate/types` of moved routes): the scratchpad queue `q7k2.sh` now clears
+  both before every gate. **pages/kiosk-buy** first gate FAILED only at 7 suite, because the full suite picked up the
+  buy-login visual spec written ahead with no baselines (my error: unrouted screens' specs are parked `.pending` now); steps
+  1-6, 8, 9 passed. **Re-gate running** with buy-login and buy-browse (`q7k2.sh pages/kiosk-buy pages/kiosk-buy-login
+  pages/kiosk-buy-browse`, logs `gate7-<item>.log`). Read the logs; tick INDEX on PASS; on FAIL list here and redo.
 - None owed at the end of session 6 (2026-11-06): all seven kiosk motion items GATED (PASS 9/9). Their earlier failures were
   environment faults (kiosk dev server serving 500 after a slow Google Fonts fetch; port 3003 busy mid-restart) and two
   test-timing bugs in the idle-warning works spec (now waits for hydration, holds the fake clock for its rest check).
@@ -93,6 +95,15 @@ gated is listed here with what failed; it is fixed and re-gated before anything 
   rebuild must send a signed-out visitor to /buy/login.
 - Built, not yet routed (`5dfb4f5`): `components/code-entry/` (shared by /buy, /sell/code, /return) and
   `components/buy-code/buy-code-screen.tsx`. Route `/buy` switches after welcome's re-gate (its suite still runs old /buy).
+
+- **Later in session 7 (2026-11-07):** /buy (`1bff1a6`), /buy/login and /buy/browse (`b8fea49`) rebuilt and switched. New kiosk
+  copies: `components/text-field/` (touch size 88 px). New kiosk parts: `components/code-entry/` (shared by /buy, /sell/code,
+  /return), `buy-login/arrival-sign-in.ts` (redirect only a visitor who ARRIVES signed out: a sign-out while browse was shown
+  raced the idle guard to /buy/login, caught by kiosk-idle-timeout.spec.ts). `compare`'s signIn takes the app's login path.
+  Old specs moved to the new sign-in form ("Sign in", exact labels); old kiosk-visual baselines retired for /welcome, /buy,
+  /buy/login, /buy/browse (+ its loading). Not built: an on-screen QWERTY keyboard for /buy/login (the PC's touch keyboard is
+  used, as before; a kiosk component of its own if wanted). Attendant-alert backend for /help: service drafted in the session
+  scratchpad (`alerts/service.ts`), not in the repo; needs the API stopped for `prisma migrate` (Windows engine lock).
 
 ## 2026-11-06, 22:30: DEPLOY ATTEMPTED, NOT DONE (upload too slow); owner's standing go-ahead to deploy after finishing
 
@@ -3863,10 +3874,11 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
-> 1. Kiosk pages under way (session 7 entry at the top): befores captured for all 13, route groups + ScreenTransition done,
->    welcome rebuilt (re-gate running; see Owed gates). Next: route /buy to `components/buy-code/` (move `app/(old)/buy/page.tsx`
->    out, add `app/(rebuilt)/buy/page.tsx`, delete `.next/types/app/(old)/buy` if present), update `kiosk-buy-flow.spec.ts`,
->    NOTES + gate.json reuses + visual/works specs, gate; then buy-login, and on in INDEX order.
+> 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome. Gates running: buy, buy-login, buy-browse (see Owed
+>    gates). Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
+>    and works spec still to write). Next: route /buy/item/[id] (remove `app/(old)/buy/item`, add `app/(rebuilt)/buy/item/[id]`,
+>    unpark the spec, retire the old `kiosk-buy-item-detail` baseline and update the deep flow in kiosk-visual and
+>    kiosk-buy-flow: the old 'Confirm purchase' button is now "Buy for ₱…" `[data-bi-buy]`), then buy-confirm, buy-success.
 > 2. Then the kiosk pages in INDEX order (welcome, buy, buy-login, buy-browse, buy-item-id, buy-confirm, buy-success,
 >    sell-code, sell-slot, sell-place, return, error, not-found, then NEW help, out-of-service, my-orders, my-listings):
 >    `review/before-1080x1920.png` FIRST for every existing page (old route, before any code), then a different layout and
