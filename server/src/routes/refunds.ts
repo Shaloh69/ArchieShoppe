@@ -23,6 +23,11 @@ router.post('/expire-overdue', authenticate, adminOnly, async (_req: AuthRequest
   res.json(await refundService.expireUnreturnedRefunds());
 });
 
+/** GET /api/refunds/:id/review (Phase 5E E1.2, additive, admin only): photos, comparison, return event, deadline. */
+router.get('/:id/review', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  res.json(await refundService.getRefundReview(req.params.id));
+});
+
 router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   const isAdmin = req.user!.role === 'ADMIN';
   const refund = await refundService.getRefundById(req.params.id, req.user!.userId, isAdmin);

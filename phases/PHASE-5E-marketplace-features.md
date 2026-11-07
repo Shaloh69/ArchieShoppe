@@ -37,7 +37,7 @@ RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-
       docs/decisions/return-deadline.md. A refund REQUESTED whose item is not back within the return window (24 h, a platform config value)
       expires: refund DENIED with note "not returned in time", the sale settles (completeOrder), buyer and seller told. Cron beside
       the hold-release cron, conditional update (an item returned at the same moment wins). API test: the race, the settlement once.
-- [ ] **E1.2 Return review endpoint (admin).** `GET /api/refunds/:id/review`: the drop-off photo, the return photo(s), the vision
+- [x] **E1.2 Return review endpoint (admin).** DONE 2026-11-08: refund-review.spec.ts 3/3, docs/decisions/return-review.md. `GET /api/refunds/:id/review`: the drop-off photo, the return photo(s), the vision
       comparison (score, verdict), the ITEM_RETURNED event, the opening recording (E4) when there is one. API test: admin only.
 - [ ] **E1.3 Admin Return review page (NEW admin page, template)** beside /refunds: photos side by side, comparison, approve / deny
       with a reason, issue a penalty (E3) on deny for a wrong or damaged item. Works spec + 390/768/1440 baselines + gate.

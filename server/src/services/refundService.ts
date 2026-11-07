@@ -8,6 +8,9 @@ import { broadcastToAdmins } from '../ws/broadcaster';
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
 import { notify } from './notificationService';
+import path from 'path';
+import { env } from '../config/env';
+import { MEDIA_URL_PREFIX } from '../utils/storage';
 
 export const requestRefundSchema = z.object({
   orderId: z.string().cuid(),
@@ -344,4 +347,90 @@ async function settleExpired(orderId: string) {
     // 400: already settled by another sweep at the same moment. Anything else is real.
     if ((err as { status?: number }).status !== 400) throw err;
   }
+}
+
+// ── The return review (Phase 5E E1.2, 2026-11-08) ───────────────────────────────────────────────────────────────────────
+
+/** A capture's served URL: captures live under MEDIA_DIR/captures and are served at /media (local storage). */
+function captureUrl(imagePath: string): string | null {
+  const root = path.resolve(env.MEDIA_DIR);
+  const abs = path.resolve(imagePath);
+  if (!abs.startsWith(root + path.sep)) return null;
+  return `${MEDIA_URL_PREFIX}/${path.relative(root, abs).split(path.sep).join('/')}`;
+}
+
+/**
+ * Everything an admin needs to decide a returned item (GET /api/refunds/:id/review, admin only): the refund and its deadline,
+ * the item's drop-off photo, the return photo(s) taken since the request with their comparison, the ITEM_RETURNED event, the
+ * order's event trail, and the locker opening recording (null until E4). Never carries the pickup or seller code.
+ * docs/decisions/return-review.md.
+ */
+export async function getRefundReview(refundId: string) {
+  const refund = await prisma.refund.findUnique({
+    where: { id: refundId },
+    include: {
+      order: {
+        select: {
+          id: true, status: true, slotId: true, amount: true, createdAt: true, itemId: true,
+          item: { select: { id: true, title: true, imageUrl: true, price: true, condition: true } },
+          events: { orderBy: { createdAt: 'asc' }, select: { event: true, actor: true, metadata: true, createdAt: true } },
+        },
+      },
+      buyer: { select: { id: true, fullName: true, email: true } },
+      seller: { select: { id: true, fullName: true, email: true } },
+    },
+  });
+  if (!refund) throw Object.assign(new Error('Refund not found'), { status: 404 });
+
+  const itemId = refund.order.itemId;
+  const [dropOff, returns, windowHours] = await Promise.all([
+    prisma.cameraCapture.findFirst({ where: { itemId, captureType: 'PLACEMENT' }, orderBy: { createdAt: 'desc' } }),
+    prisma.cameraCapture.findMany({
+      where: { itemId, captureType: 'RETURN', createdAt: { gte: refund.requestedAt } },
+      orderBy: { createdAt: 'asc' },
+    }),
+    getReturnWindowHours(),
+  ]);
+
+  const returnedEvent = refund.order.events.find((e) => e.event === 'ITEM_RETURNED') ?? null;
+  const meta = (returnedEvent?.metadata ?? {}) as { captureId?: string | null; photo?: boolean };
+
+  return {
+    refund: {
+      id: refund.id,
+      status: refund.status,
+      policy: refund.policy,
+      amount: refund.amount,
+      buyerRefundAmount: refund.buyerRefundAmount,
+      sellerFeeAmount: refund.sellerFeeAmount,
+      adminNotes: refund.adminNotes,
+      requestedAt: refund.requestedAt,
+      processedAt: refund.processedAt,
+      returnDeadline: new Date(refund.requestedAt.getTime() + windowHours * 3600_000),
+      windowHours,
+    },
+    order: {
+      id: refund.order.id,
+      status: refund.order.status,
+      slotId: refund.order.slotId,
+      amount: refund.order.amount,
+      createdAt: refund.order.createdAt,
+    },
+    item: refund.order.item,
+    buyer: refund.buyer,
+    seller: refund.seller,
+    dropOffPhoto: dropOff ? { id: dropOff.id, url: captureUrl(dropOff.imagePath), createdAt: dropOff.createdAt } : null,
+    returnPhotos: returns.map((c) => ({
+      id: c.id,
+      url: captureUrl(c.imagePath),
+      createdAt: c.createdAt,
+      comparison: c.classificationResult ?? null,
+    })),
+    comparison: refund.classificationResult ?? null,
+    returned: returnedEvent
+      ? { at: returnedEvent.createdAt, actor: returnedEvent.actor, photo: Boolean(meta.photo), captureId: meta.captureId ?? null }
+      : null,
+    events: refund.order.events.map((e) => ({ event: e.event, actor: e.actor, at: e.createdAt })),
+    opening: null as null, // E4: the locker opening and its recording
+  };
 }

@@ -120,6 +120,8 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Replaces the documented separate /approve and /deny endpoints.' },
   { method: 'post', path: '/refunds/expire-overdue', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E1.1: runs the return-deadline sweep now (settles sales); covered by return-deadline.spec.ts.' },
+  { method: 'get', path: '/refunds/does-not-exist/review', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E1.2: the admin return review; covered by refund-review.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [
