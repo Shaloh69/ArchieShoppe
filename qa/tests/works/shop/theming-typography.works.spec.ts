@@ -9,7 +9,6 @@ import { expect, test } from '../_works';
  */
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3002';
-const KIOSK_URL = process.env.KIOSK_URL ?? 'http://localhost:3003';
 
 // token: [family, weight, small size, small lh, large size, large lh]
 const SCALE: Record<string, [string, string, number, number, number, number]> = {
@@ -85,8 +84,9 @@ test('prices are tabular: different digits share one advance width, proportional
   expect(tab).toContain('tabular-nums');
 });
 
-test('the type layer is shop-only: admin and kiosk do not define the scale', async ({ page }) => {
-  for (const url of [ADMIN_URL, KIOSK_URL]) {
+test('the type layer is the shop template: admin does not define the scale (the kiosk shares it since 2026-11-04)', async ({ page }) => {
+  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
+  for (const url of [ADMIN_URL]) {
     await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
     const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--type-title-1-size').trim());
     expect(v, `${url} must not carry the shop type scale`).toBe('');

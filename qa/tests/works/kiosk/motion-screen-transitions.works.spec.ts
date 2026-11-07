@@ -13,7 +13,7 @@ const live = (path: string) => `/harness/motion/screen-transitions?live=routes&p
 test('forward, back, browser back and reset each get their own motion, and focus lands on the heading', async ({ page }) => {
   await motionOn(page);
   await page.goto(live('/welcome'), { waitUntil: 'load', timeout: 60_000 });
-  const screen = page.locator('[data-screen-path]');
+  const screen = page.locator('[data-screen-path] [data-screen-path]') // the harness's own ScreenTransition, nested inside the app-wide one (04ab3b0);
   await expect(screen).toHaveAttribute('data-screen-motion', 'none');
 
   await page.locator('[data-route-link="/buy"]').click();
@@ -55,7 +55,7 @@ test('reduced motion: the screen changes without moving', async ({ page }) => {
   await motionOn(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto(live('/welcome'), { waitUntil: 'load', timeout: 60_000 });
-  const screen = page.locator('[data-screen-path]');
+  const screen = page.locator('[data-screen-path] [data-screen-path]') // the harness's own ScreenTransition, nested inside the app-wide one (04ab3b0);
   await page.locator('[data-route-link="/buy"]').click();
   await expect(screen).toHaveAttribute('data-screen-path', '/buy');
   await expect(screen).toHaveAttribute('data-screen-motion', 'none');

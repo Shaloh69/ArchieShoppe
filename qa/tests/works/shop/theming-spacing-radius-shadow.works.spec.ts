@@ -10,7 +10,6 @@ import { expect, test } from '../_works';
  */
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3002';
-const KIOSK_URL = process.env.KIOSK_URL ?? 'http://localhost:3003';
 
 // step: [small, large]
 const SPACING: Record<string, [number, number]> = {
@@ -134,8 +133,9 @@ test('additive: the scrapped layer still computes its own shadow-md, rounded-lg 
   expect(legacy.shadow).toContain('rgba(46, 42, 36, 0.08) 0px 4px 10px -2px');
 });
 
-test('the layer is shop-only: admin and kiosk do not define it', async ({ page }) => {
-  for (const url of [ADMIN_URL, KIOSK_URL]) {
+test('the layer is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
+  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
+  for (const url of [ADMIN_URL]) {
     await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
     const v = await page.evaluate(() => {
       const s = getComputedStyle(document.documentElement);

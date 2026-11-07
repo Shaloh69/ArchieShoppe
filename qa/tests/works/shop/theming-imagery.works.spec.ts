@@ -13,7 +13,6 @@ import { expect, test } from '../_works';
  */
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3002';
-const KIOSK_URL = process.env.KIOSK_URL ?? 'http://localhost:3003';
 const REPO = resolve(__dirname, '../../../..');
 const UPLOAD = join(REPO, 'qa/fixtures/imagery/upload-3x4.jpg');
 // server/src/config/env.ts MEDIA_DIR default; the local API stores /media/items/<file> here.
@@ -271,8 +270,9 @@ test('the photo fades in over 240 ms, and appears at once under reduced motion',
   expect(reduced).toBeLessThan(0.001);
 });
 
-test('the layer is shop-only: admin and kiosk do not define it', async ({ page }) => {
-  for (const url of [ADMIN_URL, KIOSK_URL]) {
+test('the layer is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
+  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
+  for (const url of [ADMIN_URL]) {
     await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
     const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--aspect-item').trim());
     expect(v, `${url} must not carry the shop imagery layer`).toBe('');

@@ -14,7 +14,6 @@ import { expect, test } from '../_works';
 const REPO = resolve(__dirname, '../../../..');
 const TOKENS = JSON.parse(readFileSync(resolve(REPO, 'packages/design-system/themes/shop.tokens.json'), 'utf8'));
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3002';
-const KIOSK_URL = process.env.KIOSK_URL ?? 'http://localhost:3003';
 
 const hex = (rgb: string) => {
   const m = rgb.match(/\d+(\.\d+)?/g)!.slice(0, 3).map(Number);
@@ -87,8 +86,9 @@ test('every promised pair passes AA, measured from computed colours', async ({ p
   }
 });
 
-test('the palette is shop-only: admin and kiosk do not define it', async ({ page }) => {
-  for (const url of [ADMIN_URL, KIOSK_URL]) {
+test('the palette is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
+  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
+  for (const url of [ADMIN_URL]) {
     await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
     const value = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-tag-9').trim());
     expect(value, `${url} must not carry the shop palette`).toBe('');

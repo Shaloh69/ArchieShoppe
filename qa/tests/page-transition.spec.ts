@@ -47,7 +47,7 @@ test('rapid tap: the second nav click wins, nothing stuck, page stays interactiv
 
 test('the leaving page keeps its own content through its exit', async ({ page }) => {
   await openBrowse(page);
-  await expect(page.getByRole('heading', { name: 'Find a Deal' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Browse the lockers' })).toBeVisible();
 
   await startFrameLog(page);
   await navLink(page, '/history').click();
@@ -58,7 +58,7 @@ test('the leaving page keeps its own content through its exit', async ({ page })
   const exitFrames = frames.filter((f) => f.path === '/history' && f.oldConnected);
   expect(exitFrames.length, 'the old page should still be on screen for its exit').toBeGreaterThan(0);
   for (const f of exitFrames) {
-    expect(f.oldText, `frame at ${f.t}ms`).toContain('Find a Deal');
+    expect(f.oldText, `frame at ${f.t}ms`).toContain('Browse the lockers');
   }
   expect(Math.max(...frames.map((f) => f.wrappers)), 'mode="wait" never stacks two pages').toBe(1);
   await expectSettled(page);

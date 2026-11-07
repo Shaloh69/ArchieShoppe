@@ -158,7 +158,7 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
   // ── Real browser from here ──
   await page.goto('/auth/login');
   await page.getByLabel('Email').fill(buyerEmail);
-  await page.getByLabel('Password').fill(password);
+  await page.getByLabel('Password', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Log in' }).click();
 
   await expect(page).toHaveURL(/\/browse|\/$/, { timeout: 15_000 });
@@ -173,8 +173,10 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
     timeout: 15_000,
   });
   // Order was just created (< 12h old) — the live preview must say FULL, not guess wrong.
-  await expect(page.getByText('Full refund — within 12 hours')).toBeVisible();
-  await expect(page.getByText(new RegExp(`₱${orderAmount} estimated`))).toBeVisible();
+  // The rebuilt page (Phase 5D, pages/shop-refunds-new) says the tier in words and the amount, from the same policy.
+  await expect(page.locator('[data-refund-policy]')).toHaveAttribute('data-refund-policy', 'FULL');
+  await expect(page.locator('[data-refund-policy]')).toContainText('A full refund');
+  await expect(page.locator('[data-refund-policy]')).toContainText(orderAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 }));
 
   // Real gap found 2026-10-12 re-verifying this spec: reaching this page via the real
   // client-side nav (click through from /history) left the Textarea's own React/HeroUI
@@ -187,15 +189,15 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
 
-  await page.getByLabel('Reason for refund').fill('The item arrived with a broken zipper, not as described.');
-  await page.getByRole('button', { name: 'Submit Request' }).click();
+  await page.getByLabel('Reason', { exact: true }).fill('The item arrived with a broken zipper, not as described.');
+  await page.locator('[data-refund-submit]').click();
 
   // Generous timeout: seen this flake once at the tail of a long, fully-serial 250+ test
   // run (passed immediately on its own and every other time) — the same "Next dev
   // compiling a route it hasn't served yet, under load" class already documented for
   // kiosk-buy-flow.spec.ts, not a bug in the page itself.
-  await expect(page.getByRole('heading', { name: 'Refund Requested' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.getByText(new RegExp(`₱${orderAmount}`))).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Refund requested' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByText(orderAmount.toLocaleString('en-PH', { minimumFractionDigits: 2 }), { exact: false }).first()).toBeVisible();
   await page.screenshot({ path: 'design/screenshots/shop-refunds-new-submitted.png' });
 
   // Fetch the real refund id for cleanup rather than guessing it from the UI.
