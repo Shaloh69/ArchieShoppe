@@ -178,7 +178,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | state-block | Empty / error (not revamped: uses the shared template (components/state-block/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | charts | Charts (shadcn/Recharts) (not revamped: uses the shared template (components/charts/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | event-timeline | Order / locker event history | `components/event-timeline/` | [ ] | [ ] | [ ] | [ ] |
-| photo-compare | Drop-off vs return photo comparison | `components/photo-compare/` | [ ] | [ ] | [ ] | [ ] |
+| photo-compare | Drop-off vs return photo comparison | `components/photo-compare/` | [x] | [x] | [x] | [x] |
 | device-card | ESP32 / camera server status (not revamped: uses the shared template (components/device-card/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | slide-preview | Kiosk ad slide preview (not revamped: uses the shared template (components/slide-preview/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | alert-feed | Attendant alerts from the kiosk | `components/alert-feed/` | [ ] | [ ] | [ ] | [ ] |
