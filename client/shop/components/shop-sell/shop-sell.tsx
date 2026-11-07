@@ -325,16 +325,18 @@ export function ShopSell() {
                           return {
                             value: s.id,
                             label: `Locker ${s.slotId}`,
-                            meta: `${s.daysLeft} ${s.daysLeft === 1 ? "day" : "days"} left · nothing to pay`,
-                            hint: !inside
-                              ? "Empty"
-                              : inside.status === "PENDING"
-                                ? `${inside.title} has an open order: choose another locker`
-                                : `Replaces ${inside.title} (${ITEM_WORD[inside.status] ?? inside.status.toLowerCase()})`,
+                            // The cards show `meta`, not `hint`: what is in the locker goes on that line.
+                            meta: `${s.daysLeft} ${s.daysLeft === 1 ? "day" : "days"} left · ${
+                              !inside
+                                ? "empty"
+                                : inside.status === "PENDING"
+                                  ? `${inside.title} has an open order`
+                                  : `replaces ${inside.title} (${ITEM_WORD[inside.status] ?? inside.status.toLowerCase()})`
+                            }`,
                             disabled: inside?.status === "PENDING",
                           };
                         }),
-                        { value: "new", label: "Rent a new locker", meta: "Choose how long below", hint: "Paid from your wallet now" },
+                        { value: "new", label: "Rent a new locker", meta: "Choose how long below · paid from your wallet now" },
                       ]}
                       data-sell-lockers=""
                     />

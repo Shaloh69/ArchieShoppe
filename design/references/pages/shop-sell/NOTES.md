@@ -66,3 +66,14 @@ ticket with its locker. Differs on purpose: no shipping, boosts or category tree
 bar is drawn at the viewport's bottom edge over the form; that is the capture, not the layout.
 Route switched 2026-11-06: `app/(rebuilt)/sell/page.tsx`; old `shop-visual` "sell" entry re-baselined on frozen fixtures and a
 frozen wallet (read, passed twice without an update).
+
+## Phase 5E E2.3 (2026-11-08): sell into a locker you already rent
+
+The locker step now starts with "Choose a locker" when the seller rents any (GET /api/subscriptions/mine): one card per locker
+("Locker S-03 · 6 days left · replaces UCLM Intramurals Jersey (sold)", "… empty", or disabled with "… has an open order") and
+"Rent a new locker", which shows the plan cards as before. Reusing charges nothing: the review says "Check and save", the locker
+and its end date, what it replaces, "To pay now ₱0.00", and the button reads "Save and get my code". ?locker=<id> (from My
+lockers) preselects it. Built from the step's own RadioGroup cards and review list (CLAUDE.md §1 rule 2a); the card's visible
+line is `meta` (the cards do not show `hint`). Works: listing into a rented locker charges nothing and lands in that locker;
+replacing the listing in it is free and takes the old one off the locker. Visual: "my lockers" and "review my locker" states
+at every viewport; the earlier baselines unchanged (the seller's lockers are frozen to none for them).

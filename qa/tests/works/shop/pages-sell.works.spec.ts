@@ -160,4 +160,46 @@ test.describe('sell', () => {
     await expect(page.locator('[data-sell-form="review"]')).toBeVisible();
     expect(await db().item.count({ where: { sellerId: seller.id } })).toBe(0);
   });
+
+  test('E2.3: list into a locker I already rent: nothing charged, then replace a sold listing in it (?locker= preselects)', async ({ page, api, seller, world }) => {
+    const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
+    const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    await world.fund(seller, Number(plan.price) + 100);
+    const sub = (await (await api.post('/api/subscriptions', { headers: seller.headers, data: { planId: plan.id } })).json()).subscription;
+    const before = await world.balance(seller);
+    const charges = await db().walletTransaction.count({ where: { userId: seller.id, type: 'SLOT_RENTAL' } });
+
+    await loginUI(page, seller);
+    await page.goto(`${SELL}?locker=${sub.id}`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await fillDetails(page, 'Works sell in my locker');
+    await expect(page.locator(`[data-sell-lockers] input[value="${sub.id}"]`)).toBeChecked();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.locator('[data-sell-reuse]')).toHaveAttribute('data-sell-reuse', sub.id);
+    await expect(page.locator('[data-sell-cost]')).toHaveAttribute('data-sell-cost', '0.00');
+    await page.locator('[data-sell-next="pay"]').click();
+    const done = page.locator('[data-sell-created]');
+    await expect(done).toBeVisible({ timeout: 45_000 });
+    const item = await db().item.findUniqueOrThrow({ where: { id: (await done.getAttribute('data-sell-created'))! } });
+    expect(item.slotId).toBe(sub.slotId);
+    expect(item.lockerSubscriptionId).toBe(sub.id);
+    expect(await world.balance(seller)).toBeCloseTo(before, 2);
+    expect(await db().walletTransaction.count({ where: { userId: seller.id, type: 'SLOT_RENTAL' } })).toBe(charges);
+
+    // The first listing comes off sale (a draft here): replacing it in the same locker, still free.
+    await page.locator('[data-sell-again]').click();
+    await ready(page);
+    await fillDetails(page, 'Works sell replacement');
+    await page.locator('[data-sell-lockers]').getByText(`Locker ${sub.slotId}`, { exact: true }).click();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.locator('[data-sell-replaces]')).toHaveAttribute('data-sell-replaces', item.id);
+    await page.locator('[data-sell-next="pay"]').click();
+    await expect(done).toBeVisible({ timeout: 45_000 });
+    const second = await db().item.findUniqueOrThrow({ where: { id: (await done.getAttribute('data-sell-created'))! } });
+    expect(second.slotId).toBe(sub.slotId);
+    const old = await db().item.findUniqueOrThrow({ where: { id: item.id } });
+    expect(old.slotId).toBeNull();
+    expect(old.status).toBe('REMOVED');
+    expect(await world.balance(seller)).toBeCloseTo(before, 2);
+  });
 });

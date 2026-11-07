@@ -27,9 +27,28 @@ async function frozenWallet(page: any) {
   });
 }
 
-async function asSeller(page: any, state: PageState = 'populated') {
+/** Phase 5E E2.3: the seller's rented lockers, frozen (none unless a test gives some). */
+const MY_LOCKERS = [
+  {
+    id: 'sub-empty', userId: 'u', slotId: 'S-02', planId: 'p', startsAt: '2026-11-01T02:00:00.000Z', endsAt: '2026-11-15T02:00:00.000Z',
+    status: 'ACTIVE', endedAt: null, daysLeft: 9, plan: { id: 'p', planKey: 'two-weeks', name: 'Two weeks', durationDays: 14, price: '60.00' }, items: [],
+  },
+  {
+    id: 'sub-sold', userId: 'u', slotId: 'S-03', planId: 'p', startsAt: '2026-11-01T02:00:00.000Z', endsAt: '2026-11-12T02:00:00.000Z',
+    status: 'ACTIVE', endedAt: null, daysLeft: 6, plan: { id: 'p', planKey: 'two-weeks', name: 'Two weeks', durationDays: 14, price: '60.00' },
+    items: [{ id: 'it-sold', title: 'UCLM Intramurals Jersey', status: 'SOLD', imageUrl: null, price: '250.00', slotId: 'S-03' }],
+  },
+  {
+    id: 'sub-busy', userId: 'u', slotId: 'S-05', planId: 'p', startsAt: '2026-11-01T02:00:00.000Z', endsAt: '2026-11-09T02:00:00.000Z',
+    status: 'ACTIVE', endedAt: null, daysLeft: 3, plan: { id: 'p', planKey: 'two-weeks', name: 'Two weeks', durationDays: 14, price: '60.00' },
+    items: [{ id: 'it-busy', title: 'Casio fx-991ES Plus calculator', status: 'PENDING', imageUrl: null, price: '450.00', slotId: 'S-05' }],
+  },
+];
+
+async function asSeller(page: any, state: PageState = 'populated', lockers: object[] = []) {
   await loginAs(page, 'seller');
   await frozenWallet(page);
+  await page.route((u: URL) => u.pathname === '/api/subscriptions/mine', (r: any) => r.fulfill({ json: { subscriptions: lockers } }));
   await withState(page, 'shop/pages/sell', state, REQ);
   await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
 }
@@ -62,8 +81,8 @@ test('sell field errors', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await snap(page, 'shop-sell-field-errors');
 });
 
-async function toPlan(page: any) {
-  await asSeller(page);
+async function toPlan(page: any, lockers: object[] = []) {
+  await asSeller(page, 'populated', lockers);
   await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
   await page.getByLabel('Title').fill('Desk lamp with clamp');
   await page.getByLabel('Description').fill('Works fine, a little scuffed.');
@@ -107,3 +126,19 @@ for (const state of ['error', 'loading'] as PageState[]) {
     await snap(page, `shop-sell-${state}`);
   });
 }
+
+// Phase 5E E2.3: a seller with lockers picks one (no charge; a locker with a sold listing is replaced; one with an open order
+// is disabled) or rents a new one; the review of a reused locker says nothing is paid.
+test('sell my lockers', { tag: '@pages/shop-sell' }, async ({ page }) => {
+  await toPlan(page, MY_LOCKERS);
+  await page.locator('[data-sell-lockers]').waitFor();
+  await snap(page, 'shop-sell-my-lockers');
+});
+
+test('sell review my locker', { tag: '@pages/shop-sell' }, async ({ page }) => {
+  await toPlan(page, MY_LOCKERS);
+  await page.locator('[data-sell-lockers]').getByText('Locker S-03', { exact: true }).click();
+  await page.locator('[data-sell-next]').click();
+  await page.locator('[data-sell-reuse="sub-sold"]').waitFor();
+  await snap(page, 'shop-sell-review-my-locker');
+});
