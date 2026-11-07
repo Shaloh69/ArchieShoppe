@@ -10,6 +10,10 @@ import { shotTop as shot, test, withState, type PageState } from '../_redesign';
 
 const HISTORY = process.env.HISTORY_PATH ?? '/harness/pages/shop-history';
 
+// Each test signs in through the real form, then loads the page on a dev server that may still be compiling under three
+// workers: 30 s timed out once in a gate's stability run (2026-11-08), so the whole file gets 90 s. Screenshots are unchanged.
+test.describe.configure({ timeout: 90_000 });
+
 async function frozenMe(page: any) {
   await page.route((u: URL) => u.pathname === '/api/auth/me', async (route: any) => {
     const res = await route.fetch();

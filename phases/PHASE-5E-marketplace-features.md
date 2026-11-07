@@ -43,7 +43,7 @@ RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-
       components/photo-compare, components/event-timeline and pages/admin-refund-id (the penalty on deny comes with E3; the
       link from the /refunds rows comes with E8.1). beside /refunds: photos side by side, comparison, approve / deny
       with a reason, issue a penalty (E3) on deny for a wrong or damaged item. Works spec + 390/768/1440 baselines + gate.
-- [ ] **E1.4 Shop: the buyer's return status** on the purchase (rebuilt shop page it lives on): "Bring it back by <deadline>",
+- [x] **E1.4 Shop: the buyer's return status** DONE 2026-11-08 (`a6aaa61`; pages/shop-history re-gated PASS 9/9). on the purchase (rebuilt shop page it lives on): "Bring it back by <deadline>",
       "Returned, being checked", decided; the seller sees the same on the sale. Works + visual re-gate of that page.
 
 ## E2 — Locker subscriptions (owned by the user, several each, reuse or replace)

@@ -3881,8 +3881,8 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 > return line on the shop history card + refund.returnDeadline on the order lists), E2.1+E2.2 (`bd5ec5f`: locker
 > subscriptions table + API, reuse/replace on POST /api/items; API audit 310/310). New owner rule: new UI follows the
 > references and designs already used (CLAUDE.md §1 rule 2a). Found and fixed: /users admin baseline stale since `3fc519f`;
-> /analytics/verification and /users now frozen on real fixtures. **OWED: pages/shop-history re-gate** (E1.4 changed it;
-> stability flaked twice on a 3.8 GB shop dev server, restarted by PID; re-gating). Next: E2.3 shop "My lockers" page
+> /analytics/verification and /users now frozen on real fixtures. pages/shop-history re-gated PASS 9/9 (its stability had flaked
+> twice on a 3.8 GB shop dev server; restarted by PID, spec timeout 90 s). Nothing owed. Next: E2.3 shop "My lockers" page
 > + sell form "Use my locker / Rent a new one / Replace", then E2.4 admin Subscriptions page.
 > 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome, buy, buy-login, buy-browse. Nothing owed. Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
 >    and works spec still to write). Next: route /buy/item/[id] (remove `app/(old)/buy/item`, add `app/(rebuilt)/buy/item/[id]`,
