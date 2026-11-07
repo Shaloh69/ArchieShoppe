@@ -65,7 +65,8 @@ From EngiRent (rental-shaped there; adapted to a resale locker): the wrong-item 
 suspends the account until an admin reviews it (`restrictedUntilReviewAt`), late fees, damage fees, an admin-issued penalty with a
 reason, waiver by an admin, everything paid manually or from the wallet and shown as owed until paid.
 
-- [ ] **E3.1 Decision record** `docs/decisions/penalties-and-manual-payments.md`: the list and amounts (owner to confirm amounts;
+- [x] **E3.1 Decision record** DONE 2026-11-08 (docs/decisions/penalties-and-manual-payments.md; amounts are config defaults
+      for the owner to confirm) `docs/decisions/penalties-and-manual-payments.md`: the list and amounts (owner to confirm amounts;
       defaults as platform config): wrong or damaged item returned (escalating; 2nd = suspension until review); return not made in
       time (E1.1); locker left open (E4 recording or the door state shows it open after the session); took more units than paid
       (E5 count shortfall attributed to an opening: the missing units' price + a fee); seller never dropped off an approved listing
