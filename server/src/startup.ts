@@ -66,10 +66,12 @@ export async function runSeed(): Promise<void> {
   }
 }
 
-export async function warmPythonServer(pythonUrl: string): Promise<void> {
+export async function warmPythonServer(pythonUrl: string, apiKey?: string): Promise<void> {
   try {
     const axios = (await import('axios')).default;
-    await axios.get(`${pythonUrl}/api/v1/health`, { timeout: 5000 });
+    // The verification service refuses requests without its key (401), so a keyless check always "failed" and logged
+    // "not reachable" while the service was healthy (found 2026-11-07 on the live server).
+    await axios.get(`${pythonUrl}/api/v1/health`, { timeout: 5000, headers: apiKey ? { 'X-API-Key': apiKey } : {} });
     log.sys.ok('Python AI server is warm.');
   } catch {
     log.sys.warn('Python AI server not reachable — will retry on first request.');

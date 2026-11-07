@@ -213,7 +213,7 @@ async function bootstrap() {
   try {
     await runMigrations();
     await runSeed();
-    await warmPythonServer(env.PYTHON_SERVER_URL);
+    await warmPythonServer(env.PYTHON_SERVER_URL, env.PYTHON_API_KEY);
     startHoldReleaseCron();
     startSubscriptionExpiryCron();
 
