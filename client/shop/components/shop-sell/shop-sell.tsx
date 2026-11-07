@@ -5,13 +5,15 @@
 //
 // Sell an item: a four-step wizard (details, locker plan, review and pay, seller code). The review step shows what the rental
 // costs against the seller's real wallet balance, and the last step is the drop-off ticket for the new listing.
+// Phase 5E E2.3 (docs/decisions/locker-subscriptions.md): a seller who already rents a locker picks it in the locker step
+// (no charge; a locker holding a listing replaces it), or rents a new one as before. ?locker=<id> preselects one (My lockers).
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/button/button";
 import { RadioGroup } from "@/components/choice/choice";
-import { CodeTicket, listingTicket } from "@/components/code-display/code-display";
+import { CodeTicket, formatDeadline, listingTicket } from "@/components/code-display/code-display";
 import { ErrorSummary, FormActions, FormField, FormLayout, FormSection, type FormErrorItem } from "@/components/form-layout/form-layout";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
@@ -21,7 +23,7 @@ import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-
 import { TextArea, TextField } from "@/components/text-field/text-field";
 import { showToast } from "@/components/toast/toast";
 import { useAuth } from "@/contexts/auth-context";
-import { itemsApi, lockersApi, usersApi, type ApiItem, type ApiLockerPlan } from "@/lib/api-client";
+import { itemsApi, lockersApi, subscriptionsApi, usersApi, type ApiItem, type ApiLockerPlan, type ApiSubscription } from "@/lib/api-client";
 import { categories, conditions } from "@/lib/unithrift-mocks";
 
 import "./shop-sell.css";
@@ -76,12 +78,30 @@ function useShelf() {
   return { plans, free, error, retry: load };
 }
 
+/** The seller's ACTIVE locker rentals (Phase 5E E2.3); none when signed out or when the call fails (renting stays possible). */
+function useMyLockers(enabled: boolean) {
+  const [subs, setSubs] = useState<ApiSubscription[] | null>(null);
+  const load = useCallback(() => {
+    if (!enabled) return setSubs([]);
+    subscriptionsApi.mine().then(
+      (r) => setSubs(r.subscriptions.filter((s) => s.status === "ACTIVE")),
+      () => setSubs([]),
+    );
+  }, [enabled]);
+  useEffect(load, [load]);
+  return { subs, reload: load };
+}
+
+const ITEM_WORD: Record<string, string> = { DRAFT: "waiting for drop-off", ACTIVE: "for sale", PENDING: "sold, awaiting pickup", SOLD: "sold", REMOVED: "removed" };
+
 export function ShopSell() {
   const { user, loading, refreshUser } = useAuth();
   const shelf = useShelf();
   const [step, setStep] = useState(0);
   const [draft, setDraft] = useState<Draft>(EMPTY);
   const [planId, setPlanId] = useState("");
+  // "" until chosen, "new" for a new rental, or one of the seller's subscription ids.
+  const [lockerChoice, setLockerChoice] = useState("");
   const [errors, setErrors] = useState<FormErrorItem[]>([]);
   const [focusKey, setFocusKey] = useState(0);
   const [refusal, setRefusal] = useState("");
@@ -97,7 +117,17 @@ export function ShopSell() {
     return () => URL.revokeObjectURL(url);
   }, [draft.image]);
 
-  const plan = useMemo(() => shelf.plans?.find((p) => p.id === planId) ?? null, [shelf.plans, planId]);
+  const mine = useMyLockers(!!user && user.role !== "BUYER");
+  const myLockers = mine.subs ?? [];
+  useEffect(() => {
+    // From My lockers: "List an item here" opens the form on that locker.
+    const wanted = new URLSearchParams(window.location.search).get("locker");
+    if (wanted && myLockers.some((s) => s.id === wanted)) setLockerChoice(wanted);
+  }, [mine.subs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const chosen = myLockers.find((s) => s.id === lockerChoice) ?? null;
+  const occupant = chosen?.items.find((i) => i.slotId) ?? null;
+  const renting = !chosen && (lockerChoice === "new" || myLockers.length === 0);
+  const plan = useMemo(() => (renting ? shelf.plans?.find((p) => p.id === planId) ?? null : null), [shelf.plans, planId, renting]);
   const balance = user ? Number(user.walletBalance) : 0;
   const cost = plan ? Number(plan.price) : 0;
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
@@ -113,26 +143,35 @@ export function ShopSell() {
       const list = checkDetails(draft);
       if (list.length) return fail(list);
     }
-    if (step === 1 && !plan) return fail([{ name: "plan", message: "Choose how long you want the locker." }]);
+    if (step === 1 && myLockers.length > 0 && !lockerChoice) return fail([{ name: "locker", message: "Choose one of your lockers or rent a new one." }]);
+    if (step === 1 && renting && !plan) return fail([{ name: "plan", message: "Choose how long you want the locker." }]);
     setErrors([]);
     setStep((s) => s + 1);
   };
 
   const submit = async () => {
-    if (!plan) return;
+    if (!plan && !chosen) return;
     setBusy(true);
     setRefusal("");
     try {
       const form = new FormData();
       form.append(
         "data",
-        JSON.stringify({ title: draft.title.trim(), description: draft.description.trim(), price: Number(draft.price), category: draft.category, condition: draft.condition, subscriptionPlanId: plan.id }),
+        JSON.stringify({
+          title: draft.title.trim(),
+          description: draft.description.trim(),
+          price: Number(draft.price),
+          category: draft.category,
+          condition: draft.condition,
+          ...(chosen ? { lockerSubscriptionId: chosen.id, ...(occupant ? { replaceItemId: occupant.id } : {}) } : { subscriptionPlanId: plan!.id }),
+        }),
       );
       if (draft.image) form.append("image", draft.image);
       const { item } = await itemsApi.create(form);
       setCreated(item);
       setStep(3);
       void refreshUser();
+      mine.reload();
       showToast({ tone: "success", title: "Listing created", detail: `Locker ${item.slotId ?? ""} is yours` });
     } catch (e) {
       // A 400 from the API carries which fields it refused (fieldErrors): name them on the form instead of a bare
@@ -163,6 +202,7 @@ export function ShopSell() {
   const again = () => {
     setDraft(EMPTY);
     setPlanId("");
+    setLockerChoice("");
     setCreated(null);
     setErrors([]);
     setRefusal("");
@@ -270,7 +310,38 @@ export function ShopSell() {
                   </FormSection>
                 )}
 
-                {step === 1 && (
+                {step === 1 && myLockers.length > 0 && (
+                  <FormSection legend="Choose a locker" hint="A locker you already rent costs nothing more. One kind of item per locker.">
+                    <RadioGroup
+                      legend="Which locker?"
+                      name="locker"
+                      variant="cards"
+                      value={lockerChoice}
+                      onValueChange={setLockerChoice}
+                      error={errorOf("locker")}
+                      options={[
+                        ...myLockers.map((s) => {
+                          const inside = s.items.find((i) => i.slotId);
+                          return {
+                            value: s.id,
+                            label: `Locker ${s.slotId}`,
+                            meta: `${s.daysLeft} ${s.daysLeft === 1 ? "day" : "days"} left · nothing to pay`,
+                            hint: !inside
+                              ? "Empty"
+                              : inside.status === "PENDING"
+                                ? `${inside.title} has an open order: choose another locker`
+                                : `Replaces ${inside.title} (${ITEM_WORD[inside.status] ?? inside.status.toLowerCase()})`,
+                            disabled: inside?.status === "PENDING",
+                          };
+                        }),
+                        { value: "new", label: "Rent a new locker", meta: "Choose how long below", hint: "Paid from your wallet now" },
+                      ]}
+                      data-sell-lockers=""
+                    />
+                  </FormSection>
+                )}
+
+                {step === 1 && renting && (
                   <FormSection
                     legend="Rent a locker"
                     hint={shelf.free === null ? undefined : shelf.free > 0 ? `${shelf.free} locker${shelf.free === 1 ? "" : "s"} free right now.` : "No locker is free right now. You can still choose a plan; the listing needs a free one."}
@@ -289,6 +360,37 @@ export function ShopSell() {
                     ) : (
                       <p className="type-body text-paper-11">Loading plans…</p>
                     )}
+                  </FormSection>
+                )}
+
+                {step === 2 && chosen && (
+                  <FormSection legend="Check and save" hint="Your locker is already paid for: nothing is charged.">
+                    <dl className="sell-review surface-raised" data-sell-review="" data-sell-reuse={chosen.id}>
+                      <div>
+                        <dt>Item</dt>
+                        <dd>{draft.title}</dd>
+                      </div>
+                      <div>
+                        <dt>Your price</dt>
+                        <dd className="tnum">{formatPeso(Number(draft.price))}</dd>
+                      </div>
+                      <div>
+                        <dt>Locker</dt>
+                        <dd>
+                          Locker {chosen.slotId}, yours until {formatDeadline(chosen.endsAt)}
+                        </dd>
+                      </div>
+                      {occupant && (
+                        <div data-sell-replaces={occupant.id}>
+                          <dt>Replaces</dt>
+                          <dd>{occupant.title}</dd>
+                        </div>
+                      )}
+                      <div data-sell-cost="0.00">
+                        <dt>To pay now</dt>
+                        <dd className="tnum">{formatPeso(0)}</dd>
+                      </div>
+                    </dl>
                   </FormSection>
                 )}
 
@@ -339,7 +441,7 @@ export function ShopSell() {
                     </Button>
                   )}
                   <Button type="submit" size="lg" loading={busy} disabled={step === 2 && balance < cost} data-sell-next={step === 2 ? "pay" : "next"}>
-                    {step === 2 ? `Pay ${formatPeso(cost)} and get my code` : "Continue"}
+                    {step === 2 ? (chosen ? "Save and get my code" : `Pay ${formatPeso(cost)} and get my code`) : "Continue"}
                   </Button>
                 </FormActions>
               </FormLayout>

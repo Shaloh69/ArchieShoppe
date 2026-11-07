@@ -3875,15 +3875,16 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
 > 0. **OWNER 2026-11-08 (end of session 10): THE KIOSK PC IS AWAY FOR A WHILE. Build the owner's requests first, the kiosk last: phases/PHASE-5E-marketplace-features.md, in order E1 (return process, web side) -> E2 subscriptions (reuse/replace) -> E3 penalties (EngiRent's + new) -> E4 openings + recordings up to 10 min -> E5 stock -> E6 manual payments with GCash QR + proof (EngiRent's flow) -> E7 listing chat -> E8 admin nav/overview -> E9 full test + deploy -> E10 kiosk. Start: E1.1 (return deadline cron, API test first). Hardware steps go on the owed list (E10.2).** The line below is the session-10 state it builds on.
-> 0a. **SESSION 11 (2026-11-08, owner asleep, told to keep going through 5E and then the later phases):** DONE: E1.1
-> (`5044850`), E1.2 (`e45ee63`), E1.3 (gates PASS 9/9: components/photo-compare, components/event-timeline,
-> pages/admin-refund-id; admin now carries the template, ported components under client/admin/components/), E1.4 (`a6aaa61`:
-> return line on the shop history card + refund.returnDeadline on the order lists), E2.1+E2.2 (`bd5ec5f`: locker
-> subscriptions table + API, reuse/replace on POST /api/items; API audit 310/310). New owner rule: new UI follows the
-> references and designs already used (CLAUDE.md §1 rule 2a). Found and fixed: /users admin baseline stale since `3fc519f`;
-> /analytics/verification and /users now frozen on real fixtures. pages/shop-history re-gated PASS 9/9 (its stability had flaked
-> twice on a 3.8 GB shop dev server; restarted by PID, spec timeout 90 s). Nothing owed. Next: E2.3 shop "My lockers" page
-> + sell form "Use my locker / Rent a new one / Replace", then E2.4 admin Subscriptions page.
+> 0a. **SESSION 11 (2026-11-08, owner asleep, told to keep going through 5E and then the later phases):** DONE and gated:
+> E1 complete (E1.1 `5044850`, E1.2 `e45ee63`, E1.3 photo-compare/event-timeline/admin-refund-id PASS, E1.4 shop-history
+> re-gated PASS); E2.1+E2.2 (`bd5ec5f`, subscriptions API, API audit 310/310); E2.3 My lockers page pages/shop-lockers PASS 9/9.
+> In progress: **E2.3 sell form** "Use my locker / Rent a new one / Replace" (code in client/shop/components/shop-sell,
+> typechecks, sell works 9/9; its visual run timed out under contention: re-run alone, read, rebaseline the changed step-1
+> captures deliberately, then re-gate pages/shop-sell) and **E2.4 admin /subscriptions** (pages/admin-subscriptions, works 2/2,
+> 21 baselines; first gate failed only on timeouts while a sell suite ran beside it: re-gating alone). Admin carries the
+> template (ported components under client/admin/components/, keep in step with the shop copies). New owner rule: CLAUDE.md
+> §1 rule 2a. LESSON: never run a heavy suite beside a running gate (both time out). Next after E2: E3 penalties
+> (decision record first: docs/decisions/penalties-and-manual-payments.md).
 > 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome, buy, buy-login, buy-browse. Nothing owed. Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
 >    and works spec still to write). Next: route /buy/item/[id] (remove `app/(old)/buy/item`, add `app/(rebuilt)/buy/item/[id]`,
 >    unpark the spec, retire the old `kiosk-buy-item-detail` baseline and update the deep flow in kiosk-visual and
