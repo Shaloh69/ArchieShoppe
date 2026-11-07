@@ -1,10 +1,11 @@
 import { IncomingMessage } from 'http';
-import { TaggedWebSocket, setCameraConnection, cameraServerHealth, CameraInfo } from './wsState';
+import { TaggedWebSocket, cameraConnection, setCameraConnection, cameraServerHealth, CameraInfo } from './wsState';
 import { broadcastToAdmins } from './broadcaster';
 import { env } from '../config/env';
 import { saveMedia } from '../utils/storage';
 import { secretsMatch } from '../utils/secretCompare';
 import crypto from 'crypto';
+import { settleCameraCapture, failPendingCameraCaptures } from './cameraRequests';
 
 interface CameraMessage {
   type: string;
@@ -64,7 +65,11 @@ export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage
   });
 
   ws.on('close', () => {
+    // A camera server that reconnected replaced this socket already; the old one's late close must not mark the new one
+    // offline (or fail the captures sent to it).
+    if (cameraConnection !== ws) return;
     setCameraConnection(null);
+    failPendingCameraCaptures();
     cameraServerHealth.connected = false;
     cameraServerHealth.cameras = [];
     console.log('[ws/camera] Camera server disconnected');
@@ -96,6 +101,8 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
     }
 
     case 'CAPTURE_RESULT': {
+      // A kiosk drop-off/return photo the API itself asked for (cameraRequests.ts): the route stores it.
+      if (settleCameraCapture(msg)) break;
       if (!msg.imageData || !msg.slotId) break;
 
       // Decode base64 → Buffer → store (local disk by default; see utils/storage.ts).
@@ -131,6 +138,7 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
     }
 
     case 'CAPTURE_ERROR': {
+      if (settleCameraCapture(msg)) break;
       broadcastToAdmins({
         type: 'CAPTURE_ERROR',
         requestId: msg.requestId,

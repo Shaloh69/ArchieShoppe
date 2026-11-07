@@ -35,13 +35,19 @@ Starting (camera opening); live (feed + frame + tooltip "Put the item in the mid
 Take photo still allowed, the server decides); countdown 3-2-1; uploading; captured (the photo shown, Retake / Use this photo
 ... the upload is the "use"); camera unavailable or permission refused (says so, "Continue without a photo" so the drop-off is
 never blocked); upload failed (the message, Try again). Touch targets 88 px, reduced motion (no countdown animation).
+Locker camera (added 2026-11-08): the browser has no camera (the kiosk display loads the app over plain http, where browsers
+block camera access), so the same frame and corners stay, the middle says "The locker's own camera takes this photo", and Take
+photo with its countdown asks the kiosk PC's camera_server for the frame (`POST .../kiosk-capture/locker-camera`). Only when
+that answers 503 does the unavailable state show. Same layout as live, built from the same references; no new reference needed.
 
 ## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
 
 With a fake camera (Chromium's fake device) against the real local API: the feed starts on the slot's camera, Take photo runs
 the countdown and uploads one frame to `POST /api/lockers/:slotId/kiosk-capture` with the captureType and code, and a
 CameraCapture row exists for that slot afterwards; with no camera the unavailable state shows and "Continue without a photo"
-finishes without an upload; an upload refused by the API shows its message. On the kiosk PC (reachable over SSH): the real
+finishes without an upload; an upload refused by the API shows its message. With no `navigator.mediaDevices` (the kiosk's insecure origin):
+the locker state shows, Take photo makes the API ask the camera server (faked over `/ws/camera` in the spec) for that slot and
+a CameraCapture row for the listing exists; with the camera server offline it falls to unavailable and Continue finishes. On the kiosk PC (reachable over SSH): the real
 USB camera of the slot shows in the feed (checked when the kiosk pages are switched).
 
 ## Reference comparison

@@ -156,6 +156,56 @@ export async function processRefund(
   return prisma.refund.findUnique({ where: { id: refundId } });
 }
 
+/**
+ * The buyer put the item back in its locker at the kiosk (2026-11-08, the return process): the refund moves REQUESTED ->
+ * PROCESSING, "item returned, waiting for an admin". Until now nothing told the system the item came back; an admin decided a
+ * refund with no sign it had been returned. Called by the kiosk's RETURN capture (photo) and by POST /api/orders/kiosk-return
+ * (finished without a photo). Idempotent: a second call does not add a second event; a photo comparison arriving after a
+ * photo-less return is still stored on the refund. Never touches money: the admin decision (processRefund) still does that.
+ * docs/decisions/kiosk-return-process.md.
+ */
+export async function markItemReturned(
+  orderId: string,
+  via: { captureId?: string; classificationResult?: Record<string, unknown> } = {},
+) {
+  const refund = await prisma.refund.findUnique({ where: { orderId } });
+  if (!refund) return null;
+
+  const moved = await prisma.refund.updateMany({
+    where: { orderId, status: 'REQUESTED' },
+    data: {
+      status: 'PROCESSING',
+      classificationResult: (via.classificationResult as object) ?? undefined,
+    },
+  });
+
+  if (moved.count === 1) {
+    await prisma.orderEvent.create({
+      data: {
+        orderId,
+        event: 'ITEM_RETURNED',
+        actor: 'KIOSK',
+        metadata: { captureId: via.captureId ?? null, photo: Boolean(via.captureId) },
+      },
+    });
+    await createAuditLog('ORDER', refund.buyerId, orderId, 'ITEM_RETURNED', {
+      refundId: refund.id,
+      captureId: via.captureId ?? null,
+    });
+    broadcastToAdmins({ type: 'REFUND_UPDATE', refundId: refund.id, status: 'PROCESSING' });
+  } else if (refund.status === 'PROCESSING' && via.classificationResult && !refund.classificationResult) {
+    await prisma.refund.update({
+      where: { id: refund.id },
+      data: { classificationResult: via.classificationResult as object },
+    });
+  }
+
+  return prisma.refund.findUnique({
+    where: { id: refund.id },
+    select: { id: true, status: true, policy: true, buyerRefundAmount: true, requestedAt: true },
+  });
+}
+
 export async function getAllRefunds(page = 1, limit = 20, status?: string) {
   // "PENDING" and "APPROVED" are UI aliases — map them to the actual enum values
   let where: { status?: RefundStatus | { in: RefundStatus[] } } = {};

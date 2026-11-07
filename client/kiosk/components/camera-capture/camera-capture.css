@@ -64,6 +64,18 @@
     text-align: center;
   }
 
+  /* Locker-camera mode: no live view in the browser, so the middle of the frame says which camera takes the photo. */
+  .cam-locker {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    max-width: 70%;
+    margin: 0;
+    transform: translate(-50%, -50%);
+    color: rgb(255 255 255 / 0.86);
+    text-align: center;
+  }
+
   .cam-count {
     position: absolute;
     top: 50%;

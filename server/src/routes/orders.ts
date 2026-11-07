@@ -5,6 +5,8 @@ import * as orderService from '../services/orderService';
 import * as lockerService from '../services/lockerService';
 import { notify } from '../services/notificationService';
 import { sendCommandToEsp } from '../ws/espHandler';
+import { prisma } from '../config/db';
+import { markItemReturned } from '../services/refundService';
 
 const router = Router();
 
@@ -23,7 +25,42 @@ router.post('/verify-personal-code', async (req, res: Response) => {
     const espDeviceId = await lockerService.resolveEspDeviceId(order.slotId);
     unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: order.slotId });
   }
-  res.json({ order, unlocked });
+  // Additive (2026-11-08): on a return, what the buyer gets back, so the kiosk /return screen can say it.
+  const refund =
+    order.status === 'REFUND_REQUESTED'
+      ? await prisma.refund.findUnique({
+          where: { orderId: order.id },
+          select: { status: true, policy: true, buyerRefundAmount: true, requestedAt: true },
+        })
+      : null;
+  res.json({ order, unlocked, ...(refund ? { refund } : {}) });
+});
+
+/**
+ * POST /api/orders/kiosk-return (added 2026-11-08, additive). The buyer finished the kiosk return without a photo: the item
+ * is back in the locker, so the refund moves REQUESTED -> PROCESSING for the admin (a return photo does the same through
+ * /api/lockers/:slot/kiosk-capture). The pickup code is the credential, as in verify-personal-code. No money moves here.
+ * docs/decisions/kiosk-return-process.md.
+ */
+router.post('/kiosk-return', async (req, res: Response) => {
+  const { code } = (req.body ?? {}) as { code?: string };
+  if (!code || typeof code !== 'string' || code.trim().length === 0) {
+    res.status(400).json({ message: 'code is required' });
+    return;
+  }
+  const order = await prisma.order.findFirst({
+    where: { personalCode: code.trim().toUpperCase(), status: 'REFUND_REQUESTED' },
+  });
+  if (!order) {
+    res.status(404).json({ message: 'No return in progress for this code' });
+    return;
+  }
+  const refund = await markItemReturned(order.id);
+  if (!refund) {
+    res.status(404).json({ message: 'No return in progress for this code' });
+    return;
+  }
+  res.json({ refund, slotId: order.slotId });
 });
 
 router.get('/my/purchases', authenticate, async (req: AuthRequest, res: Response) => {

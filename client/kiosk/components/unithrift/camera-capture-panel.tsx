@@ -42,6 +42,10 @@ export function CameraCapturePanel({
   // not a separately-scheduled capture that could drift a frame or two off from what the
   // user saw on screen.
   const [countdown, setCountdown] = useState<number | null>(null);
+  // 2026-11-08: no browser camera (the kiosk display's plain-http origin blocks it) -> the kiosk PC's camera_server takes the
+  // photo from the slot's USB camera (POST .../kiosk-capture/locker-camera). lockerFailed: that answered 503 as well.
+  const [lockerFailed, setLockerFailed] = useState(false);
+  const lockerMode = Boolean(error) && !lockerFailed;
 
   useEffect(() => {
     if (videoRef.current) startPreview(videoRef.current);
@@ -95,6 +99,19 @@ export function CameraCapturePanel({
   };
 
   const onCapture = async () => {
+    if (lockerMode) {
+      setSubmitting(true);
+      try {
+        await lockersApi.kioskCaptureLockerCamera(slotId, { captureType, code });
+        onDone({ skipped: false });
+      } catch (e) {
+        if ((e as { status?: number }).status === 503) setLockerFailed(true);
+        else notifyError({ title: "Upload failed", description: (e as Error).message });
+      } finally {
+        setSubmitting(false);
+      }
+      return;
+    }
     const blob = await capture();
     if (!blob) {
       notifyError({
@@ -167,7 +184,12 @@ export function CameraCapturePanel({
             Starting camera…
           </div>
         )}
-        {error && (
+        {lockerMode && (
+          <div className="absolute inset-0 flex items-center justify-center p-6 text-center text-2xl text-white/85" data-cam-locker="">
+            The locker&rsquo;s own camera takes this photo
+          </div>
+        )}
+        {error && lockerFailed && (
           <div className="absolute inset-0 flex items-center justify-center bg-surface-bg-2 p-6 text-center text-lg text-status-danger-600">
             Camera unavailable: {error}
           </div>
@@ -184,7 +206,7 @@ export function CameraCapturePanel({
         </Button>
         <Button
           className="h-20 btn-cta text-xl font-semibold"
-          isDisabled={!ready || submitting || countdown !== null}
+          isDisabled={!(ready || lockerMode) || submitting || countdown !== null}
           isLoading={submitting}
           onPress={startCountdown}
         >

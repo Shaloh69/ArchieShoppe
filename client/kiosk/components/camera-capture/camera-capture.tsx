@@ -8,6 +8,11 @@
 // presses Take photo and a 3-2-1 countdown lets them step back; the frame goes to POST /api/lockers/:slot/kiosk-capture,
 // where the CV pipeline checks it. No camera never blocks a drop-off: "Continue without a photo". The countdown's motion (each
 // number, its ring, the shutter flash): design/references/motion/capture-countdown/ (camera-capture.css).
+//
+// Locker camera (2026-11-08): when the kiosk browser cannot open a camera (the kiosk display's plain-http origin blocks it),
+// the "locker" state keeps Take photo and its countdown, and the frame is taken by the kiosk PC's camera_server from the
+// slot's own USB camera (POST /api/lockers/:slot/kiosk-capture/locker-camera, EngiRent's approach). Only when that fails too
+// (503) does the student see "unavailable" and "Continue without a photo". docs/decisions/kiosk-locker-camera-capture.md.
 
 import { useEffect, useRef, useState } from "react";
 
@@ -19,7 +24,7 @@ import "./camera-capture.css";
 const COUNTDOWN = 3;
 const DARK = 40; // mean luma 0-255 on a 64 px sample: below it the tooltip asks for light
 
-export type CaptureState = "starting" | "live" | "countdown" | "uploading" | "done" | "unavailable" | "failed";
+export type CaptureState = "starting" | "live" | "locker" | "countdown" | "uploading" | "done" | "unavailable" | "failed";
 
 export interface CameraCaptureProps {
   slotId: string;
@@ -38,6 +43,9 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
   const [phase, setPhase] = useState<"idle" | "uploading" | "done" | "failed">("idle");
   const [message, setMessage] = useState("");
   const [dark, setDark] = useState(false);
+  // The locker camera answered 503 (service offline, camera failed): nothing left to take the photo with.
+  const [lockerFailed, setLockerFailed] = useState(false);
+  const lockerMode = Boolean(error) && !lockerFailed;
 
   useEffect(() => {
     if (video.current && !forceState) startPreview(video.current);
@@ -75,6 +83,23 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
   }, [count]);
 
   const shoot = async () => {
+    if (lockerMode) {
+      setPhase("uploading");
+      try {
+        await lockersApi.kioskCaptureLockerCamera(slotId, { captureType, code });
+        setPhase("done");
+        onDone({ skipped: false });
+      } catch (e) {
+        if ((e as { status?: number }).status === 503) {
+          setPhase("idle");
+          setLockerFailed(true);
+        } else {
+          setPhase("failed");
+          setMessage((e as Error).message);
+        }
+      }
+      return;
+    }
     const blob = await capture();
     if (!blob) {
       setPhase("failed");
@@ -94,14 +119,30 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
 
   const state: CaptureState =
     forceState ??
-    (error ? "unavailable" : phase === "failed" ? "failed" : phase === "done" ? "done" : phase === "uploading" ? "uploading" : count !== null ? "countdown" : ready ? "live" : "starting");
+    (error && lockerFailed
+      ? "unavailable"
+      : phase === "failed"
+        ? "failed"
+        : phase === "done"
+          ? "done"
+          : phase === "uploading"
+            ? "uploading"
+            : count !== null
+              ? "countdown"
+              : lockerMode
+                ? "locker"
+                : ready
+                  ? "live"
+                  : "starting");
   const tip =
     state === "starting"
       ? "Opening the locker camera…"
       : state === "countdown"
         ? "Step back from the door"
         : state === "uploading"
-          ? "Saving the photo…"
+          ? lockerMode
+            ? "The locker camera is taking the photo…"
+            : "Saving the photo…"
           : dark
             ? "It is dark in there: keep the door wide open"
             : captureType === "RETURN"
@@ -135,6 +176,11 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
                 {forceState ? countdownFrom : count}
               </span>
             )}
+            {state === "locker" && (
+              <p className="cam-locker type-title-3" data-cam-locker="">
+                The locker&rsquo;s own camera takes this photo
+              </p>
+            )}
             {state === "uploading" && <span className="cam-flash" aria-hidden data-cam-flash="" />}
             <span className="cam-tip type-body-lg" role="status" data-cam-tip="">
               {tip}
@@ -165,7 +211,7 @@ export function CameraCapture({ slotId, code, captureType, onDone, forceState, c
             type="button"
             className="cam-button cam-primary"
             data-cam-shoot=""
-            disabled={state !== "live" && state !== "failed"}
+            disabled={state !== "live" && state !== "locker" && state !== "failed"}
             onClick={() => {
               setPhase("idle");
               setMessage("");

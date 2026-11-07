@@ -5,6 +5,8 @@ import * as lockerService from '../services/lockerService';
 import * as classificationService from '../services/classificationService';
 import { upload } from '../utils/upload';
 import { prisma } from '../config/db';
+import { requestCameraCapture, CameraCaptureError } from '../ws/cameraRequests';
+import { markItemReturned } from '../services/refundService';
 
 const router = Router();
 
@@ -142,6 +144,80 @@ router.post(
  * sellerCode (PLACEMENT) or an order's personalCode (RETURN) for THIS slot — instead of
  * requiring a session. See docs/decisions/kiosk-pickup-code-endpoint.md.
  */
+type KioskCaptureType = 'PLACEMENT' | 'RETURN';
+
+/**
+ * The kiosk's code-based authorization for a capture (no session at that screen): a PLACEMENT needs the item's seller code in
+ * this slot, a RETURN the order's pickup code in this slot. Shared by the browser upload and the locker-camera route.
+ */
+async function resolveKioskCaptureItem(
+  slotId: string,
+  captureType: string | undefined,
+  code: unknown,
+): Promise<{ itemId: string; orderId?: string } | { status: number; message: string }> {
+  if (!captureType || !['PLACEMENT', 'RETURN'].includes(captureType)) {
+    return { status: 400, message: 'captureType must be PLACEMENT or RETURN' };
+  }
+  if (!code || typeof code !== 'string') {
+    return { status: 400, message: 'code is required' };
+  }
+  const normalizedCode = code.trim().toUpperCase();
+  if (captureType === 'PLACEMENT') {
+    const item = await prisma.item.findFirst({
+      where: { sellerCode: normalizedCode, slotId, status: 'ACTIVE' },
+    });
+    if (!item) return { status: 404, message: 'Invalid seller code for this slot' };
+    return { itemId: item.id };
+  }
+  const order = await prisma.order.findFirst({
+    where: {
+      personalCode: normalizedCode,
+      slotId,
+      status: { in: ['HELD', 'REFUND_REQUESTED'] },
+    },
+  });
+  if (!order) return { status: 404, message: 'Invalid pickup code for this slot' };
+  return { itemId: order.itemId, orderId: order.id };
+}
+
+/** Save the photo, compare a RETURN with this item's own drop-off photo, record the capture row. */
+async function storeKioskCapture(
+  slotId: string,
+  captureType: KioskCaptureType,
+  buffer: Buffer,
+  itemId: string,
+  orderId?: string,
+) {
+  const imagePath = await classificationService.saveCaptureFile(buffer, slotId);
+
+  let classificationResult: Record<string, unknown> | undefined;
+  try {
+    if (captureType === 'RETURN') {
+      // This item's own latest drop-off photo. (Was: the slot's newest capture of any kind, which skipped the comparison
+      // whenever anything else, an admin test shot or another item, had been captured in the slot since.)
+      const placementCapture = await prisma.cameraCapture.findFirst({
+        where: { itemId, captureType: 'PLACEMENT' },
+        orderBy: { createdAt: 'desc' },
+      });
+      if (placementCapture) {
+        classificationResult = (await classificationService.verifyItem(
+          placementCapture.imagePath,
+          imagePath,
+        )) as unknown as Record<string, unknown>;
+      }
+    }
+  } catch {
+    // Classification failure is non-fatal; admin reviews manually
+  }
+
+  const capture = await classificationService.recordCapture(slotId, captureType, imagePath, itemId, classificationResult);
+  // A return photo means the item is back in the locker: the refund waits for the admin (refundService.markItemReturned).
+  if (captureType === 'RETURN' && orderId) {
+    await markItemReturned(orderId, { captureId: capture.id, classificationResult });
+  }
+  return { capture, classificationResult };
+}
+
 router.post(
   '/:slotId/kiosk-capture',
   upload.single('image'),
@@ -153,70 +229,50 @@ router.post(
       res.status(400).json({ message: 'image file is required' });
       return;
     }
-    if (!captureType || !['PLACEMENT', 'RETURN'].includes(captureType)) {
-      res.status(400).json({ message: 'captureType must be PLACEMENT or RETURN' });
+    const target = await resolveKioskCaptureItem(slotId, captureType, code);
+    if ('status' in target) {
+      res.status(target.status).json({ message: target.message });
       return;
     }
-    if (!code || typeof code !== 'string') {
-      res.status(400).json({ message: 'code is required' });
-      return;
-    }
-    const normalizedCode = code.trim().toUpperCase();
 
-    let itemId: string | undefined;
-    if (captureType === 'PLACEMENT') {
-      const item = await prisma.item.findFirst({
-        where: { sellerCode: normalizedCode, slotId, status: 'ACTIVE' },
-      });
-      if (!item) {
-        res.status(404).json({ message: 'Invalid seller code for this slot' });
-        return;
-      }
-      itemId = item.id;
-    } else {
-      const order = await prisma.order.findFirst({
-        where: {
-          personalCode: normalizedCode,
-          slotId,
-          status: { in: ['HELD', 'REFUND_REQUESTED'] },
-        },
-      });
-      if (!order) {
-        res.status(404).json({ message: 'Invalid pickup code for this slot' });
-        return;
-      }
-      itemId = order.itemId;
-    }
-
-    const imagePath = await classificationService.saveCaptureFile(req.file.buffer, slotId);
-
-    let classificationResult: Record<string, unknown> | undefined;
-    try {
-      if (captureType === 'RETURN' && itemId) {
-        const reference = await classificationService.getCaptures(slotId, 1);
-        const placementCapture = reference.find((c) => c.captureType === 'PLACEMENT');
-        if (placementCapture) {
-          classificationResult = (await classificationService.verifyItem(
-            placementCapture.imagePath,
-            imagePath,
-          )) as unknown as Record<string, unknown>;
-        }
-      }
-    } catch {
-      // Classification failure is non-fatal; admin reviews manually
-    }
-
-    const capture = await classificationService.recordCapture(
-      slotId,
-      captureType as 'PLACEMENT' | 'RETURN',
-      imagePath,
-      itemId,
-      classificationResult,
-    );
-
-    res.status(201).json({ capture, classificationResult });
+    const result = await storeKioskCapture(slotId, captureType as KioskCaptureType, req.file.buffer, target.itemId, target.orderId);
+    res.status(201).json(result);
   },
 );
+
+/**
+ * POST /api/lockers/:slotId/kiosk-capture/locker-camera (added 2026-11-08, additive). Same code check and same response as
+ * /kiosk-capture, but the photo is taken by the kiosk PC's camera_server from the slot's own USB camera (cameraRequests.ts)
+ * instead of being uploaded by the kiosk browser. 503 when the camera service is offline, times out or the camera fails, so
+ * the kiosk can offer "continue without a photo". Record: docs/decisions/kiosk-locker-camera-capture.md.
+ */
+router.post('/:slotId/kiosk-capture/locker-camera', async (req, res: Response) => {
+  const { code, captureType } = (req.body ?? {}) as { code?: string; captureType?: string };
+  const slotId = req.params.slotId;
+
+  const target = await resolveKioskCaptureItem(slotId, captureType, code);
+  if ('status' in target) {
+    res.status(target.status).json({ message: target.message });
+    return;
+  }
+
+  const slot = await prisma.lockerSlot.findUnique({ where: { slotId } });
+  // Same fallback as the kiosk's own DEFAULT_SLOT_CAM_INDEX (S-01 -> 0 ... S-06 -> 5) when admin never assigned one.
+  const digits = Number(slotId.replace(/\D/g, ''));
+  const cameraIndex = slot?.cameraIndex ?? (Number.isFinite(digits) && digits > 0 ? digits - 1 : 0);
+
+  let image: Buffer;
+  try {
+    image = await requestCameraCapture(slotId, cameraIndex);
+  } catch (err) {
+    const reason = err instanceof CameraCaptureError ? err.reason : 'camera';
+    res.status(503).json({ message: err instanceof Error ? err.message : 'The locker camera failed', reason });
+    return;
+  }
+
+  const result = await storeKioskCapture(slotId, captureType as KioskCaptureType, image, target.itemId, target.orderId);
+  res.status(201).json(result);
+});
 
 router.get('/:slotId/captures', authenticate, async (req: AuthRequest, res: Response) => {
   const limit = Number(req.query.limit) || 20;

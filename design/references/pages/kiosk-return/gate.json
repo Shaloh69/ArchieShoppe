@@ -1,5 +1,24 @@
 {
-  "target": "/harness/pages/kiosk-return",
+  "target": "/return",
   "existingRoute": "/return",
+  "waitFor": "[data-code-entry]",
+  "reuses": [
+    "components/screen-header",
+    "components/keypad",
+    "components/locker-unlock",
+    "components/camera-capture",
+    "motion/code-entry-feedback",
+    "motion/unlock-countdown",
+    "motion/capture-countdown",
+    "motion/success-celebration",
+    "motion/screen-transitions",
+    "elements/button",
+    "sprites/icon-set",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery"
+  ],
   "fixtures": []
 }

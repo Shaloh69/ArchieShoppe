@@ -30,27 +30,53 @@ export function useCameraCapture(slotId: string) {
     async (videoEl: HTMLVideoElement) => {
       videoRef.current = videoEl;
       try {
-        const devices = await navigator.mediaDevices.enumerateDevices();
-        const videoDevices = devices.filter((d) => d.kind === "videoinput");
+        // Browsers expose cameras only on a secure origin (https, or localhost). The kiosk display loads the app over plain
+        // http from the server's Tailscale address, where navigator.mediaDevices is undefined: that used to throw "Cannot
+        // read properties of undefined" here and the kiosk never took a photo (owner report, 2026-11-08). Say what is wrong;
+        // the capture components then use the locker camera (camera_server) instead.
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error(
+            window.isSecureContext
+              ? "This browser has no camera access"
+              : "The browser blocks the camera on this page (not a secure origin)",
+          );
+        }
         const slot = await lockersApi.getSlot(slotId).catch(() => null);
         const camIndex =
           slot?.slot.cameraIndex ?? DEFAULT_SLOT_CAM_INDEX[slotId] ?? 0;
+
+        let videoDevices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+        // Before camera permission is granted, browsers list devices with an empty deviceId, and { exact: "" } then fails
+        // or picks nothing. Ask once (any camera), release it, and list again so the slot's camera can be chosen by id.
+        if (videoDevices.some((d) => !d.deviceId)) {
+          const probe = await navigator.mediaDevices.getUserMedia({ video: true });
+          probe.getTracks().forEach((t) => t.stop());
+          videoDevices = (await navigator.mediaDevices.enumerateDevices()).filter((d) => d.kind === "videoinput");
+        }
         const device = videoDevices[camIndex];
 
         const constraints: MediaStreamConstraints = {
-          video: device
+          video: device?.deviceId
             ? { deviceId: { exact: device.deviceId }, width: 1280, height: 720 }
             : { facingMode: "environment" },
         };
 
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        let stream: MediaStream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+        } catch (first) {
+          // NotReadableError: the camera is busy for a moment (camera_server opens it for admin captures). One retry.
+          if ((first as DOMException).name !== "NotReadableError") throw first;
+          await new Promise((r) => setTimeout(r, 800));
+          stream = await navigator.mediaDevices.getUserMedia(constraints);
+        }
         streamRef.current = stream;
         videoEl.srcObject = stream;
         await videoEl.play();
         setReady(true);
         setError(null);
       } catch (e) {
-        setError((e as Error).message);
+        setError((e as Error).message || "Camera unavailable");
         setReady(false);
       }
     },

@@ -258,6 +258,14 @@ export const walletApi = {
 };
 
 // ─── Orders ───────────────────────────────────────────────────────────────────
+/** On a return: what the buyer gets back (verify-personal-code's optional `refund`, kiosk-return's `refund`). */
+export interface ApiKioskRefund {
+  status: "REQUESTED" | "PROCESSING" | "APPROVED" | "PARTIAL_APPROVED" | "DENIED";
+  policy: "FULL" | "PARTIAL" | "DENY";
+  buyerRefundAmount: string;
+  requestedAt: string;
+}
+
 export const ordersApi = {
   myPurchases: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -285,7 +293,7 @@ export const ordersApi = {
   // in HELD (pickup) or REFUND_REQUESTED (return); real ESP unlock is a side effect,
   // reported honestly via `unlocked` (false when no ESP32 is attached, e.g. local dev).
   verifyPersonalCode: (code: string, open = true) =>
-    apiFetch<{ order: ApiOrder; unlocked: boolean }>(
+    apiFetch<{ order: ApiOrder; unlocked: boolean; refund?: ApiKioskRefund }>(
       "/api/orders/verify-personal-code",
       {
         method: "POST",
@@ -293,6 +301,15 @@ export const ordersApi = {
         skipAuth: true,
       },
     ),
+
+  // The buyer finished the kiosk return (2026-11-08): the item is back, the refund waits for an admin (PROCESSING). A return
+  // photo does the same on the API side; this is idempotent, so the kiosk calls it at the end either way. No money moves.
+  kioskReturn: (code: string) =>
+    apiFetch<{ refund: ApiKioskRefund & { id: string }; slotId: string }>("/api/orders/kiosk-return", {
+      method: "POST",
+      body: JSON.stringify({ code }),
+      skipAuth: true,
+    }),
 
   adminAll: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
@@ -368,6 +385,20 @@ export const lockersApi = {
       timeoutMs: 45_000,
     });
   },
+
+  // The same photo taken by the kiosk PC's camera_server from the slot's own USB camera, for when the kiosk browser cannot
+  // open a camera (2026-11-08: the kiosk display loads the app over plain http, where browsers block camera access). Same
+  // code check and response as kioskCapture; 503 (the thrown error.status) when the camera service is offline or the camera fails.
+  kioskCaptureLockerCamera: (slotId: string, body: { captureType: "PLACEMENT" | "RETURN"; code: string }) =>
+    apiFetch<{
+      capture: { id: string; imagePath: string };
+      classificationResult?: Record<string, unknown>;
+    }>(`/api/lockers/${slotId}/kiosk-capture/locker-camera`, {
+      method: "POST",
+      body: JSON.stringify(body),
+      skipAuth: true,
+      timeoutMs: 45_000,
+    }),
 };
 
 // ─── Refunds ──────────────────────────────────────────────────────────────────

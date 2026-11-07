@@ -1,7 +1,7 @@
 "use client";
 
 // Reference: design/references/components/camera-capture/
-// ?view=live|countdown|uploading|failed|unavailable holds a state without a camera (deterministic captures); ?view=real&slot=
+// ?view=live|locker|countdown|uploading|failed|unavailable holds a state without a camera (deterministic captures); ?view=real&slot=
 // &code=&type= runs the real camera and upload (the works spec feeds it Chromium's fake camera).
 
 import { useSearchParams } from "next/navigation";

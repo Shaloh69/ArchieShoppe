@@ -1,0 +1,126 @@
+import { shot, test } from '../_redesign';
+import type { Page } from '@playwright/test';
+
+/**
+ * pages/kiosk-return (Phase 5D): the real /return route at 1080x1920, each state with its reduced-motion twin. Code beat: empty,
+ * typed, refused (404), not a return (a HELD order), accepted (found card held by a paused clock). Put it back: the item card and
+ * the locker ready, then unreachable. Photo: no camera in this project, so the camera shows its locker-camera state. Done: saved
+ * and unsaved. Frozen answers only (route mocks).
+ * Reference: design/references/pages/kiosk-return/
+ *
+ * PARKED until app/(old)/return moves to app/(rebuilt)/return (docs/PROGRESS.md session 10).
+ */
+
+const ORDER = {
+  id: 'visual-order',
+  status: 'REFUND_REQUESTED',
+  slotId: 'S-03',
+  personalCode: 'R4T8NQ',
+  amount: '216.00',
+  item: { id: 'visual-item', title: 'Arduino Uno R3 starter kit', imageUrl: null },
+};
+const REFUND = { status: 'REQUESTED', policy: 'FULL', buyerRefundAmount: '216.00', requestedAt: '2026-11-06T02:00:00.000Z' };
+const verify = (u: URL) => u.pathname === '/api/orders/verify-personal-code';
+const kioskReturn = (u: URL) => u.pathname === '/api/orders/kiosk-return';
+
+async function open(page: Page) {
+  await page.goto('/return', { waitUntil: 'load', timeout: 60_000 });
+  await page.waitForFunction(() => {
+    const el = document.querySelector('[data-keypad]');
+    return !!el && Object.keys(el).some((k) => k.startsWith('__reactFiber'));
+  });
+}
+const typeCode = async (page: Page, code: string) => {
+  for (const ch of code) await page.getByRole('button', { name: ch, exact: true }).click();
+};
+
+async function toUnlock(page: Page, unlocked = false) {
+  await page.route(verify, async (r) => {
+    const body = r.request().postDataJSON() as { open?: boolean };
+    await r.fulfill({ json: { order: ORDER, unlocked: body.open ? unlocked : false, refund: REFUND } });
+  });
+  await open(page);
+  await typeCode(page, ORDER.personalCode);
+  await page.locator('[data-ce-check]').click();
+  await page.locator('[data-return="unlock"]').waitFor({ timeout: 10_000 });
+}
+
+test('return empty', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await open(page);
+  await shot(page, 'kiosk-return-empty');
+});
+
+test('return typed', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await open(page);
+  await typeCode(page, 'R4T');
+  await shot(page, 'kiosk-return-typed');
+});
+
+test('return refused', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await page.route(verify, (r) => r.fulfill({ status: 404, json: { message: 'Invalid code or nothing to unlock right now' } }));
+  await open(page);
+  await typeCode(page, 'R4T8NW');
+  await page.locator('[data-ce-check]').click();
+  await page.locator('[data-code-entry="wrong"]').waitFor();
+  await page.locator('[data-code-slots][data-code-value=""]').waitFor();
+  await shot(page, 'kiosk-return-refused');
+});
+
+test('return not a return', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await page.route(verify, (r) => r.fulfill({ json: { order: { ...ORDER, status: 'HELD' }, unlocked: false } }));
+  await open(page);
+  await typeCode(page, ORDER.personalCode);
+  await page.locator('[data-ce-check]').click();
+  await page.locator('[data-code-entry="wrong"]').waitFor();
+  await page.locator('[data-code-slots][data-code-value=""]').waitFor();
+  await shot(page, 'kiosk-return-not-a-return');
+});
+
+test('return accepted', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-06T04:00:00.000Z') });
+  await page.route(verify, (r) => r.fulfill({ json: { order: ORDER, unlocked: false, refund: REFUND } }));
+  await open(page);
+  await typeCode(page, ORDER.personalCode);
+  await page.locator('[data-ce-check]').click();
+  await page.locator('[data-ce-found]').waitFor();
+  await page.clock.pauseAt(new Date('2026-11-06T04:00:00.500Z'));
+  await shot(page, 'kiosk-return-accepted');
+});
+
+test('return put it back', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await toUnlock(page);
+  await shot(page, 'kiosk-return-unlock');
+});
+
+test('return locker unreachable', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await toUnlock(page, false);
+  await page.locator('[data-unlock-press]').click();
+  await page.locator('[data-unlock="unreachable"]').waitFor();
+  await page.locator('[data-unlock-help]').click();
+  await shot(page, 'kiosk-return-unreachable');
+});
+
+test('return photo (locker camera)', { tag: '@pages/kiosk-return' }, async ({ page }) => {
+  await page.goto(`/return?orderId=${ORDER.id}&slot=${ORDER.slotId}&code=${ORDER.personalCode}&unlocked=true`, { waitUntil: 'load', timeout: 60_000 });
+  await page.route(verify, (r) => r.fulfill({ json: { order: ORDER, unlocked: false, refund: REFUND } }));
+  await page.locator('[data-capture="locker"]').waitFor({ timeout: 30_000 });
+  await shot(page, 'kiosk-return-photo');
+});
+
+for (const saved of ['done', 'unsaved'] as const) {
+  test(`return ${saved}`, { tag: '@pages/kiosk-return' }, async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'mediaDevices', { value: undefined }));
+    await page.route(verify, (r) => r.fulfill({ json: { order: ORDER, unlocked: false, refund: REFUND } }));
+    await page.route((u) => u.pathname.endsWith('/kiosk-capture/locker-camera'), (r) => r.fulfill({ status: 503, json: { message: 'offline', reason: 'offline' } }));
+    await page.route(kioskReturn, (r) =>
+      saved === 'done' ? r.fulfill({ json: { refund: { ...REFUND, id: 'visual-refund', status: 'PROCESSING' }, slotId: ORDER.slotId } }) : r.fulfill({ status: 500, json: { message: 'down' } }),
+    );
+    await page.goto(`/return?orderId=${ORDER.id}&slot=${ORDER.slotId}&code=${ORDER.personalCode}&unlocked=true`, { waitUntil: 'load', timeout: 60_000 });
+    await page.locator('[data-cam-shoot]').click();
+    await page.locator('[data-capture="unavailable"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-cam-skip]').click();
+    await page.locator(`[data-return="${saved}"]`).waitFor();
+    // The 20 s countdown ticks: hide its number by masking the button.
+    await shot(page, `kiosk-return-${saved}`, { mask: [page.locator('[data-rt-leave]')] });
+  });
+}
