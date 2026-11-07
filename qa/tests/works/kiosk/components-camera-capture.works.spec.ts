@@ -12,6 +12,10 @@ import { db, expect, test } from '../_works';
  */
 
 // Chromium's fake camera for the file (the no-camera test replaces navigator.mediaDevices itself).
+// Serial: the API has one camera-server connection, so a test's fake camera server and the "offline" test must not overlap
+// (in parallel workers they did, and the gate failed while a --workers=1 run passed).
+test.describe.configure({ mode: 'serial' });
+
 test.use({ launchOptions: { args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] }, permissions: ['camera'] });
 
 test.describe('camera capture with a fake camera', () => {
