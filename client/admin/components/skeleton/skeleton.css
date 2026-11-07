@@ -1,0 +1,137 @@
+/* Ported unchanged from client/shop/components/skeleton/skeleton.css: the gated template item (loading/skeletons; CLAUDE.md §1 rule 2a). */
+/* Reference: design/references/loading/skeletons/
+
+   Bones: paper-4 on paper, paper-5 on a raised surface, radius tight, widths varied (ref-03). One shimmer per group:
+   the group animates one registered property (--skeleton-x) and every bone paints the same fixed-attachment gradient
+   at that position, so all bones in a group sweep in step on one animation (1.6 s). Reduced motion and QA mode: still. */
+
+@property --skeleton-x {
+  syntax: "<percentage>";
+  inherits: true;
+  initial-value: -50%;
+}
+
+@layer components {
+  .skeleton-group {
+    --bone: var(--color-paper-4);
+    --bone-light: var(--color-paper-2);
+    animation: skeleton-sweep 1.6s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  }
+  .surface-raised .skeleton-group,
+  .skeleton-group.on-raised {
+    --bone: var(--color-paper-5);
+    --bone-light: var(--color-paper-3);
+  }
+
+  /* The gated card skeleton's bones (item-card.css: plain paper-4) join the group's sweep only inside a group; at rest
+     the light band is off screen, so they look exactly as before. */
+  .skeleton-group .item-card-bone,
+  .bone {
+    background-color: var(--bone, var(--color-paper-4));
+    background-image: linear-gradient(100deg, transparent 40%, var(--bone-light, var(--color-paper-2)) 50%, transparent 60%);
+    background-size: 200vw 100%;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    background-position: var(--skeleton-x, -50%) 0;
+  }
+
+  .bone {
+    display: block;
+    height: 0.875rem;
+    width: 100%;
+    border-radius: var(--radius-tight);
+  }
+  .bone[data-bone="block"] {
+    border-radius: var(--radius-control);
+  }
+  .bone[data-bone="circle"] {
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    flex-shrink: 0;
+  }
+  .bone[data-bone="photo-item"] {
+    aspect-ratio: var(--aspect-item);
+    height: auto;
+    border-radius: var(--radius-card);
+  }
+  .bone[data-bone="photo-thumb"] {
+    width: 3.5rem;
+    height: auto;
+    aspect-ratio: var(--aspect-thumb);
+    border-radius: var(--radius-control);
+    flex-shrink: 0;
+  }
+
+  .skeleton-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--spacing-sp-4);
+  }
+  @media (min-width: 768px) {
+    .skeleton-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (min-width: 1280px) {
+    .skeleton-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+
+  .skeleton-list {
+    display: flex;
+    flex-direction: column;
+  }
+  .skeleton-row {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    min-height: 4.5rem;
+    padding-block: var(--spacing-sp-3);
+    border-bottom: 1px solid var(--color-paper-5);
+  }
+  .skeleton-row-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+
+  .skeleton-detail {
+    display: grid;
+    gap: var(--spacing-sp-6);
+  }
+  .skeleton-detail > .bone[data-bone="photo-item"] {
+    max-width: 26rem;
+    width: 100%;
+  }
+  @media (min-width: 768px) {
+    .skeleton-detail { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  }
+  .skeleton-detail-text,
+  .skeleton-text {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+  }
+  .skeleton-detail-actions {
+    display: flex;
+    gap: var(--spacing-sp-3);
+    margin-top: var(--spacing-sp-5);
+  }
+
+  @keyframes skeleton-sweep {
+    /* fixed attachment: 150 % puts the light band just off the left edge, -50 % just off the right: left to right */
+    from { --skeleton-x: 150%; }
+    to { --skeleton-x: -50%; }
+  }
+
+  /* ── Motion off: still bones ── */
+  html[data-qa-mode="1"] .skeleton-group {
+    animation: none !important;
+    --skeleton-x: -50%;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .skeleton-group {
+      animation: none !important;
+      --skeleton-x: -50%;
+    }
+  }
+}

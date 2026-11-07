@@ -1,0 +1,114 @@
+/* Reference: design/references/pages/admin-refund-id/ (template tokens only). */
+
+.review {
+  max-width: 76rem;
+  font-family: var(--font-text);
+  color: var(--color-paper-12);
+}
+.review-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sp-1);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  font-weight: 600;
+  color: var(--color-paper-11);
+  border-radius: var(--radius-xs);
+}
+.review-back:hover { color: var(--color-paper-12); text-decoration: underline; }
+.review-back:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; }
+
+.review-head { margin: var(--spacing-sp-3) 0 var(--spacing-sp-6); }
+.review-title-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sp-3);
+}
+.review-title {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-lh);
+  letter-spacing: -0.01em;
+}
+.review-meta {
+  margin-top: var(--spacing-sp-2);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+}
+
+/* Two columns from 1024 px: the evidence wide, the decision beside it, sticky. */
+.review-grid {
+  display: grid;
+  gap: var(--spacing-sp-6);
+}
+@media (min-width: 1024px) {
+  .review-grid { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+  .review-panel { position: sticky; top: var(--spacing-sp-5); }
+}
+.review-main { display: grid; gap: var(--spacing-sp-4); min-width: 0; }
+.review-h2 {
+  margin-top: var(--spacing-sp-4);
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-4-size);
+  line-height: var(--type-title-4-lh);
+}
+.review-skeleton-pair { display: grid; gap: var(--spacing-sp-4); }
+@media (min-width: 768px) { .review-skeleton-pair { grid-template-columns: 1fr 1fr; } }
+
+/* The decision panel: a raised card. */
+.review-panel {
+  display: grid;
+  gap: var(--spacing-sp-4);
+  padding: var(--spacing-sp-5);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-1);
+  box-shadow: var(--shadow-raised);
+}
+.review-return {
+  display: flex;
+  gap: var(--spacing-sp-3);
+  padding: var(--spacing-sp-3);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+}
+.review-return > svg { flex: none; margin-top: 2px; }
+.review-return[data-tone="positive"] { background: var(--color-positive-3); color: var(--color-positive-11); }
+.review-return[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
+.review-return-title { font-weight: 700; }
+.review-return-text {
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+}
+.review-amounts { display: grid; gap: var(--spacing-sp-2); }
+.review-amounts > div { display: flex; align-items: baseline; justify-content: space-between; gap: var(--spacing-sp-3); }
+.review-amounts dt { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); color: var(--color-paper-11); }
+.review-policy {
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+  padding-top: var(--spacing-sp-3);
+  border-top: 1px solid var(--color-paper-6);
+}
+.review-warn {
+  display: flex;
+  gap: var(--spacing-sp-2);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-caution-11);
+}
+.review-warn > svg { flex: none; margin-top: 3px; }
+.review-actions { display: grid; gap: var(--spacing-sp-2); }
+.review-decided { padding-top: var(--spacing-sp-3); border-top: 1px solid var(--color-paper-6); }
+.review-decided-title { display: flex; align-items: center; gap: var(--spacing-sp-2); font-weight: 700; }
+.review-decided-at { font-weight: 400; color: var(--color-paper-11); font-size: var(--type-body-sm-size); }
+.review-decided-note {
+  margin-top: var(--spacing-sp-2);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+}

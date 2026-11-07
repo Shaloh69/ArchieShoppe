@@ -37,3 +37,10 @@ MOJ Timeline).
 - Harness `/harness/components/event-timeline` draws every state from fixtures; on the page (pages/admin-refund-id) the steps
   come from the real API: a fresh refund shows Paid, Refund asked and the faded deadline; a kiosk return adds "Returned at the
   kiosk"; a decision adds the decided step with its reason.
+
+## Reference comparison
+
+Read 2026-11-08 against `components/order-timeline` (its gated captures and references): the same line, marks, title-by-date-
+sentence rhythm and faded step to come; the tones map the same way (expired caution, denied critical). What differs is only the
+wording and the steps (refund asked, returned at the kiosk, return due, window closed, decided, sale settled) and newest last,
+which order-timeline also uses. No reference image of its own (gate.json reuses).

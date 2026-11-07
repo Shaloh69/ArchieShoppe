@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 
+import EventTimelineHarness from "./components/event-timeline";
 import PhotoCompareHarness from "./components/photo-compare";
 
 /**
@@ -20,6 +21,11 @@ export interface HarnessEntry {
 }
 
 export const HARNESS: Record<string, HarnessEntry> = {
+  "components/event-timeline": {
+    title: "Event timeline",
+    reference: "design/references/components/event-timeline/",
+    component: EventTimelineHarness,
+  },
   "components/photo-compare": {
     title: "Photo compare",
     reference: "design/references/components/photo-compare/",
