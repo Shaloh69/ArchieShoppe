@@ -1,0 +1,132 @@
+# PHASE 5E — Return process, locker subscriptions, stock, recordings, penalties, manual payments with QR, chat, and their admin (owner-directed, 2026-11-08)
+
+**Owner, 2026-11-08 (session 10), in order of the messages:**
+1. "The Return Process" (docs/decisions/next-session-return-camera-engirent.md).
+2. "a seller can sell multiple items in one Locker but only one type of item … add 5 resistors in stock … Sellers can also check
+   stock and add stock open the locker if stock is correct and will report and check the last user that stealed … A Live video Feed
+   recording Everytime the Seller and admin can check if how many items are really taken out"
+3. "if a seller wants to sell a new kind of item and already has a locker subscribed they can use that instead of buying a new
+   subscription. Add also a subscriptions page … Every User can have multiple Locker Subscriptions"
+4. "Can reuse and can Replace and overwrite the old listing if the seller wishes. Add Live Chat to the Listings to the sellers and
+   buyers as well. Base on these new features update the admin accordingly to manage all of these"
+5. "kiosk wont be returning soon. So lets build the rest my request will be first and then the rest … recording while a locker is
+   open recordings can last up to 10 minutes separate from the locker unlock and lock back to really check if the user Closed the
+   Locker. Also adopt Engirent's Penalties Add new ones also. And for money Payment Adopt Engirent's Current Manual money and QR code
+   Submission to admin … Work on the kiosk later, let's add these first: the Return process and the rest of my request"
+
+**Order (owner):** these requests first, the kiosk pages after. The kiosk PC is away for a while: anything that needs the hardware is
+built and tested against fakes (the fake camera server over /ws/camera, the fake board) and its hardware check goes on the owed list.
+
+**Rules that do not relax:** CLAUDE.md §1 (references for every NEW shop page, works + visual gates; admin's NEW pages built from the
+template with 390/768/1440 baselines; admin's existing pages keep their look), §2 (additive backend only: new tables, nullable
+columns, new routes; every new endpoint API-tested before its page: happy path, auth/role, validation, the money or state
+invariant). Money changes get concurrency tests (two requests at once, one wins) like refund-settlement.spec.ts.
+
+Design record: `docs/decisions/locker-stock-and-open-recording.md` (subscriptions, reuse/replace, stock, openings, recording, chat,
+admin). Penalties and payments: `docs/decisions/penalties-and-manual-payments.md` (write it in E3/E5 before code).
+
+## E1 — Return process (rest of it, web side)
+
+Done in session 10: refund PROCESSING on return + `POST /api/orders/kiosk-return` + optional `refund` on verify-personal-code +
+RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-process.md, API 4/4); kiosk /return screen written
+(switching and gating it is kiosk work, E10).
+
+- [ ] **E1.1 Return deadline.** A refund REQUESTED whose item is not back within the return window (24 h, a platform config value)
+      expires: refund DENIED with note "not returned in time", the sale settles (completeOrder), buyer and seller told. Cron beside
+      the hold-release cron, conditional update (an item returned at the same moment wins). API test: the race, the settlement once.
+- [ ] **E1.2 Return review endpoint (admin).** `GET /api/refunds/:id/review`: the drop-off photo, the return photo(s), the vision
+      comparison (score, verdict), the ITEM_RETURNED event, the opening recording (E4) when there is one. API test: admin only.
+- [ ] **E1.3 Admin Return review page (NEW admin page, template)** beside /refunds: photos side by side, comparison, approve / deny
+      with a reason, issue a penalty (E3) on deny for a wrong or damaged item. Works spec + 390/768/1440 baselines + gate.
+- [ ] **E1.4 Shop: the buyer's return status** on the purchase (rebuilt shop page it lives on): "Bring it back by <deadline>",
+      "Returned, being checked", decided; the seller sees the same on the sale. Works + visual re-gate of that page.
+
+## E2 — Locker subscriptions (owned by the user, several each, reuse or replace)
+
+- [ ] **E2.1 Migration** (local DB first): `LockerSubscription` (user, slot, plan, startsAt, endsAt, status), nullable
+      `Item.lockerSubscriptionId`; backfill one subscription per current listing that holds a slot. Old code paths keep working.
+- [ ] **E2.2 API**: `GET /api/subscriptions/mine`, `POST /api/subscriptions` (rent a locker: charges the plan from the wallet, as the
+      listing does today), `POST /:id/renew`, `POST /:id/end`; listing create accepts `lockerSubscriptionId` (reuse: no charge) and
+      `replaceItemId` (replace: the old listing ENDED, refused while it has a HELD/REFUND_REQUESTED order). Expiry cron moves to
+      subscriptions. API tests: the charge once, reuse charges nothing, replace refused with an open order, two listings racing for
+      one subscription.
+- [ ] **E2.3 Shop Subscriptions page (NEW, references first)** + sell form "Use my locker / Rent a new one / Replace". Gates.
+- [ ] **E2.4 Admin Subscriptions page (NEW, template)**: per user and per locker, extend, end, history. Gate.
+
+## E3 — Penalties (EngiRent's, adapted, plus new ones)
+
+From EngiRent (rental-shaped there; adapted to a resale locker): the wrong-item fee that rises with each offence, a second offence
+suspends the account until an admin reviews it (`restrictedUntilReviewAt`), late fees, damage fees, an admin-issued penalty with a
+reason, waiver by an admin, everything paid manually or from the wallet and shown as owed until paid.
+
+- [ ] **E3.1 Decision record** `docs/decisions/penalties-and-manual-payments.md`: the list and amounts (owner to confirm amounts;
+      defaults as platform config): wrong or damaged item returned (escalating; 2nd = suspension until review); return not made in
+      time (E1.1); locker left open (E4 recording or the door state shows it open after the session); took more units than paid
+      (E5 count shortfall attributed to an opening: the missing units' price + a fee); seller never dropped off an approved listing
+      within 48 h; seller never collected an ended/expired locker's item (per day); repeated no-show buyer. Who may issue, waive,
+      appeal.
+- [ ] **E3.2 Migration + API**: `Penalty` (user, kind, amount, status OPEN/PAID/WAIVED, reason, refs to order/item/opening, issuedBy,
+      dueAt), nullable `User.restrictedUntilReviewAt`; pay from wallet (`POST /api/penalties/:id/pay`, debit once), pay by GCash proof
+      (E6), admin issue/waive, auto-issue hooks (E1.1, E4, E5). A restricted user cannot buy, list or open a locker (the API refuses,
+      the shop says why). API tests: paid once under a race, waiver credits nothing, restriction enforced on every action.
+- [ ] **E3.3 Shop: My penalties** (on the account area; references first) and the restriction banner. Gate.
+- [ ] **E3.4 Admin Penalties page (NEW, template)**: issue, waive, see owed, lift a suspension after review. Gate.
+
+## E4 — Locker openings and recordings (up to 10 minutes, separate from unlock/lock)
+
+- [ ] **E4.1 Migration + API**: `LockerOpening` (slot, who, role, order/item, expected quantity, unlockedAt, recordingStartedAt,
+      recordingEndedAt, recordingUrl, closedConfirmed). Every UNLOCK_SLOT path creates one.
+- [ ] **E4.2 camera_server `RECORD_SLOT {openingId, slotId, cameraIndex, maxSeconds: 600}`** (additive WS message): records from the
+      unlock, independently of the lock relocking, until the door is seen closed or 10 minutes pass; uploads the clip (MJPEG/AVI at
+      640x480 to stay small) as `RECORDING_RESULT`. One stream per camera (measured limit): a capture on that slot waits or uses the
+      recording's last frame. Unit tests with the fake VideoCapture; API test with the fake camera server. Hardware check owed.
+- [ ] **E4.3 Privacy + retention** in the decision record (admin and that locker's seller only; 30 days; a notice while recording).
+- [ ] **E4.4 Admin Openings page (NEW, template)**: per locker timeline, play the clip, mark "closed properly" / "left open" (issues
+      the E3 penalty). Seller sees their own locker's openings in E5's stock view. Gate.
+
+## E5 — Stock (several units of one item per locker)
+
+- [ ] **E5.1 Migration + API**: nullable `Item.stock`, `Order.quantity`; purchase decrements stock conditionally (stock ≥ qty), the
+      item is PENDING/SOLD only at 0; payouts and refunds per order; a refund returns its units when the item is back. API tests: the
+      oversell race (two buyers, last unit), settlement and refunds with quantity.
+- [ ] **E5.2 Stock counts**: `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk
+      returns, from the shop with the opening recorded when the kiosk is back); a shortfall opens a report with the openings since the
+      last count and their recordings. API tests.
+- [ ] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
+- [ ] **E5.4 Admin Stock & reports page (NEW, template)**. Gate.
+
+## E6 — Manual payments with a GCash QR and proof submission (EngiRent's flow)
+
+- [ ] **E6.1 API**: the admin uploads the platform's GCash QR (and name/number) in settings (`GET /api/payments/options` returns the QR
+      url); a top-up (and a penalty payment) takes the payer's GCash reference number + a proof screenshot (nullable columns or a
+      `PaymentProof` table); the admin queue shows them; reject needs a reason and the payer can resubmit. Duplicate reference numbers
+      are flagged. API tests: proof required fields, one approval credits once, duplicate reference flagged.
+- [ ] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
+      rejected with the reason / credited. Re-gate the wallet page.
+- [ ] **E6.3 Admin**: the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
+      otherwise a NEW "Payment proofs" page from the template. Settings: the QR upload. Gate.
+
+## E7 — Live chat on listings
+
+- [ ] **E7.1 Migration + API + WS**: `ChatThread` (listing, buyer, seller), `ChatMessage`; REST history and send; `/ws/chat` (token
+      auth) for live delivery; unread counts; report and block; rate limit; a warning before sending something shaped like a code.
+      API + WS tests: only the two parties read a thread, blocked users cannot send.
+- [ ] **E7.2 Shop**: "Message seller" on the item page, a Messages page (NEW, references first). Gates.
+- [ ] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate.
+
+## E8 — Admin navigation and overview for all of the above
+
+- [ ] **E8.1** The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
+      rebaselined deliberately, as in 5C M4); the overview counts open returns, penalties owed, stock reports, reported messages.
+
+## E9 — Full test pass
+
+- [ ] **E9.1** API audit, works (shop, admin, kiosk), visual (all three), typecheck, `next build` x3; deploy per the standing
+      go-ahead (backup first, migrations through the deploy).
+
+## E10 — Kiosk (after the above, owner's order)
+
+- [ ] **E10.1** Kiosk /return switched and gated (screen already written), then the rest of the kiosk pages in INDEX order, plus the
+      kiosk sides of E2 (reuse a locker at drop-off), E4 (recording notice), E5 (seller restock/count, buy a quantity).
+- [ ] **E10.2** Hardware owed list on the kiosk PC: bridge fix df3e968, camera_manager.py, enable-display-camera.ps1, real drop-off +
+      return photos, a real recording.
