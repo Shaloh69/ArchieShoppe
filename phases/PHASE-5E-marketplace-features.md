@@ -72,7 +72,8 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       (E5 count shortfall attributed to an opening: the missing units' price + a fee); seller never dropped off an approved listing
       within 48 h; seller never collected an ended/expired locker's item (per day); repeated no-show buyer. Who may issue, waive,
       appeal.
-- [ ] **E3.2 Migration + API**: `Penalty` (user, kind, amount, status OPEN/PAID/WAIVED, reason, refs to order/item/opening, issuedBy,
+- [x] **E3.2 Migration + API** DONE 2026-11-08 (`20261108140000_penalties`; penalties.spec.ts 5/5, API audit 318/318; /money counts
+      paid penalties in earned so the books stay balanced; auto-issue hooks land with E4/E5 and the Return review deny): `Penalty` (user, kind, amount, status OPEN/PAID/WAIVED, reason, refs to order/item/opening, issuedBy,
       dueAt), nullable `User.restrictedUntilReviewAt`; pay from wallet (`POST /api/penalties/:id/pay`, debit once), pay by GCash proof
       (E6), admin issue/waive, auto-issue hooks (E1.1, E4, E5). A restricted user cannot buy, list or open a locker (the API refuses,
       the shop says why). API tests: paid once under a race, waiver credits nothing, restriction enforced on every action.

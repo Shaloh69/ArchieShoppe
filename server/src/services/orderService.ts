@@ -28,6 +28,7 @@ function withReturnDeadline<T extends { refund?: { requestedAt: Date } | null }>
 }
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
+import { assertNotOnHold } from './penaltyService';
 
 export const createOrderSchema = z.object({
   itemId: z.string().cuid(),
@@ -36,6 +37,8 @@ export const createOrderSchema = z.object({
 const HOLD_HOURS = 24;
 
 export async function createOrder(buyerId: string, data: z.infer<typeof createOrderSchema>) {
+  // Phase 5E E3: an account on hold cannot buy (docs/decisions/penalties-and-manual-payments.md).
+  await assertNotOnHold(buyerId);
   const item = await prisma.item.findUnique({
     where: { id: data.itemId },
     include: { seller: { select: { id: true } } },

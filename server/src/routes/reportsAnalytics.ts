@@ -890,7 +890,7 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
   const [
     topUpsPaid, topUpsPending, cashoutsPaid, cashoutsOpen, wallets, walletHolders,
     escrow, refundsReturned, refundsOpen, commissionPos, commissionNeg, slotFees,
-    recentTopUps, recentCashouts,
+    recentTopUps, recentCashouts, penaltiesPaid,
   ] = await Promise.all([
     prisma.paymongoPayment.aggregate({ where: { status: 'paid' }, _sum: { amount: true }, _count: true }),
     prisma.paymongoPayment.aggregate({ where: { status: 'pending', paymentMethod: 'manual' }, _sum: { amount: true }, _count: true }),
@@ -918,6 +918,8 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
       take: 10,
       select: { id: true, amount: true, processedAt: true, method: true, user: { select: { fullName: true } } },
     }),
+    // Phase 5E E3: penalties paid from wallets are the platform's (docs/decisions/penalties-and-manual-payments.md).
+    prisma.walletTransaction.aggregate({ where: { type: 'PENALTY' }, _sum: { amount: true }, _count: true }),
   ]);
 
   const cashIn = sum(topUpsPaid);
@@ -928,7 +930,8 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
   const held = sum(escrow);
   const commission = sum(commissionPos) - sum(commissionNeg);
   const slot = sum(slotFees);
-  const earned = commission + slot;
+  const penalties = sum(penaltiesPaid);
+  const earned = commission + slot + penalties;
   const accountedFor = walletTotal + toSend + held + earned;
 
   const movements = [
@@ -962,7 +965,7 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
       pending: round2(sum(refundsOpen)), pendingCount: refundsOpen._count,
     },
     expectedIn: { topUpsAwaiting: round2(sum(topUpsPending)), count: topUpsPending._count },
-    earned: { total: round2(earned), commission: round2(commission), slotFees: round2(slot) },
+    earned: { total: round2(earned), commission: round2(commission), slotFees: round2(slot), penalties: round2(penalties) },
     // Should be 0. Positive: cash with no matching obligation. Negative: obligations with no
     // matching cash, e.g. balances created outside an approved top-up (seed or demo accounts).
     books: { accountedFor: round2(accountedFor), difference: round2(cashOnHand - accountedFor) },

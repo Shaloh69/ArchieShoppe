@@ -1,0 +1,200 @@
+import { Prisma, PenaltyKind } from '@prisma/client';
+import { z } from 'zod';
+import { prisma } from '../config/db';
+import { createAuditLog } from '../utils/audit';
+import { broadcastToAdmins } from '../ws/broadcaster';
+import { debitWalletInTx } from './walletService';
+
+/**
+ * Penalties (Phase 5E E3, docs/decisions/penalties-and-manual-payments.md), EngiRent's model adapted to resale lockers: owed
+ * until paid (wallet now, GCash proof in E6), waived only by an admin, snapshotted amounts, and a hold on the account
+ * (`restrictedUntilReviewAt`, set = on hold) that only an admin's review lifts.
+ */
+
+const err = (status: number, message: string) => Object.assign(new Error(message), { status });
+export const ON_HOLD = 'Your account is on hold until an admin reviews it';
+const REPEAT_WINDOW_MS = 90 * 86_400_000;
+
+export const KINDS = Object.values(PenaltyKind) as [PenaltyKind, ...PenaltyKind[]];
+
+export const issueSchema = z.object({
+  userId: z.string().min(1),
+  kind: z.enum(KINDS),
+  amount: z.number().positive().max(1000).optional(),
+  reason: z.string().trim().min(5).max(500),
+  orderId: z.string().min(1).optional(),
+  itemId: z.string().min(1).optional(),
+});
+
+/** Config defaults (pesos); the owner confirms or changes them in platform_configs. */
+const DEFAULTS: Record<string, number> = {
+  penalty_wrong_item_fee: 50,
+  penalty_wrong_item_repeat_fee: 100,
+  penalty_late_return_fee: 0,
+  penalty_left_open_fee: 30,
+  penalty_shortfall_fee: 50,
+  penalty_no_drop_off_fee: 20,
+  penalty_uncollected_daily: 10,
+  penalty_uncollected_cap: 100,
+};
+
+export async function configAmount(key: keyof typeof DEFAULTS | string): Promise<number> {
+  const row = await prisma.platformConfig.findUnique({ where: { key } });
+  const v = parseFloat(row?.value ?? '');
+  return Number.isFinite(v) && v >= 0 ? v : DEFAULTS[key] ?? 0;
+}
+
+const KIND_FEE: Partial<Record<PenaltyKind, string>> = {
+  LATE_RETURN: 'penalty_late_return_fee',
+  LOCKER_LEFT_OPEN: 'penalty_left_open_fee',
+  STOCK_SHORTFALL: 'penalty_shortfall_fee',
+  NO_DROP_OFF: 'penalty_no_drop_off_fee',
+  UNCOLLECTED_ITEM: 'penalty_uncollected_cap',
+};
+
+/** True while the account is on hold. */
+export async function isRestricted(userId: string) {
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { restrictedUntilReviewAt: true } });
+  return !!u?.restrictedUntilReviewAt;
+}
+
+/** Throws 403 when the account is on hold: buying, listing and renting a locker call this first. */
+export async function assertNotOnHold(userId: string) {
+  if (await isRestricted(userId)) throw err(403, ON_HOLD);
+}
+
+/**
+ * Issues a penalty (an admin, or the system when issuedById is null). WRONG_ITEM_RETURN escalates: a second one within 90 days
+ * costs the repeat fee and puts the account on hold (EngiRent's ruling 10). The amount is snapshotted on the row.
+ */
+export async function issue(issuedById: string | null, data: z.infer<typeof issueSchema>) {
+  const user = await prisma.user.findUnique({ where: { id: data.userId }, select: { id: true } });
+  if (!user) throw err(404, 'User not found');
+
+  let amount = data.amount ?? 0;
+  let hold = false;
+  if (data.kind === 'WRONG_ITEM_RETURN') {
+    const earlier = await prisma.penalty.count({
+      where: { userId: data.userId, kind: 'WRONG_ITEM_RETURN', status: { not: 'WAIVED' }, createdAt: { gt: new Date(Date.now() - REPEAT_WINDOW_MS) } },
+    });
+    hold = earlier >= 1;
+    amount = data.amount ?? (await configAmount(hold ? 'penalty_wrong_item_repeat_fee' : 'penalty_wrong_item_fee'));
+  } else if (data.kind === 'ADMIN_ISSUED') {
+    if (!data.amount) throw err(400, 'An admin-issued penalty needs an amount');
+  } else if (data.amount === undefined) {
+    amount = await configAmount(KIND_FEE[data.kind] ?? '');
+  }
+  if (data.kind === 'REPEAT_NO_SHOW') hold = true;
+
+  const penalty = await prisma.$transaction(async (tx) => {
+    const p = await tx.penalty.create({
+      data: {
+        userId: data.userId,
+        kind: data.kind,
+        amount,
+        reason: data.reason,
+        orderId: data.orderId,
+        itemId: data.itemId,
+        issuedById,
+        status: amount > 0 ? 'OPEN' : 'WAIVED',
+        ...(amount > 0 ? {} : { waivedAt: new Date(), waiveNote: 'No fee for this kind (config 0): recorded only' }),
+      },
+    });
+    if (hold) await tx.user.update({ where: { id: data.userId }, data: { restrictedUntilReviewAt: new Date() } });
+    return p;
+  });
+  await createAuditLog('ADMIN', issuedById ?? 'SYSTEM', penalty.id, 'PENALTY_ISSUED', { userId: data.userId, kind: data.kind, amount, hold });
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: penalty.id, status: penalty.status });
+  return penalty;
+}
+
+export async function mine(userId: string) {
+  const [penalties, user] = await Promise.all([
+    prisma.penalty.findMany({ where: { userId }, orderBy: [{ status: 'asc' }, { createdAt: 'desc' }] }),
+    prisma.user.findUnique({ where: { id: userId }, select: { restrictedUntilReviewAt: true, reviewRequestedAt: true } }),
+  ]);
+  const owed = penalties.filter((p) => p.status === 'OPEN').reduce((s, p) => s + p.amount.toNumber(), 0);
+  return {
+    penalties,
+    owed: Math.round(owed * 100) / 100,
+    restricted: !!user?.restrictedUntilReviewAt,
+    restrictedSince: user?.restrictedUntilReviewAt ?? null,
+    reviewRequestedAt: user?.reviewRequestedAt ?? null,
+  };
+}
+
+/** Pays an OPEN penalty from the wallet: the claim and the debit commit together, so it is paid once even under a double tap. */
+export async function payFromWallet(id: string, userId: string) {
+  const p = await prisma.penalty.findUnique({ where: { id } });
+  if (!p) throw err(404, 'Penalty not found');
+  if (p.userId !== userId) throw err(403, 'Access denied');
+  try {
+    const paid = await prisma.$transaction(async (tx) => {
+      const claimed = await tx.penalty.updateMany({ where: { id, status: 'OPEN' }, data: { status: 'PAID', paidAt: new Date(), paidVia: 'WALLET' } });
+      if (claimed.count === 0) throw err(409, 'This penalty is not open');
+      await debitWalletInTx(tx, userId, p.amount.toNumber(), 'PENALTY', id, `Penalty: ${p.reason}`.slice(0, 190));
+      return tx.penalty.findUniqueOrThrow({ where: { id } });
+    });
+    await createAuditLog('ORDER', userId, id, 'PENALTY_PAID', { via: 'WALLET', amount: p.amount.toNumber() });
+    broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: id, status: 'PAID' });
+    return paid;
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034') throw err(409, 'This penalty is not open');
+    throw e;
+  }
+}
+
+/** An admin waives an OPEN penalty: nothing is credited (it was never paid). */
+export async function waive(id: string, adminId: string, note: string) {
+  const claimed = await prisma.penalty.updateMany({ where: { id, status: 'OPEN' }, data: { status: 'WAIVED', waivedAt: new Date(), waivedById: adminId, waiveNote: note } });
+  if (claimed.count === 0) {
+    if (!(await prisma.penalty.findUnique({ where: { id } }))) throw err(404, 'Penalty not found');
+    throw err(409, 'This penalty is not open');
+  }
+  await createAuditLog('ADMIN', adminId, id, 'PENALTY_WAIVED', { note });
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: id, status: 'WAIVED' });
+  return prisma.penalty.findUniqueOrThrow({ where: { id } });
+}
+
+export async function requestReview(userId: string) {
+  await prisma.user.update({ where: { id: userId }, data: { reviewRequestedAt: new Date() } });
+  await createAuditLog('ADMIN', userId, userId, 'PENALTY_REVIEW_REQUESTED', null);
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', userId, status: 'REVIEW_REQUESTED' });
+  return mine(userId);
+}
+
+/** An admin lifts a hold after reviewing the account. */
+export async function liftHold(userId: string, adminId: string) {
+  const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true } });
+  if (!user) throw err(404, 'User not found');
+  await prisma.user.update({ where: { id: userId }, data: { restrictedUntilReviewAt: null, reviewRequestedAt: null } });
+  await createAuditLog('ADMIN', adminId, userId, 'PENALTY_HOLD_LIFTED', null);
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', userId, status: 'LIFTED' });
+  return { ok: true };
+}
+
+export async function adminList(f: { status?: string; userId?: string; kind?: string; page?: number; limit?: number }) {
+  const where: Prisma.PenaltyWhereInput = {
+    ...(f.status && ['OPEN', 'PAID', 'WAIVED'].includes(f.status) ? { status: f.status as 'OPEN' } : {}),
+    ...(f.userId ? { userId: f.userId } : {}),
+    ...(f.kind && (KINDS as string[]).includes(f.kind) ? { kind: f.kind as PenaltyKind } : {}),
+  };
+  const limit = Math.min(Math.max(f.limit ?? 50, 1), 100);
+  const page = Math.max(f.page ?? 1, 1);
+  const [total, penalties, held] = await Promise.all([
+    prisma.penalty.count({ where }),
+    prisma.penalty.findMany({
+      where,
+      orderBy: [{ status: 'asc' }, { createdAt: 'desc' }],
+      skip: (page - 1) * limit,
+      take: limit,
+      include: { user: { select: { id: true, fullName: true, email: true, restrictedUntilReviewAt: true, reviewRequestedAt: true } } },
+    }),
+    prisma.user.findMany({
+      where: { restrictedUntilReviewAt: { not: null } },
+      select: { id: true, fullName: true, email: true, restrictedUntilReviewAt: true, reviewRequestedAt: true },
+      orderBy: { restrictedUntilReviewAt: 'asc' },
+    }),
+  ]);
+  return { total, page, limit, penalties, onHold: held };
+}

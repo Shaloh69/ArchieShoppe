@@ -51,6 +51,7 @@ enum WalletTxnType {
   SELLER_PAYOUT
   CASHOUT
   CASHOUT_RETURN
+  PENALTY // Phase 5E E3: a penalty paid from the wallet (docs/decisions/penalties-and-manual-payments.md)
 }
 
 enum CashoutMethod {
@@ -132,6 +133,10 @@ model User {
   reviewsReceived  Review[]            @relation("ReviewsReceived")
   notifications    Notification[]
   lockerSubscriptions LockerSubscription[]
+  // Phase 5E E3: set = the account is on hold until an admin reviews it; the user may ask for that review.
+  restrictedUntilReviewAt DateTime?
+  reviewRequestedAt       DateTime?
+  penalties               Penalty[]
 
   @@map("users")
 }
@@ -502,4 +507,49 @@ model LockerSubscription {
   @@index([userId])
   @@index([slotId, status])
   @@map("locker_subscriptions")
+}
+
+// Phase 5E E3 (docs/decisions/penalties-and-manual-payments.md): EngiRent's penalties adapted to resale lockers. The amount is a
+// snapshot; OPEN until paid (wallet or GCash proof) or WAIVED by an admin.
+enum PenaltyKind {
+  WRONG_ITEM_RETURN
+  LATE_RETURN
+  LOCKER_LEFT_OPEN
+  STOCK_SHORTFALL
+  NO_DROP_OFF
+  UNCOLLECTED_ITEM
+  REPEAT_NO_SHOW
+  ADMIN_ISSUED
+}
+
+enum PenaltyStatus {
+  OPEN
+  PAID
+  WAIVED
+}
+
+model Penalty {
+  id          String        @id @default(cuid())
+  userId      String
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind        PenaltyKind
+  amount      Decimal       @db.Decimal(10, 2)
+  status      PenaltyStatus @default(OPEN)
+  reason      String        @db.Text
+  orderId     String?
+  itemId      String?
+  openingId   String?
+  issuedById  String?
+  dueAt       DateTime?
+  paidAt      DateTime?
+  paidVia     String?
+  waivedById  String?
+  waivedAt    DateTime?
+  waiveNote   String?       @db.Text
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  @@index([userId, status])
+  @@index([status])
+  @@map("penalties")
 }

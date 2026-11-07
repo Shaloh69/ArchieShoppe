@@ -4,6 +4,7 @@ import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { debitWalletInTx } from './walletService';
+import { assertNotOnHold } from './penaltyService';
 
 /**
  * Locker subscriptions (Phase 5E E2, docs/decisions/locker-subscriptions.md): a locker rented by a user for a plan's duration,
@@ -56,6 +57,8 @@ async function freeSlot(exclude: string[] = []) {
  * between the lookup and the insert (the unique activeSlotId), its debit rolled back with it.
  */
 export async function rentLocker(userId: string, planId: string) {
+  // Phase 5E E3: an account on hold cannot rent a locker.
+  await assertNotOnHold(userId);
   const plan = await prisma.lockerSubscriptionPlan.findUnique({ where: { id: planId } });
   if (!plan) throw err(404, 'Subscription plan not found');
   const price = plan.price.toNumber();

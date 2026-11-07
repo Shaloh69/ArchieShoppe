@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma, ItemStatus } from '@prisma/client';
 import { prisma } from '../config/db';
+import { assertNotOnHold } from './penaltyService';
 import { withoutSellerCode } from '../utils/sellerCode';
 import { debitWalletInTx } from './walletService';
 import { createAuditLog } from '../utils/audit';
@@ -196,6 +197,8 @@ export async function createItem(
   data: z.infer<typeof createItemSchema>,
   imageUrl?: string,
 ) {
+  // Phase 5E E3: an account on hold cannot list.
+  await assertNotOnHold(sellerId);
   if (data.lockerSubscriptionId) return createInMyLocker(sellerId, data, imageUrl);
 
   const plan = await prisma.lockerSubscriptionPlan.findUnique({

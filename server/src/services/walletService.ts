@@ -54,7 +54,7 @@ export async function debitWalletInTx(
   tx: WalletTx,
   userId: string,
   amount: number,
-  type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL',
+  type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL' | 'PENALTY',
   referenceId?: string,
   description?: string,
 ) {
@@ -79,7 +79,7 @@ export async function debitWalletInTx(
 export async function debitWallet(
   userId: string,
   amount: number,
-  type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL',
+  type: 'PURCHASE' | 'HOLD' | 'COMMISSION' | 'SLOT_RENTAL' | 'PENALTY',
   referenceId?: string,
   description?: string,
 ) {

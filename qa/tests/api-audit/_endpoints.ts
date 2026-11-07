@@ -126,6 +126,10 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Phase 5E E2: locker subscriptions; covered by subscriptions.spec.ts.' },
   { method: 'get', path: '/subscriptions/admin/all', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E2: admin subscriptions list; covered by subscriptions.spec.ts.' },
+  { method: 'get', path: '/penalties/mine', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E3: penalties; covered by penalties.spec.ts.' },
+  { method: 'get', path: '/penalties/admin/all', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E3: admin penalties list; covered by penalties.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [
