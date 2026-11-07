@@ -39,3 +39,11 @@ rule 2a), gate.json `reuses`; no reference images of its own. Admin's shell arou
 and user; the user link scopes the page to that user; Extend refuses 0 days, then adds the days to the DB row with no charge; End
 is disabled while a listing is live; on an empty rental End sets it ENDED in the DB and it moves under Ended; non-admins never
 reach the page.
+
+## Reference comparison
+
+Read 2026-11-08 (the 21 baselines at 390/768/1440 and `review/current-*.png`) against pages/shop-lockers, the gated page it
+reuses: the same row (door plate, "Locker S-03" with the locker status pill, the muted time-and-plan line, what is in it, the
+actions under it, the same "why it cannot end" sentence), the template SegmentedControl for the status filter and the
+template dialogs. Admin-only: the user's name and email on each row (the name links to that user's rentals), "Show everyone",
+Extend in place of Renew (free). Admin's shell (sidebar, top bar) is unchanged around it, on purpose.
