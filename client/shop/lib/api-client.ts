@@ -316,6 +316,30 @@ export const configApi = {
   platformFee: () => apiFetch<{ feePct: number }>("/api/config/platform-fee"),
 };
 
+/** Phase 5E E2: lockers a user rents, independent of any one listing (docs/decisions/locker-subscriptions.md). */
+export const subscriptionsApi = {
+  mine: () => apiFetch<{ subscriptions: ApiSubscription[] }>("/api/subscriptions/mine"),
+  rent: (planId: string) =>
+    apiFetch<{ subscription: ApiSubscription }>("/api/subscriptions", { method: "POST", body: JSON.stringify({ planId }) }),
+  renew: (id: string) => apiFetch<{ subscription: ApiSubscription }>(`/api/subscriptions/${id}/renew`, { method: "POST" }),
+  end: (id: string) => apiFetch<{ subscription: ApiSubscription }>(`/api/subscriptions/${id}/end`, { method: "POST" }),
+};
+
+export interface ApiSubscription {
+  id: string;
+  userId: string;
+  slotId: string;
+  planId: string;
+  startsAt: string;
+  endsAt: string;
+  status: "ACTIVE" | "EXPIRED" | "ENDED";
+  endedAt: string | null;
+  daysLeft: number;
+  plan: { id: string; planKey: string; name: string; durationDays: number; price: string };
+  /** The listing in the locker now, if any (the API returns the ones still holding the locker). */
+  items: { id: string; title: string; status: string; imageUrl: string | null; price: string; slotId: string | null }[];
+}
+
 export const lockersApi = {
   all: () => apiFetch<{ slots: ApiLockerSlot[] }>("/api/lockers"),
 
@@ -508,6 +532,8 @@ export interface ApiItem {
   sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
   subscriptionEndsAt?: string;
+  /** Phase 5E E2: the locker rental this listing lives in. */
+  lockerSubscriptionId?: string | null;
   createdAt: string;
   updatedAt: string;
   /**
