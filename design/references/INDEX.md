@@ -134,7 +134,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | notifications | NEW /notifications: order ready, refund decided, top-up approved (NEW ENDPOINTS + table: notifications feed, mark read) | `pages/shop-notifications/` | [ ] | [ ] | [ ] | [ ] |
 | auth-forgot | NEW /auth/forgot + /auth/reset: password reset (NEW ENDPOINTS + table: reset request, confirm) | `pages/shop-auth-forgot/` | [ ] | [ ] | [ ] | [ ] |
 | help | NEW /help: how it works, fees (GET /api/config/platform-fee), refund policy, FAQ | `pages/shop-help/` | [ ] | [ ] | [ ] | [ ] |
-| lockers | NEW /lockers: My lockers, the locker rentals a user owns: renew, end, rent, list in one (Phase 5E E2.3; /api/subscriptions) | `pages/shop-lockers/` | [x] | [x] | [x] | [ ] |
+| lockers | NEW /lockers: My lockers, the locker rentals a user owns: renew, end, rent, list in one (Phase 5E E2.3; /api/subscriptions) | `pages/shop-lockers/` | [x] | [x] | [x] | [x] |
 
 # admin (not revamped: only what its new pages need)
 
