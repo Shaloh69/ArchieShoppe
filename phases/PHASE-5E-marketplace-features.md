@@ -39,7 +39,9 @@ RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-
       the hold-release cron, conditional update (an item returned at the same moment wins). API test: the race, the settlement once.
 - [x] **E1.2 Return review endpoint (admin).** DONE 2026-11-08: refund-review.spec.ts 3/3, docs/decisions/return-review.md. `GET /api/refunds/:id/review`: the drop-off photo, the return photo(s), the vision
       comparison (score, verdict), the ITEM_RETURNED event, the opening recording (E4) when there is one. API test: admin only.
-- [ ] **E1.3 Admin Return review page (NEW admin page, template)** beside /refunds: photos side by side, comparison, approve / deny
+- [x] **E1.3 Admin Return review page (NEW admin page, template)** DONE 2026-11-08: /refunds/[id], gates PASS 9/9 for
+      components/photo-compare, components/event-timeline and pages/admin-refund-id (the penalty on deny comes with E3; the
+      link from the /refunds rows comes with E8.1). beside /refunds: photos side by side, comparison, approve / deny
       with a reason, issue a penalty (E3) on deny for a wrong or damaged item. Works spec + 390/768/1440 baselines + gate.
 - [ ] **E1.4 Shop: the buyer's return status** on the purchase (rebuilt shop page it lives on): "Bring it back by <deadline>",
       "Returned, being checked", decided; the seller sees the same on the sale. Works + visual re-gate of that page.

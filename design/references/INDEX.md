@@ -177,7 +177,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | form-layout | Settings forms (not revamped: uses the shared template (components/form-layout/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | state-block | Empty / error (not revamped: uses the shared template (components/state-block/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | charts | Charts (shadcn/Recharts) (not revamped: uses the shared template (components/charts/ where it exists) or keeps its current admin look) | — | — | — | — | — |
-| event-timeline | Order / locker event history | `components/event-timeline/` | [ ] | [ ] | [ ] | [ ] |
+| event-timeline | Order / locker event history | `components/event-timeline/` | [x] | [x] | [x] | [x] |
 | photo-compare | Drop-off vs return photo comparison | `components/photo-compare/` | [x] | [x] | [x] | [x] |
 | device-card | ESP32 / camera server status (not revamped: uses the shared template (components/device-card/ where it exists) or keeps its current admin look) | — | — | — | — | — |
 | slide-preview | Kiosk ad slide preview (not revamped: uses the shared template (components/slide-preview/ where it exists) or keeps its current admin look) | — | — | — | — | — |
@@ -241,7 +241,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | orders | NEW /orders: every order, filters (GET /api/orders/admin/all exists) | `pages/admin-orders/` | [ ] | [ ] | [ ] | [ ] |
 | order-id | NEW /orders/[id]: detail, events, complete (GET /api/orders/:id, POST /:id/complete exist) | `pages/admin-order-id/` | [ ] | [ ] | [ ] | [ ] |
 | user-id | NEW /users/[id]: profile, wallet, purchases, sales, verify (GET /api/users/admin/:id exists, unused) | `pages/admin-user-id/` | [ ] | [ ] | [ ] | [ ] |
-| refund-id | NEW /refunds/[id]: decision page with drop-off vs return photos (GET /api/refunds/:id and /api/lockers/:slotId/captures exist, unused) | `pages/admin-refund-id/` | [ ] | [ ] | [ ] | [ ] |
+| refund-id | NEW /refunds/[id]: decision page with drop-off vs return photos (GET /api/refunds/:id and /api/lockers/:slotId/captures exist, unused) | `pages/admin-refund-id/` | [x] | [x] | [x] | [x] |
 | locker-id | NEW /lockers/[slotId]: slot detail, event history, captures (GET /api/lockers/:slotId, /events, /captures exist; no client) | `pages/admin-locker-id/` | [ ] | [ ] | [ ] | [ ] |
 | listing-id | NEW /listings/[id]: item detail, approve, reject with reason (NEW ENDPOINT: reject with reason) | `pages/admin-listing-id/` | [ ] | [ ] | [ ] | [ ] |
 | alerts | NEW /alerts: attendant calls from the kiosk, acknowledge (NEW ENDPOINTS + table, live over WS) | `pages/admin-alerts/` | [ ] | [ ] | [ ] | [ ] |
