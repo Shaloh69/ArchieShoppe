@@ -7,6 +7,25 @@ import { debitWalletInTx, creditWallet } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
 import { priceWithFee } from '../utils/money';
+
+/**
+ * Phase 5E E1.4 (docs/decisions/return-deadline.md): the order lists add `refund.returnDeadline`, when the item must be back in
+ * its locker (requestedAt + the return window), so the shop can say it. Additive: an optional field on the existing refund.
+ * Read here directly rather than from refundService, which imports this file.
+ */
+async function returnWindowHours(): Promise<number> {
+  const row = await prisma.platformConfig.findUnique({ where: { key: 'return_window_hours' } });
+  const h = parseFloat(row?.value ?? '24');
+  return isNaN(h) ? 24 : Math.max(1, Math.min(168, h));
+}
+
+function withReturnDeadline<T extends { refund?: { requestedAt: Date } | null }>(order: T, windowHours: number): T {
+  if (!order.refund) return order;
+  return {
+    ...order,
+    refund: { ...order.refund, returnDeadline: new Date(order.refund.requestedAt.getTime() + windowHours * 3600_000) },
+  };
+}
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
 
@@ -222,7 +241,8 @@ export async function getOrdersByBuyer(buyerId: string, page = 1, limit = 20) {
       },
     }),
   ]);
-  return { total, page, limit, orders };
+  const windowHours = await returnWindowHours();
+  return { total, page, limit, orders: orders.map((o) => withReturnDeadline(o, windowHours)) };
 }
 
 export async function getOrdersBySeller(sellerId: string, page = 1, limit = 20) {
@@ -245,7 +265,8 @@ export async function getOrdersBySeller(sellerId: string, page = 1, limit = 20) 
     }),
   ]);
   // The pickup code is the buyer's: a seller holding it could open the locker (utils/personalCode.ts).
-  return { total, page, limit, orders: orders.map(withoutPersonalCode) };
+  const windowHours = await returnWindowHours();
+  return { total, page, limit, orders: orders.map((o) => withReturnDeadline(withoutPersonalCode(o), windowHours)) };
 }
 
 export async function getOrderById(orderId: string, userId: string) {

@@ -43,7 +43,18 @@ a fresh request is not expired and a 48 h config keeps a 25 h request open; the 
 400 ms) against two concurrent sweeps, both winners observed (return 200 / deadline 409 or 404), and in every round exactly one
 of PROCESSING/DENIED with the seller paid once only when DENIED.
 
+## E1.4: the shop says where a return stands
+
+- `GET /api/orders/my/purchases` and `/my/sales` now add `refund.returnDeadline` (requestedAt + the window) when the order has
+  a refund: an optional field, nothing removed or renamed (API test in return-deadline.spec.ts).
+- The shop history card (pages/shop-history) shows one line, for both sides, while it matters: waiting ("Bring it back to locker
+  S-02 by Thu 5 Nov, 4:00 PM …" / "The buyer has until …"), back and being checked, or closed because it never came back. A
+  decided refund says so in the status pill and the money line already, so it gets no line. Works test against the real API;
+  two new visual states (purchases and sales returning); the existing baselines are unchanged (the frozen fixtures hold only
+  decided refunds).
+- Admin: the Return review page (/refunds/[id], E1.3) shows the same deadline and the history.
+
 ## Not done here
 
-- The buyer-facing deadline text ("Bring it back by …") is E1.4; the kiosk side is E10.
+- The kiosk side is E10.
 - A late return after expiry is not refunded automatically: the sale stood; an admin can still sort it out by hand.

@@ -167,3 +167,26 @@ test('race: a return and the deadline at the same moment, exactly one wins; two 
   }
   expect([...seen].sort(), 'both outcomes should have been exercised').toEqual(['DENIED', 'PROCESSING']);
 });
+
+test('E1.4: the buyer and seller order lists carry the refund return deadline (additive field)', async ({ api, buyer, seller, world }) => {
+  const { order, refund } = await refundedOrder(world, buyer, seller, 'Return deadline on lists');
+  const row = await db().refund.findUniqueOrThrow({ where: { id: refund.id } });
+  const expected = new Date(row.requestedAt.getTime() + 24 * HOUR).toISOString();
+
+  const purchases = await (await api.get('/api/orders/my/purchases?limit=50', { headers: buyer.headers })).json();
+  const bought = purchases.orders.find((o: any) => o.id === order.id);
+  expect(bought.refund).toMatchObject({ id: refund.id, status: 'REQUESTED', returnDeadline: expected });
+
+  const sales = await (await api.get('/api/orders/my/sales?limit=50', { headers: seller.headers })).json();
+  const sold = sales.orders.find((o: any) => o.id === order.id);
+  expect(sold.refund?.returnDeadline).toBe(expected);
+  // Nothing about the pickup or seller code leaks through the new field's path.
+  expect(JSON.stringify(sold)).not.toContain(order.personalCode);
+
+  // An order with no refund has no refund object (unchanged).
+  const item2 = await world.listItem(seller, { title: 'No refund on list', price: 100 });
+  await world.fund(buyer, 200);
+  const plain = await world.buy(buyer, item2.id);
+  const again = await (await api.get('/api/orders/my/purchases?limit=50', { headers: buyer.headers })).json();
+  expect(again.orders.find((o: any) => o.id === plain.id).refund ?? null).toBeNull();
+});

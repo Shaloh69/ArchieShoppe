@@ -670,6 +670,8 @@ export interface ApiRefund {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+  /** Phase 5E E1.4: on the order lists, when the item must be back in its locker (requestedAt + the return window). */
+  returnDeadline?: string;
   /** GET /api/refunds/:id includes the order with its item and events (refundService.getRefundById). */
   order?: ApiOrder;
 }

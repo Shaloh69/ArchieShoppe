@@ -10,7 +10,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { ButtonLink } from "@/components/button/button";
-import { CodeTicket, orderTicket } from "@/components/code-display/code-display";
+import { CodeTicket, formatDeadline, orderTicket } from "@/components/code-display/code-display";
+import { Icon } from "@/components/icon/icon";
 import { ItemPhoto } from "@/components/imagery/item-photo";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
@@ -81,6 +82,56 @@ function SaleLine({ order }: { order: ApiOrder }) {
   }
 }
 
+/**
+ * Where a return stands (Phase 5E E1.4, docs/decisions/return-deadline.md), for both sides of the sale: waiting for the item with
+ * the deadline from the API, back in the locker and being checked, or closed because it never came back. Decided refunds say it
+ * in the status pill and the money line already, so they get no line here.
+ */
+export function returnLine(order: ApiOrder, buying: boolean): { tone: "caution" | "notice"; text: string; key: string } | null {
+  const r = order.refund;
+  if (!r) return null;
+  if (r.status === "REQUESTED" && order.status === "REFUND_REQUESTED") {
+    const by = r.returnDeadline ? formatDeadline(r.returnDeadline) : null;
+    return {
+      key: "waiting",
+      tone: "caution",
+      text: buying
+        ? by
+          ? `Bring it back to locker ${order.slotId} by ${by}. If it is not back by then, the refund closes and the sale stands.`
+          : `Bring it back to locker ${order.slotId} with the return code below.`
+        : by
+          ? `The buyer has until ${by} to put it back in locker ${order.slotId}.`
+          : `Waiting for the buyer to put it back in locker ${order.slotId}.`,
+    };
+  }
+  if (r.status === "PROCESSING") {
+    return {
+      key: "checking",
+      tone: "notice",
+      text: buying ? "Returned: an admin is checking it against the drop-off photo." : "It is back in its locker: an admin is checking it.",
+    };
+  }
+  if (r.status === "DENIED" && r.adminNotes === "Not returned in time") {
+    return {
+      key: "expired",
+      tone: "caution",
+      text: buying ? "The refund closed: the item was not returned in time, so the sale stands." : "The buyer did not return it in time, so the sale stands.",
+    };
+  }
+  return null;
+}
+
+function ReturnLine({ order, buying }: { order: ApiOrder; buying: boolean }) {
+  const line = returnLine(order, buying);
+  if (!line) return null;
+  return (
+    <p className="order-return type-body-sm" data-tone={line.tone} data-order-return={line.key}>
+      <Icon name={line.tone === "notice" ? "in-progress" : "hold"} size="xs" />
+      <span>{line.text}</span>
+    </p>
+  );
+}
+
 function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
   const buying = tab === "purchases";
   const ticket = buying ? orderTicket(order) : null;
@@ -110,6 +161,7 @@ function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
             <SaleLine order={order} />
           )}
         </p>
+        <ReturnLine order={order} buying={buying} />
         {ticket && order.status !== "COMPLETED" && (
           <details className="order-code" open={order.status === "HELD"}>
             <summary className="type-body-sm font-semibold">{order.status === "HELD" ? "Pickup code" : "Return code"}</summary>

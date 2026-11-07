@@ -58,3 +58,12 @@ and counts, one card per order with the other student, the date, what was paid (
 `orderService.saleSplit`, worded by status), the pickup or return code as the kiosk ticket, Request a refund and Rate the
 seller. Building it found and fixed a money-copy bug: sales showed the buyer's total, fee included, as "is yours"
 (`docs/decisions/sales-item-price.md`). Route switched 2026-11-06 (`app/(rebuilt)/history`); old entry re-baselined.
+
+## Phase 5E E1.4 (2026-11-08): where a return stands
+
+A return line on the order card, for both sides, while a refund waits for the item ("Bring it back to locker S-05 by Sat 7 Nov,
+10:00 AM …" / "The buyer has until …"), is back and being checked, or closed because it never came back. Built from the page's
+own pieces and the template (CLAUDE.md §1 rule 2a): the palette's caution and notice steps 3/11 like the page's notices,
+`theming/iconography` glyphs (hold, in-progress) so it is never colour alone, the card's type-body-sm. The deadline is the API's
+(`refund.returnDeadline`, docs/decisions/return-deadline.md). Works: the real buyer → kiosk return → seller → decided sequence;
+visual: purchases and sales "returning" at 390/768/1440; the earlier baselines unchanged.

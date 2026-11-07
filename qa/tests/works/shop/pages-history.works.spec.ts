@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, loginUI, test } from '../_works';
+import { db, expect, loginUI, test } from '../_works';
 
 /**
  * pages/shop-history works check, against the real local API and DB (design/references/pages/shop-history/NOTES.md).
@@ -61,5 +61,49 @@ test.describe('orders', () => {
     await expect(page).toHaveURL(/tab=sales/);
     await page.goBack();
     await expect(page.getByRole('tab', { name: /Purchases/ })).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('E1.4: where a return stands, for the buyer and the seller, from the real API', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works history return', price: 140 });
+    await world.fund(buyer, 300);
+    const order = await world.buy(buyer, item.id);
+    const refund = await world.requestRefund(buyer, order.id);
+    const row = await db().order.findUniqueOrThrow({ where: { id: order.id } });
+    const listed = (await (await api.get('/api/orders/my/purchases?limit=50', { headers: buyer.headers })).json()).orders.find((o: any) => o.id === order.id);
+    const deadline = listed.refund.returnDeadline as string;
+    expect(deadline).toBeTruthy();
+    const p = Object.fromEntries(
+      new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+        .formatToParts(new Date(deadline))
+        .map((x) => [x.type, x.value]),
+    );
+    const by = `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toUpperCase()}`;
+
+    // Buyer, waiting for the item: the deadline the API computed and the locker.
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const line = page.locator(`[data-order="${order.id}"] [data-order-return]`);
+    await expect(line).toHaveAttribute('data-order-return', 'waiting');
+    await expect(line).toContainText(`Bring it back to locker ${row.slotId} by ${by}`);
+
+    // Back in the locker (the kiosk return): being checked.
+    expect((await api.post('/api/orders/kiosk-return', { data: { code: row.personalCode } })).status()).toBe(200);
+    await page.reload();
+    await ready(page);
+    await expect(line).toHaveAttribute('data-order-return', 'checking');
+
+    // The seller sees the same order's return under Sales, in their words.
+    await page.context().clearCookies();
+    await loginUI(page, seller);
+    await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator(`[data-order="${order.id}"] [data-order-return]`)).toContainText('back in its locker');
+
+    // Decided by an admin: the status pill says it, the return line goes away.
+    expect((await api.post(`/api/refunds/${refund.id}/process`, { headers: await world.asAdmin(), data: { approved: true } })).status()).toBe(200);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator(`[data-order="${order.id}"] [data-order-return]`)).toHaveCount(0);
   });
 });

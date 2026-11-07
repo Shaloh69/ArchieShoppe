@@ -57,6 +57,18 @@
     display: flex;
     align-items: center;
   }
+  /* Phase 5E E1.4: where a return stands, toned like the palette's caution and notice, never colour alone (an icon). */
+  .order-return {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sp-2);
+    margin: 0;
+    padding: var(--spacing-sp-2) var(--spacing-sp-3);
+    border-radius: var(--radius-control);
+  }
+  .order-return > svg { flex: none; margin-top: 3px; }
+  .order-return[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
+  .order-return[data-tone="notice"] { background: var(--color-notice-3); color: var(--color-notice-11); }
   .order-actions {
     display: flex;
     flex-wrap: wrap;
