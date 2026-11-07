@@ -1,0 +1,21 @@
+{
+  "app": "admin",
+  "target": "/subscriptions?status=ALL",
+  "waitFor": "[data-subscriptions=\"ready\"]",
+  "reuses": [
+    "pages/shop-lockers",
+    "elements/status-pill",
+    "components/tabs-segmented",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": [],
+  "login": "admin"
+}

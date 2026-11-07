@@ -1,0 +1,58 @@
+/* Reference: design/references/pages/admin-subscriptions/ (template tokens; the rows are the shop's My lockers rows). */
+
+.subs {
+  display: grid;
+  gap: var(--spacing-sp-5);
+  max-width: 64rem;
+  font-family: var(--font-text);
+  color: var(--color-paper-12);
+}
+.subs-h1 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-2-size);
+  line-height: var(--type-title-2-lh);
+}
+.subs-muted {
+  color: var(--color-paper-11);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+.subs-filters { display: grid; gap: var(--spacing-sp-3); max-width: 28rem; }
+.subs-scope { font-size: var(--type-body-sm-size); color: var(--color-paper-11); }
+.subs-clear { font-weight: 600; color: var(--color-paper-12); text-decoration: underline; border-radius: var(--radius-xs); }
+.subs-clear:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; }
+.subs-list { display: grid; gap: var(--spacing-sp-3); margin: 0; padding: 0; list-style: none; }
+.subs-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(0, 1fr);
+  gap: var(--spacing-sp-4);
+  padding: var(--spacing-sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-1);
+  box-shadow: var(--shadow-raised);
+}
+.subs-plate {
+  display: flex;
+  aspect-ratio: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+}
+.subs-plate-label { font-size: var(--type-caption-size); color: var(--color-paper-11); }
+.subs-plate-no {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-lh);
+}
+.subs-text { display: grid; gap: var(--spacing-sp-1); min-width: 0; }
+.subs-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sp-2); }
+.subs-title { font-weight: 600; }
+.subs-user { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.subs-contents { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); }
+.subs-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sp-2); margin-top: var(--spacing-sp-2); }
+.subs-why { flex-basis: 100%; }

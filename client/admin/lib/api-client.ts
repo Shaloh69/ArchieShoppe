@@ -380,6 +380,32 @@ export interface RefundReview {
   opening: null;
 }
 
+// ─── Locker subscriptions (Phase 5E E2.4, admin) ──────────────────────────────
+export const subscriptionsApi = {
+  adminAll: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; page: number; limit: number; subscriptions: AdminSubscription[] }>(`/api/subscriptions/admin/all${qs}`);
+  },
+  extend: (id: string, days: number) =>
+    apiFetch<{ subscription: AdminSubscription }>(`/api/subscriptions/admin/${id}/extend`, { method: "POST", body: JSON.stringify({ days }) }),
+  end: (id: string) => apiFetch<{ subscription: AdminSubscription }>(`/api/subscriptions/admin/${id}/end`, { method: "POST" }),
+};
+
+export interface AdminSubscription {
+  id: string;
+  userId: string;
+  slotId: string;
+  planId: string;
+  startsAt: string;
+  endsAt: string;
+  status: "ACTIVE" | "EXPIRED" | "ENDED";
+  endedAt: string | null;
+  daysLeft: number;
+  plan: { id: string; planKey: string; name: string; durationDays: number; price: string };
+  user: { id: string; fullName: string; email: string };
+  items: { id: string; title: string; status: string; imageUrl: string | null; price: string; slotId: string | null }[];
+}
+
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {
   adminAll: (params?: Record<string, string>) => {
