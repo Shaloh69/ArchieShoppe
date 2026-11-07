@@ -39,18 +39,26 @@
   color: var(--color-paper-11);
 }
 
-/* Two columns from 1024 px: the evidence wide, the decision beside it, sticky. */
+/* One column: photos, the decision, then the history. From 1024 px the decision sits beside both, sticky. */
 .review-grid {
   display: grid;
   gap: var(--spacing-sp-6);
+  grid-template-areas: "photos" "panel" "history";
 }
+.review-photos { grid-area: photos; min-width: 0; }
+.review-panel { grid-area: panel; }
+.review-history { grid-area: history; min-width: 0; }
 @media (min-width: 1024px) {
-  .review-grid { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+  .review-grid {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-areas: "photos panel" "history panel";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+  }
   .review-panel { position: sticky; top: var(--spacing-sp-5); }
 }
-.review-main { display: grid; gap: var(--spacing-sp-4); min-width: 0; }
 .review-h2 {
-  margin-top: var(--spacing-sp-4);
+  margin-bottom: var(--spacing-sp-4);
   font-family: var(--font-title);
   font-weight: 700;
   font-size: var(--type-title-4-size);

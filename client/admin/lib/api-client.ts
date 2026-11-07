@@ -331,10 +331,13 @@ export const refundsApi = {
   review: (id: string) => apiFetch<RefundReview>(`/api/refunds/${id}/review`),
 };
 
-/** A served media path (/media/...) on the API's origin. */
+/**
+ * A served media path as the page should request it. /media/... stays relative: next.config.js rewrites it to the API, so the
+ * image is same-origin (the API sends Cross-Origin-Resource-Policy: same-origin, which blocks it if fetched from the API's own
+ * origin inside an admin page; measured 2026-11-08).
+ */
 export function mediaSrc(url: string | null | undefined): string | undefined {
-  if (!url) return undefined;
-  return url.startsWith("/media/") ? `${API_BASE}${url}` : url;
+  return url || undefined;
 }
 
 /** The vision service's verdict on a return photo against the drop-off photo (python_server VerificationResponse). */

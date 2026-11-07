@@ -60,3 +60,12 @@ look, unchanged; the page body is the template.
    the seller paid once; the panel shows the reason.
 4. Waiting for the return: the deadline from the API is shown; an expired refund is read-only with "Not returned in time".
 5. Not found and a non-admin: an unknown id shows the not-found block; a buyer's session cannot open the page (the admin login).
+
+## Reference comparison
+
+Read 2026-11-08 (`review/current-*.png`, the baselines at 390/768/1440): every piece is a gated template item drawn as its own
+gate shows it: the capture prints and verdict (components/photo-compare), the history (components/event-timeline, the
+order-timeline look), the status pill, the template buttons (ink primary, outline Deny), the FormDialog with the TextArea's error
+state, the paper card with raised shadow for the decision panel. Admin's shell around it is unchanged (its sidebar, top bar
+and colours), which is deliberate: admin is not revamped, its new pages are. On a phone the decision panel comes straight after
+the photos (the admin decides from them), the history last; from 1024 px the panel sits beside both, sticky.

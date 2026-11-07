@@ -1,6 +1,6 @@
 {
   "app": "admin",
-  "target": "/refunds/frame-refund",
+  "target": "/harness/pages/admin-refund-id",
   "waitFor": "[data-refund-review]",
   "reuses": [
     "components/photo-compare",

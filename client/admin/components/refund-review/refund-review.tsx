@@ -217,15 +217,19 @@ export function RefundReviewSkeleton() {
       <Bone w="60%" h="2rem" className="mt-sp-3" />
       <Bone w="40%" h="1rem" className="mt-sp-2" />
       <div className="review-grid mt-sp-6">
-        <div className="grid gap-sp-4">
+        <div className="review-photos grid gap-sp-4">
           <Bone shape="block" w="100%" h="3.5rem" />
           <div className="review-skeleton-pair">
             <Bone shape="block" w="100%" h="16rem" />
             <Bone shape="block" w="100%" h="16rem" />
           </div>
+        </div>
+        <div className="review-panel">
+          <Bone shape="block" w="100%" h="18rem" />
+        </div>
+        <div className="review-history">
           <EventTimelineSkeleton />
         </div>
-        <Bone shape="block" w="100%" h="22rem" />
       </div>
     </SkeletonGroup>
   );
@@ -249,7 +253,7 @@ export function RefundReviewView({ review, onDecided }: { review: RefundReview; 
       </header>
 
       <div className="review-grid">
-        <div className="review-main">
+        <div className="review-photos">
           <PhotoCompare
             title={r.item.title}
             dropOff={r.dropOffPhoto}
@@ -257,10 +261,12 @@ export function RefundReviewView({ review, onDecided }: { review: RefundReview; 
             comparison={r.comparison}
             returnedWithoutPhoto={Boolean(r.returned && !r.returned.photo)}
           />
+        </div>
+        <DecisionPanel r={r} onDecided={onDecided} />
+        <div className="review-history">
           <h2 className="review-h2">History</h2>
           <EventTimeline steps={refundSteps(r)} />
         </div>
-        <DecisionPanel r={r} onDecided={onDecided} />
       </div>
     </article>
   );

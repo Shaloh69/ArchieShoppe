@@ -20,7 +20,9 @@ MOJ Timeline).
   kiosk", "automatically", "by an admin", and the step to come is the return deadline ("Return due by …") while the refund waits
   for the item.
 - `elements/status-pill` is not repeated inside steps; `theming/iconography` and `sprites/icon-set` give each step its icon
-  (paid: wallet, refund asked: refund, returned: locker, expired: time, decided: success / error).
+  (paid: wallet, refund asked: refund, returned: locker, expired and due: hold, decided: success / error).
+- `theming/palette` (the done / next / caution / critical tones), `theming/typography` (title, by-line, date, sentence),
+  `theming/spacing-radius-shadow` (the step rhythm and the mark's ring), all through order-timeline.css unchanged.
 
 ## What we deliberately do not take
 
