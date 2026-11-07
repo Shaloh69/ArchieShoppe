@@ -42,3 +42,13 @@ Status: a NEW shop page built from the gated template (owner 2026-11-04 one over
 the wallet is down by the plan price once, the DB has one ACTIVE subscription; renew → charged once more, the end date moves by
 the plan's days; "List an item here" opens the sell form on that locker; end → refused while a listing is live (button disabled),
 allowed when empty → moves to Past rentals, nothing charged; signed out shows the log-in block.
+
+## Reference comparison
+
+Read 2026-11-08 (the baselines at 390/768/1440 and `review/current-*.png`) against pages/shop-listings, the gated sibling it
+reuses: the same head (title, one-line purpose, the main action at the right, stacked on a phone), the same three-number stat
+strip (one column under 480 px), the same raised rows with a square at the left (the locker's number on a door plate where a
+listing has its photo), actions under the text, the same state blocks and skeleton. New, from the template: the `locker` status
+pill (Rented / Expired / Ended), the plan cards inside the template FormDialog (the sell form's RadioGroup), ConfirmDialogs for
+renew and end with the money said in words. The nav's wallet shows the seeded sales account's real balance (stable: nothing in
+the suites changes that account's money).
