@@ -1,0 +1,147 @@
+/* Ported unchanged from client/shop/components/status-pill/status-pill.css: the gated template item (owner 2026-11-04, one overall template; CLAUDE.md §1 rule 2a). Keep in step with the shop copy. */
+/* Reference: design/references/elements/status-pill/
+
+   A status: glyph then word on a tinted ground, text of the same hue (GOV.UK status tags, ref-01;
+   Primer StateLabel, ref-03), the glyph from a fixed status vocabulary (Carbon, ref-02). Subtle is
+   step 3 ground, step 11 text and a step 6 inset edge (so a neutral pill keeps its shape on
+   paper-3); bold is the step 9 fill with the role's on-colour. Tight corners (radius-tight): a
+   status is not pressable, so it never takes the chips' full pill. */
+
+@layer components {
+  .status-pill {
+    --pill-ground: var(--color-paper-3);
+    --pill-text: var(--color-paper-11);
+    --pill-edge: var(--color-paper-6);
+    --pill-height: 24px;
+    --pill-pad: 8px;
+    --pill-gap: 4px;
+    --pill-icon: 14px;
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: var(--pill-gap);
+    height: var(--pill-height);
+    padding-inline: var(--pill-pad);
+    border-radius: var(--radius-tight);
+    background-color: var(--pill-ground);
+    box-shadow: inset 0 0 0 1px var(--pill-edge);
+    color: var(--pill-text);
+    font-family: var(--font-text);
+    font-size: 13px;
+    line-height: 16px;
+    font-weight: 500;
+    white-space: nowrap;
+    vertical-align: middle;
+  }
+
+  .status-pill-icon {
+    display: inline-flex;
+    flex: none;
+  }
+
+  /* ── Sizes ── */
+
+  .status-pill[data-size="sm"] {
+    --pill-height: 20px;
+    --pill-pad: 6px;
+    --pill-icon: 12px;
+    font-size: var(--type-caption-size);
+    line-height: var(--type-caption-lh);
+    font-weight: 600;
+  }
+
+  .status-pill[data-size="lg"] {
+    --pill-height: 32px;
+    --pill-pad: 12px;
+    --pill-gap: 6px;
+    --pill-icon: 16px;
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 600;
+  }
+
+  /* ── Tones, subtle ── */
+
+  .status-pill[data-tone="positive"] {
+    --pill-ground: var(--color-positive-3);
+    --pill-text: var(--color-positive-11);
+    --pill-edge: var(--color-positive-6);
+  }
+
+  .status-pill[data-tone="caution"] {
+    --pill-ground: var(--color-caution-3);
+    --pill-text: var(--color-caution-11);
+    --pill-edge: var(--color-caution-6);
+  }
+
+  .status-pill[data-tone="critical"] {
+    --pill-ground: var(--color-critical-3);
+    --pill-text: var(--color-critical-11);
+    --pill-edge: var(--color-critical-6);
+  }
+
+  .status-pill[data-tone="notice"] {
+    --pill-ground: var(--color-notice-3);
+    --pill-text: var(--color-notice-11);
+    --pill-edge: var(--color-notice-6);
+  }
+
+  /* ── Bold: the step 9 fill and the role's on-colour; neutral is ink ── */
+
+  .status-pill[data-emphasis="bold"] {
+    --pill-ground: var(--color-paper-12);
+    --pill-text: var(--color-paper-1);
+    --pill-edge: transparent;
+  }
+
+  .status-pill[data-emphasis="bold"][data-tone="positive"] {
+    --pill-ground: var(--color-positive-9);
+    --pill-text: var(--color-on-positive);
+  }
+
+  .status-pill[data-emphasis="bold"][data-tone="caution"] {
+    --pill-ground: var(--color-caution-9);
+    --pill-text: var(--color-on-caution);
+  }
+
+  .status-pill[data-emphasis="bold"][data-tone="critical"] {
+    --pill-ground: var(--color-critical-9);
+    --pill-text: var(--color-on-critical);
+  }
+
+  .status-pill[data-emphasis="bold"][data-tone="notice"] {
+    --pill-ground: var(--color-notice-9);
+    --pill-text: var(--color-on-notice);
+  }
+
+  /* ── Motion: a status that changed in place fades in; never on load ── */
+
+  .status-pill[data-changed] {
+    animation: status-pill-in 160ms ease-out;
+  }
+
+  @keyframes status-pill-in {
+    from {
+      opacity: 0;
+      scale: 0.96;
+    }
+  }
+
+  html[data-qa-mode="1"] .status-pill {
+    animation: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .status-pill[data-changed] {
+      animation: none;
+    }
+  }
+}
+
+/* Unlayered on purpose: the Icon's size is a Tailwind utility (size-icon-xs, 16 px), and the
+   utilities layer outranks components. The glyph follows the pill's size (12, 14, 16 px). */
+.status-pill-icon > svg {
+  width: var(--pill-icon);
+  height: var(--pill-icon);
+}

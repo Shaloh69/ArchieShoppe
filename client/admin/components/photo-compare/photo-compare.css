@@ -1,0 +1,162 @@
+/* Reference: design/references/components/photo-compare/ (template tokens only: paper, positive, caution, critical; sp-*,
+   rounded-*, shadow-*, type-*). */
+
+.compare {
+  display: grid;
+  gap: var(--spacing-sp-4);
+  font-family: var(--font-text);
+  color: var(--color-paper-12);
+}
+
+/* The verdict: one line for the pair, toned, never colour alone (an icon and words). */
+.compare-verdict {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sp-3);
+  padding: var(--spacing-sp-3) var(--spacing-sp-4);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  color: var(--color-paper-12);
+}
+.compare-verdict[data-tone="positive"] { background: var(--color-positive-3); color: var(--color-positive-11); }
+.compare-verdict[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
+.compare-verdict[data-tone="critical"] { background: var(--color-critical-3); color: var(--color-critical-11); }
+.compare-verdict > svg { flex: none; margin-top: 2px; }
+.compare-verdict-title {
+  font-weight: 700;
+  font-size: var(--type-body-size);
+  line-height: var(--type-body-lh);
+}
+.compare-verdict-detail {
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+}
+
+/* 2-up: the earlier photo on the left (GitHub ref-02), one column on a phone. */
+.compare-pair {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--spacing-sp-4);
+}
+@media (min-width: 768px) {
+  .compare-pair { grid-template-columns: 1fr 1fr; }
+}
+
+/* theming/imagery's capture print: a 4:3 photo on a paper mat with a wider foot for the caption. */
+.compare-print {
+  border-radius: var(--radius-tight);
+  background: var(--color-paper-1);
+  padding: var(--spacing-sp-2) var(--spacing-sp-2) 0;
+  box-shadow: var(--shadow-raised);
+}
+.compare-plate {
+  aspect-ratio: var(--aspect-capture, 4 / 3);
+  overflow: hidden;
+  background: var(--color-paper-3);
+}
+.compare-empty {
+  display: flex;
+  height: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-sp-2);
+  color: var(--color-paper-11);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+.compare-caption {
+  display: flex;
+  height: 36px;
+  align-items: center;
+  gap: var(--spacing-sp-2);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+  color: var(--color-paper-11);
+}
+.compare-caption strong { color: var(--color-paper-12); font-weight: 600; }
+.compare-caption time { margin-left: auto; }
+
+/* The slider (ref-01): two photos stacked, the drop-off one clipped to the divider. */
+.compare-slider {
+  position: relative;
+  border-radius: var(--radius-tight);
+  box-shadow: var(--shadow-raised);
+  touch-action: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.compare-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.compare-tag {
+  position: absolute;
+  top: var(--spacing-sp-2);
+  padding: 2px var(--spacing-sp-2);
+  border-radius: var(--radius-pill);
+  background: color-mix(in oklab, var(--color-paper-12) 72%, transparent);
+  color: var(--color-on-paper);
+  font-size: var(--type-caption-size);
+  line-height: var(--type-caption-lh);
+  font-weight: 600;
+  pointer-events: none;
+}
+.compare-tag-start { left: var(--spacing-sp-2); }
+.compare-tag-end { right: var(--spacing-sp-2); }
+.compare-divider {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--color-paper-1);
+  box-shadow: 0 0 0 1px color-mix(in oklab, var(--color-paper-12) 30%, transparent);
+}
+.compare-divider:focus-visible { outline: none; }
+/* A light halo inside a dark ring: the handle sits on any photo, dark or light. */
+.compare-divider:focus-visible .compare-handle {
+  box-shadow: 0 0 0 3px var(--color-paper-1), 0 0 0 5px var(--color-paper-12), var(--shadow-lifted);
+}
+.compare-handle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  width: 44px;
+  height: 44px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  background: var(--color-paper-12);
+  color: var(--color-on-paper);
+  box-shadow: var(--shadow-lifted);
+  transform: translate(-50%, -50%);
+}
+
+/* Several return photos: a row of thumbnails picks the one compared. */
+.compare-thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sp-2);
+}
+.compare-thumb {
+  display: flex;
+  width: 64px;
+  aspect-ratio: 4 / 3;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  outline-offset: 2px;
+  cursor: pointer;
+}
+.compare-thumb[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--color-paper-12); }
+.compare-thumb:focus-visible { outline: 2px solid var(--color-paper-12); }
+
+.compare-switch { max-width: 320px; }

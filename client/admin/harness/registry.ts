@@ -1,5 +1,7 @@
 import type { ComponentType } from "react";
 
+import PhotoCompareHarness from "./components/photo-compare";
+
 /**
  * Phase 5D §5D.1: the admin harness, one entry per element, component or theming item
  * (CLAUDE.md §1.2: "Components and elements are gated in isolation (a harness page per app
@@ -17,4 +19,10 @@ export interface HarnessEntry {
   component: ComponentType;
 }
 
-export const HARNESS: Record<string, HarnessEntry> = {};
+export const HARNESS: Record<string, HarnessEntry> = {
+  "components/photo-compare": {
+    title: "Photo compare",
+    reference: "design/references/components/photo-compare/",
+    component: PhotoCompareHarness,
+  },
+};

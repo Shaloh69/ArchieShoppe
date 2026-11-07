@@ -1,0 +1,287 @@
+{
+  "total": 773,
+  "page": 1,
+  "limit": 20,
+  "users": [
+    {
+      "id": "cmw6ubtl50172efipeqi4x6tv",
+      "email": "visual-qa-sell-flow-seller-kcms3n@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:13:01.961Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6ubo3m015oefipv0l7ujam",
+      "email": "visual-qa-buyer-dys3gm@demo.uclm.edu.ph",
+      "fullName": "Visual QA Buyer",
+      "role": "BUYER",
+      "walletBalance": "400",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:12:54.850Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6ubn3h014yefip9a6zb4q3",
+      "email": "visual-qa-buyer-flow-seller-dys3gm@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:12:53.550Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 1
+      }
+    },
+    {
+      "id": "cmw6u4fsb00w3efipxri1d9eg",
+      "email": "visual-qa-sell-flow-seller-568z78@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:07:17.484Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6u4adz00upefip7cs0n8b0",
+      "email": "visual-qa-buyer-sab969@demo.uclm.edu.ph",
+      "fullName": "Visual QA Buyer",
+      "role": "BUYER",
+      "walletBalance": "400",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:07:10.487Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6u49eb00tzefipc71lai38",
+      "email": "visual-qa-buyer-flow-seller-sab969@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:07:09.203Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 1
+      }
+    },
+    {
+      "id": "cmw6tz4pe009zefipx1hhq3kj",
+      "email": "buy-1794081789559-mhpr9r@demo.uclm.edu.ph",
+      "fullName": "Buyer Flow Audit",
+      "role": "BUYER",
+      "walletBalance": "300",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:09.843Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tz450009fefiphg77xlke",
+      "email": "sell-1794081788841-p3afyh@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:09.109Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 1
+      }
+    },
+    {
+      "id": "cmw6tz3k0008sefip36ba0knk",
+      "email": "sell-1794081788062-at4ylj@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:08.353Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tz2j0007lefipj7k2dzxe",
+      "email": "buy-1794081786697-nwvye8@demo.uclm.edu.ph",
+      "fullName": "Buyer Flow Audit",
+      "role": "BUYER",
+      "walletBalance": "300",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:07.021Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tz1vp0071efipountvg6v",
+      "email": "sell-1794081785895-nnb8n3@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:06.181Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 1
+      }
+    },
+    {
+      "id": "cmw6tz0t4006gefipfjcjbig6",
+      "email": "sell-1794081784506-p92rnx@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:04.793Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tyzu3005tefipohebeul2",
+      "email": "sell-1794081783235-gh3cex@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:03.531Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tyz7z0058efip74zavl48",
+      "email": "sell-1794081782449-qgl7nv@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:02.736Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tyyda004kefipl8ua86pc",
+      "email": "sell-1794081781328-1o64z4@demo.uclm.edu.ph",
+      "fullName": "Item Creation Audit",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T20:03:01.630Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tr78j0024efipa9ybt9bg",
+      "email": "visual-qa-sell-flow-seller-ushp82@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T19:56:59.875Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tr1xm000qefip78852nfb",
+      "email": "visual-qa-buyer-vm6mx3@demo.uclm.edu.ph",
+      "fullName": "Visual QA Buyer",
+      "role": "BUYER",
+      "walletBalance": "400",
+      "isVerified": false,
+      "createdAt": "2026-11-07T19:56:53.002Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tr0z80000efipjzlocnv5",
+      "email": "visual-qa-buyer-flow-seller-vm6mx3@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T19:56:51.760Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 1
+      }
+    },
+    {
+      "id": "cmw6tgtjj00hk11xznp1lqn7h",
+      "email": "visual-qa-sell-flow-seller-lovgp1@demo.uclm.edu.ph",
+      "fullName": "Visual QA Seller",
+      "role": "SELLER",
+      "walletBalance": "0",
+      "isVerified": false,
+      "createdAt": "2026-11-07T19:48:55.567Z",
+      "_count": {
+        "items": 1,
+        "buyerOrders": 0,
+        "sellerOrders": 0
+      }
+    },
+    {
+      "id": "cmw6tgiff00g411xz99nvyk0k",
+      "email": "visual-qa-buyer-r0v744@demo.uclm.edu.ph",
+      "fullName": "Visual QA Buyer",
+      "role": "BUYER",
+      "walletBalance": "400",
+      "isVerified": false,
+      "createdAt": "2026-11-07T19:48:41.164Z",
+      "_count": {
+        "items": 0,
+        "buyerOrders": 1,
+        "sellerOrders": 0
+      }
+    }
+  ]
+}

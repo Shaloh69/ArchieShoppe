@@ -1,3 +1,14 @@
 {
-  "app": "admin"
+  "app": "admin",
+  "target": "/harness/components/event-timeline",
+  "waitFor": "[data-harness-ready]",
+  "reuses": [
+    "components/order-timeline",
+    "elements/status-pill",
+    "sprites/icon-set",
+    "theming/iconography",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ]
 }

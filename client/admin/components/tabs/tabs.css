@@ -1,0 +1,231 @@
+/* Ported unchanged from client/shop/components/tabs/tabs.css: the gated template item (owner 2026-11-04, one overall template; CLAUDE.md §1 rule 2a). Keep in step with the shop copy. */
+/* Reference: design/references/components/tabs-segmented/
+
+   Tabs: labels in a row on a paper-6 hairline; the chosen label ink and semibold over a 3 px ink
+   bar its full width (M3 secondary tabs, ref-01), the others paper-11; 48 px tall, hover and press
+   are the state layer in currentColor (8 %, 14 %), focus the shop's 2 px ink ring inside the tab.
+   The row scrolls sideways when it overflows. Segmented: one pill, paper-8 outline, dividers
+   between segments, the chosen one ink with a light check (M3 segmented button, ref-03, in the
+   chip's ink rather than M3's tint). */
+
+@layer components {
+  /* ── Tabs ── */
+
+  .tabs {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    box-shadow: inset 0 -1px 0 var(--color-paper-6);
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabs[data-fit="fill"] > .tab {
+    flex: 1 1 0;
+    justify-content: center;
+  }
+
+  .tab {
+    position: relative;
+    isolation: isolate;
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 48px;
+    padding-inline: 16px;
+    border-radius: var(--radius-tight) var(--radius-tight) 0 0;
+    color: var(--color-paper-11);
+    font-family: var(--font-text);
+    font-size: var(--type-body-size);
+    line-height: var(--type-body-lh);
+    font-weight: 500;
+    white-space: nowrap;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    transition: color 120ms ease-out;
+  }
+
+  .tab::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .tab:not([aria-disabled]):hover {
+    color: var(--color-paper-12);
+  }
+
+  .tab:not([aria-disabled]):hover::before {
+    opacity: 0.08;
+  }
+
+  .tab:not([aria-disabled]):active::before {
+    opacity: 0.14;
+  }
+
+  .tab:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: -2px;
+  }
+
+  .tab[aria-selected="true"] {
+    color: var(--color-paper-12);
+    font-weight: 600;
+  }
+
+  /* The bar: the tab's full width, on the hairline. */
+  .tab::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 3px;
+    border-radius: 3px 3px 0 0;
+    background-color: var(--color-paper-12);
+    scale: 0 1;
+    transition: scale 160ms ease-out;
+  }
+
+  .tab[aria-selected="true"]::after {
+    scale: 1 1;
+  }
+
+  .tab[aria-disabled] {
+    cursor: not-allowed;
+    color: var(--color-paper-8);
+  }
+
+  .tab-panel {
+    padding-top: 20px;
+  }
+
+  .tab-panel:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 4px;
+    border-radius: var(--radius-tight);
+  }
+
+  /* ── Segmented ── */
+
+  .segmented-field {
+    min-width: 0;
+  }
+
+  .segmented {
+    display: inline-grid;
+    border: 1px solid var(--color-paper-8);
+    border-radius: var(--radius-pill);
+    overflow: hidden;
+    background-color: var(--color-paper-1);
+  }
+
+  .segment {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding-inline: 16px;
+    color: var(--color-paper-12);
+    font-family: var(--font-text);
+    font-size: var(--type-body-sm-size);
+    line-height: var(--type-body-sm-lh);
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color 120ms ease-out,
+      color 120ms ease-out;
+  }
+
+  .segment + .segment {
+    border-left: 1px solid var(--color-paper-8);
+  }
+
+  .segment::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+
+  .segment:not(:has(:disabled)):hover::before {
+    opacity: 0.08;
+  }
+
+  .segment:not(:has(:disabled)):active::before {
+    opacity: 0.14;
+  }
+
+  .segment-input {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    pointer-events: none;
+  }
+
+  .segment:has(:focus-visible) {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: -4px;
+    border-radius: var(--radius-pill);
+  }
+
+  .segment:has(:checked) {
+    background-color: var(--color-paper-12);
+    color: var(--color-paper-1);
+  }
+
+  .segment:has(:checked):has(:focus-visible) {
+    outline-color: var(--color-paper-1);
+  }
+
+  .segment:has(:disabled) {
+    cursor: not-allowed;
+    color: var(--color-paper-8);
+  }
+
+  .segment-lead {
+    display: inline-grid;
+    place-content: center;
+    width: 16px;
+    height: 16px;
+  }
+
+  .segment-lead:empty {
+    display: none;
+  }
+
+  /* ── Motion off ── */
+
+  html[data-qa-mode="1"] :is(.tab, .segment),
+  html[data-qa-mode="1"] :is(.tab, .segment)::before,
+  html[data-qa-mode="1"] .tab::after {
+    transition: none !important;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .tab,
+    .tab::before,
+    .tab::after,
+    .segment,
+    .segment::before {
+      transition: none;
+    }
+  }
+}

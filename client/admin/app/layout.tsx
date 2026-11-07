@@ -4,7 +4,7 @@ import clsx from "clsx";
 
 import { Providers } from "./providers";
 import { qaModeAttributes } from "@/lib/qa-mode";
-import { fontSans, fontDisplay, fontMono } from "@/config/fonts";
+import { fontSans, fontDisplay, fontMono, fontTitle, fontText } from "@/config/fonts";
 import { ConnectionStatusBanner } from "@unithrift/design-system/react";
 import { API_BASE } from "@/lib/api-client";
 
@@ -32,6 +32,8 @@ export default function RootLayout({
           fontSans.variable,
           fontDisplay.variable,
           fontMono.variable,
+          fontTitle.variable,
+          fontText.variable,
         )}
       >
         <Providers themeProps={{ attribute: "class", defaultTheme: "light" }}>

@@ -1,0 +1,121 @@
+/* Ported unchanged from client/shop/components/state-block/state-block.css: the gated template item (owner 2026-11-04, one overall template; CLAUDE.md §1 rule 2a). Keep in step with the shop copy. */
+/* Reference: design/references/components/state-block/
+
+   A small block, centred, with air around it and no frame (Primer ref-01): a glyph, a heading, one
+   sentence of at most 36 characters' width, then the actions (the primary button, a text link
+   beside or under it). Inline sits in a section with 160 px of air above and below; page centres
+   in the viewport. The glyph fades in over 160 ms (none under reduced motion). */
+
+@layer components {
+  .state-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    margin-inline: auto;
+    padding: var(--spacing-sp-8) var(--spacing-sp-4);
+    text-align: center;
+    color: var(--color-paper-12);
+  }
+
+  .state-block[data-size="page"] {
+    min-height: 70dvh;
+    justify-content: center;
+  }
+
+  .state-glyph {
+    display: grid;
+    place-items: center;
+    width: 72px;
+    height: 72px;
+    border-radius: 999px;
+    background-color: var(--color-paper-4);
+    color: var(--color-paper-12);
+    animation: state-glyph-in 160ms ease-out both;
+  }
+
+  .state-block[data-state-block="error"] .state-glyph,
+  .state-block[data-state-block="runtime"] .state-glyph {
+    background-color: var(--color-critical-2);
+    color: var(--color-critical-11);
+  }
+
+  .state-body {
+    max-width: 36ch;
+    color: var(--color-paper-11);
+  }
+
+  .state-body [data-state-reason] {
+    color: var(--color-paper-12);
+    font-weight: 600;
+  }
+
+  .state-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--spacing-sp-2);
+    margin-top: var(--spacing-sp-3);
+    width: 100%;
+    max-width: 20rem;
+  }
+
+  @media (min-width: 768px) {
+    .state-actions {
+      flex-direction: row;
+      justify-content: center;
+      width: auto;
+      max-width: none;
+    }
+  }
+
+  .state-details {
+    margin-top: var(--spacing-sp-3);
+    max-width: 100%;
+    color: var(--color-paper-11);
+    text-align: start;
+  }
+
+  .state-details summary {
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .state-details pre {
+    margin-top: var(--spacing-sp-2);
+    padding: var(--spacing-sp-3);
+    border-radius: var(--radius-tight);
+    background-color: var(--color-paper-3);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  @keyframes state-glyph-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .state-glyph {
+      animation: none;
+    }
+  }
+}
+
+/* sprites/empty-state-art: an illustration in place of the glyph circle, no frame (design/references/sprites/empty-state-art/). */
+@layer components {
+  .state-art {
+    display: grid;
+    place-items: center;
+    margin-bottom: var(--spacing-sp-2);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .state-art {
+      animation: state-glyph-in 160ms cubic-bezier(0.2, 0, 0, 1);
+    }
+  }
+}

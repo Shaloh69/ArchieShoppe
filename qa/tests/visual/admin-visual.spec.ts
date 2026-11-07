@@ -60,6 +60,11 @@ test.describe('admin — authenticated routes', () => {
       ['/api/refunds/admin/all?status=PENDING&limit=10', 'admin-refunds-pending-10.json'],
       ['/api/lockers', 'admin-lockers.json'],
     ],
+    // Frozen 2026-11-08 (Phase 5E): both drifted with the shared dev DB alone (the diff was rows and counts, the chrome
+    // unchanged), so their baselines were re-read and re-taken once on these responses.
+    '/users': [['/api/users/admin/all', 'admin-users-all.json']],
+    // The page asks for 30 days; it is served the real 90-day response (populated charts; the page never prints `days`).
+    '/analytics/verification': [['/api/reports/verification?days=30', 'admin-reports-verification-90.json']],
     '/refunds': [
       ['/api/reports/overview', 'admin-overview.json'],
       ['/api/refunds/admin/all?status=PENDING', 'admin-refunds-pending.json'],

@@ -326,7 +326,56 @@ export const refundsApi = {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Phase 5E E1.2: photos, comparison, return event and deadline for the admin Return review page. */
+  review: (id: string) => apiFetch<RefundReview>(`/api/refunds/${id}/review`),
 };
+
+/** A served media path (/media/...) on the API's origin. */
+export function mediaSrc(url: string | null | undefined): string | undefined {
+  if (!url) return undefined;
+  return url.startsWith("/media/") ? `${API_BASE}${url}` : url;
+}
+
+/** The vision service's verdict on a return photo against the drop-off photo (python_server VerificationResponse). */
+export interface PhotoComparison {
+  decision?: "APPROVED" | "PENDING" | "RETRY" | "REJECTED" | string;
+  confidence?: number;
+  message?: string;
+}
+
+export interface ReviewPhoto {
+  id: string;
+  url: string | null;
+  createdAt: string;
+}
+
+/** GET /api/refunds/:id/review (docs/decisions/return-review.md). */
+export interface RefundReview {
+  refund: {
+    id: string;
+    status: string;
+    policy: string;
+    amount: string;
+    buyerRefundAmount: string;
+    sellerFeeAmount: string;
+    adminNotes: string | null;
+    requestedAt: string;
+    processedAt: string | null;
+    returnDeadline: string;
+    windowHours: number;
+  };
+  order: { id: string; status: string; slotId: string; amount: string; createdAt: string };
+  item: { id: string; title: string; imageUrl: string | null; price: string; condition: string };
+  buyer: { id: string; fullName: string; email: string };
+  seller: { id: string; fullName: string; email: string };
+  dropOffPhoto: ReviewPhoto | null;
+  returnPhotos: (ReviewPhoto & { comparison: PhotoComparison | null })[];
+  comparison: PhotoComparison | null;
+  returned: { at: string; actor: string; photo: boolean; captureId: string | null } | null;
+  events: { event: string; actor: string; at: string }[];
+  opening: null;
+}
 
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {

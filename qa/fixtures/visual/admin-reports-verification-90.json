@@ -1,0 +1,156 @@
+{
+  "days": 90,
+  "qualityGate": {
+    "placementCaptures": 35,
+    "failed": 1,
+    "rejectionRatePercent": 3,
+    "reasons": [
+      {
+        "reason": "blur_below_threshold",
+        "count": 1
+      }
+    ]
+  },
+  "classification": {
+    "scoredRefunds": 10,
+    "thresholds": {
+      "autoApprove": 85,
+      "manualReview": 60
+    },
+    "bands": {
+      "autoApprove": 3,
+      "manualReview": 5,
+      "autoDeny": 2
+    },
+    "automationRatePercent": 50,
+    "histogram": [
+      {
+        "from": 0,
+        "to": 5,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 5,
+        "to": 10,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 10,
+        "to": 15,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 15,
+        "to": 20,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 20,
+        "to": 25,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 25,
+        "to": 30,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 30,
+        "to": 35,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 35,
+        "to": 40,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 40,
+        "to": 45,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 45,
+        "to": 50,
+        "count": 1,
+        "band": "auto-deny"
+      },
+      {
+        "from": 50,
+        "to": 55,
+        "count": 0,
+        "band": "auto-deny"
+      },
+      {
+        "from": 55,
+        "to": 60,
+        "count": 1,
+        "band": "auto-deny"
+      },
+      {
+        "from": 60,
+        "to": 65,
+        "count": 2,
+        "band": "manual-review"
+      },
+      {
+        "from": 65,
+        "to": 70,
+        "count": 2,
+        "band": "manual-review"
+      },
+      {
+        "from": 70,
+        "to": 75,
+        "count": 0,
+        "band": "manual-review"
+      },
+      {
+        "from": 75,
+        "to": 80,
+        "count": 0,
+        "band": "manual-review"
+      },
+      {
+        "from": 80,
+        "to": 85,
+        "count": 1,
+        "band": "manual-review"
+      },
+      {
+        "from": 85,
+        "to": 90,
+        "count": 0,
+        "band": "auto-approve"
+      },
+      {
+        "from": 90,
+        "to": 95,
+        "count": 1,
+        "band": "auto-approve"
+      },
+      {
+        "from": 95,
+        "to": 100,
+        "count": 2,
+        "band": "auto-approve"
+      }
+    ]
+  },
+  "adminOverride": {
+    "pendingBandTotal": 5,
+    "approved": 1,
+    "denied": 4,
+    "unresolved": 0,
+    "approvalRatePercent": 20
+  }
+}

@@ -1,0 +1,287 @@
+/* Ported unchanged from client/shop/components/modal/modal.css: the gated template item (owner 2026-11-04, one overall template; CLAUDE.md §1 rule 2a). Keep in step with the shop copy. */
+/* Reference: design/references/components/modal/
+
+   A confirm is a card in the middle over a dimmed page (Apple ref-03, M3 ref-02): on a phone its
+   two actions are equal halves (ref-03), from 768 they sit at the bottom right (M3 ref-02, Fluent
+   ref-05). A form is a bottom sheet on a phone, a close X beside the title (M3 ref-01, Apple
+   ref-04), and a centred dialog from 768; its body scrolls between a fixed head and fixed actions,
+   a rule on each side only while there is more (Fluent ref-06). The scrim is the paper's ink. */
+
+@layer components {
+  html[data-modal-open] {
+    overflow: hidden;
+  }
+
+  /* ── the stage: the dialog in the top layer, or a frame on the harness ── */
+
+  .modal-dialog {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: var(--spacing-sp-4);
+    border: 0;
+    background: transparent;
+    color: var(--color-paper-12);
+    overflow: hidden;
+  }
+
+  .modal-dialog[open] {
+    display: grid;
+    place-items: center;
+  }
+
+  .modal-dialog::backdrop {
+    background-color: rgb(47 41 28 / 0.48);
+    animation: modal-fade 160ms ease-out;
+  }
+
+  .modal-stage {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 340px;
+    padding: var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+    background-color: rgb(47 41 28 / 0.48);
+    overflow: hidden;
+  }
+
+  .modal-stage[data-modal-kind="form"] {
+    min-height: 600px;
+  }
+
+  @media (max-width: 767.98px) {
+    .modal-dialog[data-modal-kind="form"],
+    .modal-stage[data-modal-kind="form"] {
+      place-items: end stretch;
+      padding: 8dvh 0 0;
+    }
+  }
+
+  /* ── the panel ── */
+
+  .modal-panel {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, 400px);
+    max-height: calc(100dvh - 2 * var(--spacing-sp-4));
+    border-radius: var(--radius-panel);
+    background-color: var(--color-paper-1);
+    box-shadow: var(--shadow-overlay);
+    color: var(--color-paper-12);
+    overflow: hidden;
+    animation: modal-in 180ms cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  .modal-panel[data-kind="form"] {
+    width: min(100%, 520px);
+  }
+
+  .modal-stage .modal-panel {
+    max-height: 560px;
+  }
+
+  @media (max-width: 767.98px) {
+    .modal-panel[data-kind="form"] {
+      width: 100%;
+      max-height: 92dvh;
+      border-radius: var(--radius-sheet) var(--radius-sheet) 0 0;
+      animation-name: modal-sheet-in;
+      animation-duration: 240ms;
+    }
+
+    .modal-stage .modal-panel[data-kind="form"] {
+      max-height: 560px;
+    }
+  }
+
+  .modal-form {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    flex: 1;
+  }
+
+  /* ── head ── */
+
+  .modal-head {
+    flex-shrink: 0;
+    padding: 24px 24px 8px;
+  }
+
+  .modal-head-form {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 10px 24px 10px 10px;
+  }
+
+  .modal-title {
+    font-family: var(--font-title);
+    font-size: 22px;
+    line-height: 28px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--color-paper-12);
+    text-wrap: balance;
+  }
+
+  /* ── body ── */
+
+  .modal-body {
+    flex: 1;
+    min-height: 0;
+    padding: 8px 24px 4px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .modal-form .modal-body {
+    padding: 8px 24px 24px;
+  }
+
+  .modal-body[data-scroll-top] {
+    box-shadow: inset 0 1px 0 var(--color-paper-6);
+  }
+
+  .modal-body-static {
+    flex: none;
+    overflow: visible;
+  }
+
+  .modal-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  /* ── refusal ── */
+
+  .modal-notice {
+    flex-shrink: 0;
+    padding: 16px 24px 0;
+  }
+
+  .modal-form .modal-notice {
+    padding-top: 0;
+  }
+
+  .modal-refusal {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--color-critical-6);
+    border-radius: var(--radius-control);
+    background-color: var(--color-critical-3);
+    color: var(--color-critical-11);
+    font-weight: 600;
+  }
+
+  /* ── actions: halves on a phone (ref-03), at the right from 768 (ref-02, ref-05) ── */
+
+  .modal-actions {
+    flex-shrink: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    padding: 24px;
+  }
+
+  .modal-form .modal-actions {
+    padding-bottom: max(24px, env(safe-area-inset-bottom));
+  }
+
+  .modal-body[data-scroll-bottom] ~ .modal-actions {
+    box-shadow: inset 0 1px 0 var(--color-paper-6);
+  }
+
+  @media (min-width: 768px) {
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+    }
+  }
+
+  /* ── motion: a short rise; reduced motion keeps only the fade ── */
+
+  @keyframes modal-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes modal-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.98);
+    }
+  }
+
+  @keyframes modal-sheet-in {
+    from {
+      transform: translateY(32px);
+      opacity: 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .modal-panel,
+    .modal-panel[data-kind="form"] {
+      animation-name: modal-fade;
+    }
+  }
+}
+
+/* motion/modal-motion (design/references/motion/modal-motion/): the way out. The dialog fades and settles in 140 ms with
+   its scrim (ref-01); on a phone the form sheet slides back down in 180 ms (ref-02). The panel cannot be pressed while it
+   leaves. Reduced motion and QA mode never set data-closing (close() runs at once). */
+@layer components {
+  .modal-dialog[data-closing] .modal-panel {
+    pointer-events: none;
+    animation: modal-out 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  }
+  .modal-dialog[data-closing]::backdrop {
+    animation: modal-scrim-out 140ms linear forwards;
+  }
+  @media (max-width: 767.98px) {
+    .modal-dialog[data-closing] .modal-panel[data-kind="form"] {
+      animation: modal-sheet-out 180ms cubic-bezier(0.4, 0, 1, 1) forwards;
+    }
+    .modal-dialog[data-closing][data-modal-kind="form"]::backdrop {
+      animation-duration: 180ms;
+    }
+  }
+  @keyframes modal-out {
+    to { opacity: 0; transform: translateY(4px) scale(0.98); }
+  }
+  @keyframes modal-sheet-out {
+    to { opacity: 0; transform: translateY(32px); }
+  }
+  @keyframes modal-scrim-out {
+    to { opacity: 0; }
+  }
+
+  /* the harness holds the way out at its midpoint */
+  .modal-stage[data-frozen-out] .modal-panel {
+    animation: none;
+    opacity: 0.5;
+    transform: translateY(2px) scale(0.99);
+  }
+  .modal-stage[data-frozen-out] {
+    background-color: rgb(47 41 28 / 0.24);
+  }
+  @media (max-width: 767.98px) {
+    .modal-stage[data-frozen-out] .modal-panel[data-kind="form"] {
+      transform: translateY(16px);
+    }
+  }
+}

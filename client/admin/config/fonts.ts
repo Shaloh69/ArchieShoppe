@@ -15,6 +15,8 @@
  */
 
 import {
+  Bricolage_Grotesque as FontTitle,
+  Figtree as FontText,
   Fraunces as FontDisplay,
   Inter as FontSans,
   JetBrains_Mono as FontMono,
@@ -39,5 +41,22 @@ export const fontDisplay = FontDisplay({
 export const fontMono = FontMono({
   subsets: ["latin"],
   variable: "--font-mono-loaded",
+  display: "swap",
+});
+
+/**
+ * Phase 5E: the template's title and text faces (design/references/theming/typography/), for admin's NEW pages built from the
+ * template. They only set --font-title-loaded / --font-text-loaded, which nothing on admin's existing pages reads.
+ */
+export const fontTitle = FontTitle({
+  subsets: ["latin"],
+  variable: "--font-title-loaded",
+  display: "swap",
+  axes: ["opsz"],
+});
+
+export const fontText = FontText({
+  subsets: ["latin"],
+  variable: "--font-text-loaded",
   display: "swap",
 });

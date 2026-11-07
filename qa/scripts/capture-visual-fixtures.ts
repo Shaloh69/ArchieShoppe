@@ -53,6 +53,11 @@ async function main() {
     // Admin /overview and /refunds (2026-10-29): every kiosk buy-flow run adds an order and
     // a refund to the dev DB, so their KPI counts and table heights only ever grow.
     'admin-overview.json': await get('/api/reports/overview', auth),
+    // 2026-11-08: /users and /analytics/verification drifted with the shared dev DB (every API and works run adds users,
+    // captures and refunds); frozen like /overview so their baselines check layout, not today's counts.
+    'admin-users-all.json': await get('/api/users/admin/all', auth),
+    // The 90-day window: the 30-day one had emptied (its scored refunds aged out), and an all-empty page checks little.
+    'admin-reports-verification-90.json': await get('/api/reports/verification?days=90', auth),
     'admin-orders-held-10.json': await get('/api/orders/admin/all?status=HELD&limit=10', auth),
     'admin-refunds-pending-10.json': await get('/api/refunds/admin/all?status=PENDING&limit=10', auth),
     'admin-refunds-pending.json': await get('/api/refunds/admin/all?status=PENDING', auth),
