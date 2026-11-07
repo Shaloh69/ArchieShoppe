@@ -28,7 +28,17 @@ export const createItemSchema = z.object({
   condition: z.enum(['NEW', 'LIKE_NEW', 'GOOD', 'FAIR']),
   price: z.number().positive().max(100000),
   description: z.string().min(10).max(2000),
-  subscriptionPlanId: z.string().cuid(),
+  // Required unless the listing reuses a locker the seller already rents (Phase 5E E2, additive).
+  subscriptionPlanId: z.string().cuid().optional(),
+  lockerSubscriptionId: z.string().min(1).optional(),
+  replaceItemId: z.string().min(1).optional(),
+}).superRefine((d, ctx) => {
+  if (!d.lockerSubscriptionId && !d.subscriptionPlanId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['subscriptionPlanId'], message: 'Choose a locker plan or one of your lockers' });
+  }
+  if (d.replaceItemId && !d.lockerSubscriptionId) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['replaceItemId'], message: 'Replacing needs the locker it is in' });
+  }
 });
 
 export const updateItemSchema = z.object({
@@ -186,8 +196,10 @@ export async function createItem(
   data: z.infer<typeof createItemSchema>,
   imageUrl?: string,
 ) {
+  if (data.lockerSubscriptionId) return createInMyLocker(sellerId, data, imageUrl);
+
   const plan = await prisma.lockerSubscriptionPlan.findUnique({
-    where: { id: data.subscriptionPlanId },
+    where: { id: data.subscriptionPlanId! },
   });
   if (!plan) throw Object.assign(new Error('Subscription plan not found'), { status: 404 });
 
@@ -211,8 +223,9 @@ export async function createItem(
   const MAX_ATTEMPTS = 8; // more than the six lockers plus a seller-code collision or two
   const created = await (async () => {
     for (let attempt = 1; ; attempt++) {
+      // A locker someone rents (an ACTIVE subscription) is not free even when it is empty (Phase 5E E2).
       const slot = await prisma.lockerSlot.findFirst({
-        where: { status: 'EMPTY', currentItem: null },
+        where: { status: 'EMPTY', currentItem: null, subscriptions: { none: { status: 'ACTIVE' } } },
       });
       if (!slot) throw Object.assign(new Error('No locker slots available'), { status: 503 });
 
@@ -236,7 +249,20 @@ export async function createItem(
             undefined,
             `Slot rental: ${plan.name} (${plan.durationDays}d @ \u20b1${(planPrice / plan.durationDays).toFixed(2)}/day)`,
           );
-          return tx.item.create({
+          // The rental becomes the seller's subscription, so the locker can outlive this listing (Phase 5E E2). Its unique
+          // activeSlotId collides like Item.slotId does when another request took the slot: same retry below.
+          const subscription = await tx.lockerSubscription.create({
+            data: {
+              userId: sellerId,
+              slotId: slot.slotId,
+              planId: plan.id,
+              startsAt: new Date(),
+              endsAt: subscriptionEndsAt,
+              status: 'ACTIVE',
+              activeSlotId: slot.slotId,
+            },
+          });
+          const made = await tx.item.create({
             data: {
               title: data.title,
               category: data.category,
@@ -248,8 +274,9 @@ export async function createItem(
               sellerId,
               status: 'DRAFT',
               slotId: slot.slotId,
-              subscriptionPlanId: data.subscriptionPlanId,
+              subscriptionPlanId: plan.id,
               subscriptionEndsAt,
+              lockerSubscriptionId: subscription.id,
             },
             include: {
               seller: { select: { id: true, fullName: true } },
@@ -257,6 +284,9 @@ export async function createItem(
               subscriptionPlan: true,
             },
           });
+          // Rented in this same request: removing this listing ends the rental, as it always freed the locker.
+          await tx.lockerSubscription.update({ where: { id: subscription.id }, data: { rentedWithItemId: made.id } });
+          return made;
         });
 
         return { item, slotId: slot.slotId, sellerCode: sellerCode! };
@@ -287,6 +317,87 @@ export async function createItem(
 
   const feeRate = await getPlatformFeeRate();
   return withDisplayPrice(item, feeRate);
+}
+
+/**
+ * A listing in a locker the seller already rents (Phase 5E E2, docs/decisions/locker-subscriptions.md): no charge; the locker,
+ * plan and end date are the subscription's. One kind of item per locker: if the locker holds a listing, the seller must name it
+ * in `replaceItemId`, and it leaves the locker (a SOLD one stays SOLD, anything else is REMOVED) unless it is PENDING (an open
+ * order: refused). Two listings racing for one locker: Item.slotId is unique, the second gets 409 and is never moved elsewhere.
+ */
+async function createInMyLocker(sellerId: string, data: z.infer<typeof createItemSchema>, imageUrl?: string) {
+  const err = (status: number, message: string) => Object.assign(new Error(message), { status });
+  const sub = await prisma.lockerSubscription.findUnique({ where: { id: data.lockerSubscriptionId! } });
+  if (!sub) throw err(404, 'Locker rental not found');
+  if (sub.userId !== sellerId) throw err(403, 'Access denied');
+  if (sub.status !== 'ACTIVE' || sub.endsAt <= new Date()) throw err(409, 'This locker rental has ended: renew it first');
+
+  const occupant = await prisma.item.findUnique({ where: { slotId: sub.slotId } });
+  if (occupant) {
+    if (!data.replaceItemId || data.replaceItemId !== occupant.id) {
+      throw err(409, 'This locker already holds a listing: replace it or choose another locker');
+    }
+    if (occupant.status === 'PENDING') throw err(409, 'The listing in this locker has an open order');
+  } else if (data.replaceItemId) {
+    throw err(409, 'That listing is no longer in this locker');
+  }
+
+  let sellerCode = generatePersonalCode();
+  for (let tries = 0; tries < 10 && (await prisma.item.findUnique({ where: { sellerCode } })); tries++) {
+    sellerCode = generatePersonalCode();
+  }
+
+  let item;
+  try {
+    item = await prisma.$transaction(async (tx) => {
+      if (occupant) {
+        const moved = await tx.item.updateMany({
+          where: { id: occupant.id, slotId: sub.slotId, status: { not: 'PENDING' } },
+          data: { slotId: null, status: occupant.status === 'SOLD' ? 'SOLD' : 'REMOVED' },
+        });
+        if (moved.count === 0) throw err(409, 'The listing in this locker changed: try again');
+      }
+      // Reused for another listing: the locker is the seller's to keep now, whatever happens to either listing.
+      await tx.lockerSubscription.update({ where: { id: sub.id }, data: { rentedWithItemId: null } });
+      return tx.item.create({
+        data: {
+          title: data.title,
+          category: data.category,
+          condition: data.condition,
+          price: data.price,
+          description: data.description,
+          imageUrl,
+          sellerCode,
+          sellerId,
+          status: 'DRAFT',
+          slotId: sub.slotId,
+          subscriptionPlanId: sub.planId,
+          subscriptionEndsAt: sub.endsAt,
+          lockerSubscriptionId: sub.id,
+        },
+        include: {
+          seller: { select: { id: true, fullName: true } },
+          slot: { select: { slotId: true } },
+          subscriptionPlan: true,
+        },
+      });
+    });
+  } catch (e) {
+    if (e instanceof Prisma.PrismaClientKnownRequestError && (e.code === 'P2002' || e.code === 'P2034')) {
+      throw err(409, 'This locker was just taken by another listing');
+    }
+    throw e;
+  }
+
+  await createAuditLog('ORDER', sellerId, item.id, 'ITEM_CREATED', {
+    slotId: sub.slotId,
+    subscriptionId: sub.id,
+    reused: true,
+    replaced: occupant?.id ?? null,
+  });
+  if (occupant) await createAuditLog('ORDER', sellerId, occupant.id, 'ITEM_REPLACED', { by: item.id, slotId: sub.slotId });
+  broadcastToAdmins({ type: 'ITEM_UPDATE', itemId: item.id, status: 'DRAFT' });
+  return withDisplayPrice(item, await getPlatformFeeRate());
 }
 
 /**
@@ -342,9 +453,17 @@ export async function removeItem(itemId: string, actorId: string, isAdmin: boole
   if (item.status === 'PENDING')
     throw Object.assign(new Error('Cannot remove item with pending order'), { status: 400 });
 
-  const updated = await prisma.item.update({
-    where: { id: itemId },
-    data: { status: 'REMOVED', slotId: null },
+  const updated = await prisma.$transaction(async (tx) => {
+    const removed = await tx.item.update({ where: { id: itemId }, data: { status: 'REMOVED', slotId: null } });
+    // Phase 5E E2: a locker rented together with this listing (the old one-step flow) is released with it, exactly as removing
+    // a listing always freed its locker. A locker rented on its own, or reused, stays the seller's.
+    if (item.lockerSubscriptionId) {
+      await tx.lockerSubscription.updateMany({
+        where: { id: item.lockerSubscriptionId, rentedWithItemId: itemId, status: 'ACTIVE' },
+        data: { status: 'ENDED', endedAt: new Date(), activeSlotId: null },
+      });
+    }
+    return removed;
   });
   await createAuditLog('ORDER', actorId, itemId, 'ITEM_REMOVED', null);
   broadcastToAdmins({ type: 'ITEM_UPDATE', itemId, status: 'REMOVED' });

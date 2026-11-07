@@ -131,6 +131,7 @@ model User {
   reviewsGiven     Review[]            @relation("ReviewsGiven")
   reviewsReceived  Review[]            @relation("ReviewsReceived")
   notifications    Notification[]
+  lockerSubscriptions LockerSubscription[]
 
   @@map("users")
 }
@@ -156,7 +157,8 @@ model LockerSubscriptionPlan {
   highlight    Boolean  @default(false)
   createdAt    DateTime @default(now())
 
-  items Item[]
+  items         Item[]
+  subscriptions LockerSubscription[]
 
   @@map("locker_subscription_plans")
 }
@@ -170,8 +172,9 @@ model LockerSlot {
   kioskDeviceId String?      // which physical ESP32/kiosk PC governs this slot (Phase 4 §4.4)
   updatedAt     DateTime     @updatedAt
 
-  currentItem Item?
-  events      LockerEvent[]
+  currentItem   Item?
+  subscriptions LockerSubscription[]
+  events        LockerEvent[]
   captures    CameraCapture[]
   kioskDevice KioskDevice?    @relation(fields: [kioskDeviceId], references: [id])
 
@@ -232,6 +235,9 @@ model Item {
   subscriptionPlanId String?
   subscriptionPlan   LockerSubscriptionPlan? @relation(fields: [subscriptionPlanId], references: [id])
   subscriptionEndsAt DateTime?
+  // Phase 5E E2 (docs/decisions/locker-subscriptions.md): the locker rental this listing lives in. Nullable, additive.
+  lockerSubscriptionId String?
+  lockerSubscription   LockerSubscription? @relation(fields: [lockerSubscriptionId], references: [id], onDelete: SetNull)
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -241,6 +247,7 @@ model Item {
 
   @@index([sellerId])
   @@index([status])
+  @@index([lockerSubscriptionId])
   @@map("items")
 }
 
@@ -460,4 +467,39 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, createdAt])
   @@map("notifications")
+}
+
+// Phase 5E E2 (owner 2026-11-08, docs/decisions/locker-subscriptions.md): a locker rented by a user, independent of any one
+// listing; several per user. activeSlotId = slotId while ACTIVE, NULL otherwise: the UNIQUE index makes "one ACTIVE subscription
+// per locker" a database guarantee (MySQL has no partial unique index).
+enum LockerSubscriptionStatus {
+  ACTIVE
+  EXPIRED
+  ENDED
+}
+
+model LockerSubscription {
+  id           String                   @id @default(cuid())
+  userId       String
+  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotId       String
+  slot         LockerSlot               @relation(fields: [slotId], references: [slotId])
+  planId       String
+  plan         LockerSubscriptionPlan   @relation(fields: [planId], references: [id])
+  startsAt     DateTime
+  endsAt       DateTime
+  status       LockerSubscriptionStatus @default(ACTIVE)
+  endedAt      DateTime?
+  activeSlotId String?                  @unique
+  // Rented in the same request as this listing (the old one-step flow): removing that listing ends the rental, as removing a
+  // listing always freed its locker. NULL for a locker rented on its own or reused for another listing.
+  rentedWithItemId String?
+  createdAt    DateTime                 @default(now())
+  updatedAt    DateTime                 @updatedAt
+
+  items Item[]
+
+  @@index([userId])
+  @@index([slotId, status])
+  @@map("locker_subscriptions")
 }

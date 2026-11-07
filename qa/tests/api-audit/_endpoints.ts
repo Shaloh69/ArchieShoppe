@@ -122,6 +122,10 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Phase 5E E1.1: runs the return-deadline sweep now (settles sales); covered by return-deadline.spec.ts.' },
   { method: 'get', path: '/refunds/does-not-exist/review', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E1.2: the admin return review; covered by refund-review.spec.ts.' },
+  { method: 'get', path: '/subscriptions/mine', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E2: locker subscriptions; covered by subscriptions.spec.ts.' },
+  { method: 'get', path: '/subscriptions/admin/all', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E2: admin subscriptions list; covered by subscriptions.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [

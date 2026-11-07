@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
+import { expireOverdue } from '../services/subscriptionService';
 
 /**
  * Every hour: find items whose locker subscription has expired and the item
@@ -10,6 +11,14 @@ import { broadcastToAdmins } from '../ws/broadcaster';
  */
 export function startSubscriptionExpiryCron(): void {
   cron.schedule('0 * * * *', async () => {
+    // Phase 5E E2: locker subscriptions past their end (docs/decisions/locker-subscriptions.md); the item sweep below stays for
+    // any listing without a subscription.
+    try {
+      const { subscriptionIds } = await expireOverdue();
+      if (subscriptionIds.length) console.log(`[cron] Expired ${subscriptionIds.length} locker subscription(s)`);
+    } catch (err) {
+      console.error('[cron] subscription expiry error:', err);
+    }
     try {
       const expired = await prisma.item.findMany({
         where: {

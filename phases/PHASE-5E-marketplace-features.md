@@ -48,9 +48,10 @@ RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-
 
 ## E2 — Locker subscriptions (owned by the user, several each, reuse or replace)
 
-- [ ] **E2.1 Migration** (local DB first): `LockerSubscription` (user, slot, plan, startsAt, endsAt, status), nullable
+- [x] **E2.1 Migration** DONE 2026-11-08 (`20261108120000_locker_subscriptions`, `..130000_..._rented_with`, applied locally;
+      backfill verified: 3 slot-holding items, 3 linked). (local DB first): `LockerSubscription` (user, slot, plan, startsAt, endsAt, status), nullable
       `Item.lockerSubscriptionId`; backfill one subscription per current listing that holds a slot. Old code paths keep working.
-- [ ] **E2.2 API**: `GET /api/subscriptions/mine`, `POST /api/subscriptions` (rent a locker: charges the plan from the wallet, as the
+- [x] **E2.2 API** DONE 2026-11-08: subscriptions.spec.ts 10/10, full API audit 310/310; docs/decisions/locker-subscriptions.md.: `GET /api/subscriptions/mine`, `POST /api/subscriptions` (rent a locker: charges the plan from the wallet, as the
       listing does today), `POST /:id/renew`, `POST /:id/end`; listing create accepts `lockerSubscriptionId` (reuse: no charge) and
       `replaceItemId` (replace: the old listing ENDED, refused while it has a HELD/REFUND_REQUESTED order). Expiry cron moves to
       subscriptions. API tests: the charge once, reuse charges nothing, replace refused with an open order, two listings racing for

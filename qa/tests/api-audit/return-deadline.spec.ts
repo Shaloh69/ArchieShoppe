@@ -163,7 +163,11 @@ test('race: a return and the deadline at the same moment, exactly one wins; two 
     const swept = [...(await sw1.json()).refundIds, ...(await sw2.json()).refundIds].filter((id: string) => id === refund.id);
     expect(swept.length).toBe(status === 'DENIED' ? 1 : 0);
     // Test housekeeping only: free the locker for the next round (six lockers locally, a sold item keeps its slot).
-    await db().item.update({ where: { id: item.id }, data: { slotId: null } });
+    const freed = await db().item.update({ where: { id: item.id }, data: { slotId: null } });
+    // ...and its rental (Phase 5E E2: a locker someone rents is not free even when empty).
+    if (freed.lockerSubscriptionId) {
+      await db().lockerSubscription.update({ where: { id: freed.lockerSubscriptionId }, data: { status: 'ENDED', activeSlotId: null } });
+    }
   }
   expect([...seen].sort(), 'both outcomes should have been exercised').toEqual(['DENIED', 'PROCESSING']);
 });
