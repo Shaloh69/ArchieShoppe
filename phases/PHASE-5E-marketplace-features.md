@@ -20,7 +20,8 @@ built and tested against fakes (the fake camera server over /ws/camera, the fake
 **Rules that do not relax:** CLAUDE.md §1 (references for every NEW shop page, works + visual gates; admin's NEW pages built from the
 template with 390/768/1440 baselines; admin's existing pages keep their look), §2 (additive backend only: new tables, nullable
 columns, new routes; every new endpoint API-tested before its page: happy path, auth/role, validation, the money or state
-invariant). Money changes get concurrency tests (two requests at once, one wins) like refund-settlement.spec.ts.
+invariant), §1 rule 2a (owner 2026-11-08: every new UI feature or page follows the references and designs already used:
+composed from the gated template, citing the items it reuses). Money changes get concurrency tests (two requests at once, one wins) like refund-settlement.spec.ts.
 
 Design record: `docs/decisions/locker-stock-and-open-recording.md` (subscriptions, reuse/replace, stock, openings, recording, chat,
 admin). Penalties and payments: `docs/decisions/penalties-and-manual-payments.md` (write it in E3/E5 before code).

@@ -151,6 +151,17 @@ No deadline, shortcut, phase file or other instruction overrides them.**
    variant and state) before any page is gated with them: a page may be built on a
    component whose gate is still owed, but the page is not gated until that component is.
    If a gate fails, the item goes on the owed list and is redone until it passes.
+2a. **New UI features and pages follow the references and designs already used** (owner,
+   2026-11-08: "when adding new UI features or pages make sure to follow the References and
+   Designs we Used … Always add that to the Rules"). Every new page, section, panel or
+   control (Phase 5E onwards, any app) is composed from the gated template: the theming tokens
+   in `packages/design-system/`, the gated elements and components, and the references under
+   `design/references/`, with the look of the gated pages it sits beside. No new visual
+   language, no one-off colours, spacing, type or components where a gated one exists. Its
+   `NOTES.md` and `gate.json` `"reuses"` name the template items it composes; only a piece with
+   no template equivalent gets its own reference folder (rule 1), and it is still drawn in
+   the template's style. Admin's NEW pages use the same template; admin's existing pages
+   keep their look.
 3. **A page is never marked `[x]` done in any phase file unless it has a passing
    Playwright visual-regression check**, not just a screenshot you eyeballed. Phase 5
    built the real mechanism for this (`qa/tests/visual/{shop,admin,kiosk}-visual.spec.ts`,

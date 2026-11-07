@@ -285,3 +285,10 @@ definition of done is not met), run `npm run phases`, and report the table. Then
     process on the box whose command line contained `dist.index.js`, a generic compiled-Node
     convention EngiRent's own API plausibly shares; its port-5000 process restarted a few
     minutes later. `docs/decisions/shared-server-process-safety.md` has the full account.
+15. **New UI follows the references and designs already used** (owner, 2026-11-08: "when adding
+    new UI features or pages make sure to follow the References and Designs we Used … Always add
+    that to the Rules"; `CLAUDE.md` §1 rule 2a). Phase 5E adds many surfaces (subscriptions,
+    penalties, chat, stock, the return status, new admin pages); each is composed from the gated
+    template (design-system tokens, gated elements and components, `design/references/`) and
+    names what it reuses in its `NOTES.md` and `gate.json`, so the new features read as part of
+    the redesign rather than bolted on.
