@@ -7,6 +7,7 @@ import { completeOrder } from './orderService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
+import { notify } from './notificationService';
 
 export const requestRefundSchema = z.object({
   orderId: z.string().cuid(),
@@ -252,4 +253,95 @@ export async function getRefundById(refundId: string, userId: string, isAdmin: b
   if (isAdmin) return refund;
   if (refund.sellerId === userId) return { ...refund, order: withoutPersonalCode(refund.order) };
   return { ...refund, order: { ...refund.order, item: withoutSellerCode(refund.order.item) } };
+}
+
+// ── The return deadline (Phase 5E E1.1, 2026-11-08) ─────────────────────────────────────────────────────────────────────
+
+const RETURN_WINDOW_KEY = 'return_window_hours';
+export const RETURN_EXPIRED_NOTE = 'Not returned in time';
+/** A buyer who entered their code at the kiosk this recently is returning the item now: the deadline waits for them. */
+const KIOSK_GRACE_MS = 15 * 60_000;
+
+/** Hours a buyer has, from the refund request, to put the item back in its locker. Platform config, default 24, 1 to 168. */
+export async function getReturnWindowHours(): Promise<number> {
+  const row = await prisma.platformConfig.findUnique({ where: { key: RETURN_WINDOW_KEY } });
+  const h = parseFloat(row?.value ?? '24');
+  return isNaN(h) ? 24 : Math.max(1, Math.min(168, h));
+}
+
+/**
+ * Refunds still REQUESTED (the item never came back) past the return window expire: DENIED with RETURN_EXPIRED_NOTE, the
+ * sale settles as a denied refund does (completeOrder from REFUND_REQUESTED: item SOLD, the seller paid once), buyer and
+ * seller notified. Run by the cron every 5 minutes and by POST /api/refunds/expire-overdue.
+ *
+ * The claim is a conditional update REQUESTED -> DENIED, and markItemReturned's is REQUESTED -> PROCESSING: a return
+ * arriving at the same moment and this sweep cannot both win, and two sweeps cannot both settle. A refund whose buyer entered
+ * the code at the kiosk in the last 15 minutes (the BUYER_KIOSK_ACCESS audit row) is skipped: they are at the locker.
+ * A refund this sweep denied but did not settle (the process died between the two steps) is settled on the next run.
+ * docs/decisions/return-deadline.md.
+ */
+export async function expireUnreturnedRefunds(now = new Date()): Promise<{ windowHours: number; refundIds: string[] }> {
+  const windowHours = await getReturnWindowHours();
+  const cutoff = new Date(now.getTime() - windowHours * 3600_000);
+  const overdue = await prisma.refund.findMany({
+    where: { status: 'REQUESTED', requestedAt: { lt: cutoff } },
+    include: { order: { select: { id: true, slotId: true, item: { select: { title: true } } } } },
+  });
+
+  const refundIds: string[] = [];
+  for (const refund of overdue) {
+    const atKiosk = await prisma.auditLog.findFirst({
+      where: {
+        action: 'BUYER_KIOSK_ACCESS',
+        actor: refund.buyerId,
+        entity: refund.order.slotId,
+        createdAt: { gt: new Date(now.getTime() - KIOSK_GRACE_MS) },
+        metadata: { path: '$.orderId', equals: refund.orderId },
+      },
+      select: { id: true },
+    });
+    if (atKiosk) continue;
+
+    const claimed = await prisma.refund.updateMany({
+      where: { id: refund.id, status: 'REQUESTED' },
+      data: { status: 'DENIED', adminNotes: RETURN_EXPIRED_NOTE, processedAt: now },
+    });
+    if (claimed.count === 0) continue; // returned, decided or swept by someone else first
+
+    await prisma.orderEvent.create({
+      data: { orderId: refund.orderId, event: 'RETURN_EXPIRED', actor: 'SYSTEM', metadata: { refundId: refund.id, windowHours } },
+    });
+    await settleExpired(refund.orderId);
+    await createAuditLog('ORDER', 'SYSTEM', refund.id, 'REFUND_RETURN_EXPIRED', { orderId: refund.orderId, windowHours });
+    broadcastToAdmins({ type: 'REFUND_UPDATE', refundId: refund.id, status: 'DENIED' });
+    await notify({ userId: refund.buyerId, kind: 'REFUND_DECIDED', title: 'Your refund closed: not returned in time',
+      body: `The item was not put back in its locker within ${windowHours} hours of the request, so the sale stands. Your wallet was not changed.`,
+      href: `/orders/${refund.orderId}` });
+    await notify({ userId: refund.sellerId, kind: 'ORDER_COMPLETED', title: 'Your sale is complete',
+      body: `The buyer did not return "${refund.order.item.title}" within the return window, so the sale settled and you were paid.`,
+      href: `/orders/${refund.orderId}` });
+    refundIds.push(refund.id);
+  }
+
+  // Repair: denied by this sweep but never settled (a crash between the two steps).
+  const unsettled = await prisma.refund.findMany({
+    where: { status: 'DENIED', adminNotes: RETURN_EXPIRED_NOTE, order: { status: 'REFUND_REQUESTED' } },
+    select: { orderId: true },
+  });
+  for (const r of unsettled) await settleExpired(r.orderId);
+
+  return { windowHours, refundIds };
+}
+
+async function settleExpired(orderId: string) {
+  try {
+    await completeOrder(orderId, 'SYSTEM', ['REFUND_REQUESTED'], {
+      event: 'ORDER_COMPLETED',
+      description: (title) => `Sale (return window passed): ${title}`,
+      source: 'CRON',
+    });
+  } catch (err) {
+    // 400: already settled by another sweep at the same moment. Anything else is real.
+    if ((err as { status?: number }).status !== 400) throw err;
+  }
 }

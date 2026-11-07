@@ -60,6 +60,11 @@ router.post('/kiosk-return', async (req, res: Response) => {
     res.status(404).json({ message: 'No return in progress for this code' });
     return;
   }
+  if (refund.status !== 'PROCESSING') {
+    // The return deadline closed this refund at the same moment (Phase 5E E1.1): the item does not count as returned.
+    res.status(409).json({ message: 'The return window has closed for this order', refund });
+    return;
+  }
   res.json({ refund, slotId: order.slotId });
 });
 

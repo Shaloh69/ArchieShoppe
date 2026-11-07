@@ -32,7 +32,9 @@ Done in session 10: refund PROCESSING on return + `POST /api/orders/kiosk-return
 RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-process.md, API 4/4); kiosk /return screen written
 (switching and gating it is kiosk work, E10).
 
-- [ ] **E1.1 Return deadline.** A refund REQUESTED whose item is not back within the return window (24 h, a platform config value)
+- [x] **E1.1 Return deadline.** DONE 2026-11-08: `expireUnreturnedRefunds` (cron + admin `POST /api/refunds/expire-overdue`),
+      15-min kiosk grace, kiosk-return 409 on a lost race; return-deadline.spec.ts 5/5 (both race winners seen);
+      docs/decisions/return-deadline.md. A refund REQUESTED whose item is not back within the return window (24 h, a platform config value)
       expires: refund DENIED with note "not returned in time", the sale settles (completeOrder), buyer and seller told. Cron beside
       the hold-release cron, conditional update (an item returned at the same moment wins). API test: the race, the settlement once.
 - [ ] **E1.2 Return review endpoint (admin).** `GET /api/refunds/:id/review`: the drop-off photo, the return photo(s), the vision

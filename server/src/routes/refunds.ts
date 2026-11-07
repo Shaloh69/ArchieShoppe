@@ -14,6 +14,15 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
   res.json(result);
 });
 
+/**
+ * POST /api/refunds/expire-overdue (Phase 5E E1.1, additive, admin only): run the return-deadline sweep now, the same one
+ * the cron runs every 5 minutes. Answers { windowHours, refundIds } (the refunds this call expired).
+ * docs/decisions/return-deadline.md.
+ */
+router.post('/expire-overdue', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
+  res.json(await refundService.expireUnreturnedRefunds());
+});
+
 router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   const isAdmin = req.user!.role === 'ADMIN';
   const refund = await refundService.getRefundById(req.params.id, req.user!.userId, isAdmin);

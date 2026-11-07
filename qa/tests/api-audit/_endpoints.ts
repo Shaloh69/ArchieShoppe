@@ -118,6 +118,8 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
   { method: 'post', path: '/refunds/does-not-exist/process', auth: 'admin', documented: false,
     skipHappyPath: true, invalidBody: {},
     notes: 'Replaces the documented separate /approve and /deny endpoints.' },
+  { method: 'post', path: '/refunds/expire-overdue', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E1.1: runs the return-deadline sweep now (settles sales); covered by return-deadline.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [
