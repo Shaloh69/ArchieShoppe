@@ -9,7 +9,8 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 
-import { LiveTopUpForm, TopUpForm, type TopUpOptions } from "@/components/top-up-form/top-up-form";
+import { ProofForm } from "@/components/top-up-form/proof-form";
+import { LiveTopUpForm, TopUpForm, TopUpReceipt, type TopUpOptions } from "@/components/top-up-form/top-up-form";
 import { useAuth } from "@/contexts/auth-context";
 import type { ApiTopUpResponse } from "@/lib/api-client";
 
@@ -27,6 +28,34 @@ const RECEIPT: ApiTopUpResponse = {
 };
 
 const never = () => new Promise<ApiTopUpResponse>(() => {});
+const QR = "/harness/proofs/qr.png";
+const neverSend = () => new Promise<void>(() => {});
+const SCREENSHOT = () => new File([new Uint8Array([137, 80, 78, 71])], "receipt.png", { type: "image/png" });
+
+/** A proof form that fills itself and presses send once, so its state is drawn without a click from the capture. */
+function ProofPressed({ id, label, reference, withFile, onSend, rejectedReason }: { id: string; label: string; reference: string; withFile: boolean; onSend: () => Promise<void>; rejectedReason?: string }) {
+  useEffect(() => {
+    const root = document.querySelector(`[data-frame="${id}"]`);
+    const input = root?.querySelector<HTMLInputElement>('input[name="gcashReference"]');
+    const file = root?.querySelector<HTMLInputElement>('input[name="proof"]');
+    if (input) {
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, reference);
+      input.dispatchEvent(new Event("input", { bubbles: true }));
+    }
+    if (file && withFile) {
+      const dt = new DataTransfer();
+      dt.items.add(SCREENSHOT());
+      file.files = dt.files;
+      file.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    setTimeout(() => root?.querySelector<HTMLButtonElement>("[data-proof-submit]")?.click(), 50);
+  }, [id, reference, withFile]);
+  return (
+    <Frame id={id} label={label}>
+      <ProofForm data-proof-for={id} onSend={onSend} rejectedReason={rejectedReason} />
+    </Frame>
+  );
+}
 const refuse = (status: number, message: string) => () => Promise.reject(Object.assign(new Error(message), { status }));
 
 function Frame({ id, label, children }: { id: string; label: string; children: ReactNode }) {
@@ -111,6 +140,16 @@ export default function TopUpFormHarness() {
             <Frame id="receipt" label="the receipt after a request">
               <TopUpForm options={OPTIONS} receipt={RECEIPT} onRequest={never} />
             </Frame>
+            <Frame id="receipt-qr" label="the receipt with the shop's GCash QR and the proof form (Phase 5E E6.2)">
+              <TopUpReceipt receipt={RECEIPT} qrUrl={QR} onProof={neverSend} />
+            </Frame>
+            <Frame id="receipt-sent" label="the receipt once the proof is sent">
+              <TopUpReceipt receipt={RECEIPT} qrUrl={QR} onProof={neverSend} proofSent />
+            </Frame>
+            <ProofPressed id="proof-empty" label="proof: nothing filled in" reference="" withFile={false} onSend={neverSend} />
+            <ProofPressed id="proof-rejected" label="proof: the last one was not accepted" reference="" withFile={false} onSend={neverSend} rejectedReason="The screenshot is cut off at the amount." />
+            <ProofPressed id="proof-sending" label="proof: sending" reference="1029 384 756 123" withFile onSend={neverSend} />
+            <ProofPressed id="proof-refused" label="proof: refused, one already waits (409)" reference="1029384756123" withFile onSend={() => Promise.reject(Object.assign(new Error("A proof for this payment is already waiting to be checked"), { status: 409 }))} />
           </div>
         </section>
       )}

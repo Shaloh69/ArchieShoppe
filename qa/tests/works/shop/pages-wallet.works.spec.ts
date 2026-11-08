@@ -53,6 +53,52 @@ test.describe('wallet', () => {
     expect(await world.balance(buyer)).toBeCloseTo(before + 250, 2);
   });
 
+  test('E6.2: the receipt shows the QR; a GCash proof is checked, sent, and shown on its request; a rejected one says why and goes again', async ({ page, api, buyer, world }) => {
+    const admin = await world.asAdmin();
+    const png = { name: 'gcash-qr.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') };
+    const qrUrl = (await (await api.put('/api/payments/options', { headers: admin, multipart: { qr: png } })).json()).qrUrl;
+    await loginUI(page, buyer);
+    await page.goto(`${WALLET}?tab=topup`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const form = page.locator('[data-top-up-form], form').filter({ has: page.locator('input[name="amount"]') }).first();
+    await form.locator('input[name="amount"]').fill('150');
+    await form.locator('[data-top-up-submit]').click();
+    const receipt = page.locator('[data-top-up="receipt"]');
+    await expect(receipt.locator('[data-pay-qr]')).toHaveAttribute('src', qrUrl);
+    await expect(receipt.locator('[data-pay-amount]')).toHaveText('₱150.00');
+
+    // Checked before anything is sent.
+    await receipt.locator('[data-proof-submit]').click();
+    await expect(receipt.getByText('Enter the reference number from your GCash receipt').first()).toBeVisible();
+    await expect(receipt.getByText('Choose the screenshot of your GCash receipt').first()).toBeVisible();
+    expect(await db().paymentProof.count({ where: { userId: buyer.id } })).toBe(0);
+
+    const ref = `61${Date.now().toString().slice(-11)}`;
+    await receipt.locator('input[name="gcashReference"]').fill(ref.replace(/(\d{4})(\d{3})/, '$1 $2 '));
+    await receipt.locator('input[name="proof"]').setInputFiles(png);
+    await receipt.locator('[data-proof-submit]').click();
+    await expect(receipt.locator('[data-receipt-proof="sent"]')).toBeVisible({ timeout: 20_000 });
+    const proof = await db().paymentProof.findFirstOrThrow({ where: { userId: buyer.id } });
+    expect(proof).toMatchObject({ kind: 'TOPUP', status: 'SUBMITTED', gcashReference: ref });
+    expect(Number(proof.amount)).toBe(150);
+
+    // The request row says it is being checked; an admin rejects it with a reason; the row says why and sends again.
+    await page.reload();
+    await ready(page);
+    const row = page.locator(`[data-request="${proof.topUpId}"]`);
+    await expect(row.locator('[data-request-proof="sent"]')).toContainText(ref);
+    await api.post(`/api/payments/proofs/${proof.id}/reject`, { headers: admin, data: { reason: 'The amount is cut off.' } });
+    await page.reload();
+    await ready(page);
+    await expect(row.locator('[data-request-proof="rejected"]')).toContainText('The amount is cut off.');
+    await row.locator('[data-request-proof-open]').click();
+    await row.locator('input[name="gcashReference"]').fill(ref);
+    await row.locator('input[name="proof"]').setInputFiles(png);
+    await row.locator('[data-proof-submit]').click();
+    await expect(row.locator('[data-request-proof="sent"]')).toBeVisible({ timeout: 20_000 });
+    expect(await db().paymentProof.count({ where: { topUpId: proof.topUpId, status: 'SUBMITTED' } })).toBe(1);
+  });
+
   test('a cash-out request is a row and lowers the balance', async ({ page, buyer, world }) => {
     await world.fund(buyer, 400);
     const before = await world.balance(buyer);

@@ -9,7 +9,7 @@
 // banner every shop page shows under the nav while the user owes something or is on hold.
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { Button } from "@/components/button/button";
 import { formatDeadline } from "@/components/code-display/code-display";
@@ -23,7 +23,8 @@ import { StatusPill } from "@/components/status-pill/status-pill";
 import { showToast } from "@/components/toast/toast";
 import { useAuth } from "@/contexts/auth-context";
 import { useMyPenalties } from "@/components/hold-banner/hold-banner";
-import { penaltiesApi, type ApiPenalty } from "@/lib/api-client";
+import { PayToPanel, ProofForm } from "@/components/top-up-form/proof-form";
+import { paymentsApi, penaltiesApi, type ApiPaymentOptions, type ApiPenalty } from "@/lib/api-client";
 
 import "../shop-lockers/shop-lockers.css";
 import "./shop-penalties.css";
@@ -39,7 +40,37 @@ export const KIND_WORD: Record<string, string> = {
   ADMIN_ISSUED: "Issued by an admin",
 };
 
-function Row({ p, onPay }: { p: ApiPenalty; onPay: (p: ApiPenalty) => void }) {
+/** Phase 5E E6.2: paying a penalty by GCash: the QR and amount, then the proof (docs/decisions/gcash-qr-and-proofs.md). */
+function GcashPay({ p, options, onSent }: { p: ApiPenalty; options: ApiPaymentOptions | null; onSent: () => void }) {
+  return (
+    <div className="pen-gcash" data-penalty-gcash="">
+      {options && <PayToPanel amount={Number(p.amount)} payTo={options} />}
+      <ProofForm
+        data-proof-for={p.id}
+        rejectedReason={p.proof?.status === "REJECTED" ? p.proof.rejectReason : undefined}
+        onSend={async (gcashRef, file) => {
+          await paymentsApi.penaltyProof(p.id, gcashRef, file);
+          showToast({ tone: "success", title: "Proof sent", detail: "An admin checks it against GCash, then marks the penalty paid." });
+          onSent();
+        }}
+      />
+    </div>
+  );
+}
+
+function Row({
+  p,
+  onPay,
+  options,
+  onChanged,
+}: {
+  p: ApiPenalty;
+  onPay: (p: ApiPenalty) => void;
+  options?: ApiPaymentOptions | null;
+  onChanged?: () => void;
+}) {
+  const [gcash, setGcash] = useState(p.proof?.status === "REJECTED");
+  const waiting = p.status === "OPEN" && p.proof?.status === "SUBMITTED";
   return (
     <li className="locker-row surface-raised pen-row" data-penalty={p.id} data-status={p.status}>
       <div className="locker-badge pen-plate" aria-hidden>
@@ -56,16 +87,27 @@ function Row({ p, onPay }: { p: ApiPenalty; onPay: (p: ApiPenalty) => void }) {
         </p>
         <p className="type-body-sm text-paper-11">
           {formatDeadline(p.createdAt)}
-          {p.status === "PAID" && p.paidAt ? ` · paid ${formatDeadline(p.paidAt)}` : ""}
+          {p.status === "PAID" && p.paidAt ? ` · paid ${formatDeadline(p.paidAt)}${p.paidVia === "GCASH" ? " by GCash" : p.paidVia === "WALLET" ? " from your wallet" : ""}` : ""}
           {p.status === "WAIVED" ? " · waived by an admin" : ""}
         </p>
-        {p.status === "OPEN" && (
+        {waiting && (
+          <p className="type-body-sm font-semibold" data-penalty-proof="sent">
+            GCash proof sent (ref {p.proof?.gcashReference}). An admin is checking it.
+          </p>
+        )}
+        {p.status === "OPEN" && !waiting && (
           <div className="locker-actions">
             <Button size="sm" onClick={() => onPay(p)} data-penalty-pay="">
               Pay {formatPeso(Number(p.amount))} from my wallet
             </Button>
+            {!gcash && (
+              <Button size="sm" variant="secondary" onClick={() => setGcash(true)} data-penalty-gcash-open="">
+                Pay by GCash
+              </Button>
+            )}
           </div>
         )}
+        {p.status === "OPEN" && !waiting && gcash && <GcashPay p={p} options={options ?? null} onSent={() => onChanged?.()} />}
       </div>
     </li>
   );
@@ -76,6 +118,13 @@ export function ShopPenalties() {
   const { state, reload } = useMyPenalties(!!user);
   const [paying, setPaying] = useState<ApiPenalty | null>(null);
   const [asking, setAsking] = useState(false);
+  const [options, setOptions] = useState<ApiPaymentOptions | null>(null);
+
+  // The GCash QR and account for "Pay by GCash"; the page works without them (the number is then not shown).
+  useEffect(() => {
+    if (!user) return;
+    paymentsApi.options().then(setOptions, () => setOptions(null));
+  }, [user]);
 
   const gate = authLoading ? "loading" : !user ? "signed-out" : state.kind;
   const data = state.kind === "ready" ? state.data : null;
@@ -163,7 +212,7 @@ export function ShopPenalties() {
             ) : (
               <ul className="lockers-list" data-penalties-count={open.length}>
                 {open.map((p) => (
-                  <Row key={p.id} p={p} onPay={setPaying} />
+                  <Row key={p.id} p={p} onPay={setPaying} options={options} onChanged={() => void reload()} />
                 ))}
               </ul>
             )}

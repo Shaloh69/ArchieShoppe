@@ -48,6 +48,32 @@ test('an owed penalty is listed, the banner shows, Pay takes it from the wallet 
   expect(await world.balance(buyer)).toBeCloseTo(before - 40, 2);
 });
 
+test('E6.2: Pay by GCash: the QR and amount, the proof sent, the row says it is being checked and the wallet button is gone; accepted, it is paid by GCash', async ({ page, api, buyer, world }) => {
+  const admin = await world.asAdmin();
+  const png = { name: 'receipt.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64') };
+  const p = (await (await api.post('/api/penalties/admin', { headers: admin, data: { userId: buyer.id, kind: 'LOCKER_LEFT_OPEN', amount: 40, reason: 'Locker S-02 left open (works GCash)' } })).json()).penalty;
+  await loginUI(page, buyer);
+  await page.goto(PENALTIES, { waitUntil: 'load', timeout: 60_000 });
+  await ready(page);
+  const row = page.locator(`[data-penalty="${p.id}"]`);
+  await row.locator('[data-penalty-gcash-open]').click();
+  await expect(row.locator('[data-pay-amount]')).toHaveText('₱40.00');
+  const ref = `62${Date.now().toString().slice(-11)}`;
+  await row.locator('input[name="gcashReference"]').fill(ref);
+  await row.locator('input[name="proof"]').setInputFiles(png);
+  await row.locator('[data-proof-submit]').click();
+  await expect(row.locator('[data-penalty-proof="sent"]')).toContainText(ref, { timeout: 20_000 });
+  await expect(row.locator('[data-penalty-pay]')).toHaveCount(0);
+  const proof = await db().paymentProof.findFirstOrThrow({ where: { penaltyId: p.id } });
+  expect(proof).toMatchObject({ kind: 'PENALTY', status: 'SUBMITTED', gcashReference: ref });
+
+  await api.post(`/api/payments/proofs/${proof.id}/accept`, { headers: admin });
+  await page.reload();
+  await ready(page);
+  await expect(page.locator(`[data-penalty="${p.id}"][data-status="PAID"]`)).toContainText('by GCash');
+  expect(await db().penalty.findUniqueOrThrow({ where: { id: p.id } })).toMatchObject({ status: 'PAID', paidVia: 'GCASH' });
+});
+
 test('a held account: the hold block, asking for a review is recorded, buying is refused with the hold message', async ({ page, api, buyer, seller, world }) => {
   const admin = await world.asAdmin();
   for (const reason of ['A different item came back', 'Again a different item']) {

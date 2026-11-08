@@ -8,6 +8,8 @@
 
 import { useEffect, useState } from "react";
 
+import { Button } from "@/components/button/button";
+
 import { LiveCashoutForm } from "@/components/cashout-form/cashout-form";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
@@ -15,11 +17,12 @@ import { ListSkeleton } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { TabPanel, Tabs, useUrlParam } from "@/components/tabs/tabs";
+import { ProofForm } from "@/components/top-up-form/proof-form";
 import { LiveTopUpForm } from "@/components/top-up-form/top-up-form";
 import { TopUpSuccessCard, useTopUpWatch } from "@/components/topup-success/topup-success";
 import { WalletBalance, useWalletBalance } from "@/components/wallet-balance/wallet-balance";
 import { useAuth } from "@/contexts/auth-context";
-import { walletApi, type ApiCashoutRequest, type ApiTopUpPayment, type ApiWalletTxn } from "@/lib/api-client";
+import { paymentsApi, walletApi, type ApiCashoutRequest, type ApiTopUpPayment, type ApiWalletTxn } from "@/lib/api-client";
 
 import "./shop-wallet.css";
 
@@ -36,6 +39,7 @@ export const LEDGER: Record<string, { label: string; sign: 1 | -1 | 0 }> = {
   COMMISSION: { label: "Service fee", sign: -1 },
   SLOT_RENTAL: { label: "Locker rental", sign: -1 },
   CASHOUT: { label: "Cash-out", sign: -1 },
+  PENALTY: { label: "Penalty paid", sign: -1 },
   HOLD: { label: "Held for a purchase", sign: 0 },
   RELEASE: { label: "Hold released", sign: 0 },
 };
@@ -97,6 +101,47 @@ function Ledger({ enabled, version }: { enabled: boolean; version: number }) {
   );
 }
 
+/**
+ * Phase 5E E6.2: where a waiting top-up's GCash proof stands: none sent (send it), sent (being checked), not accepted (why, and send
+ * it again). An accepted proof needs no line: the request itself says "Added".
+ */
+function TopUpProofLine({ r, onSent }: { r: ApiTopUpPayment; onSent: () => void }) {
+  const [open, setOpen] = useState(false);
+  if (r.status !== "pending") return null;
+  const proof = r.proof ?? null;
+  if (proof?.status === "SUBMITTED")
+    return (
+      <p className="type-body-sm text-paper-11 wallet-proof" data-request-proof="sent">
+        Proof sent (ref {proof.gcashReference}). An admin is checking it.
+      </p>
+    );
+  const rejected = proof?.status === "REJECTED";
+  return (
+    <div className="wallet-proof" data-request-proof={rejected ? "rejected" : "none"}>
+      {!open ? (
+        <>
+          <p className={`type-body-sm ${rejected ? "text-critical-11" : "text-paper-11"}`}>
+            {rejected ? `Your proof was not accepted: ${proof?.rejectReason ?? ""}` : "Paid already? Send the GCash reference and a screenshot so an admin can approve it sooner."}
+          </p>
+          <Button size="sm" variant="secondary" onClick={() => setOpen(true)} data-request-proof-open="">
+            {rejected ? "Send it again" : "Send the proof"}
+          </Button>
+        </>
+      ) : (
+        <ProofForm
+          data-proof-for={r.id}
+          rejectedReason={rejected ? proof?.rejectReason : undefined}
+          onSend={async (gcashRef, file) => {
+            await paymentsApi.topUpProof(r.id, gcashRef, file);
+            setOpen(false);
+            onSent();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabled: boolean; version: number }) {
   const [state, retry] = useLoad<(ApiTopUpPayment | ApiCashoutRequest)[]>(
     async () => (kind === "topup" ? (await walletApi.payments({ limit: "10" })).payments : (await walletApi.myCashouts({ limit: "10" })).requests),
@@ -112,14 +157,15 @@ function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabl
         const topup = kind === "topup";
         const when_ = topup ? (r as ApiTopUpPayment).createdAt : (r as ApiCashoutRequest).requestedAt;
         return (
-          <li key={r.id} className="ledger-row surface-raised" data-request={r.id}>
+          <li key={r.id} className="ledger-row surface-raised wallet-request" data-request={r.id}>
             <span className="ledger-text">
               <span className="type-body font-semibold tnum">{formatPeso(Number(r.amount))}</span>
               <span className="type-body-sm text-paper-11">
-                {topup ? "GCash top-up" : `${(r as ApiCashoutRequest).method} to ${(r as ApiCashoutRequest).accountNumber}`} · {when(when_)}
+                {topup ? `GCash top-up ${(r as ApiTopUpPayment).checkoutSessionId}` : `${(r as ApiCashoutRequest).method} to ${(r as ApiCashoutRequest).accountNumber}`} · {when(when_)}
               </span>
             </span>
             <StatusPill kind={kind === "topup" ? "topup" : "cashout"} status={topup ? r.status : r.status} size="sm" />
+            {topup && <TopUpProofLine r={r as ApiTopUpPayment} onSent={retry} />}
           </li>
         );
       })}

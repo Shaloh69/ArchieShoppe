@@ -18,7 +18,9 @@ import { ErrorSummary, FormActions, FormField, FormLayout, type FormErrorItem } 
 import { formatPeso } from "@/components/price/price";
 import { StateBlock, isOffline, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { TextField } from "@/components/text-field/text-field";
-import { walletApi, type ApiPaymentOptions, type ApiTopUpResponse } from "@/lib/api-client";
+import { paymentsApi, walletApi, type ApiPaymentOptions, type ApiTopUpResponse } from "@/lib/api-client";
+
+import { PayToPanel, ProofForm, type PayTo } from "./proof-form";
 
 import "./top-up-form.css";
 
@@ -26,7 +28,7 @@ export const WALLET_HREF = "/wallet";
 export const PRESETS = [100, 200, 500, 1000, 2000, 5000] as const;
 
 export type TopUpOptions = Pick<ApiPaymentOptions, "minAmount" | "maxAmount"> &
-  Partial<Pick<ApiPaymentOptions, "channel" | "accountName" | "accountNumber" | "confirmWindow">>;
+  Partial<Pick<ApiPaymentOptions, "channel" | "accountName" | "accountNumber" | "confirmWindow" | "qrUrl">>;
 
 const pesos0 = (n: number) => formatPeso(n).replace(/\.00$/, "");
 
@@ -49,11 +51,13 @@ export interface TopUpFormProps {
   initialAmount?: string;
   /** Draws the form with its request already sent (the harness). */
   receipt?: ApiTopUpResponse;
+  /** Phase 5E E6.2: sends the GCash proof for the request just made (the receipt shows the form when given). */
+  onProof?: (topUpId: string, gcashReference: string, screenshot: File) => Promise<void>;
   className?: string;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function TopUpForm({ options, onRequest, initialAmount = "", receipt: held, className = "", ...data }: TopUpFormProps) {
+export function TopUpForm({ options, onRequest, initialAmount = "", receipt: held, onProof, className = "", ...data }: TopUpFormProps) {
   const [amount, setAmount] = useState(initialAmount);
   const [fieldError, setFieldError] = useState("");
   const [refusal, setRefusal] = useState("");
@@ -95,6 +99,8 @@ export function TopUpForm({ options, onRequest, initialAmount = "", receipt: hel
     return (
       <TopUpReceipt
         receipt={receipt}
+        qrUrl={options.qrUrl}
+        onProof={onProof ? (ref, file) => onProof(receipt.id, ref, file) : undefined}
         onAnother={() => {
           setReceipt(undefined);
           setAmount("");
@@ -183,11 +189,20 @@ export function TopUpForm({ options, onRequest, initialAmount = "", receipt: hel
 export function TopUpReceipt({
   receipt,
   onAnother,
+  qrUrl,
+  onProof,
+  proofSent: sentAlready = false,
   className = "",
   ...data
 }: {
   receipt: ApiTopUpResponse;
   onAnother?: () => void;
+  /** Phase 5E E6.2: the shop's GCash QR, shown with the amount and account. */
+  qrUrl?: string | null;
+  /** Phase 5E E6.2: sends the GCash proof; the receipt shows the proof form when given. */
+  onProof?: (gcashReference: string, screenshot: File) => Promise<void>;
+  /** Draws the receipt with its proof already sent (the harness). */
+  proofSent?: boolean;
   className?: string;
   [data: `data-${string}`]: string | undefined;
 }) {
@@ -197,6 +212,8 @@ export function TopUpReceipt({
   const i = receipt.instructions;
   const shown = useRef<HTMLDivElement>(null);
   const prefixed = /^UT-/.test(ref) && isCode(ref.slice(3));
+  const [proofSent, setProofSent] = useState(sentAlready);
+  const payTo: PayTo = { channel: i.channel, accountName: i.accountName, accountNumber: i.accountNumber, qrUrl };
 
   return (
     <section className={`topup-receipt ${className}`} data-top-up="receipt" data-receipt-reference={ref} aria-labelledby="topup-receipt-title" {...data}>
@@ -221,20 +238,29 @@ export function TopUpReceipt({
       </div>
 
       <h3 className="type-title-3">What happens next</h3>
-      <dl className="topup-rows" data-receipt-rows="">
-        <div>
-          <dt>Send it to</dt>
-          <dd>
-            {i.accountName ?? "The shop's GCash account"}
-            {i.accountNumber ? `, ${i.accountNumber}` : ""}
-          </dd>
-        </div>
-        <div>
-          <dt>Approval</dt>
-          <dd>{i.confirmWindow}</dd>
-        </div>
-      </dl>
-      <p className="type-body">Your balance changes when an admin approves it. Until then it shows under “Waiting for approval” in your wallet.</p>
+      <PayToPanel amount={Number(receipt.amount)} payTo={payTo} data-receipt-rows="" />
+      {onProof &&
+        (proofSent ? (
+          <p className="type-body font-semibold" role="status" data-receipt-proof="sent">
+            Proof sent. An admin checks it against {i.channel} {i.confirmWindow}; your balance changes when they approve it.
+          </p>
+        ) : (
+          <section className="topup-proof" aria-labelledby="topup-proof-title" data-receipt-proof="form">
+            <h3 id="topup-proof-title" className="type-title-4">
+              When you have paid, send the proof
+            </h3>
+            <ProofForm
+              data-proof-for={receipt.id}
+              onSend={async (gcashRef, file) => {
+                await onProof(gcashRef, file);
+                setProofSent(true);
+              }}
+            />
+          </section>
+        ))}
+      <p className="type-body">
+        Approval: {i.confirmWindow}. Your balance changes when an admin approves it. Until then it shows under “Waiting for approval” in your wallet.
+      </p>
       <div className="topup-receipt-actions">
         <ButtonLink href={WALLET_HREF} data-receipt-wallet="">
           Back to wallet
@@ -287,5 +313,15 @@ export function LiveTopUpForm(props: { className?: string }) {
     );
   }
   if (!options) return <p className="type-body-sm text-paper-11" data-top-up="loading">Loading the top-up form…</p>;
-  return <TopUpForm options={options} onRequest={(c) => walletApi.topUp({ amount: c })} {...props} data-live-topup="" />;
+  return (
+    <TopUpForm
+      options={options}
+      onRequest={(c) => walletApi.topUp({ amount: c })}
+      onProof={async (id, gcashRef, file) => {
+        await paymentsApi.topUpProof(id, gcashRef, file);
+      }}
+      {...props}
+      data-live-topup=""
+    />
+  );
 }

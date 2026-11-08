@@ -358,6 +358,10 @@ export interface ApiPenalty {
   createdAt: string;
   paidAt: string | null;
   waivedAt: string | null;
+  /** "WALLET" or "GCASH" once paid. */
+  paidVia?: string | null;
+  /** Phase 5E E6: the latest GCash proof sent for this penalty, if any. */
+  proof?: ApiPaymentProof | null;
 }
 
 export interface MyPenalties {
@@ -658,6 +662,8 @@ export interface ApiPaymentOptions {
   channel: string;
   accountName: string | null;
   accountNumber: string | null;
+  /** Phase 5E E6: the shop's GCash QR (a /media path), when an admin uploaded one. */
+  qrUrl?: string | null;
   confirmWindow: string;
   minAmount: number;
   maxAmount: number;
@@ -694,7 +700,35 @@ export interface ApiTopUpPayment {
   paymentMethod: "manual" | "checkout" | "qrph" | string;
   createdAt: string;
   completedAt?: string | null;
+  /** Phase 5E E6: the latest GCash proof sent for this top-up, if any. */
+  proof?: ApiPaymentProof | null;
 }
+
+/** Phase 5E E6: a GCash reference + screenshot sent for a top-up or a penalty (docs/decisions/gcash-qr-and-proofs.md). */
+export interface ApiPaymentProof {
+  id: string;
+  status: "SUBMITTED" | "ACCEPTED" | "REJECTED";
+  gcashReference: string;
+  proofUrl: string;
+  rejectReason: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+}
+
+function proofForm(gcashReference: string, screenshot: File) {
+  const form = new FormData();
+  form.set("gcashReference", gcashReference);
+  form.set("proof", screenshot);
+  return form;
+}
+
+export const paymentsApi = {
+  options: () => apiFetch<ApiPaymentOptions>("/api/payments/options"),
+  topUpProof: (topUpId: string, gcashReference: string, screenshot: File) =>
+    apiFetch<{ proof: ApiPaymentProof }>(`/api/payments/top-ups/${topUpId}/proof`, { method: "POST", body: proofForm(gcashReference, screenshot) }),
+  penaltyProof: (penaltyId: string, gcashReference: string, screenshot: File) =>
+    apiFetch<{ proof: ApiPaymentProof }>(`/api/payments/penalties/${penaltyId}/proof`, { method: "POST", body: proofForm(gcashReference, screenshot) }),
+};
 
 export interface ApiCashoutRequest {
   id: string;

@@ -132,4 +132,55 @@
     flex-wrap: wrap;
     gap: var(--spacing-sp-3);
   }
+
+  /* Phase 5E E6.2: paying by GCash with a proof (proof-form.tsx). The QR sits in the summary panel's tint; the screenshot field
+     is the sell form's photo box. */
+  .topup-payto {
+    display: grid;
+    gap: var(--spacing-sp-4);
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--spacing-sp-5);
+    border: 1px solid var(--color-paper-6);
+    border-radius: var(--radius-card);
+    background-color: var(--color-paper-2);
+  }
+
+  @media (min-width: 768px) {
+    .topup-payto[data-pay-to="qr"] {
+      grid-template-columns: 10rem minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+
+  .topup-qr {
+    width: 10rem;
+    aspect-ratio: 1;
+    object-fit: contain;
+    padding: var(--spacing-sp-2);
+    border-radius: var(--radius-control);
+    background: #fff;
+    box-shadow: inset 0 0 0 1px var(--color-paper-6);
+  }
+
+  .topup-proof {
+    display: grid;
+    gap: var(--spacing-sp-4);
+  }
+
+  .topup-proof-rejected {
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-control);
+    background: var(--color-critical-3);
+    color: var(--color-critical-11);
+  }
+
+  .topup-proof-file {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-2);
+    padding: var(--spacing-sp-4);
+    border: 1px dashed var(--color-paper-8);
+    border-radius: var(--radius-card);
+    background: var(--color-paper-1);
+  }
 }
