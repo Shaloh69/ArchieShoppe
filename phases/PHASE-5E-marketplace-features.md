@@ -104,7 +104,8 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 - [x] **E5.1 Migration + API** DONE 2026-11-08 (`20261108160000_stock`; stock.spec.ts 4/4 incl. the oversell race; API audit 331/331): nullable `Item.stock`, `Order.quantity`; purchase decrements stock conditionally (stock ≥ qty), the
       item is PENDING/SOLD only at 0; payouts and refunds per order; a refund returns its units when the item is back. API tests: the
       oversell race (two buyers, last unit), settlement and refunds with quantity.
-- [ ] **E5.2 Stock counts**: `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk
+- [x] **E5.2 Stock counts** DONE 2026-11-08 (`20261108170000_stock_counts`; restock, count, reports with the openings since the last
+      count, resolve with a STOCK_SHORTFALL penalty; stock-counts.spec.ts 3/3): `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk
       returns, from the shop with the opening recorded when the kiosk is back); a shortfall opens a report with the openings since the
       last count and their recordings. API tests.
 - [ ] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.

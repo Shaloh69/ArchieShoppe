@@ -1,4 +1,5 @@
 import { Router, Response, Request } from 'express';
+import * as stockService from '../services/stockService';
 import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
@@ -38,6 +39,30 @@ router.post('/verify-seller-code', async (req, res: Response) => {
     await recordOpening({ slotId: item.slotId!, role: 'SELLER', userId: item.sellerId, itemId: item.id, delivered: unlocked });
   }
   res.json({ item, unlocked });
+});
+
+// Phase 5E E5.2 (docs/decisions/locker-stock.md): the seller's stock tools for a stocked listing.
+router.post('/:id/restock', authenticate, async (req: AuthRequest, res: Response) => {
+  const add = Number(req.body?.add);
+  if (!Number.isInteger(add) || add < 1 || add > 999) {
+    res.status(400).json({ message: 'add must be a whole number from 1 to 999' });
+    return;
+  }
+  res.json({ item: await stockService.restock(req.params.id, req.user!.userId, add) });
+});
+
+router.post('/:id/stock/count', authenticate, async (req: AuthRequest, res: Response) => {
+  const counted = Number(req.body?.counted);
+  if (!Number.isInteger(counted) || counted < 0 || counted > 9999) {
+    res.status(400).json({ message: 'counted must be a whole number, 0 or more' });
+    return;
+  }
+  const note = typeof req.body?.note === 'string' ? req.body.note.trim().slice(0, 500) : undefined;
+  res.json({ count: await stockService.count(req.params.id, req.user!.userId, counted, note || undefined) });
+});
+
+router.get('/:id/stock', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json(await stockService.view(req.params.id, req.user!.userId));
 });
 
 router.get('/', async (req: Request, res: Response) => {

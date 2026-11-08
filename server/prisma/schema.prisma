@@ -611,3 +611,31 @@ model LockerOpening {
   @@index([recordingStatus])
   @@map("locker_openings")
 }
+
+// Phase 5E E5.2 (docs/decisions/locker-stock.md): a seller's count at the locker. A shortfall is a report (OPEN) for an admin,
+// with the locker's openings since the previous count (read from locker_openings, not copied).
+enum StockCountStatus {
+  NONE
+  OPEN
+  RESOLVED
+}
+
+model StockCount {
+  id           String           @id @default(cuid())
+  itemId       String
+  sellerId     String
+  expected     Int
+  counted      Int
+  shortfall    Int
+  status       StockCountStatus @default(NONE)
+  note         String?          @db.Text
+  resolvedById String?
+  resolvedAt   DateTime?
+  resolveNote  String?          @db.Text
+  penaltyId    String?
+  createdAt    DateTime         @default(now())
+
+  @@index([itemId, createdAt])
+  @@index([status])
+  @@map("stock_counts")
+}
