@@ -25,6 +25,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { wishlistApi, type ApiUser } from "@/lib/api-client";
 
 import "./nav.css";
+import { AccountHoldBanner } from "@/components/hold-banner/hold-banner";
 
 // ── what goes where ───────────────────────────────────────────────────────────
 
@@ -295,6 +296,8 @@ export function SiteNav({ placement = "page" }: { placement?: Placement }) {
   return (
     <>
       <TopBar session={session} savedCount={saved} pathname={pathname} placement={placement} data-site-nav="top" />
+      {/* Phase 5E E3.3: owed penalties or a hold on the account (renders nothing otherwise). */}
+      {placement === "page" && <AccountHoldBanner />}
       <TabBar session={session} pathname={pathname} placement={placement} data-site-nav="tabs" />
     </>
   );

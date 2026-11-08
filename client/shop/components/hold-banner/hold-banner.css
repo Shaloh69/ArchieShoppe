@@ -1,0 +1,7 @@
+/* Reference: design/references/pages/shop-penalties/ (the banner is components/connection-banner's band, caution tone). */
+
+@layer components {
+  .hold-banner .hold-inner { grid-template-areas: "glyph text"; }
+  .hold-link { font-weight: 600; color: var(--color-paper-12); text-decoration: underline; text-underline-offset: 2px; }
+  .hold-link:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; border-radius: var(--radius-xs); }
+}

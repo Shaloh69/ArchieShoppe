@@ -41,3 +41,12 @@ It is drawn like My lockers (pages/shop-lockers) and My listings.
 reason; Pay takes it from the wallet once (the DB row PAID, one PENALTY entry, the balance down); a short wallet is refused with
 nothing moved; a held user sees the banner and the hold block, asks for a review (recorded in the DB), and buying is refused with
 the hold message; signed out shows the log-in block.
+
+## Reference comparison
+
+Read 2026-11-08 (24 baselines at 390/768/1440) against pages/shop-lockers (the gated sibling it reuses) and
+components/connection-banner: the same head, stat strip (owed / to pay / paid so far) and raised rows with a plate at the left
+(the amount, caution while owed), past items under their own heading; the banner under the nav is connection-banner's band in
+its caution tone (glyph tile, bold line, a sentence and a "See why" link), and the in-page hold block uses the same caution-2
+ground (measured: rgb(255, 246, 240) for both). The banner renders only while the user owes something or is on hold, so every
+other shop page's baselines are unchanged (the gate's full shop suite checks it).

@@ -316,6 +316,32 @@ export const configApi = {
   platformFee: () => apiFetch<{ feePct: number }>("/api/config/platform-fee"),
 };
 
+/** Phase 5E E3: penalties (docs/decisions/penalties-and-manual-payments.md). */
+export const penaltiesApi = {
+  mine: () => apiFetch<MyPenalties>("/api/penalties/mine"),
+  pay: (id: string) => apiFetch<{ penalty: ApiPenalty }>(`/api/penalties/${id}/pay`, { method: "POST" }),
+  requestReview: () => apiFetch<MyPenalties>("/api/penalties/review-request", { method: "POST" }),
+};
+
+export interface ApiPenalty {
+  id: string;
+  kind: string;
+  amount: string;
+  status: "OPEN" | "PAID" | "WAIVED";
+  reason: string;
+  createdAt: string;
+  paidAt: string | null;
+  waivedAt: string | null;
+}
+
+export interface MyPenalties {
+  penalties: ApiPenalty[];
+  owed: number;
+  restricted: boolean;
+  restrictedSince: string | null;
+  reviewRequestedAt: string | null;
+}
+
 /** Phase 5E E2: lockers a user rents, independent of any one listing (docs/decisions/locker-subscriptions.md). */
 export const subscriptionsApi = {
   mine: () => apiFetch<{ subscriptions: ApiSubscription[] }>("/api/subscriptions/mine"),

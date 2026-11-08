@@ -1,0 +1,26 @@
+/* Reference: design/references/pages/shop-penalties/ (My lockers' classes, shop-lockers.css, plus these; template tokens). */
+
+@layer components {
+  /* The amount on the plate, caution while owed. */
+  .pen-row[data-status="OPEN"] .pen-plate {
+    background: var(--color-caution-3);
+    box-shadow: inset 0 0 0 1px var(--color-caution-6);
+    color: var(--color-caution-11);
+  }
+  .pen-row[data-status="PAID"],
+  .pen-row[data-status="WAIVED"] {
+    background: var(--color-paper-1);
+  }
+  /* The hold: connection-banner's caution band, as a block on this page. */
+  .pen-hold {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+    background: var(--color-caution-2);
+    box-shadow: inset 0 0 0 1px var(--color-caution-6);
+    color: var(--color-paper-12);
+  }
+  .pen-hold > svg { color: var(--color-caution-11); margin-top: 2px; }
+}
