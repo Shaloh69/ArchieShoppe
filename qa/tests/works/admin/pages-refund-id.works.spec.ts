@@ -97,6 +97,8 @@ test('Deny needs a reason; with one the sale settles and the seller is paid once
   expect((await db().refund.findUniqueOrThrow({ where: { id: refund.id } })).status).toBe('PROCESSING');
 
   await dialog.locator('textarea[name="reason"]').fill('A different item came back');
+  // Phase 5E E3: and a wrong-item penalty for the buyer.
+  await dialog.locator('[data-deny-penalise] input, input[name="penalise"]').first().check();
   await dialog.getByRole('button', { name: 'Deny refund' }).click();
   await expect(page.locator('[data-decided]')).toHaveAttribute('data-decided', 'DENIED');
   await expect(page.locator('[data-decided-note]')).toContainText('A different item came back');
@@ -107,6 +109,9 @@ test('Deny needs a reason; with one the sale settles and the seller is paid once
   expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('SOLD');
   expect(await db().walletTransaction.count({ where: { referenceId: order.id, type: 'SELLER_PAYOUT' } })).toBe(1);
   expect(await db().walletTransaction.count({ where: { referenceId: refund.id, type: { in: ['REFUND', 'PARTIAL_REFUND'] } } })).toBe(0);
+  const penalty = await db().penalty.findFirstOrThrow({ where: { userId: buyer.id } });
+  expect(penalty).toMatchObject({ kind: 'WRONG_ITEM_RETURN', status: 'OPEN', reason: 'A different item came back', orderId: order.id });
+  expect(Number(penalty.amount)).toBe(50);
 });
 
 test('waiting for the return shows the API deadline; once expired the page is read-only', async ({ page, api, buyer, seller, world }) => {

@@ -14,6 +14,7 @@ import { Button } from "@/components/button/button";
 import { EventTimeline, EventTimelineSkeleton, formatWhen, refundSteps } from "@/components/event-timeline/event-timeline";
 import { Icon } from "@/components/icon/icon";
 import type { IconName } from "@/components/icon/map";
+import { Checkbox } from "@/components/choice/choice";
 import { ConfirmDialog, FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
 import { PhotoCompare } from "@/components/photo-compare/photo-compare";
 import { Price } from "@/components/price/price";
@@ -21,7 +22,7 @@ import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { TextArea } from "@/components/text-field/text-field";
-import { refundsApi, type RefundReview } from "@/lib/api-client";
+import { penaltiesApi, refundsApi, type RefundReview } from "@/lib/api-client";
 
 import "./refund-review.css";
 
@@ -182,10 +183,16 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
         description="The sale stands: the item counts as sold and the seller is paid. The buyer sees your reason."
         submitLabel="Deny refund"
         onSubmit={async (form) => {
-          const reason = String(new FormData(form).get("reason") ?? "").trim();
+          const data = new FormData(form);
+          const reason = String(data.get("reason") ?? "").trim();
           if (reason.length < 5) throw new FormError({ reason: "Say why in a few words (at least 5 characters)." });
           try {
             await decide(false, reason);
+            // Phase 5E E3 (docs/decisions/penalties-and-manual-payments.md): a wrong or damaged item returned is penalised;
+            // the API escalates a repeat within 90 days (higher fee, account on hold).
+            if (data.get("penalise") === "on") {
+              await penaltiesApi.issue({ userId: r.buyer.id, kind: "WRONG_ITEM_RETURN", reason, orderId: r.order.id });
+            }
           } catch (e) {
             throw new Error(modalErrorMessage(e));
           }
@@ -194,6 +201,7 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
         data-deny-dialog=""
       >
         {({ fieldErrors, busy }) => (
+          <>
           <TextArea
             label="Reason"
             name="reason"
@@ -204,6 +212,14 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
             hint="For example: a different item came back, or it is damaged."
             data-deny-reason=""
           />
+          <Checkbox
+            name="penalise"
+            label="Also issue a wrong-item penalty to the buyer"
+            hint="₱50 the first time; a second within 90 days costs ₱100 and puts the account on hold until reviewed."
+            disabled={busy}
+            data-deny-penalise=""
+          />
+          </>
         )}
       </FormDialog>
     </aside>

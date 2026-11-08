@@ -72,6 +72,9 @@ for (const [name, body, state] of [
     await loginAs(page, 'sales');
     await serve(page, body as never);
     await open(page, state);
+    // The nav's wallet comes from /api/auth/me (frozen above): wait for it, so no state is captured mid-load (a loading
+    // capture once landed before it, 2026-11-08).
+    await page.getByText('₱1,000.00').first().waitFor();
     if (name === 'owed' || name === 'hold' || name === 'hold-asked') await page.locator('[data-hold-banner]').waitFor();
     await shot(page, `shop-penalties-${name}`);
   });
