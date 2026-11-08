@@ -27,6 +27,8 @@ export async function setPlatformFeePct(pct: number): Promise<void> {
 }
 
 export async function getAllConfig(): Promise<Record<string, string>> {
-  const rows = await prisma.platformConfig.findMany();
+  // Phase 5E E6: `payment_*` rows (the GCash QR, account name and number) are for signed-in payers (GET /api/payments/options),
+  // not this public dump. docs/decisions/gcash-qr-and-proofs.md.
+  const rows = await prisma.platformConfig.findMany({ where: { NOT: { key: { startsWith: 'payment_' } } } });
   return Object.fromEntries(rows.map((r) => [r.key, r.value]));
 }

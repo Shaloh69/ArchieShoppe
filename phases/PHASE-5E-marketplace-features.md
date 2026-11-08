@@ -108,15 +108,18 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       count, resolve with a STOCK_SHORTFALL penalty; stock-counts.spec.ts 3/3): `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk
       returns, from the shop with the opening recorded when the kiosk is back); a shortfall opens a report with the openings since the
       last count and their recordings. API tests.
-- [ ] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
-- [ ] **E5.4 Admin Stock & reports page (NEW, template)**. Gate.
+- [~] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
+- [~] **E5.4 Admin Stock & reports page (NEW, template)**. Gate.
 
 ## E6 — Manual payments with a GCash QR and proof submission (EngiRent's flow)
 
-- [ ] **E6.1 API**: the admin uploads the platform's GCash QR (and name/number) in settings (`GET /api/payments/options` returns the QR
+- [x] **E6.1 API**: the admin uploads the platform's GCash QR (and name/number) in settings (`GET /api/payments/options` returns the QR
       url); a top-up (and a penalty payment) takes the payer's GCash reference number + a proof screenshot (nullable columns or a
       `PaymentProof` table); the admin queue shows them; reject needs a reason and the payer can resubmit. Duplicate reference numbers
       are flagged. API tests: proof required fields, one approval credits once, duplicate reference flagged.
+      Done 2026-11-08: `payment_proofs` + `/api/payments` (options with the QR, proofs for top-ups and penalties, accept/reject),
+      `qa/tests/api-audit/payment-proofs.spec.ts` 6/6, full API audit 346/346 serial (`--workers=1`: in parallel the audit
+      runs out of free lockers locally, see PROGRESS). `docs/decisions/gcash-qr-and-proofs.md`.
 - [ ] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
       rejected with the reason / credited. Re-gate the wallet page.
 - [ ] **E6.3 Admin**: the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;

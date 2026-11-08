@@ -114,8 +114,11 @@ export async function mine(userId: string) {
     prisma.user.findUnique({ where: { id: userId }, select: { restrictedUntilReviewAt: true, reviewRequestedAt: true } }),
   ]);
   const owed = penalties.filter((p) => p.status === 'OPEN').reduce((s, p) => s + p.amount.toNumber(), 0);
+  // Phase 5E E6: each penalty's latest GCash proof (additive `proof`, null when none).
+  const { latestByTarget } = await import('./paymentProofService');
+  const proofs = penalties.length ? await latestByTarget({ penaltyIds: penalties.map((x) => x.id) }) : new Map();
   return {
-    penalties,
+    penalties: penalties.map((x) => ({ ...x, proof: proofs.get(x.id) ?? null })),
     owed: Math.round(owed * 100) / 100,
     restricted: !!user?.restrictedUntilReviewAt,
     restrictedSince: user?.restrictedUntilReviewAt ?? null,
@@ -128,6 +131,10 @@ export async function payFromWallet(id: string, userId: string) {
   const p = await prisma.penalty.findUnique({ where: { id } });
   if (!p) throw err(404, 'Penalty not found');
   if (p.userId !== userId) throw err(403, 'Access denied');
+  // Phase 5E E6: a GCash proof is being checked for it; paying from the wallet too would pay it twice.
+  if (await prisma.paymentProof.findFirst({ where: { penaltyId: id, status: 'SUBMITTED' }, select: { id: true } })) {
+    throw err(409, 'Your GCash payment for this penalty is being checked');
+  }
   try {
     const paid = await prisma.$transaction(async (tx) => {
       const claimed = await tx.penalty.updateMany({ where: { id, status: 'OPEN' }, data: { status: 'PAID', paidAt: new Date(), paidVia: 'WALLET' } });

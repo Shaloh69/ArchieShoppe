@@ -56,7 +56,7 @@ function httpError(status: number, message: string) {
 }
 
 /** What the user needs in order to pay. Account details come from the gitignored .env. */
-export function paymentOptions() {
+export function envPaymentOptions() {
   return {
     // Always MANUAL now; kept so existing clients that branch on it still work.
     mode: 'MANUAL' as const,
@@ -69,10 +69,20 @@ export function paymentOptions() {
   };
 }
 
+/**
+ * What the payer sees: the .env account, overridden by what an admin set in /payments (Phase 5E E6), plus the GCash QR
+ * (`qrUrl`, additive). paymentProofService.options() reads the platform_configs rows.
+ */
+export async function paymentOptions() {
+  const { options } = await import('./paymentProofService');
+  return options();
+}
+
 export async function createManualTopUp(userId: string, amountInCentavos: number) {
   // Refuse rather than take a request the user cannot act on: without an account number
   // there is nowhere to send the money, and the request would only sit in the queue.
-  if (!env.PAYMENT_MANUAL_ACCOUNT_NUMBER) {
+  const options = await paymentOptions();
+  if (!options.accountNumber) {
     throw httpError(503, 'Top-ups are not available yet: no payment account has been configured.');
   }
 
@@ -114,7 +124,6 @@ export async function createManualTopUp(userId: string, amountInCentavos: number
     channel: env.PAYMENT_MANUAL_CHANNEL,
   });
 
-  const options = paymentOptions();
   return {
     id: row.id,
     // Kept from the PayMongo response shape so existing clients still find their fields.
@@ -136,6 +145,39 @@ export async function createManualTopUp(userId: string, amountInCentavos: number
       reference: row.checkoutSessionId,
     },
   };
+}
+
+type TopUpRow = { userId: string; amount: Prisma.Decimal; checkoutSessionId: string };
+
+async function creditInTx(tx: Prisma.TransactionClient, row: TopUpRow, via?: string) {
+  await tx.user.update({
+    where: { id: row.userId },
+    data: { walletBalance: { increment: row.amount } },
+  });
+  await tx.walletTransaction.create({
+    data: {
+      userId: row.userId,
+      type: 'TOP_UP',
+      amount: row.amount,
+      referenceId: row.checkoutSessionId,
+      description:
+        `Wallet top-up ₱${row.amount.toNumber()} via ${env.PAYMENT_MANUAL_CHANNEL}` +
+        ` (confirmed by admin, ref ${row.checkoutSessionId}${via ? `, ${via}` : ''})`,
+    },
+  });
+}
+
+/**
+ * Phase 5E E6: an accepted GCash proof credits its top-up. Same exactly-once claim as decideManualTopUp (pending → paid, and
+ * the credit, inside the caller's transaction); a top-up that is no longer pending is a 409 and the caller's transaction rolls back.
+ */
+export async function creditTopUpInTx(tx: Prisma.TransactionClient, id: string, via: string) {
+  const claimed = await tx.paymongoPayment.updateMany({
+    where: { id, paymentMethod: 'manual', status: 'pending' },
+    data: { status: 'paid', completedAt: new Date() },
+  });
+  if (claimed.count === 0) throw httpError(409, 'This top-up is no longer waiting for payment');
+  await creditInTx(tx, await tx.paymongoPayment.findUniqueOrThrow({ where: { id } }), via);
 }
 
 /**
@@ -169,23 +211,14 @@ export async function decideManualTopUp(
 
     const claimedRow = await tx.paymongoPayment.findUniqueOrThrow({ where: { id } });
 
-    if (approve) {
-      await tx.user.update({
-        where: { id: claimedRow.userId },
-        data: { walletBalance: { increment: claimedRow.amount } },
-      });
-      await tx.walletTransaction.create({
-        data: {
-          userId: claimedRow.userId,
-          type: 'TOP_UP',
-          amount: claimedRow.amount,
-          referenceId: claimedRow.checkoutSessionId,
-          description:
-            `Wallet top-up ₱${claimedRow.amount.toNumber()} via ${env.PAYMENT_MANUAL_CHANNEL}` +
-            ` (confirmed by admin, ref ${claimedRow.checkoutSessionId})`,
-        },
-      });
-    }
+    if (approve) await creditInTx(tx, claimedRow);
+    // Phase 5E E6: a GCash proof waiting on this top-up is decided with it, in the same transaction.
+    await tx.paymentProof.updateMany({
+      where: { topUpId: id, status: 'SUBMITTED' },
+      data: approve
+        ? { status: 'ACCEPTED', reviewedById: adminId, reviewedAt: new Date() }
+        : { status: 'REJECTED', rejectReason: adminNotes || 'The top-up was rejected', reviewedById: adminId, reviewedAt: new Date() },
+    });
 
     return claimedRow;
   });
@@ -240,12 +273,13 @@ export async function listManualTopUps(params: { status?: string; page?: number;
     if (g.status in counts) counts[g.status as keyof typeof counts] = g._count;
   }
 
+  const proofs = await latestProofs(requests.map((r) => r.id));
   return {
     total,
     page,
     limit,
     counts,
-    requests: requests.map((r) => ({ ...r, reference: r.checkoutSessionId })),
+    requests: requests.map((r) => ({ ...r, reference: r.checkoutSessionId, proof: proofs.get(r.id) ?? null })),
   };
 }
 
@@ -256,5 +290,13 @@ export async function getPaymentHistory(userId: string, page = 1, limit = 20) {
     prisma.paymongoPayment.count({ where: { userId } }),
     prisma.paymongoPayment.findMany({ where: { userId }, orderBy: { createdAt: 'desc' }, skip, take: limit }),
   ]);
-  return { total, page, limit, payments };
+  const proofs = await latestProofs(payments.map((p) => p.id));
+  return { total, page, limit, payments: payments.map((p) => ({ ...p, proof: proofs.get(p.id) ?? null })) };
+}
+
+/** Phase 5E E6: each top-up's latest GCash proof (an additive `proof` field, null when none). */
+async function latestProofs(topUpIds: string[]) {
+  if (topUpIds.length === 0) return new Map();
+  const { latestByTarget } = await import('./paymentProofService');
+  return latestByTarget({ topUpIds });
 }

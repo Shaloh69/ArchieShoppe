@@ -890,7 +890,7 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
   const [
     topUpsPaid, topUpsPending, cashoutsPaid, cashoutsOpen, wallets, walletHolders,
     escrow, refundsReturned, refundsOpen, commissionPos, commissionNeg, slotFees,
-    recentTopUps, recentCashouts, penaltiesPaid,
+    recentTopUps, recentCashouts, penaltiesPaid, penaltiesGcash,
   ] = await Promise.all([
     prisma.paymongoPayment.aggregate({ where: { status: 'paid' }, _sum: { amount: true }, _count: true }),
     prisma.paymongoPayment.aggregate({ where: { status: 'pending', paymentMethod: 'manual' }, _sum: { amount: true }, _count: true }),
@@ -920,9 +920,12 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
     }),
     // Phase 5E E3: penalties paid from wallets are the platform's (docs/decisions/penalties-and-manual-payments.md).
     prisma.walletTransaction.aggregate({ where: { type: 'PENALTY' }, _sum: { amount: true }, _count: true }),
+    // Phase 5E E6: penalties paid by GCash (an accepted proof) are cash in AND earned (docs/decisions/gcash-qr-and-proofs.md).
+    prisma.paymentProof.aggregate({ where: { kind: 'PENALTY', status: 'ACCEPTED' }, _sum: { amount: true }, _count: true }),
   ]);
 
-  const cashIn = sum(topUpsPaid);
+  const gcashPenalties = sum(penaltiesGcash);
+  const cashIn = sum(topUpsPaid) + gcashPenalties;
   const cashOut = sum(cashoutsPaid);
   const cashOnHand = cashIn - cashOut;
   const walletTotal = wallets._sum.walletBalance?.toNumber() ?? 0;
@@ -930,7 +933,7 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
   const held = sum(escrow);
   const commission = sum(commissionPos) - sum(commissionNeg);
   const slot = sum(slotFees);
-  const penalties = sum(penaltiesPaid);
+  const penalties = sum(penaltiesPaid) + gcashPenalties;
   const earned = commission + slot + penalties;
   const accountedFor = walletTotal + toSend + held + earned;
 
@@ -950,7 +953,7 @@ router.get('/money', authenticate, adminOnly, async (_req: AuthRequest, res: Res
   res.json({
     cash: {
       onHand: round2(cashOnHand),
-      receivedTotal: round2(cashIn), receivedCount: topUpsPaid._count,
+      receivedTotal: round2(cashIn), receivedCount: topUpsPaid._count + penaltiesGcash._count,
       sentTotal: round2(cashOut), sentCount: cashoutsPaid._count,
     },
     owedToUsers: {

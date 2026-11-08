@@ -25,7 +25,7 @@ router.get('/transactions', authenticate, async (req: AuthRequest, res: Response
 // commits to a request. Authenticated: the account number is for users, not the internet.
 
 router.get('/payment-options', authenticate, async (_req: AuthRequest, res: Response) => {
-  res.json(manualTopUpService.paymentOptions());
+  res.json(await manualTopUpService.paymentOptions());
 });
 
 // ─── Top-up ───────────────────────────────────────────────────────────────────

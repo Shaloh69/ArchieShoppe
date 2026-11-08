@@ -134,6 +134,12 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Phase 5E E4: locker openings; covered by openings.spec.ts.' },
   { method: 'get', path: '/stock/reports', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E5.2: stock shortfall reports; covered by stock-counts.spec.ts.' },
+  { method: 'get', path: '/payments/options', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E6: the GCash QR and account; covered by payment-proofs.spec.ts.' },
+  { method: 'get', path: '/payments/proofs/mine', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E6: the payer\'s proofs; covered by payment-proofs.spec.ts.' },
+  { method: 'get', path: '/payments/proofs', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E6: the admin proof queue; covered by payment-proofs.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [

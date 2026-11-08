@@ -137,6 +137,7 @@ model User {
   restrictedUntilReviewAt DateTime?
   reviewRequestedAt       DateTime?
   penalties               Penalty[]
+  paymentProofs           PaymentProof[]
   lockerOpenings          LockerOpening[]
 
   @@map("users")
@@ -460,6 +461,7 @@ enum NotificationKind {
   TOPUP_DECIDED
   CASHOUT_DECIDED
   REVIEW_RECEIVED
+  PAYMENT_DECIDED
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by
@@ -638,4 +640,43 @@ model StockCount {
   @@index([itemId, createdAt])
   @@index([status])
   @@map("stock_counts")
+}
+
+// Phase 5E E6 (docs/decisions/gcash-qr-and-proofs.md): a GCash reference + screenshot for a pending top-up or an OPEN penalty.
+// Accepted (credited / PAID once) or rejected with a reason by an admin; topUpId/penaltyId are plain ids like penalties.orderId.
+enum PaymentProofKind {
+  TOPUP
+  PENALTY
+}
+
+enum PaymentProofStatus {
+  SUBMITTED
+  ACCEPTED
+  REJECTED
+}
+
+model PaymentProof {
+  id             String             @id @default(cuid())
+  userId         String
+  user           User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind           PaymentProofKind
+  topUpId        String?
+  penaltyId      String?
+  amount         Decimal            @db.Decimal(10, 2)
+  gcashReference String             @db.VarChar(40)
+  proofUrl       String
+  status         PaymentProofStatus @default(SUBMITTED)
+  rejectReason   String?            @db.Text
+  duplicateOfId  String?
+  reviewedById   String?
+  reviewedAt     DateTime?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@index([status])
+  @@index([gcashReference])
+  @@index([topUpId])
+  @@index([penaltyId])
+  @@index([userId])
+  @@map("payment_proofs")
 }

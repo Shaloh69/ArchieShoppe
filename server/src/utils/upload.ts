@@ -18,7 +18,7 @@ function fileFilter(
   if (allowed.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new Error('Only image files are allowed (jpg, png, webp)'));
+    cb(Object.assign(new Error('Only image files are allowed (jpg, png, webp)'), { status: 400 }));
   }
 }
 
