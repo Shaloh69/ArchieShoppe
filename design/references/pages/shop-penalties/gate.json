@@ -1,0 +1,22 @@
+{
+  "target": "/harness/pages/shop-penalties",
+  "waitFor": "[data-penalties-ready]",
+  "login": "seller",
+  "reuses": [
+    "pages/shop-lockers",
+    "components/connection-banner",
+    "elements/status-pill",
+    "elements/button",
+    "elements/price",
+    "components/modal",
+    "components/toast",
+    "components/nav",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
+  "fixtures": []
+}
