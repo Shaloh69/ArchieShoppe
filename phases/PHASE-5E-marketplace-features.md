@@ -56,7 +56,8 @@ RETURN compared with the item's own drop-off photo (docs/decisions/kiosk-return-
       `replaceItemId` (replace: the old listing ENDED, refused while it has a HELD/REFUND_REQUESTED order). Expiry cron moves to
       subscriptions. API tests: the charge once, reuse charges nothing, replace refused with an open order, two listings racing for
       one subscription.
-- [ ] **E2.3 Shop Subscriptions page (NEW, references first)** + sell form "Use my locker / Rent a new one / Replace". Gates.
+- [x] **E2.3 Shop Subscriptions page (NEW, references first)** DONE 2026-11-08: /lockers (pages/shop-lockers PASS 9/9) and the sell
+      form locker choice (pages/shop-sell re-gated PASS 9/9). + sell form "Use my locker / Rent a new one / Replace". Gates.
 - [x] **E2.4 Admin Subscriptions page (NEW, template)** DONE 2026-11-08: /subscriptions, pages/admin-subscriptions PASS 9/9.: per user and per locker, extend, end, history. Gate.
 
 ## E3 — Penalties (EngiRent's, adapted, plus new ones)
