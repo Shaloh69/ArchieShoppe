@@ -95,7 +95,8 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       real-camera recording on the kiosk PC (E10.2).
 - [x] **E4.3 Privacy + retention** DONE 2026-11-08 (docs/decisions/locker-openings-and-recordings.md: admins + that
       locker's seller, 30 days then the file is deleted and the row kept as DELETED, hourly cron; tested) in the decision record (admin and that locker's seller only; 30 days; a notice while recording).
-- [ ] **E4.4 Admin Openings page (NEW, template)**: per locker timeline, play the clip, mark "closed properly" / "left open" (issues
+- [x] **E4.4 Admin Openings page (NEW, template)** DONE 2026-11-08: /openings, pages/admin-openings PASS 9/9 (the seller's view of
+      their own locker's openings comes with E5.3).: per locker timeline, play the clip, mark "closed properly" / "left open" (issues
       the E3 penalty). Seller sees their own locker's openings in E5's stock view. Gate.
 
 ## E5 — Stock (several units of one item per locker)
