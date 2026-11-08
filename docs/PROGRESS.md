@@ -3875,6 +3875,30 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
 > 0. **OWNER 2026-11-08 (end of session 10): THE KIOSK PC IS AWAY FOR A WHILE. Build the owner's requests first, the kiosk last: phases/PHASE-5E-marketplace-features.md, in order E1 (return process, web side) -> E2 subscriptions (reuse/replace) -> E3 penalties (EngiRent's + new) -> E4 openings + recordings up to 10 min -> E5 stock -> E6 manual payments with GCash QR + proof (EngiRent's flow) -> E7 listing chat -> E8 admin nav/overview -> E9 full test + deploy -> E10 kiosk. Start: E1.1 (return deadline cron, API test first). Hardware steps go on the owed list (E10.2).** The line below is the session-10 state it builds on.
+> 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
+> finished."** State at `f83a06e`:
+> - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).
+> - BUILT, works passing, NOT GATED: admin /stock (works 2/2, 36 baselines read), admin /payment-proofs (works 4/4 standalone,
+>   66 baselines read). Their gates failed ONLY on environment (admin dev server at 5.4 GB -> goto/login timeouts; with shop and
+>   kiosk stopped, Playwright's webServer cold-boots them on every run). payment-proofs step 1 also needed admin-stock gated first
+>   and NOTES naming theming items (NOTES fixed).
+> - BUILT, NOT RUN, NOT GATED: E6.2 shop (`f83a06e`): proof-form.tsx (PayToPanel + ProofForm) in components/top-up-form, receipt
+>   shows QR + proof form, wallet top-up rows show proof state + send/resend, My penalties "Pay by GCash", shop status-pill `proof`
+>   kind, LEDGER PENALTY, harness frames (receipt-qr, receipt-sent, proof-empty/rejected/sending/refused), works tests appended to
+>   pages-wallet and pages-penalties. Look at it first (npm run screenshot / the harness), then run those works specs.
+> - OWED GATES, in this order (one at a time, nothing else running; before EACH: all three dev servers up in QA mode, each under
+>   ~2 GB, >= 4 GB free RAM; restart by PID): pages/admin-stock -> pages/admin-payment-proofs -> pages/shop-sell (env fault) ->
+>   pages/shop-listings -> components/top-up-form (new frames: create its new baselines, read them) -> pages/shop-wallet ->
+>   pages/shop-penalties. Visual baselines for shop wallet/penalties/top-up-form will move (new content): read each against HEAD.
+> - NEXT BUILD after those: E7.2 shop chat ("Message seller" on the item page + NEW /messages page, references first via the
+>   template; nav unread badge from GET /api/chat/unread; /ws/chat for live updates; code warning dialog on 409 LOOKS_LIKE_CODE;
+>   report and block), E7.3 admin /chat-moderation (NEW, template: reports open/done, hide, dismiss, mute/unmute, thread view),
+>   E8 admin sidebar + overview (+ the deferred /refunds row link to /refunds/[id]), E9 full test (API audit serial, works x3,
+>   visual x3, typecheck, next build x3) + backup live DB + deploy (memory: always deploy after finishing; never the main merge),
+>   E10 kiosk (start the kiosk dev server again; E10.2 hardware stays owed while the kiosk PC is away). Then Phase 5D's remaining
+>   kiosk pages, Phase 6, Phase 7.
+> - Follow-up for E9: a SOLD item keeps its slot until its subscription ends (same on main); pre-E2 SOLD items (local S-01/S-05)
+>   never release. Add a tested release in the subscription sweep.
 > 0b. **SESSION 12 (2026-11-08, continued):** E5.3 shop-item-id GATED (PASS 9/9; the legacy /sell baseline gained only the
 > "How many" field, read). E6.1 API DONE (`8ba45f2`: payment_proofs, /api/payments, accept once, reject keeps it open, duplicate
 > references flagged; public /api/config hides `payment_*`; payment-proofs.spec 6/6). E6.3 admin /payment-proofs BUILT
