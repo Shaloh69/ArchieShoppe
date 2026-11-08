@@ -270,6 +270,7 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, ChatComposerProps>(f
         Send
       </Button>
       {(dialogPlacement === "modal" || warning !== null) && (
+      <div className="chat-composer-dialog">
       <ConfirmDialog
         open={warning !== null}
         onClose={() => setWarning(null)}
@@ -284,6 +285,7 @@ export const ChatComposer = forwardRef<HTMLTextAreaElement, ChatComposerProps>(f
         <p>{warning}</p>
         <p className="text-paper-11">Pickup and seller codes are only ever shown in your orders and listings; nobody needs one in chat.</p>
       </ConfirmDialog>
+      </div>
       )}
     </form>
   );

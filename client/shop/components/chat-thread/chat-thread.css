@@ -191,6 +191,11 @@
     border-top: 1px solid var(--color-paper-6);
     background: var(--color-paper-2);
   }
+  /* The code warning spans the whole composer (inline in the harness; a modal on the page ignores the grid). */
+  .chat-composer-dialog {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
   .chat-composer-closed {
     display: block;
     color: var(--color-paper-11);
