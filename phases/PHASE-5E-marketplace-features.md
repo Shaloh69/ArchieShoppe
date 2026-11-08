@@ -109,7 +109,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       returns, from the shop with the opening recorded when the kiosk is back); a shortfall opens a report with the openings since the
       last count and their recordings. API tests.
 - [~] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
-- [~] **E5.4 Admin Stock & reports page (NEW, template)**. Gate.
+- [x] **E5.4 Admin Stock & reports page (NEW, template)**. Gate. DONE 2026-11-08 (session 13): /stock, pages/admin-stock PASS 9/9.
 
 ## E6 — Manual payments with a GCash QR and proof submission (EngiRent's flow)
 
@@ -122,7 +122,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       runs out of free lockers locally, see PROGRESS). `docs/decisions/gcash-qr-and-proofs.md`.
 - [~] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
       rejected with the reason / credited. Re-gate the wallet page.
-- [~] **E6.3 Admin**: the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
+- [x] **E6.3 Admin** (DONE 2026-11-08, session 13: NEW /payment-proofs with the QR card, pages/admin-payment-proofs PASS 9/9): the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
       otherwise a NEW "Payment proofs" page from the template. Settings: the QR upload. Gate.
 
 ## E7 — Live chat on listings

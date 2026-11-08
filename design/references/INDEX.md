@@ -257,7 +257,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | penalties | NEW /penalties: penalties owed/paid/waived, accounts on hold, issue, waive, lift (Phase 5E E3.4; /api/penalties/admin/*) | `pages/admin-penalties/` | [x] | [x] | [x] | [x] |
 | openings | NEW /openings: every locker opening, its recording, review closed / left open (penalty) (Phase 5E E4.4; /api/openings/admin) | `pages/admin-openings/` | [x] | [x] | [x] | [x] |
 | stock | NEW /stock: stock shortfall reports with the openings since the last count; resolve, charge (Phase 5E E5.4; /api/stock/reports) | `pages/admin-stock/` | [x] | [x] | [x] | [x] |
-| payment-proofs | NEW /payment-proofs: GCash proofs for top-ups and penalties (accept once, reject with a reason, duplicate references flagged) and the platform's GCash QR (Phase 5E E6.3; /api/payments) | `pages/admin-payment-proofs/` | [x] | [x] | [ ] | [ ] |
+| payment-proofs | NEW /payment-proofs: GCash proofs for top-ups and penalties (accept once, reject with a reason, duplicate references flagged) and the platform's GCash QR (Phase 5E E6.3; /api/payments) | `pages/admin-payment-proofs/` | [x] | [x] | [x] | [x] |
 | chat-moderation | NEW /chat-moderation: reported chat messages (open/done), the thread around one, hide, dismiss, mute/unmute the sender (Phase 5E E7.3; /api/chat/admin/*) | `pages/admin-chat-moderation/` | [ ] | [ ] | [ ] | [ ] |
 
 # kiosk (its own items, and every kiosk page)
