@@ -79,12 +79,34 @@ export function ShopMessages({ now }: { now?: Date } = {}) {
     setPending([]);
   }, [user, openId, loadConv]);
 
-  // Keep the newest message in view.
+  // Keep the newest message in view: on a new message, and whenever the conversation's height changes while the reader is at the
+  // bottom (fonts arriving, a wrapped line), so it stays pinned there. Scrolling up unpins it.
+  const pinned = useRef(true);
   const count = conv.kind === "ready" ? conv.conv.messages.length + pending.length : 0;
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollTop = el.scrollHeight;
+    if (!el) return;
+    pinned.current = true;
+    el.scrollTop = el.scrollHeight;
   }, [count]);
+  const ready_ = conv.kind === "ready";
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el || !ready_) return;
+    const onScroll = () => {
+      pinned.current = el.scrollHeight - el.scrollTop - el.clientHeight < 24;
+    };
+    const ro = new ResizeObserver(() => {
+      if (pinned.current) el.scrollTop = el.scrollHeight;
+    });
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    el.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", onScroll);
+    };
+  }, [ready_]);
 
   const live = useChatWs(!!user, (e: ChatEvent) => {
     if (e.type === "CHAT_MESSAGE" && e.threadId === openId) {
