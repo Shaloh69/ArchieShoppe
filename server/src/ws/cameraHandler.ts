@@ -6,6 +6,7 @@ import { saveMedia } from '../utils/storage';
 import { secretsMatch } from '../utils/secretCompare';
 import crypto from 'crypto';
 import { settleCameraCapture, failPendingCameraCaptures } from './cameraRequests';
+import { recordingFailed, recordingStarted } from '../services/openingService';
 
 interface CameraMessage {
   type: string;
@@ -14,6 +15,7 @@ interface CameraMessage {
   imageData?: string; // base64-encoded JPEG
   error?: string;
   cameras?: CameraInfo[];
+  openingId?: string;
 }
 
 export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage): void {
@@ -97,6 +99,17 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
         cameras: cameraServerHealth.cameras,
       });
       console.log(`[ws/camera] Detected cameras: ${JSON.stringify(cameraServerHealth.cameras)}`);
+      break;
+    }
+
+    // Phase 5E E4: the camera server's recording lifecycle (the clip itself arrives over HTTP).
+    case 'RECORDING_STARTED': {
+      if (msg.openingId) await recordingStarted(msg.openingId);
+      break;
+    }
+
+    case 'RECORDING_ERROR': {
+      if (msg.openingId) await recordingFailed(msg.openingId, msg.error ?? 'Recording failed');
       break;
     }
 

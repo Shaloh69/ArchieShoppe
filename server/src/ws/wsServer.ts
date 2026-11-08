@@ -152,6 +152,7 @@ function handleAdminConnection(ws: TaggedWebSocket, req: IncomingMessage) {
   }
 
   ws.role = 'ADMIN';
+  ws.userId = payload.userId;
   ws.isAlive = true;
   registerAdmin(ws);
 

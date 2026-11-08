@@ -1,4 +1,5 @@
 import { TaggedWebSocket, adminConnections, espHealth, cameraServerHealth } from './wsState';
+import { recordOpening } from '../services/openingService';
 import { sendCommandToEsp } from './espHandler';
 import { sendToCameraServer } from './broadcaster';
 import * as lockerService from '../services/lockerService';
@@ -63,6 +64,7 @@ export async function handleAdminMessage(ws: TaggedWebSocket, msg: AdminMessage)
       const deviceId = await resolveDeviceId(msg);
       const sent = sendCommandToEsp(deviceId, { type: 'UNLOCK_SLOT', slotId: msg.slotId });
       ws.send(JSON.stringify({ type: 'ACK', original: msg.type, success: sent }));
+      if (msg.slotId) await recordOpening({ slotId: msg.slotId, role: 'ADMIN', userId: ws.userId ?? null, delivered: sent });
       break;
     }
 
@@ -88,6 +90,7 @@ export async function handleAdminMessage(ws: TaggedWebSocket, msg: AdminMessage)
       const deviceId = await resolveDeviceId(msg);
       const sent = sendCommandToEsp(deviceId, { type: 'UNLOCK_SLOT', slotId: msg.slotId });
       ws.send(JSON.stringify({ type: 'ACK', original: msg.type, success: sent, test: true }));
+      if (msg.slotId) await recordOpening({ slotId: msg.slotId, role: 'TEST', userId: ws.userId ?? null, delivered: sent });
       break;
     }
 

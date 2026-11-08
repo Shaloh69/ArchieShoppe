@@ -4,6 +4,8 @@ export interface TaggedWebSocket extends WebSocket {
   deviceId?: string;
   isAlive?: boolean;
   role?: 'ESP' | 'ADMIN' | 'CAMERA';
+  /** Phase 5E E4: the admin a /ws/admin socket belongs to (from its verified token), for the openings it causes. */
+  userId?: string;
 }
 
 export const espConnections = new Map<string, TaggedWebSocket>();

@@ -3,6 +3,7 @@ import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { expireOverdue } from '../services/subscriptionService';
+import { expireRecordings } from '../services/openingService';
 
 /**
  * Every hour: find items whose locker subscription has expired and the item
@@ -18,6 +19,13 @@ export function startSubscriptionExpiryCron(): void {
       if (subscriptionIds.length) console.log(`[cron] Expired ${subscriptionIds.length} locker subscription(s)`);
     } catch (err) {
       console.error('[cron] subscription expiry error:', err);
+    }
+    // Phase 5E E4.3: locker recordings older than the retention (30 days) are deleted.
+    try {
+      const { openingIds } = await expireRecordings();
+      if (openingIds.length) console.log(`[cron] Deleted ${openingIds.length} old locker recording(s)`);
+    } catch (err) {
+      console.error('[cron] recording retention error:', err);
     }
     try {
       const expired = await prisma.item.findMany({

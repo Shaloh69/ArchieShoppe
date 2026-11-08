@@ -130,6 +130,8 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Phase 5E E3: penalties; covered by penalties.spec.ts.' },
   { method: 'get', path: '/penalties/admin/all', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E3: admin penalties list; covered by penalties.spec.ts.' },
+  { method: 'get', path: '/openings/admin', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E4: locker openings; covered by openings.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [

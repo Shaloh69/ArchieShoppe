@@ -1,4 +1,5 @@
 import { Router, Response, Request } from 'express';
+import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { upload, saveItemImage } from '../utils/upload';
@@ -33,6 +34,8 @@ router.post('/verify-seller-code', async (req, res: Response) => {
   if (open !== false) {
     const espDeviceId = await lockerService.resolveEspDeviceId(item.slotId!);
     unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: item.slotId });
+    // Phase 5E E4: every opening is recorded (and filmed when a camera is there); never blocks the unlock.
+    await recordOpening({ slotId: item.slotId!, role: 'SELLER', userId: item.sellerId, itemId: item.id, delivered: unlocked });
   }
   res.json({ item, unlocked });
 });

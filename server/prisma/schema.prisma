@@ -137,6 +137,7 @@ model User {
   restrictedUntilReviewAt DateTime?
   reviewRequestedAt       DateTime?
   penalties               Penalty[]
+  lockerOpenings          LockerOpening[]
 
   @@map("users")
 }
@@ -179,6 +180,7 @@ model LockerSlot {
 
   currentItem   Item?
   subscriptions LockerSubscription[]
+  openings      LockerOpening[]
   events        LockerEvent[]
   captures    CameraCapture[]
   kioskDevice KioskDevice?    @relation(fields: [kioskDeviceId], references: [id])
@@ -552,4 +554,56 @@ model Penalty {
   @@index([userId, status])
   @@index([status])
   @@map("penalties")
+}
+
+// Phase 5E E4 (docs/decisions/locker-openings-and-recordings.md): every UNLOCK_SLOT, who and why, and its recording (up to 10
+// minutes, separate from the unlock and relock). userId/orderId/itemId are plain ids (an audit trail outlives the rows it names).
+enum OpeningRole {
+  SELLER
+  BUYER
+  RETURN
+  ADMIN
+  KEYPAD
+  TEST
+}
+
+enum RecordingStatus {
+  NONE
+  REQUESTED
+  RECORDING
+  DONE
+  FAILED
+  UNAVAILABLE
+  DELETED
+}
+
+model LockerOpening {
+  id                 String          @id @default(cuid())
+  slotId             String
+  slot               LockerSlot      @relation(fields: [slotId], references: [slotId])
+  role               OpeningRole
+  userId             String?
+  user               User?           @relation(fields: [userId], references: [id], onDelete: SetNull)
+  orderId            String?
+  itemId             String?
+  expectedQuantity   Int?
+  delivered          Boolean         @default(false)
+  unlockedAt         DateTime        @default(now())
+  recordingStatus    RecordingStatus @default(NONE)
+  recordingStartedAt DateTime?
+  recordingEndedAt   DateTime?
+  recordingUrl       String?
+  recordingSeconds   Int?
+  recordingError     String?
+  closedConfirmed    Boolean?
+  reviewedById       String?
+  reviewedAt         DateTime?
+  reviewNote         String?         @db.Text
+  penaltyId          String?
+
+  @@index([slotId, unlockedAt])
+  @@index([itemId])
+  @@index([orderId])
+  @@index([recordingStatus])
+  @@map("locker_openings")
 }

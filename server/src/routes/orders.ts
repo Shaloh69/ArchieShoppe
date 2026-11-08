@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as orderService from '../services/orderService';
@@ -24,6 +25,15 @@ router.post('/verify-personal-code', async (req, res: Response) => {
   if (open !== false) {
     const espDeviceId = await lockerService.resolveEspDeviceId(order.slotId);
     unlocked = sendCommandToEsp(espDeviceId, { type: 'UNLOCK_SLOT', slotId: order.slotId });
+    // Phase 5E E4: a pickup (HELD) or a return (REFUND_REQUESTED) opening, recorded beside the command.
+    await recordOpening({
+      slotId: order.slotId,
+      role: order.status === 'REFUND_REQUESTED' ? 'RETURN' : 'BUYER',
+      userId: order.buyerId,
+      orderId: order.id,
+      itemId: order.itemId,
+      delivered: unlocked,
+    });
   }
   // Additive (2026-11-08): on a return, what the buyer gets back, so the kiosk /return screen can say it.
   const refund =
