@@ -201,6 +201,22 @@ class CameraManager:
 
         return base64.b64encode(buffer.tobytes()).decode("utf-8")
 
+    def open_stream(self, camera_index: int):
+        """
+        Phase 5E E4.2: an opened capture for a recording (recorder.py), the backend that answered the scan first. The caller
+        releases it. None for an unknown index or a camera that will not open (in use by the kiosk browser, unplugged).
+        """
+        device = next((c for c in self.cameras if c.index == camera_index), None)
+        if device is None:
+            return None
+        order = backend_order()
+        order.sort(key=lambda b: 0 if b[0] == device.backend else 1)
+        for _name, backend in order:
+            cap = self._open(camera_index, backend)
+            if cap is not None:
+                return cap
+        return None
+
     def release(self) -> None:
         """Nothing stays open between captures; kept so callers' shutdown path is unchanged."""
         self.cameras = []

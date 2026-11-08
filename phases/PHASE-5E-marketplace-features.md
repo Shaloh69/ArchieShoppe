@@ -86,10 +86,13 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 - [x] **E4.1 Migration + API** DONE 2026-11-08 (`20261108150000_locker_openings`; every unlock path records one; openings.spec.ts
       4/4 with a fake camera server; API audit 325/325): `LockerOpening` (slot, who, role, order/item, expected quantity, unlockedAt, recordingStartedAt,
       recordingEndedAt, recordingUrl, closedConfirmed). Every UNLOCK_SLOT path creates one.
-- [ ] **E4.2 camera_server `RECORD_SLOT {openingId, slotId, cameraIndex, maxSeconds: 600}`** (additive WS message): records from the
+- [~] **E4.2 camera_server `RECORD_SLOT {openingId, slotId, cameraIndex, maxSeconds: 600}`** (additive WS message): records from the
       unlock, independently of the lock relocking, until the door is seen closed or 10 minutes pass; uploads the clip (MJPEG/AVI at
       640x480 to stay small) as `RECORDING_RESULT`. One stream per camera (measured limit): a capture on that slot waits or uses the
       recording's last frame. Unit tests with the fake VideoCapture; API test with the fake camera server. Hardware check owed.
+      2026-11-08: built (camera_server/recorder.py, main.py RECORD_SLOT/STOP_RECORDING, upload over HTTP); test_recorder.py 7 +
+      test_camera_manager.py 8 pass; the Python upload against the real local API: 200 with the key, 401 without. [~] only for the
+      real-camera recording on the kiosk PC (E10.2).
 - [x] **E4.3 Privacy + retention** DONE 2026-11-08 (docs/decisions/locker-openings-and-recordings.md: admins + that
       locker's seller, 30 days then the file is deleted and the row kept as DELETED, hourly cron; tested) in the decision record (admin and that locker's seller only; 30 days; a notice while recording).
 - [ ] **E4.4 Admin Openings page (NEW, template)**: per locker timeline, play the clip, mark "closed properly" / "left open" (issues
