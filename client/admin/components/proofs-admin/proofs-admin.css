@@ -1,0 +1,51 @@
+/* Reference: design/references/pages/admin-payment-proofs/ (the rentals/stock classes plus these; template tokens). */
+
+.proofs-qr {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: var(--spacing-sp-4);
+  padding: var(--spacing-sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-1);
+  box-shadow: var(--shadow-raised);
+}
+.proofs-qr-image {
+  display: flex;
+  aspect-ratio: 1;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+}
+.proofs-qr-image img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+
+.proofs-shot {
+  display: block;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border-radius: var(--radius-control);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+}
+.proofs-shot img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.proofs-shot:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; }
+.proofs-row[data-status="SUBMITTED"] .proofs-shot { box-shadow: inset 0 0 0 2px var(--color-caution-6); }
+
+.proofs-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--spacing-sp-2) var(--spacing-sp-5);
+  margin: var(--spacing-sp-1) 0 0;
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+.proofs-facts dt { color: var(--color-paper-11); }
+.proofs-facts dd { margin: 0; font-weight: 600; }
+.proofs-dup { justify-self: start; border-radius: var(--radius-control); padding: var(--spacing-sp-1) var(--spacing-sp-2); }
+.proofs-file { font-size: var(--type-body-sm-size); }
+
+@media (max-width: 30rem) {
+  .proofs-qr { grid-template-columns: 5rem minmax(0, 1fr); }
+}

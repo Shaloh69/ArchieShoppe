@@ -1,0 +1,21 @@
+{
+  "app": "admin",
+  "target": "/payment-proofs?status=ACCEPTED",
+  "waitFor": "[data-proofs=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-stock",
+    "pages/admin-penalties",
+    "elements/status-pill",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

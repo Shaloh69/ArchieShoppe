@@ -503,6 +503,49 @@ export interface StockReport {
   openings: { id: string; role: string; userId: string | null; unlockedAt: string; recordingStatus: string; recordingUrl: string | null; user: { id: string; fullName: string; email: string } | null }[];
 }
 
+// ─── Payment proofs (Phase 5E E6, docs/decisions/gcash-qr-and-proofs.md) ─────
+export const paymentsApi = {
+  options: () => apiFetch<PaymentOptions>("/api/payments/options"),
+  setOptions: (form: FormData) => apiFetch<PaymentOptions>("/api/payments/options", { method: "PUT", body: form }),
+  proofs: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; counts: Record<"SUBMITTED" | "ACCEPTED" | "REJECTED", number>; proofs: PaymentProof[] }>(`/api/payments/proofs${qs}`);
+  },
+  accept: (id: string) => apiFetch<{ proof: PaymentProof }>(`/api/payments/proofs/${id}/accept`, { method: "POST" }),
+  reject: (id: string, reason: string) =>
+    apiFetch<{ proof: PaymentProof }>(`/api/payments/proofs/${id}/reject`, { method: "POST", body: JSON.stringify({ reason }) }),
+};
+
+export interface PaymentOptions {
+  mode: "MANUAL";
+  channel: string;
+  accountName: string | null;
+  accountNumber: string | null;
+  qrUrl: string | null;
+  confirmWindow: string;
+  minAmount: number;
+  maxAmount: number;
+}
+
+export interface PaymentProof {
+  id: string;
+  userId: string;
+  kind: "TOPUP" | "PENALTY";
+  topUpId: string | null;
+  penaltyId: string | null;
+  amount: string;
+  gcashReference: string;
+  proofUrl: string;
+  status: "SUBMITTED" | "ACCEPTED" | "REJECTED";
+  rejectReason: string | null;
+  duplicateOfId: string | null;
+  reviewedAt: string | null;
+  createdAt: string;
+  user: { id: string; fullName: string; email: string };
+  topUp?: { id: string; reference: string; status: string; amount: string } | null;
+  penalty?: { id: string; kind: string; reason: string; status: string; amount: string } | null;
+}
+
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {
   adminAll: (params?: Record<string, string>) => {
