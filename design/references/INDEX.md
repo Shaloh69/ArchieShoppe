@@ -77,6 +77,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | tutorial | How-it-works modal | `components/tutorial/` | [x] | [x] | [x] | [x] |
 | connection-banner | Offline banner | `components/connection-banner/` | [x] | [x] | [x] | [x] |
 | seller-banner | Become-a-seller prompt | `components/seller-banner/` | [x] | [x] | [x] | [x] |
+| chat-thread | Listing chat: the conversation (bubbles, day breaks, removed/reported states), the composer with the code warning, the conversation list row with its unread count (Phase 5E E7.2; /api/chat, /ws/chat) | `components/chat-thread/` | [ ] | [ ] | [ ] | [ ] |
 
 ## template / sprites
 
@@ -136,6 +137,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | help | NEW /help: how it works, fees (GET /api/config/platform-fee), refund policy, FAQ | `pages/shop-help/` | [ ] | [ ] | [ ] | [ ] |
 | lockers | NEW /lockers: My lockers, the locker rentals a user owns: renew, end, rent, list in one (Phase 5E E2.3; /api/subscriptions) | `pages/shop-lockers/` | [x] | [x] | [x] | [x] |
 | penalties | NEW /penalties: My penalties, pay from the wallet, the hold and asking for a review; the hold/owed banner under the nav (Phase 5E E3.3; /api/penalties) | `pages/shop-penalties/` | [x] | [x] | [x] | [x] |
+| messages | NEW /messages: Messages, the buyer and seller conversations about listings: list, thread with the listing, send, report, block; "Message seller" on the item page; the nav unread badge (Phase 5E E7.2; /api/chat) | `pages/shop-messages/` | [ ] | [ ] | [ ] | [ ] |
 
 # admin (not revamped: only what its new pages need)
 
@@ -254,8 +256,9 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | subscriptions | NEW /subscriptions: every locker rental, by user and locker: extend, end (Phase 5E E2.4; /api/subscriptions/admin/*) | `pages/admin-subscriptions/` | [x] | [x] | [x] | [x] |
 | penalties | NEW /penalties: penalties owed/paid/waived, accounts on hold, issue, waive, lift (Phase 5E E3.4; /api/penalties/admin/*) | `pages/admin-penalties/` | [x] | [x] | [x] | [x] |
 | openings | NEW /openings: every locker opening, its recording, review closed / left open (penalty) (Phase 5E E4.4; /api/openings/admin) | `pages/admin-openings/` | [x] | [x] | [x] | [x] |
-| stock | NEW /stock: stock shortfall reports with the openings since the last count; resolve, charge (Phase 5E E5.4; /api/stock/reports) | `pages/admin-stock/` | [x] | [x] | [ ] | [ ] |
+| stock | NEW /stock: stock shortfall reports with the openings since the last count; resolve, charge (Phase 5E E5.4; /api/stock/reports) | `pages/admin-stock/` | [x] | [x] | [x] | [x] |
 | payment-proofs | NEW /payment-proofs: GCash proofs for top-ups and penalties (accept once, reject with a reason, duplicate references flagged) and the platform's GCash QR (Phase 5E E6.3; /api/payments) | `pages/admin-payment-proofs/` | [x] | [x] | [ ] | [ ] |
+| chat-moderation | NEW /chat-moderation: reported chat messages (open/done), the thread around one, hide, dismiss, mute/unmute the sender (Phase 5E E7.3; /api/chat/admin/*) | `pages/admin-chat-moderation/` | [ ] | [ ] | [ ] | [ ] |
 
 # kiosk (its own items, and every kiosk page)
 

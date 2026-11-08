@@ -65,6 +65,9 @@ test.describe('admin — authenticated routes', () => {
     '/users': [['/api/users/admin/all', 'admin-users-all.json']],
     // The page asks for 30 days; it is served the real 90-day response (populated charts; the page never prints `days`).
     '/analytics/verification': [['/api/reports/verification?days=30', 'admin-reports-verification-90.json']],
+    // Frozen 2026-11-08 (session 13): a waiting top-up left by a works run and the growing approved count moved it; the
+    // fixture holds the baseline's own numbers (0 waiting, 258 approved, 43 rejected), so the baseline was not touched.
+    '/top-ups': [['/api/wallet/admin/top-ups?status=pending&limit=50', 'admin-top-ups-pending-50.json']],
     '/refunds': [
       ['/api/reports/overview', 'admin-overview.json'],
       ['/api/refunds/admin/all?status=PENDING', 'admin-refunds-pending.json'],
