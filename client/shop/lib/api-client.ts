@@ -285,10 +285,11 @@ export const ordersApi = {
 
   getById: (id: string) => apiFetch<{ order: ApiOrder }>(`/api/orders/${id}`),
 
-  create: (itemId: string) =>
+  // Phase 5E E5: `quantity` only for a stocked listing (omitted = one, as before).
+  create: (itemId: string, quantity?: number) =>
     apiFetch<{ order: ApiOrder }>("/api/orders", {
       method: "POST",
-      body: JSON.stringify({ itemId }),
+      body: JSON.stringify(quantity && quantity > 1 ? { itemId, quantity } : { itemId }),
     }),
 
   adminAll: (params?: Record<string, string>) => {
@@ -315,6 +316,31 @@ export const ordersApi = {
 export const configApi = {
   platformFee: () => apiFetch<{ feePct: number }>("/api/config/platform-fee"),
 };
+
+/** Phase 5E E5.2: a seller's stock tools for a stocked listing (docs/decisions/locker-stock.md). */
+export const stockApi = {
+  restock: (itemId: string, add: number) => apiFetch<{ item: ApiItem }>(`/api/items/${itemId}/restock`, { method: "POST", body: JSON.stringify({ add }) }),
+  count: (itemId: string, counted: number, note?: string) =>
+    apiFetch<{ count: ApiStockCount }>(`/api/items/${itemId}/stock/count`, { method: "POST", body: JSON.stringify({ counted, note }) }),
+  view: (itemId: string) => apiFetch<StockView>(`/api/items/${itemId}/stock`),
+};
+
+export interface ApiStockCount {
+  id: string;
+  expected: number;
+  counted: number;
+  shortfall: number;
+  status: "NONE" | "OPEN" | "RESOLVED";
+  note: string | null;
+  createdAt: string;
+}
+
+export interface StockView {
+  stock: number | null;
+  counts: ApiStockCount[];
+  openReport: ApiStockCount | null;
+  openingsSinceLastCount: { id: string; role: string; unlockedAt: string; recordingStatus: string; user: { fullName: string } | null }[];
+}
 
 /** Phase 5E E3: penalties (docs/decisions/penalties-and-manual-payments.md). */
 export const penaltiesApi = {
@@ -558,6 +584,8 @@ export interface ApiItem {
   sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
   subscriptionEndsAt?: string;
+  /** Phase 5E E5: units of this item in its locker (null = one). */
+  stock?: number | null;
   /** Phase 5E E2: the locker rental this listing lives in. */
   lockerSubscriptionId?: string | null;
   createdAt: string;

@@ -202,4 +202,44 @@ test.describe('sell', () => {
     expect(old.status).toBe('REMOVED');
     expect(await world.balance(seller)).toBeCloseTo(before, 2);
   });
+
+  test('E5.3: listing several identical units', async ({ page, api, seller, world }) => {
+    const plans = (await (await api.get('/api/lockers/plans')).json()).plans as any[];
+    const plan = [...plans].sort((a, b) => Number(a.price) - Number(b.price))[0];
+    await world.fund(seller, Number(plan.price) + 100);
+    await loginUI(page, seller);
+    await page.goto(SELL, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.getByLabel('Title').fill('Works sell packs');
+    await page.getByLabel('Description').fill('Works fixture description.');
+    await page.getByLabel('Price').fill('40');
+    await page.locator('input[name="stock"]').fill('0');
+    await page.locator('[data-sell-next]').click();
+    await expect(page.getByText('Enter how many, from 1 to 999.').first()).toBeVisible();
+    await page.locator('input[name="stock"]').fill('6');
+    await page.locator('[data-sell-next]').click();
+    await page.locator('[data-sell-plans] input[type="radio"]').first().check();
+    await page.locator('[data-sell-next]').click();
+    await expect(page.locator('[data-sell-review-stock]')).toHaveAttribute('data-sell-review-stock', '6');
+    await page.locator('[data-sell-next="pay"]').click();
+    const done = page.locator('[data-sell-created]');
+    await expect(done).toBeVisible({ timeout: 45_000 });
+    const item = await db().item.findUniqueOrThrow({ where: { id: (await done.getAttribute('data-sell-created'))! } });
+    expect(item.stock).toBe(6);
+  });
 });
+
+/** Phase 5E E5: a stocked listing (N identical units in one locker), live. */
+async function stockedListing(api: any, world: any, seller: any, stock: number, title: string, price = 100) {
+  const plans = (await (await api.get('/api/lockers/plans')).json()).plans as { id: string; price: string }[];
+  const plan = plans.sort((a, b) => Number(a.price) - Number(b.price))[0];
+  await world.fund(seller, Number(plan.price));
+  const res = await api.post('/api/items', {
+    headers: seller.headers,
+    multipart: { data: JSON.stringify({ title, category: 'Tech', condition: 'NEW', price, description: 'Identical units in one locker (works spec).', subscriptionPlanId: plan.id, stock }) },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const item = (await res.json()).item;
+  await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });
+  return item as { id: string };
+}

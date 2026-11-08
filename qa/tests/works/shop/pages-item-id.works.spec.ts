@@ -114,4 +114,37 @@ test.describe('item detail', () => {
     expect(now.isSaved).toBe(true);
     expect(await db().wishlist.count({ where: { itemId: item.id, userId: buyer.id } })).toBe(1);
   });
+
+  test('E5.3: a stocked listing says how many are left and buys a quantity', async ({ page, api, buyer, seller, world }) => {
+    const item = await stockedListing(api, world, seller, 5, 'Works stocked packs');
+    await world.fund(buyer, 1000);
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-item-stock]')).toHaveText('5 in stock');
+    await page.locator('[data-item-buy="buy"]').click();
+    await page.locator('[data-item-qty-more]').click();
+    await expect(page.locator('[data-item-qty]')).toHaveAttribute('data-item-qty', '2');
+    await expect(page.locator('[data-item-qty-total]')).toBeVisible();
+    await page.locator('[data-item-confirm]').getByRole('button', { name: /^Pay/ }).click();
+    await page.waitForURL(/\/history/, { timeout: 30_000 });
+    const order = await db().order.findFirstOrThrow({ where: { itemId: item.id, buyerId: buyer.id } });
+    expect(order.quantity).toBe(2);
+    expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).stock).toBe(3);
+  });
 });
+
+/** Phase 5E E5: a stocked listing (N identical units in one locker), live. */
+async function stockedListing(api: any, world: any, seller: any, stock: number, title: string, price = 100) {
+  const plans = (await (await api.get('/api/lockers/plans')).json()).plans as { id: string; price: string }[];
+  const plan = plans.sort((a, b) => Number(a.price) - Number(b.price))[0];
+  await world.fund(seller, Number(plan.price));
+  const res = await api.post('/api/items', {
+    headers: seller.headers,
+    multipart: { data: JSON.stringify({ title, category: 'Tech', condition: 'NEW', price, description: 'Identical units in one locker (works spec).', subscriptionPlanId: plan.id, stock }) },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const item = (await res.json()).item;
+  await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });
+  return item as { id: string };
+}

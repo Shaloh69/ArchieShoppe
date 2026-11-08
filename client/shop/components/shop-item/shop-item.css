@@ -195,3 +195,11 @@
     }
   }
 }
+
+/* Phase 5E E5 (docs/decisions/locker-stock.md): how many units, in the buy dialog; the stock line under the price. */
+@layer components {
+  .item-stock { color: var(--color-positive-11); margin-top: var(--spacing-sp-2); }
+  .item-qty { display: grid; gap: var(--spacing-sp-2); margin-bottom: var(--spacing-sp-4); }
+  .item-qty-step { display: flex; align-items: center; gap: var(--spacing-sp-3); }
+  .item-qty-step > span { min-width: 2ch; text-align: center; }
+}

@@ -55,3 +55,19 @@ test('item more in category', { tag: '@pages/shop-item-id' }, async ({ page }) =
   await page.locator('[data-item-more]').waitFor({ timeout: 30_000 });
   await shot(page, 'shop-item-more');
 });
+
+// Phase 5E E5.3: a stocked listing (5 units), its stock line, and the buy dialog with 2 chosen.
+test('item stocked with the quantity picker', { tag: '@pages/shop-item-id' }, async ({ page }) => {
+  const dir = join(__dirname, '..', '..', '..', '..', 'fixtures', 'visual', 'redesign', 'shop', 'pages-item-id');
+  const body = JSON.parse(readFileSync(join(dir, 'item.populated.json'), 'utf8'));
+  (body.item ?? body).stock = 5;
+  await loginAs(page, 'buyer');
+  await withState(page, 'shop/pages/item-id', 'populated', { [`/api/reviews?sellerId=${SELLER}`]: 'reviews', '/api/config/platform-fee': 'fee', '/api/items?category=Tech&limit=5': 'more' });
+  await page.route((u) => u.pathname === `/api/items/${ID}`, (r) => r.fulfill({ json: body }));
+  await page.goto(ITEM, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-item-stock]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-item-buy="buy"]').click();
+  await page.locator('[data-item-qty-more]').click();
+  await page.locator('[data-item-qty="2"]').waitFor();
+  await shot(page, 'shop-item-stocked-buy', { fullPage: false });
+});

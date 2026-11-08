@@ -61,3 +61,14 @@ select bar over a sideways-scrolling table is replaced by three stat tiles, stat
 per listing with its plan days left, "is what you receive", the drop-off code as the kiosk ticket, Make live and Unlist (asks
 first). Differs on purpose: no boosts, views or bulk edit. Full-page captures at 390 draw the fixed tab bar mid-page.
 Route switched 2026-11-06 (`app/(rebuilt)/listings`); old `shop-visual` "listings" entry re-baselined on the frozen list.
+
+## Phase 5E E5.3 (2026-11-08): stock (several identical units in one locker)
+
+Built from this page's own pieces and the template (CLAUDE.md §1 rule 2a); docs/decisions/locker-stock.md. Item page: "N in stock"
+under the price (the palette's positive step 11), and in the buy dialog a quantity stepper (elements/button outline "−"/"+",
+the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the breakdown; single-unit listings unchanged. Sell form: a
+"How many" short field after Price (1..999, its error like the others) and "Units" on the review. My listings: a stocked row shows
+"N in stock", Restock and "Count what is there" (template FormDialogs with their errors) and "At the locker since the last count"
+(the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
+stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
+step's three states re-taken and read (only the new field moved); every other baseline unchanged.

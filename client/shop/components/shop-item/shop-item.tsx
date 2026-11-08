@@ -124,7 +124,10 @@ export function ShopItem({ id }: { id: string }) {
   const [rating, setRating] = useState<{ avg: number; count: number } | null>(null);
   const [reviewable, setReviewable] = useState<string | null>(null);
   const [confirm, setConfirm] = useState(false);
+  // Phase 5E E5: how many units, for a stocked listing (docs/decisions/locker-stock.md).
+  const [qty, setQty] = useState(1);
   const item = state.kind === "ready" ? state.item : null;
+  const left = item?.stock ?? null;
 
   useEffect(() => {
     configApi.platformFee().then((f) => setFeePct(f.feePct), () => {});
@@ -177,15 +180,39 @@ export function ShopItem({ id }: { id: string }) {
             open={confirm}
             onClose={() => setConfirm(false)}
             title={`Buy ${item.title}?`}
-            confirmLabel={`Pay ${formatPeso(partsOf(item).total)}`}
+            confirmLabel={`Pay ${formatPeso(partsOf(item).total * qty)}`}
             data-item-confirm=""
             onConfirm={async () => {
-              const { order } = await ordersApi.create(item.id);
+              const { order } = await ordersApi.create(item.id, left !== null ? qty : undefined);
               showToast({ tone: "success", title: "Order placed", detail: `Pickup code ${order.personalCode}${order.slotId ? ` for locker ${order.slotId}` : ""}` });
               router.push("/history");
             }}
           >
+            {left !== null && left > 1 && (
+              <div className="item-qty" data-item-qty={qty}>
+                <span className="type-body-sm font-semibold">How many?</span>
+                <div className="item-qty-step">
+                  <Button size="sm" variant="outline" onClick={() => setQty((q) => Math.max(1, q - 1))} disabled={qty <= 1} aria-label="One fewer" data-item-qty-less="">
+                    −
+                  </Button>
+                  <span className="type-title-4 tnum" aria-live="polite" data-item-qty-value="">
+                    {qty}
+                  </span>
+                  <Button size="sm" variant="outline" onClick={() => setQty((q) => Math.min(left, 99, q + 1))} disabled={qty >= Math.min(left, 99)} aria-label="One more" data-item-qty-more="">
+                    +
+                  </Button>
+                </div>
+                <span className="type-body-sm text-paper-11">
+                  {left} in stock · {formatPeso(partsOf(item).total)} each
+                </span>
+              </div>
+            )}
             <PriceBreakdown {...partsOf(item)} pct={feePct} seller={item.seller?.fullName} payLabel="You pay now" />
+            {qty > 1 && (
+              <p className="type-body-sm font-semibold mt-sp-2" data-item-qty-total="">
+                {qty} × {formatPeso(partsOf(item).total)} = {formatPeso(partsOf(item).total * qty)}
+              </p>
+            )}
             <span className="block mt-sp-3">The amount leaves your wallet now and you get a pickup code. If the item is not what was listed, you can ask for a refund.</span>
           </ConfirmDialog>
         )}
@@ -235,6 +262,11 @@ function Detail({
             <SaveButton title={item.title} state={save} onToggle={toggle} signInHref={user ? undefined : `/auth/login?next=${encodeURIComponent(back)}`} />
           </div>
           <PriceTag {...parts} size="lg" fee="tip" pct={feePct} seller={item.seller?.fullName} />
+          {item.stock !== null && item.stock !== undefined && (
+            <p className="type-body-sm font-semibold item-stock" data-item-stock={item.stock}>
+              {item.stock > 0 ? `${item.stock} in stock` : "None left right now"}
+            </p>
+          )}
           {item.verifiedOnPlacement && (
             <p className="item-photographed type-body-sm" data-item-photographed="">
               <Icon name="photographed" size="sm" />

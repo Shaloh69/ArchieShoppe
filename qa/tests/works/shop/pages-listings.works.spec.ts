@@ -81,4 +81,55 @@ test.describe('listings', () => {
     await page.getByRole('tab', { name: /^Draft/ }).click();
     await expect(page.locator(`[data-listing="${item.id}"]`)).toBeVisible();
   });
+
+  test('E5.3: a stocked listing: restock, count short (a report), see the locker openings since', async ({ page, api, buyer, seller, world }) => {
+    const item = await stockedListing(api, world, seller, 3, 'Works counted packs');
+    await loginUI(page, seller);
+    await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const row = page.locator(`[data-listing="${item.id}"]`);
+    await expect(row.locator('[data-listing-stock]')).toHaveText('3 in stock');
+
+    await row.locator('[data-listing-restock]').click();
+    const restock = page.locator('[data-listing-restock-dialog]');
+    await restock.getByRole('button', { name: 'Add to stock' }).click();
+    await expect(restock.getByText('A whole number from 1 to 999.')).toBeVisible();
+    await restock.locator('input[name="add"]').fill('2');
+    await restock.getByRole('button', { name: 'Add to stock' }).click();
+    await expect(row.locator('[data-listing-stock]')).toHaveText('5 in stock');
+    expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).stock).toBe(5);
+
+    // A buyer opens the locker for a pickup; the seller counts one fewer than expected.
+    await world.fund(buyer, 500);
+    const order = (await (await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } })).json()).order;
+    const code = (await db().order.findUniqueOrThrow({ where: { id: order.id } })).personalCode;
+    await api.post('/api/orders/verify-personal-code', { data: { code, open: true } });
+    await page.reload();
+    await ready(page);
+    await row.locator('[data-listing-count]').click();
+    const count = page.locator('[data-listing-count-dialog]');
+    await count.locator('input[name="counted"]').fill('3');
+    await count.getByRole('button', { name: 'Save the count' }).click();
+    await expect(row.locator('[data-listing-stock]')).toHaveText('3 in stock');
+    const report = await db().stockCount.findFirstOrThrow({ where: { itemId: item.id, status: 'OPEN' } });
+    expect(report).toMatchObject({ expected: 4, counted: 3, shortfall: 1 });
+
+    await row.locator('[data-listing-stock-log] summary').click();
+    await expect(row.locator('[data-listing-report]')).toContainText('1 missing');
+  });
 });
+
+/** Phase 5E E5: a stocked listing (N identical units in one locker), live. */
+async function stockedListing(api: any, world: any, seller: any, stock: number, title: string, price = 100) {
+  const plans = (await (await api.get('/api/lockers/plans')).json()).plans as { id: string; price: string }[];
+  const plan = plans.sort((a, b) => Number(a.price) - Number(b.price))[0];
+  await world.fund(seller, Number(plan.price));
+  const res = await api.post('/api/items', {
+    headers: seller.headers,
+    multipart: { data: JSON.stringify({ title, category: 'Tech', condition: 'NEW', price, description: 'Identical units in one locker (works spec).', subscriptionPlanId: plan.id, stock }) },
+  });
+  expect(res.status(), await res.text()).toBe(201);
+  const item = (await res.json()).item;
+  await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });
+  return item as { id: string };
+}

@@ -42,9 +42,11 @@ interface Draft {
   category: string;
   condition: string;
   image: File | null;
+  /** Phase 5E E5: identical units in the locker ("1" = a single item). */
+  stock: string;
 }
 
-const EMPTY: Draft = { title: "", description: "", price: "", category: categories[0], condition: conditions[0].value, image: null };
+const EMPTY: Draft = { title: "", description: "", price: "", stock: "1", category: categories[0], condition: conditions[0].value, image: null };
 
 function checkDetails(d: Draft): FormErrorItem[] {
   const errors: FormErrorItem[] = [];
@@ -57,6 +59,8 @@ function checkDetails(d: Draft): FormErrorItem[] {
   const p = Number(d.price);
   if (!d.price.trim() || !Number.isFinite(p) || p <= 0) errors.push({ name: "price", message: "Enter a price above ₱0." });
   else if (p > 100000) errors.push({ name: "price", message: "The price can be at most ₱100,000." });
+  const n = Number(d.stock);
+  if (!Number.isInteger(n) || n < 1 || n > 999) errors.push({ name: "stock", message: "Enter how many, from 1 to 999." });
   return errors;
 }
 
@@ -163,6 +167,7 @@ export function ShopSell() {
           price: Number(draft.price),
           category: draft.category,
           condition: draft.condition,
+          ...(Number(draft.stock) > 1 ? { stock: Number(draft.stock) } : {}),
           ...(chosen ? { lockerSubscriptionId: chosen.id, ...(occupant ? { replaceItemId: occupant.id } : {}) } : { subscriptionPlanId: plan!.id }),
         }),
       );
@@ -276,6 +281,18 @@ export function ShopSell() {
                     <FormField width="short">
                       <TextField label="Price" name="price" inputMode="decimal" prefix="₱" value={draft.price} onChange={(e) => set("price", e.target.value)} error={errorOf("price")} hint="What you receive. The buyer also pays a service fee." />
                     </FormField>
+                    <FormField width="short">
+                      <TextField
+                        label="How many"
+                        name="stock"
+                        inputMode="numeric"
+                        value={draft.stock}
+                        onChange={(e) => set("stock", e.target.value)}
+                        error={errorOf("stock")}
+                        hint="Identical units in one locker, like 5 resistor packs. 1 for a single item."
+                        data-sell-stock=""
+                      />
+                    </FormField>
                     <FormField width="medium">
                       <Select label="Category" name="category" value={draft.category} onChange={(e) => set("category", e.target.value)} options={categories.map((c) => ({ value: c, label: c }))} />
                     </FormField>
@@ -374,8 +391,14 @@ export function ShopSell() {
                       </div>
                       <div>
                         <dt>Your price</dt>
-                        <dd className="tnum">{formatPeso(Number(draft.price))}</dd>
+                        <dd className="tnum">{formatPeso(Number(draft.price))}{Number(draft.stock) > 1 ? " each" : ""}</dd>
                       </div>
+                      {Number(draft.stock) > 1 && (
+                        <div data-sell-review-stock={draft.stock}>
+                          <dt>Units</dt>
+                          <dd className="tnum">{draft.stock} in one locker</dd>
+                        </div>
+                      )}
                       <div>
                         <dt>Locker</dt>
                         <dd>
@@ -405,8 +428,14 @@ export function ShopSell() {
                       </div>
                       <div>
                         <dt>Your price</dt>
-                        <dd className="tnum">{formatPeso(Number(draft.price))}</dd>
+                        <dd className="tnum">{formatPeso(Number(draft.price))}{Number(draft.stock) > 1 ? " each" : ""}</dd>
                       </div>
+                      {Number(draft.stock) > 1 && (
+                        <div data-sell-review-stock={draft.stock}>
+                          <dt>Units</dt>
+                          <dd className="tnum">{draft.stock} in one locker</dd>
+                        </div>
+                      )}
                       <div>
                         <dt>Locker plan</dt>
                         <dd>

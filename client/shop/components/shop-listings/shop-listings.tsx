@@ -23,7 +23,9 @@ import { SearchField } from "@/components/text-field/text-field";
 import { showToast } from "@/components/toast/toast";
 import { conditionWord } from "@/components/item-card/item-card";
 import { useAuth } from "@/contexts/auth-context";
-import { itemsApi, type ApiItem } from "@/lib/api-client";
+import { FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
+import { TextArea, TextField } from "@/components/text-field/text-field";
+import { itemsApi, stockApi, type ApiItem, type StockView } from "@/lib/api-client";
 
 import "./shop-listings.css";
 
@@ -64,7 +66,117 @@ function useListings(enabled: boolean) {
   return { state, retry, reload: load };
 }
 
-function Row({ item, onActivate, onUnlist }: { item: ApiItem; onActivate: (i: ApiItem) => Promise<void>; onUnlist: (i: ApiItem) => void }) {
+const ROLE: Record<string, string> = { SELLER: "you", BUYER: "a buyer's pickup", RETURN: "a buyer's return", ADMIN: "an admin", KEYPAD: "a keypad pickup", TEST: "a test" };
+
+/**
+ * Phase 5E E5.3 (docs/decisions/locker-stock.md): a stocked listing's tools. Restock (units put in at the locker), Count (what is
+ * really there: a shortfall goes to an admin as a report), and what happened at the locker since the last count.
+ */
+function StockTools({ item, onChanged }: { item: ApiItem; onChanged: () => void }) {
+  const [restocking, setRestocking] = useState(false);
+  const [counting, setCounting] = useState(false);
+  const [view, setView] = useState<StockView | null>(null);
+  const loadView = () => stockApi.view(item.id).then(setView, () => setView(null));
+  const live = item.status !== "REMOVED" && item.status !== "SOLD";
+  return (
+    <>
+      <p className="type-body-sm font-semibold listing-stock" data-listing-stock={item.stock ?? 0}>
+        {item.stock} in stock
+      </p>
+      {live && (
+        <div className="listing-actions">
+          <Button size="sm" variant="secondary" onClick={() => setRestocking(true)} data-listing-restock="">
+            Restock
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setCounting(true)} data-listing-count="">
+            Count what is there
+          </Button>
+        </div>
+      )}
+      <details className="listing-code" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && void loadView()} data-listing-stock-log="">
+        <summary className="type-body-sm font-semibold">At the locker since the last count</summary>
+        {!view ? (
+          <p className="type-body-sm text-paper-11">Loading…</p>
+        ) : (
+          <div className="grid gap-sp-2" data-listing-stock-view="">
+            {view.openReport && (
+              <p className="type-body-sm listing-report" data-listing-report={view.openReport.id}>
+                {view.openReport.shortfall} missing at your last count: an admin is checking the openings.
+              </p>
+            )}
+            {view.openingsSinceLastCount.length === 0 ? (
+              <p className="type-body-sm text-paper-11">Nobody opened the locker since then.</p>
+            ) : (
+              <ul className="type-body-sm grid gap-sp-1">
+                {view.openingsSinceLastCount.map((o) => (
+                  <li key={o.id} data-listing-opening={o.role}>
+                    {formatDay(o.unlockedAt)}: opened by {ROLE[o.role] ?? o.role.toLowerCase()}
+                    {o.recordingStatus === "DONE" ? " (recorded)" : ""}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+      </details>
+
+      <FormDialog
+        open={restocking}
+        onClose={() => setRestocking(false)}
+        title={`Restock ${item.title}`}
+        description="How many units did you put in the locker?"
+        submitLabel="Add to stock"
+        data-listing-restock-dialog=""
+        onSubmit={async (form) => {
+          const add = Number(new FormData(form).get("add"));
+          if (!Number.isInteger(add) || add < 1 || add > 999) throw new FormError({ add: "A whole number from 1 to 999." });
+          try {
+            await stockApi.restock(item.id, add);
+          } catch (e) {
+            throw new Error(modalErrorMessage(e));
+          }
+          setRestocking(false);
+          onChanged();
+        }}
+      >
+        {({ fieldErrors, busy }) => <TextField label="Units added" name="add" inputMode="numeric" disabled={busy} error={fieldErrors.add} />}
+      </FormDialog>
+
+      <FormDialog
+        open={counting}
+        onClose={() => setCounting(false)}
+        title={`Count ${item.title}`}
+        description={`The shop expects ${item.stock}. If fewer are there, an admin checks who opened the locker since your last count.`}
+        submitLabel="Save the count"
+        data-listing-count-dialog=""
+        onSubmit={async (form) => {
+          const data = new FormData(form);
+          const counted = Number(data.get("counted"));
+          if (!Number.isInteger(counted) || counted < 0) throw new FormError({ counted: "How many are in the locker (0 or more)." });
+          try {
+            await stockApi.count(item.id, counted, String(data.get("note") ?? "").trim() || undefined);
+          } catch (e) {
+            throw new Error(modalErrorMessage(e));
+          }
+          setCounting(false);
+          onChanged();
+        }}
+      >
+        {({ fieldErrors, busy }) => (
+          <>
+            <TextField label="Units in the locker" name="counted" inputMode="numeric" disabled={busy} error={fieldErrors.counted} />
+            <TextArea label="Note (optional)" name="note" rows={2} maxChars={300} disabled={busy} />
+          </>
+        )}
+      </FormDialog>
+    </>
+  );
+}
+
+const DAY_FMT = new Intl.DateTimeFormat("en-PH", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", timeZone: "Asia/Manila" });
+const formatDay = (iso: string) => DAY_FMT.format(new Date(iso));
+
+function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActivate: (i: ApiItem) => Promise<void>; onUnlist: (i: ApiItem) => void; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
   const ticket = listingTicket(item);
   const plan = planLine(item);
@@ -99,6 +211,7 @@ function Row({ item, onActivate, onUnlist }: { item: ApiItem; onActivate: (i: Ap
             {plan}
           </p>
         )}
+        {item.stock !== null && item.stock !== undefined && <StockTools item={item} onChanged={onChanged} />}
         {ticket && item.status !== "REMOVED" && item.status !== "SOLD" && (
           <details className="listing-code">
             <summary className="type-body-sm font-semibold">Drop-off code</summary>
@@ -226,7 +339,7 @@ export function ShopListings() {
                   ) : (
                     <ul className="listings-list" data-listings-count={shown.length}>
                       {shown.map((i) => (
-                        <Row key={i.id} item={i} onActivate={activate} onUnlist={setUnlisting} />
+                        <Row key={i.id} item={i} onActivate={activate} onUnlist={setUnlisting} onChanged={reload} />
                       ))}
                     </ul>
                   )}

@@ -48,3 +48,19 @@ test('listings unlist dialog', { tag: '@pages/shop-listings' }, async ({ page })
   await page.locator('[data-listings-confirm]').waitFor({ timeout: 15_000 });
   await shot(page, 'shop-listings-unlist', { fullPage: false });
 });
+
+// Phase 5E E5.3: a stocked listing's tools (stock line, Restock, Count) on the first frozen listing.
+test('listings stocked', { tag: '@pages/shop-listings' }, async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const dir = join(__dirname, '..', '..', '..', '..', 'fixtures', 'visual', 'redesign', 'shop', 'pages-listings');
+  const body = JSON.parse(readFileSync(join(dir, 'listings.populated.json'), 'utf8'));
+  const active = body.items.find((i: { status: string }) => i.status === 'ACTIVE') ?? body.items[0];
+  active.stock = 4;
+  await loginAs(page, 'seller');
+  await frozenWallet(page);
+  await page.route((u) => u.pathname + u.search === '/api/items/my/listings', (r) => r.fulfill({ json: body }));
+  await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-listing-stock]').waitFor({ timeout: 30_000 });
+  await shot(page, 'shop-listings-stocked');
+});

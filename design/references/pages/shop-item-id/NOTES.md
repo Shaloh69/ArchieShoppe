@@ -72,3 +72,14 @@ chat / offer / share. In full-page captures the fixed buy bar sits at the viewpo
 page; that is how a full-page screenshot draws a fixed bar, not a layout overlap (the live page scrolls under it).
 Route switched 2026-11-06: `app/(rebuilt)/item/[id]/page.tsx`; old `shop-visual` "item detail" entry re-baselined on frozen
 fixtures (read, passed twice without an update).
+
+## Phase 5E E5.3 (2026-11-08): stock (several identical units in one locker)
+
+Built from this page's own pieces and the template (CLAUDE.md §1 rule 2a); docs/decisions/locker-stock.md. Item page: "N in stock"
+under the price (the palette's positive step 11), and in the buy dialog a quantity stepper (elements/button outline "−"/"+",
+the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the breakdown; single-unit listings unchanged. Sell form: a
+"How many" short field after Price (1..999, its error like the others) and "Units" on the review. My listings: a stocked row shows
+"N in stock", Restock and "Count what is there" (template FormDialogs with their errors) and "At the locker since the last count"
+(the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
+stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
+step's three states re-taken and read (only the new field moved); every other baseline unchanged.

@@ -77,3 +77,14 @@ lockers) preselects it. Built from the step's own RadioGroup cards and review li
 line is `meta` (the cards do not show `hint`). Works: listing into a rented locker charges nothing and lands in that locker;
 replacing the listing in it is free and takes the old one off the locker. Visual: "my lockers" and "review my locker" states
 at every viewport; the earlier baselines unchanged (the seller's lockers are frozen to none for them).
+
+## Phase 5E E5.3 (2026-11-08): stock (several identical units in one locker)
+
+Built from this page's own pieces and the template (CLAUDE.md §1 rule 2a); docs/decisions/locker-stock.md. Item page: "N in stock"
+under the price (the palette's positive step 11), and in the buy dialog a quantity stepper (elements/button outline "−"/"+",
+the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the breakdown; single-unit listings unchanged. Sell form: a
+"How many" short field after Price (1..999, its error like the others) and "Units" on the review. My listings: a stocked row shows
+"N in stock", Restock and "Count what is there" (template FormDialogs with their errors) and "At the locker since the last count"
+(the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
+stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
+step's three states re-taken and read (only the new field moved); every other baseline unchanged.

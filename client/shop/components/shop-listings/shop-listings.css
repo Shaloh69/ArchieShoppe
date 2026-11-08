@@ -88,3 +88,14 @@
     }
   }
 }
+
+/* Phase 5E E5.3 (docs/decisions/locker-stock.md): a stocked listing's count and its open report. */
+@layer components {
+  .listing-stock { color: var(--color-positive-11); }
+  .listing-report {
+    padding: var(--spacing-sp-2) var(--spacing-sp-3);
+    border-radius: var(--radius-control);
+    background: var(--color-caution-3);
+    color: var(--color-caution-11);
+  }
+}
