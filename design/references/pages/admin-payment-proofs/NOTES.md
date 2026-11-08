@@ -23,7 +23,7 @@ a waiting proof is also settled when an admin approves or rejects there (server 
 - `elements/status-pill` (new `proof` kind: To check / Accepted / Rejected), `components/modal` (ConfirmDialog to accept, with
   what accepting does and what to check first; FormDialog to reject with a required reason, and to change the QR with a file field
   and two text fields), `elements/text-input`, `elements/button`, `elements/price`, `components/state-block`, `loading/skeletons`,
-  `theming/*`.
+  `theming/palette` (the caution ring and tag), `theming/typography`, `theming/spacing-radius-shadow` (the raised card rhythm).
 - The QR card is a raised card in the same row rhythm (an 8rem square plate holding the QR), first on the page: it is what payers
   scan, and what an admin sets up once.
 

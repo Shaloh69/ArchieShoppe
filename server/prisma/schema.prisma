@@ -138,6 +138,14 @@ model User {
   reviewRequestedAt       DateTime?
   penalties               Penalty[]
   paymentProofs           PaymentProof[]
+  // Phase 5E E7 (docs/decisions/listing-chat.md): listing chat, blocks, and an admin's mute.
+  chatMutedUntil          DateTime?
+  chatThreadsAsBuyer      ChatThread[]  @relation("ChatBuyer")
+  chatThreadsAsSeller     ChatThread[]  @relation("ChatSeller")
+  chatMessagesSent        ChatMessage[] @relation("ChatSender")
+  chatMessagesReported    ChatMessage[] @relation("ChatReporter")
+  chatBlocksMade          ChatBlock[]   @relation("ChatBlocker")
+  chatBlocksReceived      ChatBlock[]   @relation("ChatBlocked")
   lockerOpenings          LockerOpening[]
 
   @@map("users")
@@ -254,6 +262,7 @@ model Item {
   orders   Order[]
   captures CameraCapture[]
   wishlist Wishlist[]
+  chatThreads ChatThread[]
 
   @@index([sellerId])
   @@index([status])
@@ -462,6 +471,7 @@ enum NotificationKind {
   CASHOUT_DECIDED
   REVIEW_RECEIVED
   PAYMENT_DECIDED
+  CHAT_MESSAGE
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by
@@ -679,4 +689,60 @@ model PaymentProof {
   @@index([penaltyId])
   @@index([userId])
   @@map("payment_proofs")
+}
+
+// Phase 5E E7 (docs/decisions/listing-chat.md): one thread per (listing, buyer); REST sends, /ws/chat delivers. Reports and admin
+// hides live on the message; blocks are per pair; an admin's mute is users.chatMutedUntil.
+model ChatThread {
+  id            String        @id @default(cuid())
+  itemId        String
+  item          Item          @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  buyerId       String
+  buyer         User          @relation("ChatBuyer", fields: [buyerId], references: [id], onDelete: Cascade)
+  sellerId      String
+  seller        User          @relation("ChatSeller", fields: [sellerId], references: [id], onDelete: Cascade)
+  lastMessageAt DateTime?
+  buyerReadAt   DateTime?
+  sellerReadAt  DateTime?
+  createdAt     DateTime      @default(now())
+  messages      ChatMessage[]
+
+  @@unique([itemId, buyerId])
+  @@index([buyerId])
+  @@index([sellerId])
+  @@map("chat_threads")
+}
+
+model ChatMessage {
+  id                String     @id @default(cuid())
+  threadId          String
+  thread            ChatThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  senderId          String
+  sender            User       @relation("ChatSender", fields: [senderId], references: [id], onDelete: Cascade)
+  body              String     @db.Text
+  createdAt         DateTime   @default(now())
+  reportedAt        DateTime?
+  reportedById      String?
+  reportedBy        User?      @relation("ChatReporter", fields: [reportedById], references: [id], onDelete: SetNull)
+  reportReason      String?    @db.Text
+  reportDismissedAt DateTime?
+  hiddenAt          DateTime?
+  hiddenById        String?
+
+  @@index([threadId, createdAt])
+  @@index([senderId, createdAt])
+  @@index([reportedAt])
+  @@map("chat_messages")
+}
+
+model ChatBlock {
+  id        String   @id @default(cuid())
+  blockerId String
+  blocker   User     @relation("ChatBlocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blockedId String
+  blocked   User     @relation("ChatBlocked", fields: [blockedId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@unique([blockerId, blockedId])
+  @@map("chat_blocks")
 }

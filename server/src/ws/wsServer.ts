@@ -4,6 +4,7 @@ import { TaggedWebSocket, espConnections } from './wsState';
 import { handleEspMessage } from './espHandler';
 import { handleAdminMessage, registerAdmin, unregisterAdmin } from './adminHandler';
 import { handleCameraConnection } from './cameraHandler';
+import { handleChatConnection } from './chatHandler';
 import { verifyAccessToken } from '../utils/jwt';
 import { log } from '../utils/logger';
 import { env } from '../config/env';
@@ -45,6 +46,9 @@ export function initWebSocketServer(server: Server): WebSocketServer {
       handleAdminConnection(ws, req);
     } else if (url.startsWith('/ws/camera')) {
       handleCameraConnection(ws, req);
+    } else if (url.startsWith('/ws/chat')) {
+      // Phase 5E E7: live chat delivery (docs/decisions/listing-chat.md).
+      handleChatConnection(ws, req);
     } else {
       ws.close(4001, 'Unknown WebSocket path');
     }
@@ -64,7 +68,7 @@ export function initWebSocketServer(server: Server): WebSocketServer {
 
   wss.on('close', () => clearInterval(interval));
 
-  log.sys.ok('WebSocket server ready  /ws/esp  /ws/admin  /ws/camera');
+  log.sys.ok('WebSocket server ready  /ws/esp  /ws/admin  /ws/camera  /ws/chat');
   if (!env.ESP_WS_SECRET) {
     log.sys.warn(
       'ESP_WS_SECRET is not set — /ws/esp accepts unauthenticated connections (development only; production refuses to boot like this)',

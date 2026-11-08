@@ -140,6 +140,12 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
     notes: 'Phase 5E E6: the payer\'s proofs; covered by payment-proofs.spec.ts.' },
   { method: 'get', path: '/payments/proofs', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E6: the admin proof queue; covered by payment-proofs.spec.ts.' },
+  { method: 'get', path: '/chat/threads', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E7: listing chat; covered by chat.spec.ts.' },
+  { method: 'get', path: '/chat/unread', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E7: unread chat messages; covered by chat.spec.ts.' },
+  { method: 'get', path: '/chat/admin/reports', auth: 'admin', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E7: reported chat messages; covered by chat.spec.ts.' },
 ];
 
 export const USER_ENDPOINTS: EndpointSpec[] = [

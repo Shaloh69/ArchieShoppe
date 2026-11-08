@@ -120,16 +120,18 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       Done 2026-11-08: `payment_proofs` + `/api/payments` (options with the QR, proofs for top-ups and penalties, accept/reject),
       `qa/tests/api-audit/payment-proofs.spec.ts` 6/6, full API audit 346/346 serial (`--workers=1`: in parallel the audit
       runs out of free lockers locally, see PROGRESS). `docs/decisions/gcash-qr-and-proofs.md`.
-- [ ] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
+- [~] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
       rejected with the reason / credited. Re-gate the wallet page.
-- [ ] **E6.3 Admin**: the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
+- [~] **E6.3 Admin**: the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
       otherwise a NEW "Payment proofs" page from the template. Settings: the QR upload. Gate.
 
 ## E7 — Live chat on listings
 
-- [ ] **E7.1 Migration + API + WS**: `ChatThread` (listing, buyer, seller), `ChatMessage`; REST history and send; `/ws/chat` (token
+- [x] **E7.1 Migration + API + WS**: `ChatThread` (listing, buyer, seller), `ChatMessage`; REST history and send; `/ws/chat` (token
       auth) for live delivery; unread counts; report and block; rate limit; a warning before sending something shaped like a code.
       API + WS tests: only the two parties read a thread, blocked users cannot send.
+      Done 2026-11-08: chat_threads/chat_messages/chat_blocks + users.chatMutedUntil, /api/chat, /ws/chat (delivery only),
+      `qa/tests/api-audit/chat.spec.ts` 7/7, full API audit 357/357 (`--workers=1`). `docs/decisions/listing-chat.md`.
 - [ ] **E7.2 Shop**: "Message seller" on the item page, a Messages page (NEW, references first). Gates.
 - [ ] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate.
 
