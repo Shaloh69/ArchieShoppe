@@ -3875,6 +3875,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
 > 0. **OWNER 2026-11-08 (end of session 10): THE KIOSK PC IS AWAY FOR A WHILE. Build the owner's requests first, the kiosk last: phases/PHASE-5E-marketplace-features.md, in order E1 (return process, web side) -> E2 subscriptions (reuse/replace) -> E3 penalties (EngiRent's + new) -> E4 openings + recordings up to 10 min -> E5 stock -> E6 manual payments with GCash QR + proof (EngiRent's flow) -> E7 listing chat -> E8 admin nav/overview -> E9 full test + deploy -> E10 kiosk. Start: E1.1 (return deadline cron, API test first). Hardware steps go on the owed list (E10.2).** The line below is the session-10 state it builds on.
+> 0b. **SESSION 12 (2026-11-08, continued):** E5.3 shop-item-id GATED (PASS 9/9; the legacy /sell baseline gained only the
+> "How many" field, read). E6.1 API DONE (`8ba45f2`: payment_proofs, /api/payments, accept once, reject keeps it open, duplicate
+> references flagged; public /api/config hides `payment_*`; payment-proofs.spec 6/6). E6.3 admin /payment-proofs BUILT
+> (`1a7640a`, works 4/4, 66 baselines read); admin-stock works 2/2, 36 baselines read. Gates running: admin-stock, then
+> admin-payment-proofs. OWED: shop-sell (stable run 1 failed on login timeouts with shop at 3.6 GB / 1.4 GB free: an
+> environment fault, re-gate after restarting shop), shop-listings (not yet re-gated). NEXT: E6.2 shop (top-up receipt shows the
+> QR + a proof form; top-up requests show waiting / rejected-with-reason / credited; My penalties "Pay by GCash"; status-pill
+> `proof` kind in the shop copy too; LEDGER gains PENALTY) then re-gate top-up-form, shop-wallet, shop-penalties; then E7.
+> NOTES: run the API audit with `--workers=1` locally (parallel workers run out of free lockers: S-01/S-05 are held by SOLD
+> test items from 10-29; a SOLD item keeps its slot until its subscription ends, same on main, pre-E2 SOLD items never release:
+> follow-up for E9, with its own test). The kiosk dev server was stopped to save RAM (start it again for E10).
 > 0a. **SESSION 11 (2026-11-08, owner asleep, told to keep going through 5E and then the later phases):** DONE and gated:
 > E1 (return deadline/review/admin Return review/shop return line), E2 (subscriptions: API, shop My lockers + sell-form choice,
 > admin /subscriptions), E3 (penalties: decision record with config-default amounts for the owner to confirm, API, shop My
