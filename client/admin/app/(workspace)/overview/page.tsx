@@ -16,6 +16,7 @@ import {
 
 import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import { StatusChip } from "@/components/unithrift/status-chip";
+import { MarketplaceQueue } from "@/components/unithrift/marketplace-queue";
 import {
   lockersApi,
   ordersApi,
@@ -312,6 +313,9 @@ export default function AdminOverviewPage() {
           </CardBody>
         </Card>
       ) : null}
+
+      {/* Phase 5E E8.1: what waits on an admin on the marketplace pages; last, so the snapshot above keeps its place. */}
+      <MarketplaceQueue />
     </div>
   );
 }

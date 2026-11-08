@@ -10,10 +10,11 @@ import { shot, test } from '../_redesign';
 
 test.describe.configure({ timeout: 90_000 });
 
-const ivy = { id: 'u-ivy', fullName: 'Ivy Tan', email: 'ivyt@demo.uclm.edu.ph', chatMutedUntil: null };
-const ben = { id: 'u-ben', fullName: 'Benedict Uy', email: 'benu@demo.uclm.edu.ph', chatMutedUntil: '2026-11-09T04:00:00.000Z' };
+type Sender = { id: string; fullName: string; email: string; chatMutedUntil: string | null };
+const ivy: Sender = { id: 'u-ivy', fullName: 'Ivy Tan', email: 'ivyt@demo.uclm.edu.ph', chatMutedUntil: null };
+const ben: Sender = { id: 'u-ben', fullName: 'Benedict Uy', email: 'benu@demo.uclm.edu.ph', chatMutedUntil: '2026-11-09T04:00:00.000Z' };
 const mika = { id: 'u-mika', fullName: 'Mika Reyes', email: 'mikar@demo.uclm.edu.ph' };
-const report = (id: string, sender: typeof ivy, body: string, extra: object = {}) => ({
+const report = (id: string, sender: Sender, body: string, extra: object = {}) => ({
   id,
   threadId: 't-1',
   senderId: sender.id,

@@ -120,7 +120,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       Done 2026-11-08: `payment_proofs` + `/api/payments` (options with the QR, proofs for top-ups and penalties, accept/reject),
       `qa/tests/api-audit/payment-proofs.spec.ts` 6/6, full API audit 346/346 serial (`--workers=1`: in parallel the audit
       runs out of free lockers locally, see PROGRESS). `docs/decisions/gcash-qr-and-proofs.md`.
-- [~] **E6.2 Shop: Top up** shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
+- [~] **E6.2 Shop: Top up** (session 13: looked at, four fixes, works 15/15, baselines read; gates queued) shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
       rejected with the reason / credited. Re-gate the wallet page.
 - [x] **E6.3 Admin** (DONE 2026-11-08, session 13: NEW /payment-proofs with the QR card, pages/admin-payment-proofs PASS 9/9): the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
       otherwise a NEW "Payment proofs" page from the template. Settings: the QR upload. Gate.
@@ -132,12 +132,12 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       API + WS tests: only the two parties read a thread, blocked users cannot send.
       Done 2026-11-08: chat_threads/chat_messages/chat_blocks + users.chatMutedUntil, /api/chat, /ws/chat (delivery only),
       `qa/tests/api-audit/chat.spec.ts` 7/7, full API audit 357/357 (`--workers=1`). `docs/decisions/listing-chat.md`.
-- [ ] **E7.2 Shop**: "Message seller" on the item page, a Messages page (NEW, references first). Gates.
-- [ ] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate.
+- [~] **E7.2 Shop**: "Message seller" on the item page, a Messages page (NEW, references first). Gates. BUILT 2026-11-08 (session 13): components/chat-thread (Jetchat + Chatwoot refs), /messages, nav entry; works 2/2 + 3/3; baselines read; gates owed.
+- [~] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate. BUILT 2026-11-08: /chat-moderation, works 2/2, 21 baselines read; gate owed.
 
 ## E8 — Admin navigation and overview for all of the above
 
-- [ ] **E8.1** The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
+- [~] **E8.1** (BUILT 2026-11-08: Marketplace group, overview queue row + GET /api/reports/queue (api 2/2), refund rows link to review; works 3/3; admin suite + overview baseline owed; docs/decisions/admin-marketplace-nav.md) The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
       rebaselined deliberately, as in 5C M4); the overview counts open returns, penalties owed, stock reports, reported messages.
 
 ## E9 — Full test pass

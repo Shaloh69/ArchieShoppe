@@ -101,4 +101,13 @@ export const adminNav: NavItem[] = [
     href: "/settings",
     group: "governance",
   },
+
+  // Phase 5E (E1-E7): the marketplace pages, each built from the one template. Their own group, last, so the groups above keep
+  // their place (E8.1: no existing admin baseline moves).
+  { label: "Payment proofs", shortLabel: "Proofs", href: "/payment-proofs", group: "marketplace" },
+  { label: "Penalties", shortLabel: "Penalties", href: "/penalties", group: "marketplace" },
+  { label: "Locker rentals", shortLabel: "Rentals", href: "/subscriptions", group: "marketplace" },
+  { label: "Locker openings", shortLabel: "Openings", href: "/openings", group: "marketplace" },
+  { label: "Stock reports", shortLabel: "Stock", href: "/stock", group: "marketplace" },
+  { label: "Chat reports", shortLabel: "Chat", href: "/chat-moderation", group: "marketplace" },
 ];

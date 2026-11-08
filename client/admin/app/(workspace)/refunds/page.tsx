@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import NextLink from "next/link";
 import { Button } from "@heroui/button";
 import {
   Drawer,
@@ -127,7 +128,13 @@ export default function AdminRefundsPage() {
             >
               {(entry) => (
                 <TableRow key={entry.id}>
-                  <TableCell>{entry.id.slice(0, 10)}…</TableCell>
+                  <TableCell>
+                    {/* Phase 5E E8.1: the full Return review (photos, comparison, deadline) is a page of its own. Inherits the
+                        cell's look (underline on hover only), so the list keeps its baseline. */}
+                    <NextLink href={`/refunds/${entry.id}`} className="hover:underline focus-visible:underline" data-refund-review-link={entry.id}>
+                      {entry.id.slice(0, 10)}…
+                    </NextLink>
+                  </TableCell>
                   <TableCell>{entry.orderId.slice(0, 10)}…</TableCell>
                   <TableCell>
                     {entry.buyer?.fullName ?? entry.buyerId}

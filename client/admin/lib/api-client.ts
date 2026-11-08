@@ -829,6 +829,12 @@ export interface ApiOrdersFunnelReport {
 export const reportsApi = {
   overview: () => apiFetch<{ overview: ApiOverview }>("/api/reports/overview"),
 
+  /** Phase 5E E8.1: what waits on an admin across the marketplace pages (GET /api/reports/queue). */
+  queue: () =>
+    apiFetch<{ queue: { returns: number; penaltiesOwed: number; penaltiesOwedAmount: number; proofs: number; stockReports: number; chatReports: number } }>(
+      "/api/reports/queue",
+    ),
+
   /** Money on hand, owed, held, refunded, earned, and the books check. All-time balances. */
   money: () => apiFetch<ApiMoney>("/api/reports/money"),
 

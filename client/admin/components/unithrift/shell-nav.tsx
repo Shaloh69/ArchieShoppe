@@ -34,7 +34,7 @@ export interface NavItem {
   label: string;
   href: string;
   shortLabel?: string;
-  group?: "operations" | "analytics" | "governance";
+  group?: "operations" | "analytics" | "governance" | "marketplace";
 }
 
 const NAV_ICON: Record<string, ReactNode> = {
@@ -182,11 +182,14 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
 
   // Ungrouped items default to Operations, so adding a group never silently hides a link.
   const operations = useMemo(
-    () => navItems.filter(item => item.group !== "governance" && item.group !== "analytics"),
+    () => navItems.filter(item => item.group !== "governance" && item.group !== "analytics" && item.group !== "marketplace"),
     [navItems],
   );
   const analytics  = useMemo(() => navItems.filter(item => item.group === "analytics"),  [navItems]);
   const governance = useMemo(() => navItems.filter(item => item.group === "governance"), [navItems]);
+  // Phase 5E E8.1: the marketplace pages (returns, rentals, penalties, openings, stock, proofs, chat) in their own group, last,
+  // so the groups an admin already knows keep their place.
+  const marketplace = useMemo(() => navItems.filter(item => item.group === "marketplace"), [navItems]);
 
   const handleLogout = async () => {
     try { await logout(); } catch { /* ignore */ }
@@ -209,7 +212,7 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
       <ScrollShadow className="flex-1 overflow-y-auto p-3" orientation="vertical">
         <motion.div variants={sidebarVariants} initial="hidden" animate="visible">
           <Accordion
-            defaultExpandedKeys={["operations", "analytics", "governance"]}
+            defaultExpandedKeys={["operations", "analytics", "governance", "marketplace"]}
             itemClasses={{
               content: "pb-2",
               heading: "text-brand-primary-400",
@@ -232,6 +235,11 @@ function AdminSidebarContent({ navItems, onNavigate }: { navItems: NavItem[]; on
             <AccordionItem key="governance" aria-label="Governance" title="Governance">
               <div className="space-y-0.5">
                 {governance.map(item => <SidebarNavLink key={item.href} {...item} onNavigate={onNavigate} />)}
+              </div>
+            </AccordionItem>
+            <AccordionItem key="marketplace" aria-label="Marketplace" title="Marketplace">
+              <div className="space-y-0.5" data-nav-group="marketplace">
+                {marketplace.map(item => <SidebarNavLink key={item.href} {...item} onNavigate={onNavigate} />)}
               </div>
             </AccordionItem>
           </Accordion>

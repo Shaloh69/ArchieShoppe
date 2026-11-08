@@ -79,3 +79,13 @@ already read up to date, so a burst of messages makes one notification, not twen
 - No photos, typing indicators or read receipts beyond the per-thread read time.
 - No end-to-end encryption: admins must be able to act on reports.
 - No chat on the kiosk.
+
+## Shop side (E7.2, 2026-11-08, session 13)
+
+- `/messages`: the conversations beside the open one from 768 px (Chatwoot's two panes), one pane at a time on a phone with a
+  back arrow; the listing sits above every conversation. "Message seller" on the item page opens (or reuses) the conversation.
+- **The nav's Messages entry appears once the account has a conversation.** `GET /api/chat/unread` gained an additive `threads`
+  count for this. Reasons: an empty inbox icon is a promise with nothing behind it; conversations start where the question is
+  (the item); a seller's first message also arrives as a notification that links to /messages; and the seeded accounts every
+  gated shop baseline signs in with have no conversation, so no gated nav baseline moved.
+- Production needs the shop's `/ws/chat` rewrite (`client/shop/next.config.js`), beside `/ws/admin`.

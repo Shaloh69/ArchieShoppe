@@ -59,6 +59,8 @@ test.describe('admin — authenticated routes', () => {
       ['/api/orders/admin/all?status=HELD&limit=10', 'admin-orders-held-10.json'],
       ['/api/refunds/admin/all?status=PENDING&limit=10', 'admin-refunds-pending-10.json'],
       ['/api/lockers', 'admin-lockers.json'],
+      // Phase 5E E8.1: the "Waiting on you" row (GET /api/reports/queue), frozen like the KPIs above it.
+      ['/api/reports/queue', 'admin-reports-queue.json'],
     ],
     // Frozen 2026-11-08 (Phase 5E): both drifted with the shared dev DB alone (the diff was rows and counts, the chrome
     // unchanged), so their baselines were re-read and re-taken once on these responses.

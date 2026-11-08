@@ -14,6 +14,30 @@ const router = Router();
  */
 router.use(analyticsRoutes);
 
+/**
+ * GET /api/reports/queue (Phase 5E E8.1, additive, admin only): what is waiting on an admin across the marketplace pages, for the
+ * overview's queue row and the sidebar: returns to decide, penalties owed, GCash proofs to check, stock shortfalls, chat reports.
+ */
+router.get('/queue', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
+  const [returns, owed, proofs, stock, chat] = await Promise.all([
+    prisma.refund.count({ where: { status: { in: ['REQUESTED', 'PROCESSING'] } } }),
+    prisma.penalty.aggregate({ where: { status: 'OPEN' }, _count: true, _sum: { amount: true } }),
+    prisma.paymentProof.count({ where: { status: 'SUBMITTED' } }),
+    prisma.stockCount.count({ where: { status: 'OPEN' } }),
+    prisma.chatMessage.count({ where: { reportedAt: { not: null }, reportDismissedAt: null, hiddenAt: null } }),
+  ]);
+  res.json({
+    queue: {
+      returns,
+      penaltiesOwed: owed._count,
+      penaltiesOwedAmount: Number(owed._sum.amount ?? 0),
+      proofs,
+      stockReports: stock,
+      chatReports: chat,
+    },
+  });
+});
+
 router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
   const [
     totalUsers,
