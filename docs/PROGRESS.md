@@ -3892,6 +3892,13 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   baseline); after a deliberate change rewrite that spec's baselines with `--update-snapshots=all` and read the diff boxes.
 > - NEXT after the gates: E8 (admin sidebar gains /stock, /payment-proofs, /chat-moderation, /penalties, /openings, /subscriptions;
 >   overview counts), E9 (full test, backup, deploy), E10 kiosk, then the rest of 5D, 6, 7.
+> 0e. **SESSION 13, later:** GATED also: pages/shop-listings, components/top-up-form, pages/shop-wallet, pages/shop-penalties (all PASS
+>   9/9; E6.2 now needs only its phase tick). E8.1 BUILT (`b369683`): Marketplace sidebar group, overview "Waiting on you" row on
+>   GET /api/reports/queue (api 2/2), refund ids link to /refunds/[id]; works 3/3. Queue 2 running: shop-sell (retry: its first
+>   run overlapped my API restart + a qa type error), components/chat-thread, pages/shop-messages, pages/shop-item-id,
+>   theming/iconography. THEN: admin full visual suite (expect only /overview to move: the queue row, fixture
+>   qa/fixtures/visual/admin-reports-queue.json; read and rebaseline it deliberately), then gate pages/admin-chat-moderation,
+>   then E9.
 > 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
 > finished."** State at `f83a06e`:
 > - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).
