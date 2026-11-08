@@ -40,4 +40,8 @@ the sender (403); Unmute clears it; without an admin session the page sends to l
 
 ## Reference comparison
 
-To be written after the baselines are read.
+Read 2026-11-08 (baselines at 390/768/1440) against pages/admin-stock: the same head and SegmentedControl filter, raised rows with a
+plate at the left (the sender's initials, caution while open, quiet when done), the state pill at the right, actions under the
+text, the conversation in the stock page's quiet inset with the reported message marked in caution. The quote of the reported
+message is a bar-quote in the critical tint so it reads as the subject of the row. Mute is the template FormDialog with a
+RadioGroup; remove, dismiss and unmute are ConfirmDialogs (remove in danger).

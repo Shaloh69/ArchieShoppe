@@ -53,4 +53,8 @@ block) are `components-chat-thread.works.spec.ts`.
 
 ## Reference comparison
 
-To be written after the baselines are read.
+Read 2026-11-08 (baselines at 390/768/1440): built on components/chat-thread and pages/shop-lockers. The head (title, one-line
+purpose, the quiet "3 conversations · 2 unread" at the right) and the state blocks are the My lockers page's; the panes follow the
+chat-thread's ref-02, the list beside the conversation at 768 and 1440, the conversation alone on a phone with the head hidden and
+a back arrow, the composer above the tab bar (measured). Loading is the list skeleton in the panes' frame; failed, empty, signed
+out and a refused conversation are template state blocks. The nav's Messages icon carries the unread count like the saved heart.

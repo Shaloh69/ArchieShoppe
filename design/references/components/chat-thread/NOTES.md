@@ -60,4 +60,15 @@ and the unread count; the recipient reports a message → `reportedAt` set; bloc
 
 ## Reference comparison
 
-To be written after `npm run compare` (side-by-sides in review/).
+Read 2026-11-08 (the harness baselines at 390/768/1440 and `review/side-by-side-ref-01/02`):
+- Matches ref-01 (Jetchat): one column of soft rounded bubbles, mine filled (our ink where Jetchat has indigo) and theirs on the
+  raised paper surface; a run from one sender stacks tight with the inner corners tightened; a centred day divider ("Yesterday",
+  "Today") on a hairline; the composer pinned at the bottom with the placeholder naming who it goes to ("Message Ivy") and Send at
+  the right, quiet (disabled) until there is text.
+- Matches ref-02 (Chatwoot): the list row (avatar, name, time at the right, the listing on the second line, a one-line preview
+  cut with an ellipsis, the unread count as a pill at the right, the read row quiet and the unread one in bold); mine at the right,
+  theirs at the left, the time small under the run instead of inside the bubble.
+- Deliberately different: no avatar beside each bubble (two people; the header names the other one); our own listing card above
+  the conversation (neither reference has one: a chat here is always about a listing); "Removed by an admin" as an outlined,
+  italic bubble; a flag at the side of the other person's bubbles to report it, and "Reported" once done; the code warning is the
+  template's ConfirmDialog with a danger action ("Send anyway").
