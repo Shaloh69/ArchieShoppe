@@ -33,6 +33,8 @@ export const createItemSchema = z.object({
   subscriptionPlanId: z.string().cuid().optional(),
   lockerSubscriptionId: z.string().min(1).optional(),
   replaceItemId: z.string().min(1).optional(),
+  // Phase 5E E5: how many identical units go in the locker (null/omitted = one, as before).
+  stock: z.number().int().min(1).max(999).optional(),
 }).superRefine((d, ctx) => {
   if (!d.lockerSubscriptionId && !d.subscriptionPlanId) {
     ctx.addIssue({ code: z.ZodIssueCode.custom, path: ['subscriptionPlanId'], message: 'Choose a locker plan or one of your lockers' });
@@ -280,6 +282,7 @@ export async function createItem(
               subscriptionPlanId: plan.id,
               subscriptionEndsAt,
               lockerSubscriptionId: subscription.id,
+              ...(data.stock ? { stock: data.stock } : {}),
             },
             include: {
               seller: { select: { id: true, fullName: true } },
@@ -377,6 +380,7 @@ async function createInMyLocker(sellerId: string, data: z.infer<typeof createIte
           subscriptionPlanId: sub.planId,
           subscriptionEndsAt: sub.endsAt,
           lockerSubscriptionId: sub.id,
+          ...(data.stock ? { stock: data.stock } : {}),
         },
         include: {
           seller: { select: { id: true, fullName: true } },

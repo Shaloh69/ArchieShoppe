@@ -101,7 +101,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 
 ## E5 — Stock (several units of one item per locker)
 
-- [ ] **E5.1 Migration + API**: nullable `Item.stock`, `Order.quantity`; purchase decrements stock conditionally (stock ≥ qty), the
+- [x] **E5.1 Migration + API** DONE 2026-11-08 (`20261108160000_stock`; stock.spec.ts 4/4 incl. the oversell race; API audit 331/331): nullable `Item.stock`, `Order.quantity`; purchase decrements stock conditionally (stock ≥ qty), the
       item is PENDING/SOLD only at 0; payouts and refunds per order; a refund returns its units when the item is back. API tests: the
       oversell race (two buyers, last unit), settlement and refunds with quantity.
 - [ ] **E5.2 Stock counts**: `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk

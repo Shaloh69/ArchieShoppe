@@ -32,6 +32,8 @@ import { assertNotOnHold } from './penaltyService';
 
 export const createOrderSchema = z.object({
   itemId: z.string().cuid(),
+  // Phase 5E E5 (docs/decisions/locker-stock.md): units to buy from a stocked listing; omitted = one.
+  quantity: z.number().int().min(1).max(99).optional(),
 });
 
 const HOLD_HOURS = 24;
@@ -51,9 +53,17 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
   if (!item.slotId)
     throw Object.assign(new Error('Item has no locker slot assigned'), { status: 400 });
 
+  const quantity = data.quantity ?? 1;
+  const stocked = item.stock !== null && item.stock !== undefined;
+  if (!stocked && quantity > 1) throw Object.assign(new Error('This listing has one unit'), { status: 400 });
+
   const feeRate = await getPlatformFeeRate();
-  // What the buyer pays: the item's price plus the fee, exactly the displayPrice they were shown.
-  const { basePrice, serviceFee, totalAmount } = priceWithFee(item.price.toNumber(), feeRate);
+  // What the buyer pays: the item's price plus the fee, exactly the displayPrice they were shown, times the units bought.
+  const unit = priceWithFee(item.price.toNumber(), feeRate);
+  const round2 = (n: number) => Math.round(n * 100) / 100;
+  const basePrice = round2(unit.basePrice * quantity);
+  const serviceFee = round2(unit.serviceFee * quantity);
+  const totalAmount = round2(unit.totalAmount * quantity);
   const holdEndsAt = new Date(Date.now() + HOLD_HOURS * 60 * 60 * 1000);
 
   let personalCode: string;
@@ -72,12 +82,24 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
   // charged for it (Order.itemId is not unique). Now the item is claimed only if it is
   // still ACTIVE, and if anything fails nothing is charged.
   const order = await prisma.$transaction(async (tx) => {
-    const claimed = await tx.item.updateMany({
-      where: { id: item.id, status: 'ACTIVE' },
-      data: { status: 'PENDING' },
-    });
-    if (claimed.count === 0) {
-      throw Object.assign(new Error('Someone else just bought this item'), { status: 409 });
+    if (stocked) {
+      // Phase 5E E5: take the units only if that many are left (two buyers for the last unit cannot both win).
+      const taken = await tx.item.updateMany({
+        where: { id: item.id, status: 'ACTIVE', stock: { gte: quantity } },
+        data: { stock: { decrement: quantity } },
+      });
+      if (taken.count === 0) {
+        throw Object.assign(new Error('Not that many are left'), { status: 409 });
+      }
+      await tx.item.updateMany({ where: { id: item.id, stock: 0 }, data: { status: 'PENDING' } });
+    } else {
+      const claimed = await tx.item.updateMany({
+        where: { id: item.id, status: 'ACTIVE' },
+        data: { status: 'PENDING' },
+      });
+      if (claimed.count === 0) {
+        throw Object.assign(new Error('Someone else just bought this item'), { status: 409 });
+      }
     }
     // Buyer pays base price + 5% service fee
     await debitWalletInTx(
@@ -86,7 +108,7 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
       totalAmount,
       'PURCHASE',
       undefined,
-      `Purchase: ${item.title} (incl. ₱${serviceFee} service fee)`,
+      `Purchase: ${quantity > 1 ? `${quantity} x ` : ''}${item.title} (incl. ₱${serviceFee} service fee)`,
     );
     return tx.order.create({
       data: {
@@ -98,6 +120,7 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
         personalCode: personalCode!,
         holdEndsAt,
         status: 'HELD',
+        ...(stocked ? { quantity } : {}),
       },
       include: {
         item: { select: { id: true, title: true, slotId: true } },
@@ -112,7 +135,8 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
       orderId: order.id,
       event: 'ORDER_CREATED',
       actor: buyerId,
-      metadata: { basePrice, serviceFee, totalAmount },
+      // basePrice is what the seller is paid (saleSplit): price x quantity for a stocked listing.
+      metadata: { basePrice, serviceFee, totalAmount, ...(stocked ? { unitPrice: unit.basePrice, quantity } : {}) },
     },
   });
 
@@ -184,7 +208,14 @@ export async function completeOrder(
     if (claimed.count === 0) {
       throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
     }
-    await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
+    // Phase 5E E5: a stocked listing is SOLD only once nothing is left and no other order on it is still open.
+    const others = order.item.stock === null || order.item.stock === undefined
+      ? 0
+      : await tx.order.count({ where: { itemId: order.itemId, id: { not: orderId }, status: { in: ['HELD', 'REFUND_REQUESTED'] } } });
+    const left = order.item.stock === null || order.item.stock === undefined ? 0 : (await tx.item.findUnique({ where: { id: order.itemId }, select: { stock: true } }))?.stock ?? 0;
+    if (others === 0 && left === 0) {
+      await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
+    }
   });
 
   await creditWallet(

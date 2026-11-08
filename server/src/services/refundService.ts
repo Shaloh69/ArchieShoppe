@@ -145,7 +145,12 @@ export async function processRefund(
       where: { id: refund.orderId },
       data: { status: (refund.policy === 'FULL' ? 'REFUNDED' : 'PARTIAL_REFUND') as OrderStatus },
     });
-    await prisma.item.update({ where: { id: refund.order.itemId }, data: { status: 'ACTIVE' } });
+    // Phase 5E E5: a stocked listing gets the order's units back (the item is back in its locker); a single item goes back on sale.
+    const units = refund.order.item.stock !== null && refund.order.item.stock !== undefined ? refund.order.quantity ?? 1 : 0;
+    await prisma.item.update({
+      where: { id: refund.order.itemId },
+      data: { status: 'ACTIVE', ...(units ? { stock: { increment: units } } : {}) },
+    });
   } else {
     // Denied: the sale stands, so it settles exactly as a completed order does: item SOLD, the
     // seller paid, the commission recorded (fixed 2026-10-31). It used to set the order

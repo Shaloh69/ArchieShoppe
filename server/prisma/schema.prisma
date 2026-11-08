@@ -245,6 +245,8 @@ model Item {
   // Phase 5E E2 (docs/decisions/locker-subscriptions.md): the locker rental this listing lives in. Nullable, additive.
   lockerSubscriptionId String?
   lockerSubscription   LockerSubscription? @relation(fields: [lockerSubscriptionId], references: [id], onDelete: SetNull)
+  // Phase 5E E5 (docs/decisions/locker-stock.md): units of this one item in the locker; null = one, today's listings.
+  stock                Int?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -271,6 +273,8 @@ model Order {
   slotId       String
   personalCode String      @unique
   holdEndsAt   DateTime
+  // Phase 5E E5: units bought in this order; null = one. amount stays the total paid.
+  quantity     Int?
   createdAt    DateTime    @default(now())
   updatedAt    DateTime    @updatedAt
 
