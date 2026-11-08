@@ -480,6 +480,29 @@ export interface AdminOpening {
   order: { id: string; status: string } | null;
 }
 
+// ─── Stock shortfall reports (Phase 5E E5.4, admin) ───────────────────────────
+export const stockApi = {
+  reports: (status?: string) => apiFetch<{ reports: StockReport[] }>(`/api/stock/reports${status ? `?status=${status}` : ""}`),
+  resolve: (id: string, note: string, penaliseOpeningId?: string) =>
+    apiFetch<{ report: StockReport }>(`/api/stock/reports/${id}/resolve`, { method: "POST", body: JSON.stringify({ note, penaliseOpeningId }) }),
+};
+
+export interface StockReport {
+  id: string;
+  itemId: string;
+  expected: number;
+  counted: number;
+  shortfall: number;
+  status: "OPEN" | "RESOLVED";
+  note: string | null;
+  resolvedAt: string | null;
+  resolveNote: string | null;
+  penaltyId: string | null;
+  createdAt: string;
+  item: { id: string; title: string; slotId: string | null; price: string; seller: { id: string; fullName: string; email: string } } | null;
+  openings: { id: string; role: string; userId: string | null; unlockedAt: string; recordingStatus: string; recordingUrl: string | null; user: { id: string; fullName: string; email: string } | null }[];
+}
+
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {
   adminAll: (params?: Record<string, string>) => {

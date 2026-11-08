@@ -1,0 +1,20 @@
+{
+  "app": "admin",
+  "target": "/stock?status=RESOLVED",
+  "waitFor": "[data-stock=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-openings",
+    "elements/checkbox-radio-switch",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

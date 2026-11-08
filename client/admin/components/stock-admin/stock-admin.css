@@ -1,0 +1,23 @@
+/* Reference: design/references/pages/admin-stock/ (the rentals/openings classes plus these; template tokens). */
+
+.stock-row[data-status="OPEN"] .stock-plate { background: var(--color-caution-3); box-shadow: inset 0 0 0 1px var(--color-caution-6); color: var(--color-caution-11); }
+.stock-state {
+  padding: 2px var(--spacing-sp-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  background: var(--color-paper-3);
+  color: var(--color-paper-11);
+}
+.stock-state[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
+.stock-openings {
+  margin-top: var(--spacing-sp-2);
+  padding: var(--spacing-sp-3);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-2);
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+.stock-openings-title { font-weight: 600; margin-bottom: var(--spacing-sp-1); }
+.stock-openings ul { display: grid; gap: var(--spacing-sp-1); }
+.stock-clip { margin-left: var(--spacing-sp-2); }
