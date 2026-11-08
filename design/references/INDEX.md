@@ -135,7 +135,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | auth-forgot | NEW /auth/forgot + /auth/reset: password reset (NEW ENDPOINTS + table: reset request, confirm) | `pages/shop-auth-forgot/` | [ ] | [ ] | [ ] | [ ] |
 | help | NEW /help: how it works, fees (GET /api/config/platform-fee), refund policy, FAQ | `pages/shop-help/` | [ ] | [ ] | [ ] | [ ] |
 | lockers | NEW /lockers: My lockers, the locker rentals a user owns: renew, end, rent, list in one (Phase 5E E2.3; /api/subscriptions) | `pages/shop-lockers/` | [x] | [x] | [x] | [x] |
-| penalties | NEW /penalties: My penalties, pay from the wallet, the hold and asking for a review; the hold/owed banner under the nav (Phase 5E E3.3; /api/penalties) | `pages/shop-penalties/` | [x] | [x] | [ ] | [ ] |
+| penalties | NEW /penalties: My penalties, pay from the wallet, the hold and asking for a review; the hold/owed banner under the nav (Phase 5E E3.3; /api/penalties) | `pages/shop-penalties/` | [x] | [x] | [x] | [x] |
 
 # admin (not revamped: only what its new pages need)
 

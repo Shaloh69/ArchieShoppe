@@ -69,3 +69,11 @@ order-timeline look), the status pill, the template buttons (ink primary, outlin
 state, the paper card with raised shadow for the decision panel. Admin's shell around it is unchanged (its sidebar, top bar
 and colours), which is deliberate: admin is not revamped, its new pages are. On a phone the decision panel comes straight after
 the photos (the admin decides from them), the history last; from 1024 px the panel sits beside both, sticky.
+
+## Phase 5E E3 (2026-11-08): the deny dialog issues the wrong-item penalty
+
+Under the reason, the template checkbox (elements/checkbox-radio-switch, ported as components/choice) "Also issue a wrong-item
+penalty to the buyer" with the escalation in its hint (₱50; a second within 90 days ₱100 and a hold). Checked, the deny is followed
+by `POST /api/penalties/admin {kind: WRONG_ITEM_RETURN, reason, orderId}`; the API sets the amount and the hold. Works: the deny
+test checks it and finds the OPEN ₱50 penalty with the order and reason in the DB. The deny-dialog baselines were re-taken and
+read; nothing else on the page moved.

@@ -1,13 +1,13 @@
 // Untracked helper: draw a video's frames into one labelled sheet (a motion reference is a frame strip with timing).
-// Usage: node qa/.frames.mjs <video-url> <out.png> [frames=12] [cols=4] [cellWidth=400]
+// Usage: node qa/.frames.mjs <video-url> <out.png> [frames=12] [cols=4] [cellWidth=400] [endS=0 (whole)] [startS=0]
 // ffmpeg is not installed on this machine; the browser decodes the video and steps currentTime instead.
 import { chromium } from '@playwright/test';
-const [url, out, n = '12', cols = '4', cw = '400', maxS = '0'] = process.argv.slice(2);
+const [url, out, n = '12', cols = '4', cw = '400', maxS = '0', startS = '0'] = process.argv.slice(2);
 const b = await chromium.launch();
 const p = await b.newPage({ viewport: { width: 2000, height: 2000 } });
 await p.setContent('<body style="margin:0;background:#fff"></body>');
 const dims = await p.evaluate(
-  async ({ url, n, cols, cw, maxS }) => {
+  async ({ url, n, cols, cw, maxS, startS }) => {
     const v = document.createElement('video');
     // no crossOrigin: some hosts send no CORS headers; a tainted canvas still screenshots fine
     v.muted = true;
@@ -24,7 +24,7 @@ const dims = await p.evaluate(
     g.fillStyle = '#fff';
     g.fillRect(0, 0, c.width, c.height);
     for (let i = 0; i < n; i++) {
-      const t = (d * i) / n;
+      const t = startS + ((d - startS) * i) / n;
       v.currentTime = t;
       await new Promise((r) => (v.onseeked = r));
       const x = (i % cols) * cw;
@@ -39,7 +39,7 @@ const dims = await p.evaluate(
     document.body.append(c);
     return { d, w: c.width, h: c.height, vw: v.videoWidth, vh: v.videoHeight };
   },
-  { url, n: Number(n), cols: Number(cols), cw: Number(cw), maxS: Number(maxS) },
+  { url, n: Number(n), cols: Number(cols), cw: Number(cw), maxS: Number(maxS), startS: Number(startS) },
 );
 await p.locator('#sheet').screenshot({ path: out });
 console.log(JSON.stringify(dims));

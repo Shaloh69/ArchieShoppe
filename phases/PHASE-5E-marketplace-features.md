@@ -78,7 +78,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       dueAt), nullable `User.restrictedUntilReviewAt`; pay from wallet (`POST /api/penalties/:id/pay`, debit once), pay by GCash proof
       (E6), admin issue/waive, auto-issue hooks (E1.1, E4, E5). A restricted user cannot buy, list or open a locker (the API refuses,
       the shop says why). API tests: paid once under a race, waiver credits nothing, restriction enforced on every action.
-- [ ] **E3.3 Shop: My penalties** (on the account area; references first) and the restriction banner. Gate.
+- [x] **E3.3 Shop: My penalties** DONE 2026-11-08: /penalties + the hold/owed banner under the nav, pages/shop-penalties PASS 9/9. (on the account area; references first) and the restriction banner. Gate.
 - [x] **E3.4 Admin Penalties page (NEW, template)** DONE 2026-11-08: /penalties, pages/admin-penalties PASS 9/9.: issue, waive, see owed, lift a suspension after review. Gate.
 
 ## E4 — Locker openings and recordings (up to 10 minutes, separate from unlock/lock)
