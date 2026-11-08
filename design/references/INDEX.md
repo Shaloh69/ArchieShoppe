@@ -251,6 +251,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | analytics-refunds | NEW /analytics/refunds (GET /api/reports/refunds exists, no client) | `pages/admin-analytics-refunds/` | [ ] | [ ] | [ ] | [ ] |
 | analytics-payouts | NEW /analytics/payouts (GET /api/reports/payouts exists, no client) | `pages/admin-analytics-payouts/` | [ ] | [ ] | [ ] | [ ] |
 | subscriptions | NEW /subscriptions: every locker rental, by user and locker: extend, end (Phase 5E E2.4; /api/subscriptions/admin/*) | `pages/admin-subscriptions/` | [x] | [x] | [x] | [x] |
+| penalties | NEW /penalties: penalties owed/paid/waived, accounts on hold, issue, waive, lift (Phase 5E E3.4; /api/penalties/admin/*) | `pages/admin-penalties/` | [x] | [x] | [x] | [ ] |
 
 # kiosk (its own items, and every kiosk page)
 

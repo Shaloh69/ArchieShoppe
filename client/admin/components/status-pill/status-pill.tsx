@@ -18,7 +18,7 @@ import type { IconName } from "@/components/icon/map";
 
 import "./status-pill.css";
 
-export type StatusKind = "order" | "item" | "refund" | "topup" | "cashout" | "locker";
+export type StatusKind = "order" | "item" | "refund" | "topup" | "cashout" | "locker" | "penalty";
 export type StatusTone = "positive" | "caution" | "critical" | "notice" | "neutral";
 export type StatusViewer = "buyer" | "seller";
 
@@ -48,6 +48,12 @@ const MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     PENDING: m("Awaiting pickup", "caution", "hold"),
     SOLD: m("Sold", "neutral", "success"),
     REMOVED: m("Removed", "neutral", "cancelled"),
+  },
+  // Phase 5E E3: a penalty (Penalty.status).
+  penalty: {
+    OPEN: m("Owed", "caution", "hold"),
+    PAID: m("Paid", "neutral", "success"),
+    WAIVED: m("Waived", "neutral", "cancelled"),
   },
   // Phase 5E E2: a locker rental (LockerSubscription.status).
   locker: {

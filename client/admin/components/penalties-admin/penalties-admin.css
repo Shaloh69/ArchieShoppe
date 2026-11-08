@@ -1,0 +1,35 @@
+/* Reference: design/references/pages/admin-penalties/ (the rentals page's classes, subscriptions-admin.css, plus these). */
+
+.pen-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--spacing-sp-4); }
+.pen-h2 {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-4-size);
+  line-height: var(--type-title-4-lh);
+  margin-bottom: var(--spacing-sp-3);
+}
+/* The amount where a rental has its door plate. */
+.pen-amount-no {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-4-size);
+  line-height: var(--type-title-4-lh);
+}
+.pen-row[data-status="OPEN"] .pen-amount { background: var(--color-caution-3); box-shadow: inset 0 0 0 1px var(--color-caution-6); color: var(--color-caution-11); }
+/* Accounts on hold: a caution band of compact rows, first on the page. */
+.pen-held {
+  padding: var(--spacing-sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-caution-2);
+  box-shadow: inset 0 0 0 1px var(--color-caution-6);
+}
+.pen-held-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sp-3);
+  padding: var(--spacing-sp-3) var(--spacing-sp-4);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-1);
+}

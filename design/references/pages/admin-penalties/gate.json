@@ -1,0 +1,20 @@
+{
+  "app": "admin",
+  "target": "/penalties?status=ALL",
+  "waitFor": "[data-penalties=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-subscriptions",
+    "elements/status-pill",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

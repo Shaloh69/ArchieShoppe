@@ -406,6 +406,45 @@ export interface AdminSubscription {
   items: { id: string; title: string; status: string; imageUrl: string | null; price: string; slotId: string | null }[];
 }
 
+// ─── Penalties (Phase 5E E3.4, admin) ─────────────────────────────────────────
+export const penaltiesApi = {
+  adminAll: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; penalties: AdminPenalty[]; onHold: HeldUser[] }>(`/api/penalties/admin/all${qs}`);
+  },
+  issue: (body: { userId: string; kind: string; amount?: number; reason: string; orderId?: string; itemId?: string }) =>
+    apiFetch<{ penalty: AdminPenalty }>("/api/penalties/admin", { method: "POST", body: JSON.stringify(body) }),
+  waive: (id: string, note: string) =>
+    apiFetch<{ penalty: AdminPenalty }>(`/api/penalties/admin/${id}/waive`, { method: "POST", body: JSON.stringify({ note }) }),
+  lift: (userId: string) => apiFetch<{ ok: boolean }>(`/api/penalties/admin/users/${userId}/lift`, { method: "POST" }),
+};
+
+export interface HeldUser {
+  id: string;
+  fullName: string;
+  email: string;
+  restrictedUntilReviewAt: string | null;
+  reviewRequestedAt: string | null;
+}
+
+export interface AdminPenalty {
+  id: string;
+  userId: string;
+  kind: string;
+  amount: string;
+  status: "OPEN" | "PAID" | "WAIVED";
+  reason: string;
+  orderId: string | null;
+  itemId: string | null;
+  issuedById: string | null;
+  paidAt: string | null;
+  paidVia: string | null;
+  waivedAt: string | null;
+  waiveNote: string | null;
+  createdAt: string;
+  user: HeldUser;
+}
+
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {
   adminAll: (params?: Record<string, string>) => {
