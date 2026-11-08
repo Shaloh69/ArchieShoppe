@@ -3875,6 +3875,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
 > 0. **OWNER 2026-11-08 (end of session 10): THE KIOSK PC IS AWAY FOR A WHILE. Build the owner's requests first, the kiosk last: phases/PHASE-5E-marketplace-features.md, in order E1 (return process, web side) -> E2 subscriptions (reuse/replace) -> E3 penalties (EngiRent's + new) -> E4 openings + recordings up to 10 min -> E5 stock -> E6 manual payments with GCash QR + proof (EngiRent's flow) -> E7 listing chat -> E8 admin nav/overview -> E9 full test + deploy -> E10 kiosk. Start: E1.1 (return deadline cron, API test first). Hardware steps go on the owed list (E10.2).** The line below is the session-10 state it builds on.
+> 0d. **SESSION 13 (2026-11-08, continuing; owner: "don't stop regardless of context until everything is finished").** At `079ddc5`:
+> - GATED: pages/admin-stock (PASS 9/9; its first try failed only on the old admin `/top-ups` baseline: dev-DB drift, now frozen on
+>   the baseline's own numbers, `qa/fixtures/visual/admin-top-ups-pending-50.json`), pages/admin-payment-proofs (PASS 9/9). E5.4, E6.3 [x].
+> - E6.2 looked at by eye and fixed (copy, rejected-line width, file picker look, a heading the receipt guard refused, wallet rows show
+>   the reference only while waiting); works wallet+penalties+top-up 15/15. Baselines rewritten and read against HEAD.
+> - E7.2 BUILT: components/chat-thread (refs Jetchat + Chatwoot, checked), /messages, Message seller on the item page, nav Messages
+>   icon shown once the account has a conversation (GET /api/chat/unread `threads`, additive, chat.spec 7/7). Works 2/2 + 3/3.
+> - E7.3 BUILT: admin /chat-moderation. Works 2/2. 21 baselines read. Not yet in the admin sidebar (E8).
+> - OWED GATES, run in this order, one at a time (restart a dev server by PID when over ~2 GB; scratchpad restart-app.ps1 finds the
+>   port owner with Get-NetTCPConnection WITHOUT `-State Listen`, which reports these listeners as "Closed"): pages/shop-sell,
+>   pages/shop-listings, components/top-up-form, pages/shop-wallet, pages/shop-penalties, components/chat-thread, pages/shop-messages,
+>   pages/shop-item-id (Message seller), theming/iconography (two new meanings), pages/admin-chat-moderation. Run `npm run compare`
+>   for the three new items first and write their Reference comparison verdicts.
+> - LESSON: a small new control can hide inside the 0.5 % tolerance at wide viewports (Pay by GCash at 768/1440 passed the OLD
+>   baseline); after a deliberate change rewrite that spec's baselines with `--update-snapshots=all` and read the diff boxes.
+> - NEXT after the gates: E8 (admin sidebar gains /stock, /payment-proofs, /chat-moderation, /penalties, /openings, /subscriptions;
+>   overview counts), E9 (full test, backup, deploy), E10 kiosk, then the rest of 5D, 6, 7.
 > 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
 > finished."** State at `f83a06e`:
 > - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).
