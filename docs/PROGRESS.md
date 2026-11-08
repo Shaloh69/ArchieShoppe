@@ -3876,16 +3876,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
 > 0. **OWNER 2026-11-08 (end of session 10): THE KIOSK PC IS AWAY FOR A WHILE. Build the owner's requests first, the kiosk last: phases/PHASE-5E-marketplace-features.md, in order E1 (return process, web side) -> E2 subscriptions (reuse/replace) -> E3 penalties (EngiRent's + new) -> E4 openings + recordings up to 10 min -> E5 stock -> E6 manual payments with GCash QR + proof (EngiRent's flow) -> E7 listing chat -> E8 admin nav/overview -> E9 full test + deploy -> E10 kiosk. Start: E1.1 (return deadline cron, API test first). Hardware steps go on the owed list (E10.2).** The line below is the session-10 state it builds on.
 > 0a. **SESSION 11 (2026-11-08, owner asleep, told to keep going through 5E and then the later phases):** DONE and gated:
-> E1 (deadline, review endpoint, admin Return review, shop return line), E2 (subscriptions API; shop My lockers + sell-form
-> locker choice; admin /subscriptions), E3.1 decision record (penalties-and-manual-payments.md; amounts are config defaults the
-> owner should confirm), E3.2 penalties API (API audit 318/318), E3.4 admin /penalties. In flight: **E3.3 shop My penalties +
-> hold/owed banner** (pages/shop-penalties: works 3/3, 24 baselines, stable 3/3; re-gating) and **the Return review deny dialog
-> issuing the wrong-item penalty** (pages/admin-refund-id: works spec extended, deny-dialog baselines re-taken; re-gate owed).
-> Admin carries the template (ported components under client/admin/components/, keep in step with the shop copies). LESSONS:
-> shop and admin Turbopack dev servers grow to 5-6 GB after a few gates; then gates time out: restart them by PID first
-> (memory: shop-dev-memory-growth). Never run a heavy suite beside a gate. Next: E4 openings + recordings (LockerOpening
-> migration, every UNLOCK_SLOT path records one; camera_server RECORD_SLOT with the fake camera; admin Openings page), then E5
-> stock, E6 QR payments, E7 chat, E8 admin nav/overview, E9 full test + deploy, E10 kiosk.
+> E1 (return deadline/review/admin Return review/shop return line), E2 (subscriptions: API, shop My lockers + sell-form choice,
+> admin /subscriptions), E3 (penalties: decision record with config-default amounts for the owner to confirm, API, shop My
+> penalties + hold/owed banner, admin /penalties, wrong-item penalty from the Return review deny), E4 except hardware (openings
+> on every unlock, camera_server recorder.py WebM VP8 + upload, admin /openings; E4.2 [~] owed: a real recording on the kiosk PC),
+> E5.1 stock + quantity purchase (oversell race tested), E5.2 restock/count/shortfall reports (API audit 334/334). NEXT: E5.3 shop
+> UI (sell form "How many units", item page "N in stock" + quantity picker, My listings restock/count/report; each of those three
+> gated pages re-gated), E5.4 admin Stock & reports page, then E6 GCash QR + proof payments, E7 chat, E8 admin nav/overview, E9
+> full test + deploy, E10 kiosk. Admin carries the template (ported components under client/admin/components/, keep in step).
+> LESSONS: Turbopack dev servers (shop, admin) grow to 5-6 GB after a few gates; restart by PID before gating
+> (memory: shop-dev-memory-growth); never run a heavy suite beside a gate; never edit server/ or qa/ with type errors while a
+> gate runs.
 > 1. Kiosk pages under way (session 7 entry at the top). GATED: welcome, buy, buy-login, buy-browse. Nothing owed. Built, parked: `components/buy-item/` + `pages-buy-item-id.visual.spec.ts.pending` + gate.json + fixtures (NOTES
 >    and works spec still to write). Next: route /buy/item/[id] (remove `app/(old)/buy/item`, add `app/(rebuilt)/buy/item/[id]`,
 >    unpark the spec, retire the old `kiosk-buy-item-detail` baseline and update the deep flow in kiosk-visual and
