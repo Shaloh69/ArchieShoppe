@@ -445,6 +445,41 @@ export interface AdminPenalty {
   user: HeldUser;
 }
 
+// ─── Locker openings (Phase 5E E4.4, admin) ───────────────────────────────────
+export const openingsApi = {
+  adminAll: (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch<{ total: number; openings: AdminOpening[] }>(`/api/openings/admin${qs}`);
+  },
+  review: (id: string, closed: boolean, note?: string) =>
+    apiFetch<{ opening: AdminOpening }>(`/api/openings/admin/${id}/review`, { method: "POST", body: JSON.stringify({ closed, note }) }),
+  stop: (id: string) => apiFetch<{ sent: boolean }>(`/api/openings/admin/${id}/stop`, { method: "POST" }),
+};
+
+export interface AdminOpening {
+  id: string;
+  slotId: string;
+  role: "SELLER" | "BUYER" | "RETURN" | "ADMIN" | "KEYPAD" | "TEST";
+  userId: string | null;
+  orderId: string | null;
+  itemId: string | null;
+  delivered: boolean;
+  unlockedAt: string;
+  recordingStatus: "NONE" | "REQUESTED" | "RECORDING" | "DONE" | "FAILED" | "UNAVAILABLE" | "DELETED";
+  recordingStartedAt: string | null;
+  recordingEndedAt: string | null;
+  recordingUrl: string | null;
+  recordingSeconds: number | null;
+  recordingError: string | null;
+  closedConfirmed: boolean | null;
+  reviewedAt: string | null;
+  reviewNote: string | null;
+  penaltyId: string | null;
+  user: { id: string; fullName: string; email: string } | null;
+  item: { id: string; title: string } | null;
+  order: { id: string; status: string } | null;
+}
+
 // ─── Users (admin) ────────────────────────────────────────────────────────────
 export const usersApi = {
   adminAll: (params?: Record<string, string>) => {

@@ -25,7 +25,8 @@ changes: the row is written beside the existing command.
   `STOP_RECORDING {openingId}` (an admin can stop one early); the door pins have no pull-ups yet, so "the door is seen closed"
   is the reviewer's call from the clip, not a sensor. It reports `RECORDING_STARTED` / `RECORDING_ERROR` over the socket and
   **uploads the clip over HTTP** (`POST /api/openings/:id/recording`, multipart `video`, authenticated with the camera secret in
-  `x-camera-key`): a 10-minute clip does not belong in a WebSocket message. MJPEG AVI at 640x480, 10 fps, to stay small.
+  `x-camera-key`): a 10-minute clip does not belong in a WebSocket message. **WebM (VP8)** at 640x480, 10 fps: small and playable in the admin's browser (an MJPEG AVI is not; this OpenCV build writes
+  VP8/VP9 WebM but not H.264, measured 2026-11-08).
 - One stream per camera (measured limit on the kiosk PC): a CAPTURE_SLOT for a camera that is recording answers with the
   recorder's latest frame instead of opening the camera a second time.
 

@@ -7,7 +7,8 @@ Phase 5E E4.2 (docs/decisions/locker-openings-and-recordings.md): record a locke
 - One recording per camera at a time: a second RECORD_SLOT for the same camera stops the first (its clip is still delivered).
 - One stream per camera (measured on the kiosk PC: a camera cannot be opened twice): while a camera records, `latest_jpeg()`
   answers a CAPTURE_SLOT for it from the recorder's last frame instead of opening the camera again.
-- MJPEG AVI at 640x480, 10 fps, to keep a 10-minute clip small.
+- WebM (VP8) at 640x480, 10 fps: small, and plays in the admin's browser (an MJPEG AVI does not; measured 2026-11-08: this
+  OpenCV build writes VP80/VP90 WebM, not H.264).
 - Everything that touches OpenCV or the clock is injected, so test_recorder.py runs without cameras.
 """
 
@@ -83,7 +84,7 @@ class Recorder:
             previous.stop.set()
             if previous.thread:
                 previous.thread.join(timeout=5)
-        path = os.path.join(self._out_dir, f"unithrift-rec-{opening_id}.avi")
+        path = os.path.join(self._out_dir, f"unithrift-rec-{opening_id}.webm")
         rec = Recording(opening_id=opening_id, camera_index=camera_index, path=path, max_seconds=max_seconds)
         with self._lock:
             self._by_camera[camera_index] = rec
@@ -135,7 +136,7 @@ class Recorder:
             cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
             cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
             cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
-            writer = self._writer_factory(rec.path, cv2.VideoWriter_fourcc(*"MJPG"), FPS, (WIDTH, HEIGHT))
+            writer = self._writer_factory(rec.path, cv2.VideoWriter_fourcc(*"VP80"), FPS, (WIDTH, HEIGHT))
             began = self._clock()
             rec.started = True
             on_started(rec.opening_id)
@@ -212,7 +213,7 @@ def upload_clip(api_base: str, camera_key: str, rec: Recording, timeout: float =
 
     with open(rec.path, "rb") as fh:
         content = fh.read()
-    body, ctype = multipart_body({"seconds": str(round(rec.seconds))}, "video", os.path.basename(rec.path), content, "video/x-msvideo")
+    body, ctype = multipart_body({"seconds": str(round(rec.seconds))}, "video", os.path.basename(rec.path), content, "video/webm")
     req = urllib.request.Request(
         f"{api_base}/api/openings/{rec.opening_id}/recording",
         data=body,

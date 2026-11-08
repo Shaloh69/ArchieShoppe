@@ -1,0 +1,21 @@
+{
+  "app": "admin",
+  "target": "/openings?review=all",
+  "waitFor": "[data-openings=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-penalties",
+    "components/photo-compare",
+    "elements/status-pill",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/imagery"
+  ],
+  "fixtures": []
+}
