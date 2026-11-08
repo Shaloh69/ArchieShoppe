@@ -161,7 +161,7 @@ function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabl
             <span className="ledger-text">
               <span className="type-body font-semibold tnum">{formatPeso(Number(r.amount))}</span>
               <span className="type-body-sm text-paper-11">
-                {topup ? `GCash top-up ${(r as ApiTopUpPayment).checkoutSessionId}` : `${(r as ApiCashoutRequest).method} to ${(r as ApiCashoutRequest).accountNumber}`} · {when(when_)}
+                {topup ? `GCash top-up${r.status === "pending" ? ` · ref ${(r as ApiTopUpPayment).checkoutSessionId}` : ""}` : `${(r as ApiCashoutRequest).method} to ${(r as ApiCashoutRequest).accountNumber}`} · {when(when_)}
               </span>
             </span>
             <StatusPill kind={kind === "topup" ? "topup" : "cashout"} status={topup ? r.status : r.status} size="sm" />

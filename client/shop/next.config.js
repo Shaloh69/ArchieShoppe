@@ -31,6 +31,8 @@ const nextConfig = {
       // this app is reachable from the public internet through the quick tunnel, and hardware
       // traffic reaches the API directly over Tailscale instead (Phase 6 §6.1).
       { source: "/ws/admin", destination: `${api}/ws/admin` },
+      // Phase 5E E7.2: listing chat delivery (token-authenticated, any signed-in user, accepts no commands).
+      { source: "/ws/chat", destination: `${api}/ws/chat` },
     ];
   },
 

@@ -122,6 +122,9 @@ async function apiFetch<T>(
     throw Object.assign(new Error(err.message ?? "Request failed"), {
       status: res.status,
       errors: err.errors,
+      // Phase 5E E7.2: the chat send refuses with a machine code (409 LOOKS_LIKE_CODE) and, when muted, the mute's end.
+      ...(err.code ? { code: err.code } : {}),
+      ...(err.mutedUntil ? { mutedUntil: err.mutedUntil } : {}),
     });
   }
 
@@ -811,3 +814,66 @@ export interface ApiAuditLog {
   metadata?: unknown;
   createdAt: string;
 }
+
+// ─── Listing chat (Phase 5E E7.2; docs/decisions/listing-chat.md) ─────────────
+export interface ApiChatPerson {
+  id: string;
+  fullName: string;
+  avatarUrl: string | null;
+}
+export interface ApiChatItem {
+  id: string;
+  title: string;
+  price: string | number;
+  imageUrl: string | null;
+  status: string;
+  sellerId: string;
+}
+export interface ApiChatMessage {
+  id: string;
+  threadId: string;
+  senderId: string;
+  /** Empty when an admin removed it. */
+  body: string;
+  createdAt: string;
+  reportedAt: string | null;
+  reportedById: string | null;
+  hiddenAt: string | null;
+}
+export interface ApiChatThread {
+  id: string;
+  itemId: string;
+  buyerId: string;
+  sellerId: string;
+  lastMessageAt: string | null;
+  createdAt: string;
+  item: ApiChatItem;
+  other: ApiChatPerson;
+  role: "BUYER" | "SELLER";
+  lastMessage?: ApiChatMessage | null;
+  unread?: number;
+  blockedByMe?: boolean;
+  blockedMe?: boolean;
+}
+export interface ApiChatConversation {
+  thread: ApiChatThread;
+  messages: ApiChatMessage[];
+  blockedByMe: boolean;
+  blockedMe: boolean;
+}
+
+export const chatApi = {
+  open: (itemId: string) => apiFetch<{ thread: ApiChatThread }>("/api/chat/threads", { method: "POST", body: JSON.stringify({ itemId }) }),
+  threads: () => apiFetch<{ threads: ApiChatThread[] }>("/api/chat/threads"),
+  unread: () => apiFetch<{ unread: number; threads: number }>("/api/chat/unread"),
+  messages: (threadId: string) => apiFetch<ApiChatConversation>(`/api/chat/threads/${threadId}/messages`),
+  send: (threadId: string, body: string, confirmCode?: boolean) =>
+    apiFetch<{ message: ApiChatMessage }>(`/api/chat/threads/${threadId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body, ...(confirmCode ? { confirmCode: true } : {}) }),
+    }),
+  report: (messageId: string, reason: string) =>
+    apiFetch<{ message: ApiChatMessage }>(`/api/chat/messages/${messageId}/report`, { method: "POST", body: JSON.stringify({ reason }) }),
+  block: (userId: string) => apiFetch<unknown>("/api/chat/blocks", { method: "POST", body: JSON.stringify({ userId }) }),
+  unblock: (userId: string) => apiFetch<unknown>(`/api/chat/blocks/${userId}`, { method: "DELETE" }),
+};

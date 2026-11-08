@@ -1,0 +1,19 @@
+{
+  "app": "admin",
+  "target": "/chat-moderation?status=done",
+  "waitFor": "[data-chatmod=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-stock",
+    "elements/checkbox-radio-switch",
+    "components/modal",
+    "elements/button",
+    "components/tabs-segmented",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

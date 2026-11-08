@@ -242,12 +242,12 @@ export function TopUpReceipt({
       {onProof &&
         (proofSent ? (
           <p className="type-body font-semibold" role="status" data-receipt-proof="sent">
-            Proof sent. An admin checks it against {i.channel} {i.confirmWindow}; your balance changes when they approve it.
+            Proof sent. An admin checks it against the {i.channel} transfer; your balance changes when they approve it.
           </p>
         ) : (
           <section className="topup-proof" aria-labelledby="topup-proof-title" data-receipt-proof="form">
             <h3 id="topup-proof-title" className="type-title-4">
-              When you have paid, send the proof
+              Sent it? Now send the proof
             </h3>
             <ProofForm
               data-proof-for={receipt.id}

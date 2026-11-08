@@ -182,7 +182,8 @@
 
   /* A badge grows to the right from the icon's corner (ref-02's "999+"): "99+" reaches 12 px past
      the heart, so the account keeps its distance. */
-  .site-icon-link[data-nav="saved"] {
+  .site-icon-link[data-nav="saved"],
+  .site-icon-link[data-nav="messages"] {
     margin-inline-end: 12px;
   }
 

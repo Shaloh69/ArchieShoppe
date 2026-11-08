@@ -25,7 +25,7 @@ import { DetailSkeleton } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { showToast } from "@/components/toast/toast";
 import { useAuth } from "@/contexts/auth-context";
-import { configApi, itemsApi, ordersApi, reviewsApi, type ApiItem } from "@/lib/api-client";
+import { chatApi, configApi, itemsApi, ordersApi, reviewsApi, type ApiItem } from "@/lib/api-client";
 
 import "./shop-item.css";
 
@@ -320,6 +320,7 @@ function Detail({
               <span className="type-body font-semibold">{item.seller.fullName}</span>
               {rating ? <RatingSummary avg={rating.avg} count={rating.count} /> : <span className="type-body-sm text-paper-11">Loading reviews…</span>}
             </div>
+            {!own && <MessageSeller itemId={item.id} signedIn={!!user} back={back} />}
           </div>
           <LiveReviews sellerId={item.seller.id} />
           {reviewable && (
@@ -359,5 +360,42 @@ function Detail({
         </div>
       </div>
     </>
+  );
+}
+
+/**
+ * Phase 5E E7.2 (components/chat-thread, pages/shop-messages): ask the seller about this listing. Opens (or reuses) the one
+ * conversation per listing and buyer, then goes to it. Signed out, it leads to log in and back.
+ */
+function MessageSeller({ itemId, signedIn, back }: { itemId: string; signedIn: boolean; back: string }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  if (!signedIn) {
+    return (
+      <ButtonLink href={`/auth/login?next=${encodeURIComponent(back)}`} variant="secondary" size="sm" className="item-seller-message" data-item-message="signed-out">
+        Message seller
+      </ButtonLink>
+    );
+  }
+  return (
+    <Button
+      variant="secondary"
+      size="sm"
+      loading={busy}
+      className="item-seller-message"
+      data-item-message=""
+      onClick={async () => {
+        setBusy(true);
+        try {
+          const { thread } = await chatApi.open(itemId);
+          router.push(`/messages?thread=${thread.id}`);
+        } catch (e) {
+          showToast({ tone: "error", title: (e as Error).message || "The conversation could not be opened" });
+          setBusy(false);
+        }
+      }}
+    >
+      Message seller
+    </Button>
   );
 }

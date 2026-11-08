@@ -38,6 +38,11 @@
   .wallet-request {
     flex-wrap: wrap;
   }
+  /* The amount and its line take the room; the pill keeps its place at the right. */
+  .wallet-request > .ledger-text {
+    flex: 1 1 0;
+    min-width: 0;
+  }
   .wallet-proof {
     display: grid;
     flex-basis: 100%;

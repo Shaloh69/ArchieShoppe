@@ -27,6 +27,7 @@ import StateBlockHarness from "./components/state-block";
 import FormLayoutHarness from "./components/form-layout";
 import WalletBalanceHarness from "./components/wallet-balance";
 import TopUpFormHarness from "./components/top-up-form";
+import ChatThreadHarness from "./components/chat-thread";
 import CashoutFormHarness from "./components/cashout-form";
 import ReceiptSummaryHarness from "./components/receipt-summary";
 import OrderTimelineHarness from "./components/order-timeline";
@@ -218,6 +219,11 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Top-up form",
     reference: "design/references/components/top-up-form/",
     component: TopUpFormHarness,
+  },
+  "components/chat-thread": {
+    title: "Listing chat (Phase 5E E7.2)",
+    reference: "design/references/components/chat-thread/",
+    component: ChatThreadHarness,
   },
   "components/cashout-form": {
     title: "Cash-out form",

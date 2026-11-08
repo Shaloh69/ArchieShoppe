@@ -15,12 +15,14 @@ import {
   CaretDown,
   CaretLeft,
   CaretRight,
+  ChatCircleText,
   CheckCircle,
   CircleDashed,
   Coins,
   Copy,
   DeviceMobile,
   DotsThreeCircle,
+  Flag,
   FunnelSimple,
   Heart,
   Hourglass,
@@ -61,6 +63,9 @@ export const ICONS = {
   refund: ArrowCounterClockwise,
   hold: Hourglass,
   notifications: Bell,
+  // Listing chat (Phase 5E E7.2, components/chat-thread): the conversation, and reporting a message to an admin.
+  chat: ChatCircleText,
+  report: Flag,
   account: UserCircle,
   // Someone with no letters in their name to draw (elements/avatar; Radix's icon fallback):
   // the bare figure, since the avatar's circle is already the ring UserCircle would add.

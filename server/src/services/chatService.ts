@@ -116,6 +116,10 @@ export async function myThreads(userId: string) {
   );
 }
 
+export function threadCount(userId: string) {
+  return prisma.chatThread.count({ where: { OR: [{ buyerId: userId }, { sellerId: userId }] } });
+}
+
 export async function unreadTotal(userId: string) {
   const threads = await prisma.chatThread.findMany({ where: { OR: [{ buyerId: userId }, { sellerId: userId }] } });
   let total = 0;

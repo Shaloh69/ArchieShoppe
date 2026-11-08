@@ -1,0 +1,156 @@
+/* Reference: design/references/pages/shop-messages/ (the My lockers / My listings head and surfaces; components/chat-thread's
+   ref-02 two panes on a wide screen, one pane at a time on a phone). */
+
+@layer components {
+  .messages {
+    min-height: 100dvh;
+    background: var(--color-paper-2);
+    color: var(--color-paper-12);
+  }
+  .messages-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-5);
+    max-width: 72rem;
+    margin-inline: auto;
+    padding: var(--spacing-sp-6) var(--spacing-sp-4) var(--spacing-sp-9);
+  }
+  .messages-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--spacing-sp-2) var(--spacing-sp-4);
+  }
+  .messages-head p {
+    margin: 0;
+  }
+
+  /* Two panes from 768 px: the conversations (fixed width) beside the open one. */
+  .messages-panes {
+    display: grid;
+    grid-template-columns: 1fr;
+    height: min(44rem, calc(100dvh - 15rem));
+    min-height: 30rem;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+  }
+  @media (min-width: 768px) {
+    .messages-panes {
+      grid-template-columns: 18rem minmax(0, 1fr);
+    }
+  }
+  @media (min-width: 1024px) {
+    .messages-panes {
+      grid-template-columns: 21rem minmax(0, 1fr);
+    }
+  }
+  .messages-list {
+    overflow-y: auto;
+    padding: var(--spacing-sp-2);
+    border-right: 1px solid var(--color-paper-6);
+    background: var(--color-paper-2);
+  }
+  .messages-list ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .messages-thread {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--color-paper-1);
+  }
+  .messages-thread-blank {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-2);
+    padding: var(--spacing-sp-6);
+    text-align: center;
+  }
+  .messages-thread-pad {
+    padding: var(--spacing-sp-5);
+  }
+  .messages-thread-head {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-bottom: 1px solid var(--color-paper-6);
+  }
+  .messages-thread-who {
+    flex: 1;
+    min-width: 0;
+  }
+  .messages-thread-who h2,
+  .messages-thread-who p {
+    margin: 0;
+  }
+  .messages-back {
+    display: inline-grid;
+    place-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-left: calc(-1 * var(--spacing-sp-2));
+    border-radius: var(--radius-pill);
+    color: inherit;
+  }
+  .messages-back:hover {
+    background: var(--color-paper-3);
+  }
+  .messages-back:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+  }
+  .messages-thread-listing {
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-bottom: 1px solid var(--color-paper-5);
+  }
+  .messages-scroll {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    overflow-y: auto;
+    padding: var(--spacing-sp-4);
+  }
+
+  /* A phone shows one pane: the list, or the open conversation with a way back. */
+  @media (max-width: 767.98px) {
+    .messages[data-open="thread"] .messages-list {
+      display: none;
+    }
+    .messages[data-open="list"] .messages-thread {
+      display: none;
+    }
+    .messages-list {
+      border-right: 0;
+    }
+    /* Measured at 390x844: top bar 57 px, tab bar 73 px, the head 112 px, the main's top padding 24 px. */
+    .messages-panes {
+      height: calc(100dvh - 19rem);
+      min-height: 22rem;
+    }
+    /* An open conversation takes the page: no head, the panes fill to just above the tab bar. */
+    .messages[data-open="thread"] .messages-head {
+      display: none;
+    }
+    .messages[data-open="thread"] .messages-panes {
+      height: calc(100dvh - 11rem);
+    }
+    .messages[data-open="thread"] .messages-main {
+      padding-top: var(--spacing-sp-4);
+    }
+  }
+  @media (min-width: 768px) {
+    .messages-back {
+      display: none;
+    }
+  }
+}

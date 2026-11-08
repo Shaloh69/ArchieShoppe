@@ -82,7 +82,8 @@ test('live delivery, unread counts, reading clears them, one notification per bu
   await api.post(`/api/chat/threads/${thread.id}/messages`, { headers: buyer.headers, data: { body: 'And the clamp?' } });
   live.ws.close();
 
-  expect((await (await api.get('/api/chat/unread', { headers: seller.headers })).json()).unread).toBe(2);
+  // `threads` (additive, E7.2): how many conversations the account is in (the shop's Messages entry shows from one).
+  expect(await (await api.get('/api/chat/unread', { headers: seller.headers })).json()).toEqual({ unread: 2, threads: 1 });
   const list = (await (await api.get('/api/chat/threads', { headers: seller.headers })).json()).threads;
   expect(list.find((t: any) => t.id === thread.id)).toMatchObject({ unread: 2, role: 'SELLER', lastMessage: { body: 'And the clamp?' } });
   expect(await db().notification.count({ where: { userId: seller.id, kind: 'CHAT_MESSAGE' } })).toBe(1);

@@ -1109,3 +1109,39 @@ export interface ApiMoney {
   books: { accountedFor: number; difference: number };
   recentMovements: Array<{ kind: "in" | "out"; id: string; amount: number; at: string | null; who: string; detail: string }>;
 }
+
+// ─── Listing chat moderation (Phase 5E E7.3, admin; docs/decisions/listing-chat.md) ─────────
+export interface ChatReport {
+  id: string;
+  threadId: string;
+  senderId: string;
+  /** Admins see the body even when hidden. */
+  body: string;
+  createdAt: string;
+  reportedAt: string;
+  reportReason: string | null;
+  reportDismissedAt: string | null;
+  hiddenAt: string | null;
+  sender: { id: string; fullName: string; email: string; chatMutedUntil: string | null };
+  reportedBy: { id: string; fullName: string; email: string } | null;
+  thread: { id: string; buyerId: string; sellerId: string; item: { id: string; title: string } };
+}
+export interface ChatAdminThread {
+  id: string;
+  buyerId: string;
+  sellerId: string;
+  item: { id: string; title: string; price: string; status: string };
+  buyer: { id: string; fullName: string };
+  seller: { id: string; fullName: string };
+  messages: { id: string; senderId: string; body: string; createdAt: string; hiddenAt: string | null; reportedAt: string | null }[];
+}
+
+export const chatAdminApi = {
+  reports: (status: "open" | "done") => apiFetch<{ reports: ChatReport[] }>(`/api/chat/admin/reports?status=${status}`),
+  thread: (id: string) => apiFetch<{ thread: ChatAdminThread }>(`/api/chat/admin/threads/${id}`),
+  hide: (messageId: string) => apiFetch<unknown>(`/api/chat/admin/messages/${messageId}/hide`, { method: "POST" }),
+  dismiss: (messageId: string) => apiFetch<unknown>(`/api/chat/admin/messages/${messageId}/dismiss`, { method: "POST" }),
+  mute: (userId: string, hours: number) =>
+    apiFetch<{ chatMutedUntil: string }>(`/api/chat/admin/users/${userId}/mute`, { method: "POST", body: JSON.stringify({ hours }) }),
+  unmute: (userId: string) => apiFetch<unknown>(`/api/chat/admin/users/${userId}/unmute`, { method: "POST" }),
+};

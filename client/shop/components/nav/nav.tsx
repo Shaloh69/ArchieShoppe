@@ -22,7 +22,7 @@ import { Icon } from "@/components/icon/icon";
 import type { IconName } from "@/components/icon/map";
 import { formatPeso } from "@/components/price/price";
 import { useAuth } from "@/contexts/auth-context";
-import { wishlistApi, type ApiUser } from "@/lib/api-client";
+import { chatApi, wishlistApi, type ApiUser } from "@/lib/api-client";
 
 import "./nav.css";
 import { AccountHoldBanner } from "@/components/hold-banner/hold-banner";
@@ -31,7 +31,7 @@ import { AccountHoldBanner } from "@/components/hold-banner/hold-banner";
 
 export type Role = ApiUser["role"];
 
-export type NavKey = "browse" | "sell" | "listings" | "orders" | "profile" | "wallet" | "saved";
+export type NavKey = "browse" | "sell" | "listings" | "orders" | "profile" | "wallet" | "saved" | "messages";
 
 export interface Destination {
   key: NavKey;
@@ -67,6 +67,7 @@ const ROUTES: [string, NavKey][] = [
   ["/profile", "profile"],
   ["/wallet", "wallet"],
   ["/saved", "saved"],
+  ["/messages", "messages"],
 ];
 
 /** Which destination a route belongs to: an item is under Browse, a refund under Orders. */
@@ -96,6 +97,8 @@ export interface TopBarProps {
   session: NavSession;
   /** null: not read yet, or unreadable: the heart is still a link, with no count. */
   savedCount?: number | null;
+  /** Unread chat messages (Phase 5E E7.2, GET /api/chat/unread); null: no Messages entry (not read yet, or no conversation). */
+  unreadMessages?: number | null;
   pathname?: string | null;
   /** page: sticky at the top. inline: in the flow (the harness). */
   placement?: Placement;
@@ -103,7 +106,7 @@ export interface TopBarProps {
   [data: `data-${string}`]: string | undefined;
 }
 
-export function TopBar({ session, savedCount = null, pathname, placement = "page", className = "", ...data }: TopBarProps) {
+export function TopBar({ session, savedCount = null, unreadMessages = null, pathname, placement = "page", className = "", ...data }: TopBarProps) {
   const here = currentKey(pathname);
   const role = session.kind === "in" ? session.user.role : null;
   const links = session.kind === "out" ? [BROWSE] : session.kind === "in" ? destinations(role).filter((d) => !d.barOnly) : [];
@@ -163,6 +166,22 @@ export function TopBar({ session, savedCount = null, pathname, placement = "page
                 <Icon name="wallet" size="sm" selected={here === "wallet"} />
                 <span className="site-balance-amount">{formatPeso(Number(session.user.walletBalance ?? 0))}</span>
               </Link>
+
+              {/* Phase 5E E7.2 (components/chat-thread): conversations about listings, the unread count on the corner like the heart's.
+                  Shown once the account has a conversation; until then they start from "Message seller" on an item. */}
+              {unreadMessages !== null && (
+              <Link
+                href="/messages"
+                className="site-icon-link"
+                data-nav="messages"
+                data-unread-messages={String(unreadMessages)}
+                aria-label={unreadMessages ? `Messages, ${unreadMessages} unread` : "Messages"}
+                {...current(here === "messages")}
+              >
+                <Icon name="chat" size="md" selected={here === "messages"} />
+                <CountBadge count={unreadMessages} className="site-badge" srLabel="" data-messages-badge="" />
+              </Link>
+              )}
 
               <Link
                 href="/saved"
@@ -281,6 +300,35 @@ export function useSavedCount(userId: string | null | undefined, pathname?: stri
   return count;
 }
 
+/** Fired by the Messages page after it reads a conversation or one arrives, so the count follows at once. */
+export const CHAT_UNREAD_CHANGED = "unithrift:chat-unread-changed";
+
+/**
+ * GET /api/chat/unread: the unread count, or null while reading, signed out, failed, or when the account has no conversation yet
+ * (the nav then has no Messages entry). Re-read on every page change and on CHAT_UNREAD_CHANGED.
+ */
+export function useUnreadMessages(userId: string | null | undefined, pathname?: string | null) {
+  const [count, setCount] = useState<number | null>(null);
+  const read = useCallback(async () => {
+    if (!userId) return setCount(null);
+    try {
+      const { unread, threads } = await chatApi.unread();
+      setCount(threads > 0 || unread > 0 ? unread : null);
+    } catch {
+      setCount(null);
+    }
+  }, [userId]);
+  useEffect(() => {
+    void read();
+  }, [read, pathname]);
+  useEffect(() => {
+    const on = () => void read();
+    window.addEventListener(CHAT_UNREAD_CHANGED, on);
+    return () => window.removeEventListener(CHAT_UNREAD_CHANGED, on);
+  }, [read]);
+  return count;
+}
+
 export function sessionOf(loading: boolean, user: ApiUser | null): NavSession {
   if (loading) return { kind: "loading" };
   return user ? { kind: "in", user } : { kind: "out" };
@@ -291,11 +339,12 @@ export function SiteNav({ placement = "page" }: { placement?: Placement }) {
   const pathname = usePathname();
   const { user, loading } = useAuth();
   const saved = useSavedCount(user?.id, pathname);
+  const unread = useUnreadMessages(user?.id, pathname);
   const session = sessionOf(loading, user);
 
   return (
     <>
-      <TopBar session={session} savedCount={saved} pathname={pathname} placement={placement} data-site-nav="top" />
+      <TopBar session={session} savedCount={saved} unreadMessages={unread} pathname={pathname} placement={placement} data-site-nav="top" />
       {/* Phase 5E E3.3: owed penalties or a hold on the account (renders nothing otherwise). */}
       {placement === "page" && <AccountHoldBanner />}
       <TabBar session={session} pathname={pathname} placement={placement} data-site-nav="tabs" />

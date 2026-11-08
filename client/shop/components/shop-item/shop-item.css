@@ -115,6 +115,23 @@
     padding: var(--spacing-sp-4);
     border-radius: var(--radius-card);
   }
+  .item-seller {
+    flex-wrap: wrap;
+  }
+  .item-seller-text {
+    flex: 1 1 10rem;
+  }
+  /* Phase 5E E7.2: at the right of the seller where there is room; under the name on a phone. */
+  .item-seller-message {
+    flex: none;
+    margin-left: auto;
+  }
+  @media (max-width: 479.98px) {
+    .item-seller-message {
+      flex-basis: 100%;
+      margin-left: 0;
+    }
+  }
   .item-seller-text {
     display: flex;
     flex-direction: column;

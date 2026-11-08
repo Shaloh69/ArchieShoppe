@@ -22,7 +22,9 @@ router.get('/threads', authenticate, async (req: AuthRequest, res: Response) => 
 });
 
 router.get('/unread', authenticate, async (req: AuthRequest, res: Response) => {
-  res.json({ unread: await chat.unreadTotal(req.user!.userId) });
+  // `threads` (additive, E7.2): the shop shows its Messages entry once the account has a conversation.
+  const [unread, threads] = await Promise.all([chat.unreadTotal(req.user!.userId), chat.threadCount(req.user!.userId)]);
+  res.json({ unread, threads });
 });
 
 router.get('/threads/:id/messages', authenticate, async (req: AuthRequest, res: Response) => {
