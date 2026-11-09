@@ -32,6 +32,12 @@ import { IMAGE_EXT, listRefs, parseItem, readGate, REPO, VIEWPORTS, vpName, type
 import { runStable, visualProjects } from './stable';
 import { resetDevServer } from './_reset';
 
+/** Step 7's command. GATE_SUITE_WORKERS (default 2): the server dev stack has 12 threads and runs more. */
+export function suiteArgs(app: string, projects: string[]) {
+  const workers = process.env.GATE_SUITE_WORKERS ?? '2';
+  return ['playwright', 'test', `--project=visual-${app}`, ...projects, '--update-snapshots=none', '--reporter=line', `--workers=${workers}`, '--retries=1'];
+}
+
 type Result = { name: string; ok: boolean | null; detail: string };
 
 function section(notes: string, heading: string): string {
@@ -186,10 +192,28 @@ function main() {
   // gated harness each time (avatar, button + select, iconography), each passing alone: dev-server
   // load, not a regression. A real regression fails both tries; a retried pass is printed as
   // "flaky" with its name in GATE.md. The item's own set (step 6) stays strict: 3 runs, no retry.
-  resetDevServer(item.app);
-  add(
-    run('7 suite', 'npx', ['playwright', 'test', `--project=visual-${item.app}`, ...visualProjects(item), '--update-snapshots=none', '--reporter=line', '--workers=2', '--retries=1']),
-  );
+  // --suite-from=<json>: step 7 taken from ONE suite run shared by a batch of gates (qa/scripts/gate-batch.ts), refused unless it
+  // ran at this exact commit for this app. The suite is the same run for every item gated at the same code, so a batch of three
+  // gates runs it once instead of three times (16 of each gate's ~20 min on the server, 2026-11-09).
+  const suiteFrom = args.find((a) => a.startsWith('--suite-from='))?.slice('--suite-from='.length);
+  if (suiteFrom) {
+    const shared = JSON.parse(readFileSync(suiteFrom, 'utf8')) as { app: string; head: string; ok: boolean; detail: string };
+    const here = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).stdout.trim();
+    // Gates in the batch write their own review/ evidence; any other tracked change since the suite ran voids it.
+    const dirtyNow = spawnSync('git', ['diff', '--name-only', 'HEAD'], { cwd: REPO, encoding: 'utf8' })
+      .stdout.split('\n').filter((f) => f && !/\/review\//.test(f)).join(', ');
+    const valid = shared.app === item.app && shared.head === here && !dirtyNow;
+    add({
+      name: '7 suite',
+      ok: valid ? shared.ok : false,
+      detail: valid
+        ? `shared batch run at ${here.slice(0, 8)} (${path.basename(suiteFrom)}):\n${shared.detail}`
+        : `refused ${suiteFrom}: it ran for ${shared.app} at ${shared.head.slice(0, 8)}, this gate is ${item.app} at ${here.slice(0, 8)}${dirtyNow ? ' with tracked changes' : ''}`,
+    });
+  } else {
+    resetDevServer(item.app);
+    add(run('7 suite', 'npx', suiteArgs(item.app, visualProjects(item))));
+  }
 
   const tscApp = run('8a typecheck app', 'npx', ['tsc', '--noEmit', '-p', '.'], { cwd: path.join(REPO, 'client', item.app) });
   const tscQa = run('8b typecheck qa', 'npx', ['tsc', '--noEmit', '-p', '.']);
@@ -236,4 +260,4 @@ function main() {
   process.exit(verdict === 'PASS' ? 0 : 1);
 }
 
-main();
+if (require.main === module) main();

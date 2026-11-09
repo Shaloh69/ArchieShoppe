@@ -18,6 +18,7 @@
     "fixtures": "tsx qa/scripts/capture-state-fixtures.ts",
     "stable": "tsx qa/scripts/stable.ts",
     "gate": "tsx qa/scripts/gate.ts",
+    "gate:batch": "tsx qa/scripts/gate-batch.ts",
     "dev:sync": "tsx qa/scripts/dev-sync.ts",
     "dev:server": "tsx qa/scripts/dev-server.ts",
     "on-server": "tsx qa/scripts/on-server.ts",

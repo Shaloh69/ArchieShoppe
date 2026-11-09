@@ -64,6 +64,8 @@ const vars: Record<string, string> = {
   PLAYWRIGHT_BROWSERS_PATH: 'E:\\UniThrift\\pw-browsers',
   npm_config_cache: 'E:\\UniThrift\\npm-cache',
   DEV_REMOTE: '',
+  // The server has 12 threads; the suite (step 7, or gate:batch's shared run) takes 4 workers there (local default stays 2).
+  GATE_SUITE_WORKERS: '4',
   // qa/scripts/_reset.ts: restart the app between gate steps when it is over 1.5 GB (the 3 GB watchdog never fires mid-run).
   DEV_APP_RESET: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-reset.ps1',
 };

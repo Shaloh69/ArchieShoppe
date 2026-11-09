@@ -120,7 +120,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       Done 2026-11-08: `payment_proofs` + `/api/payments` (options with the QR, proofs for top-ups and penalties, accept/reject),
       `qa/tests/api-audit/payment-proofs.spec.ts` 6/6, full API audit 346/346 serial (`--workers=1`: in parallel the audit
       runs out of free lockers locally, see PROGRESS). `docs/decisions/gcash-qr-and-proofs.md`.
-- [~] **E6.2 Shop: Top up** (session 13: looked at, four fixes, works 15/15, baselines read; gates queued) shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
+- [x] **E6.2 Shop: Top up** DONE 2026-11-08 (session 13: components/top-up-form, pages/shop-wallet, pages/shop-penalties PASS 9/9) shows the QR, the amount, the reference field and the upload; status "waiting for confirmation" /
       rejected with the reason / credited. Re-gate the wallet page.
 - [x] **E6.3 Admin** (DONE 2026-11-08, session 13: NEW /payment-proofs with the QR card, pages/admin-payment-proofs PASS 9/9): the existing /top-ups queue keeps its layout but gains the proof columns only if that moves no baseline;
       otherwise a NEW "Payment proofs" page from the template. Settings: the QR upload. Gate.
