@@ -137,7 +137,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | help | NEW /help: how it works, fees (GET /api/config/platform-fee), refund policy, FAQ | `pages/shop-help/` | [ ] | [ ] | [ ] | [ ] |
 | lockers | NEW /lockers: My lockers, the locker rentals a user owns: renew, end, rent, list in one (Phase 5E E2.3; /api/subscriptions) | `pages/shop-lockers/` | [x] | [x] | [x] | [x] |
 | penalties | NEW /penalties: My penalties, pay from the wallet, the hold and asking for a review; the hold/owed banner under the nav (Phase 5E E3.3; /api/penalties) | `pages/shop-penalties/` | [x] | [x] | [x] | [x] |
-| messages | NEW /messages: Messages, the buyer and seller conversations about listings: list, thread with the listing, send, report, block; "Message seller" on the item page; the nav unread badge (Phase 5E E7.2; /api/chat) | `pages/shop-messages/` | [ ] | [ ] | [ ] | [ ] |
+| messages | NEW /messages: Messages, the buyer and seller conversations about listings: list, thread with the listing, send, report, block; "Message seller" on the item page; the nav unread badge (Phase 5E E7.2; /api/chat) | `pages/shop-messages/` | [x] | [x] | [x] | [x] |
 
 # admin (not revamped: only what its new pages need)
 

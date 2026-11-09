@@ -108,7 +108,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       count, resolve with a STOCK_SHORTFALL penalty; stock-counts.spec.ts 3/3): `StockCount`; `POST /api/items/:id/stock/count` and `/restock` (seller, at the locker; until the kiosk
       returns, from the shop with the opening recorded when the kiosk is back); a shortfall opens a report with the openings since the
       last count and their recordings. API tests.
-- [~] **E5.3 Shop**: sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
+- [x] **E5.3 Shop** DONE 2026-11-09 (pages/shop-sell, pages/shop-item-id, pages/shop-listings PASS 9/9): sell form quantity, item page "N in stock" + quantity picker, My Listings stock/restock/count/reports. Gates.
 - [x] **E5.4 Admin Stock & reports page (NEW, template)**. Gate. DONE 2026-11-08 (session 13): /stock, pages/admin-stock PASS 9/9.
 
 ## E6 — Manual payments with a GCash QR and proof submission (EngiRent's flow)
@@ -132,7 +132,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       API + WS tests: only the two parties read a thread, blocked users cannot send.
       Done 2026-11-08: chat_threads/chat_messages/chat_blocks + users.chatMutedUntil, /api/chat, /ws/chat (delivery only),
       `qa/tests/api-audit/chat.spec.ts` 7/7, full API audit 357/357 (`--workers=1`). `docs/decisions/listing-chat.md`.
-- [~] **E7.2 Shop**: "Message seller" on the item page, a Messages page (NEW, references first). Gates. BUILT 2026-11-08 (session 13): components/chat-thread (Jetchat + Chatwoot refs), /messages, nav entry; works 2/2 + 3/3; baselines read; gates owed.
+- [x] **E7.2 Shop** DONE 2026-11-09 (components/chat-thread, pages/shop-messages, pages/shop-item-id PASS 9/9): "Message seller" on the item page, a Messages page (NEW, references first). Gates. BUILT 2026-11-08 (session 13): components/chat-thread (Jetchat + Chatwoot refs), /messages, nav entry; works 2/2 + 3/3.
 - [~] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate. BUILT 2026-11-08: /chat-moderation, works 2/2, 21 baselines read; gate owed.
 
 ## E8 — Admin navigation and overview for all of the above
