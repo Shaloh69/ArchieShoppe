@@ -6,7 +6,7 @@
 // error summary (never which of the two was wrong), "Forgot your password?" and "Create an account" always in reach, and the
 // shop right now beside the form (AuthShell). ?next= is honoured for same-origin paths only (a card's heart sends it).
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
@@ -30,9 +30,15 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: (to: string) => void })
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FormErrorItem[]>([]);
   const [message, setMessage] = useState("");
+  // Phase 5E E8.3: the account was deactivated by an admin (at sign-in, or ?deactivated=1 after a refused session).
+  const [deactivated, setDeactivated] = useState(false);
   const [busy, setBusy] = useState(false);
   const [focusKey, setFocusKey] = useState(0);
   const sending = useRef(false);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("deactivated") === "1") setDeactivated(true);
+  }, []);
 
   const fieldError = (name: string) => errors.find((e) => e.name === name)?.message;
 
@@ -44,6 +50,7 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: (to: string) => void })
     else if (!EMAIL.test(email.trim())) found.push({ name: "email", message: "Enter an email like you@uclm.edu.ph." });
     if (!password) found.push({ name: "password", message: "Enter your password." });
     setMessage("");
+    setDeactivated(false);
     setErrors(found);
     if (found.length) return setFocusKey((k) => k + 1);
 
@@ -55,7 +62,8 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: (to: string) => void })
       if (onSignedIn) onSignedIn(to);
       else router.push(to);
     } catch (err) {
-      setMessage(reasonFor(err));
+      if ((err as { code?: string }).code === "ACCOUNT_DEACTIVATED") setDeactivated(true);
+      else setMessage(reasonFor(err));
       setFocusKey((k) => k + 1);
     } finally {
       sending.current = false;
@@ -65,7 +73,16 @@ export function LoginForm({ onSignedIn }: { onSignedIn?: (to: string) => void })
 
   return (
     <FormLayout onSubmit={submit} aria-label="Log in" data-login-form="">
-      <ErrorSummary errors={errors} message={message} focusKey={focusKey} />
+      {deactivated ? (
+        <ErrorSummary
+          title="This account is deactivated"
+          message="UniThrift has deactivated this account, so it cannot sign in. Your money and orders are kept. Contact UniThrift support to ask for a review."
+          focusKey={focusKey}
+          data-login-deactivated=""
+        />
+      ) : (
+        <ErrorSummary errors={errors} message={message} focusKey={focusKey} />
+      )}
       <FormField>
         <TextField
           label="Email"

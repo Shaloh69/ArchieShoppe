@@ -188,6 +188,17 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       item page, buying) + delete; account-deactivation.spec 7/7. Shop sign-in notice + ?deactivated=1. Admin /users rebuilt
       (list + panel, reason dialogs, delete dialog). Works + visual + gate next.
 
+- [ ] **E8.4 Shop My listings: Edit listing** (owner 2026-11-10, mid-session: "Also add Edit Listing in the Listing Page in Users so
+      that they can add more stock, change price etc"). No edit endpoint exists (only restock and stock count).
+      1. API first (additive, tested): `PATCH /api/items/:id` (the seller's own listing): title, description, price, category,
+         condition (the create schema's rules); refused once PENDING / SOLD / REMOVED (409) and for another seller's item (403);
+         an order already placed keeps the price it was bought at (orders store their amount); audited; the buyer-facing price
+         is read through the fee as today. API test: auth, ownership, validation, the open-order and state rules.
+      2. Shop /listings (gated page): an "Edit listing" action per listing opening a form built from the sell form's fields
+         (template components/form-layout, text-input, select, price), beside the existing Restock / Count; re-gate
+         pages/shop-listings (its baselines move: read and re-take deliberately). Works: edit price and title, the item page shows
+         them; add stock through Restock from the same place.
+
 ## E9 — Full test pass
 
 - [x] **E9.1** DONE 2026-11-10: API audit 363/363 (362 + cors 5/5 after allowing localhost origins on the dev API); works shop

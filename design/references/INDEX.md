@@ -233,7 +233,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | monitor | /monitor (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | kiosk-ads | /kiosk-ads (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | listings | /listings (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
-| users | /users (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
+| users | /users REBUILT by the owner's request (Phase 5E E8.3, 2026-11-10): account list + inline panel; verify, role, deactivate / reactivate / delete with reasons and history (docs/decisions/admin-lockers-revamp.md) | `pages/admin-users/` | [x] | [x] | [x] | [ ] |
 | reports | /reports (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | audit | /audit (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | settings | /settings (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |

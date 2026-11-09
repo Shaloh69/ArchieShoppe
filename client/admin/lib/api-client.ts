@@ -608,7 +608,39 @@ export const usersApi = {
       method: "PATCH",
       body: JSON.stringify(body),
     }),
+
+  // Phase 5E E8.3 (docs/decisions/admin-lockers-revamp.md).
+  detail: (id: string) => apiFetch<{ user: ApiUserDetail }>(`/api/users/admin/${id}`),
+
+  deactivate: (id: string, reason: string) =>
+    apiFetch<{ change: ApiStatusChange }>(`/api/users/admin/${id}/deactivate`, { method: "POST", body: JSON.stringify({ reason }) }),
+
+  reactivate: (id: string, reason: string) =>
+    apiFetch<{ change: ApiStatusChange }>(`/api/users/admin/${id}/reactivate`, { method: "POST", body: JSON.stringify({ reason }) }),
+
+  /** Owner 2026-11-10: complete deletion (a deactivated account, wallet 0, nothing open; the email typed). */
+  remove: (id: string, reason: string, confirmEmail: string) =>
+    apiFetch<{ mode: "removed" | "erased" }>(`/api/users/admin/${id}/delete`, { method: "POST", body: JSON.stringify({ reason, confirmEmail }) }),
 };
+
+export interface ApiStatusChange {
+  id: string;
+  action: "DEACTIVATE" | "REACTIVATE" | "DELETE";
+  reason: string;
+  createdAt: string;
+  admin?: { id: string; fullName: string; email: string };
+}
+
+export interface ApiUserDetail extends ApiUser {
+  deactivatedAt: string | null;
+  deactivationReason: string | null;
+  deactivatedBy: string | null;
+  deletedAt: string | null;
+  items: { id: string; title: string; status: string }[];
+  buyerOrders: { id: string; status: string; amount: string }[];
+  statusChanges: ApiStatusChange[];
+  open: { openOrders: number; listingsOnSale: number; walletBalance: number };
+}
 
 // ─── Config (admin) ───────────────────────────────────────────────────────────
 export const configApi = {
@@ -922,6 +954,10 @@ export interface ApiUser {
   walletBalance: string;
   isVerified: boolean;
   createdAt: string;
+  /** Phase 5E E8.3 (additive): set when an admin deactivated the account. */
+  deactivatedAt?: string | null;
+  deletedAt?: string | null;
+  _count?: { items: number; buyerOrders: number; sellerOrders: number };
 }
 
 export interface ApiItem {

@@ -119,6 +119,12 @@ async function apiFetch<T>(
 
   if (!res.ok) {
     const err = await res.json().catch(() => ({ message: "Request failed" }));
+    // Phase 5E E8.3: an admin deactivated this account mid-session. Its token is refused from now on: drop it and show the
+    // sign-in page's notice (not for the sign-in request itself, whose form shows the notice in place).
+    if (res.status === 403 && err.code === "ACCOUNT_DEACTIVATED" && path !== "/api/auth/login" && typeof window !== "undefined") {
+      _accessToken = null;
+      window.location.assign("/auth/login?deactivated=1");
+    }
     throw Object.assign(new Error(err.message ?? "Request failed"), {
       status: res.status,
       errors: err.errors,

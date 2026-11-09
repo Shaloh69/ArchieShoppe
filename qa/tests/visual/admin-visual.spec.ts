@@ -64,7 +64,8 @@ test.describe('admin — authenticated routes', () => {
     ],
     // Frozen 2026-11-08 (Phase 5E): both drifted with the shared dev DB alone (the diff was rows and counts, the chrome
     // unchanged), so their baselines were re-read and re-taken once on these responses.
-    '/users': [['/api/users/admin/all', 'admin-users-all.json']],
+    // Rebuilt 2026-11-10 (Phase 5E E8.3, design/references/pages/admin-users/): the page asks for the newest 200; same frozen rows.
+    '/users': [['/api/users/admin/all?limit=200', 'admin-users-all.json']],
     // Rebuilt 2026-11-10 by the owner's request (Phase 5E E8.2, design/references/pages/admin-lockers/): the page now also reads
     // the 30-day report and the camera status, and the board's state from the admin socket (mocked below), all frozen here; its
     // states are covered in full by qa/tests/visual/redesign/admin/pages-lockers.visual.spec.ts.

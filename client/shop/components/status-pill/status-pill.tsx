@@ -16,7 +16,7 @@ import type { IconName } from "@/components/icon/map";
 
 import "./status-pill.css";
 
-export type StatusKind = "order" | "item" | "refund" | "topup" | "cashout" | "locker" | "penalty" | "opening" | "proof" | "slot";
+export type StatusKind = "order" | "item" | "refund" | "topup" | "cashout" | "locker" | "penalty" | "opening" | "proof" | "slot" | "account";
 export type StatusTone = "positive" | "caution" | "critical" | "notice" | "neutral";
 export type StatusViewer = "buyer" | "seller";
 
@@ -64,6 +64,14 @@ const MAP: Record<StatusKind, Record<string, StatusMeta>> = {
     OPEN: m("Owed", "caution", "hold"),
     PAID: m("Paid", "neutral", "success"),
     WAIVED: m("Waived", "neutral", "cancelled"),
+  },
+  // Phase 5E E8.3: an account, admin /users (verification, E3's hold, an admin's deactivation).
+  account: {
+    VERIFIED: m("Verified", "neutral", "success"),
+    UNVERIFIED: m("Not verified", "caution", "hold"),
+    ON_HOLD: m("On hold", "caution", "warning"),
+    DEACTIVATED: m("Deactivated", "critical", "cancelled"),
+    DELETED: m("Deleted", "neutral", "cancelled"),
   },
   // Phase 5E E8.2: a locker's physical state (LockerSlot.status), admin /lockers.
   slot: {

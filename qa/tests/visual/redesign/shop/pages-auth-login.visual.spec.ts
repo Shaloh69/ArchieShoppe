@@ -43,3 +43,18 @@ test('login refused', { tag: '@pages/shop-auth-login' }, async ({ page }) => {
   await page.locator('[data-summary-message]').waitFor();
   await shot(page, 'shop-auth-login-refused');
 });
+
+// Phase 5E E8.3: an admin deactivated the account; the API refuses the sign-in with ACCOUNT_DEACTIVATED and the form says so plainly.
+test('login refused: account deactivated', { tag: '@pages/shop-auth-login' }, async ({ page }) => {
+  await withState(page, 'shop/pages/auth-login', 'populated', REQUESTS);
+  await page.route('**/api/auth/login', (r) =>
+    r.fulfill({ status: 403, json: { code: 'ACCOUNT_DEACTIVATED', message: 'This account has been deactivated by UniThrift. Contact UniThrift support to ask for a review.' } }),
+  );
+  await page.goto(LOGIN, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-auth-shelf="ready"]').waitFor({ timeout: 30_000 });
+  await page.locator('input[name="email"]').fill('buyer@demo.com');
+  await page.locator('input[name="password"]').fill('Right-password-1');
+  await page.locator('[data-login-submit]').click();
+  await page.locator('[data-login-deactivated]').waitFor();
+  await shot(page, 'shop-auth-login-deactivated');
+});

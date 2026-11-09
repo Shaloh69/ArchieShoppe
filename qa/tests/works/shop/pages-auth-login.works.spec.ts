@@ -89,4 +89,23 @@ test.describe('login', () => {
     await expect(page.locator('[data-login-forgot]')).toHaveAttribute('href', '/auth/forgot');
     await expect(page.locator('[data-login-register]')).toHaveAttribute('href', '/auth/register');
   });
+
+  // Phase 5E E8.3: an admin deactivated the account (real API). The form says so plainly and nothing signs in.
+  test('a deactivated account is told so at sign-in, and ?deactivated=1 shows the same notice', async ({ page, api, buyer, world }) => {
+    const admin = await world.asAdmin();
+    expect((await api.post(`/api/users/admin/${buyer.id}/deactivate`, { headers: admin, data: { reason: 'Works check: deactivated sign-in' } })).status()).toBe(200);
+    await open(page);
+    await email(page).fill(buyer.email);
+    await password(page).fill(buyer.password);
+    await page.locator('[data-login-submit]').click();
+    const notice = page.locator('[data-login-deactivated]');
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await expect(notice).toContainText('This account is deactivated');
+    await expect(notice).toContainText('support');
+    await expect(page).toHaveURL(new RegExp(`${LOGIN.replace(/\//g, '\/')}`));
+    // The reason is admin-facing: never shown to the user.
+    await expect(page.getByText('Works check: deactivated sign-in')).toHaveCount(0);
+    await open(page, '?deactivated=1');
+    await expect(page.locator('[data-login-deactivated]')).toBeVisible();
+  });
 });

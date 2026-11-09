@@ -1,0 +1,24 @@
+{
+  "app": "admin",
+  "target": "/users",
+  "existingRoute": "/users",
+  "waitFor": "[data-users=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-lockers",
+    "pages/admin-subscriptions",
+    "pages/admin-openings",
+    "elements/status-pill",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "components/tabs-segmented",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
+  "fixtures": []
+}

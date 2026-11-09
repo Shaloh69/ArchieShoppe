@@ -83,7 +83,20 @@ export function FormField({ width = "full", children }: { width?: FieldWidth; ch
  * `focusKey` a number that goes up on every submit: the summary takes focus each time, even when
  * the errors are the same as last time.
  */
-export function ErrorSummary({ errors = [], message = "", focusKey = 0 }: { errors?: FormErrorItem[]; message?: string; focusKey?: number }) {
+export function ErrorSummary({
+  errors = [],
+  message = "",
+  focusKey = 0,
+  title,
+  ...data
+}: {
+  errors?: FormErrorItem[];
+  message?: string;
+  focusKey?: number;
+  /** Optional heading in place of the default (Phase 5E E8.3: "This account is deactivated"). */
+  title?: string;
+  [d: `data-${string}`]: string | undefined;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const shown = errors.length > 0 || !!message;
   useEffect(() => {
@@ -101,10 +114,10 @@ export function ErrorSummary({ errors = [], message = "", focusKey = 0 }: { erro
   };
 
   return (
-    <div ref={ref} role="alert" tabIndex={-1} className="form-summary" data-error-summary="">
+    <div {...data} ref={ref} role="alert" tabIndex={-1} className="form-summary" data-error-summary="">
       <h2 className="type-title-3 flex items-center gap-sp-2 text-critical-11">
         <Icon name="error" size="md" />
-        {errors.length > 0 ? "Fix these to continue" : "Nothing was changed"}
+        {title ?? (errors.length > 0 ? "Fix these to continue" : "Nothing was changed")}
       </h2>
       {message && (
         <p className="type-body mt-sp-2" data-summary-message="">
