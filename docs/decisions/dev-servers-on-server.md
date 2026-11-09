@@ -33,7 +33,13 @@ then time out (memory: dev-server-memory-growth). The server has room: measured 
   so it does not start local servers.
 - QA mode (`NEXT_PUBLIC_QA_MODE=1`) and `RATE_LIMIT_DISABLED=1` are set on the dev tasks only, never on the live ones.
 
-## Owner decision needed
+## Owner decision (2026-11-09): UniThrift may use 31010-31014 for dev
+
+Answered: "Allow 31010-31014". UniThrift's range on desktop-gklhcri is now 31000-31014: 31000-31009 as before (live in
+31000-31005), 31010-31014 for the dev stack. Planned use: 31010 dev API, 31011 dev shop, 31012 dev admin, 31013 dev kiosk,
+31014 dev MySQL. Re-check each port is free just before binding it (a port free on 2026-11-09 may not be later).
+
+## The question as it was asked
 
 The dev stack needs one more port than UniThrift's range has free. Options: allow UniThrift 31010-31014 for dev (checked
 free on 2026-11-09; EcoCharge uses 30010-30014, EngiRent 3000/3001/3307/5000/8001), or keep the dev database on this

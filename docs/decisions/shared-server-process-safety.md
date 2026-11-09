@@ -40,7 +40,7 @@ process name or command-line content:**
    This is what every committed script in `infra/server/` and `infra/kiosk/` already does, and
    is safe: Task Scheduler stops the exact task and its process tree, nothing else.
 2. **The port a process owns**, via `(Get-NetTCPConnection -LocalPort <port> -State Listen).
-   OwningProcess`, when the port is one this project actually allocated (UniThrift: 31000-31009;
+   OwningProcess`, when the port is one this project actually allocated (UniThrift: 31000-31014, of which 31010-31014 are the dev stack since 2026-11-09;
    see `phases/PHASE-6-infrastructure-selfhost.md` §6.1b). Two processes cannot bind the same
    port, so this can never collide with EngiRent's or EcoCharge's ports.
 3. **A PID obtained from a command I just ran myself** (e.g., the PID printed by `Start-Process`
