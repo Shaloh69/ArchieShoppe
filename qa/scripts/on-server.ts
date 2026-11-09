@@ -66,6 +66,8 @@ const vars: Record<string, string> = {
   DEV_REMOTE: '',
   // The server has 12 threads; the suite (step 7, or gate:batch's shared run) takes 4 workers there (local default stays 2).
   GATE_SUITE_WORKERS: '4',
+  // qa/scripts/gate-batch.ts: other dev apps stopped while a shared suite runs, started again for the per-item steps.
+  DEV_APP_CTL: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-ctl.ps1',
   // qa/scripts/_reset.ts: restart the app between gate steps when it is over 1.5 GB (the 3 GB watchdog never fires mid-run).
   DEV_APP_RESET: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-reset.ps1',
 };

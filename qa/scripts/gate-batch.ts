@@ -16,11 +16,15 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { suiteArgs } from './gate';
 import { parseItem } from './_item';
-import { resetDevServer } from './_reset';
+import { devAppCtl, resetDevServer } from './_reset';
 import { visualProjects } from './stable';
 
 const REPO = path.resolve(__dirname, '../..');
-const items = process.argv.slice(2).map((id) => parseItem(id));
+const argv = process.argv.slice(2);
+// --with=admin,kiosk: apps the per-item steps need besides each item's own (a works spec may visit another app). They are
+// stopped while a shared suite runs (RAM: the watchdog's 4 GB floor) and started before the items are gated.
+const withApps = (argv.find((a) => a.startsWith('--with='))?.slice('--with='.length) ?? '').split(',').filter(Boolean);
+const items = argv.filter((a) => !a.startsWith('--')).map((id) => parseItem(id));
 if (!items.length) {
   console.error('usage: npm run gate:batch -- <item> [<item> ...]');
   process.exit(2);
@@ -31,7 +35,10 @@ const outDir = path.join(REPO, 'design', 'screenshots'); // gitignored, and outs
 mkdirSync(outDir, { recursive: true });
 
 const suiteFile: Record<string, string> = {};
+const WEB_APPS = ['shop', 'admin', 'kiosk'];
 for (const app of [...new Set(items.map((i) => i.app))]) {
+  for (const other of WEB_APPS.filter((a) => a !== app)) devAppCtl('stop', other);
+  devAppCtl('start', app);
   resetDevServer(app);
   const t0 = Date.now();
   const res = spawnSync('npx', suiteArgs(app, visualProjects(items.find((i) => i.app === app)!)), { cwd: REPO, encoding: 'utf8', shell: true, maxBuffer: 256 * 1024 * 1024 });
@@ -42,6 +49,8 @@ for (const app of [...new Set(items.map((i) => i.app))]) {
   suiteFile[app] = file;
   console.log(`${res.status === 0 ? 'PASS' : 'FAIL'}  shared suite ${app} (${Math.round((Date.now() - t0) / 1000)} s)`);
 }
+
+for (const app of new Set([...items.map((i) => i.app), ...withApps])) devAppCtl('start', app);
 
 let failed = 0;
 for (const item of items) {
