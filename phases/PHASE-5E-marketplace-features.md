@@ -158,6 +158,11 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       4. Works spec (test camera: happy with the fake camera, offline 503 shows the reason; emergency unlock needs confirm),
          visual baselines 390/768/1440 every state, gate; the existing admin `/lockers` baseline is re-taken deliberately after
          reading it. Then deploy, and check "Test camera" on the REAL kiosk cameras (needs E10.2's camera_server update first).
+      2026-11-10 (session 15): BUILT. API `506ad2d` + `622071c` (camera-test, camera-status, camera assignment audited; owner
+      mid-session: "how do i assign? add that to the Locker Settings": the panel's Settings section), page `ca5b7c1` (bank +
+      inline panel, works 5/5, 27 baselines read, legacy /lockers baseline frozen and re-taken). First gate FAILED: 1 (NOTES
+      heading, fixed), 6 + 7 (my own edits to admin files while it ran hot-reloaded the page; not the page). OWED: re-gate with a
+      clean tree and nothing edited meanwhile.
 - [ ] **E8.3 Admin Users: deactivate / reactivate with a reason + a better layout** (owner 2026-11-10, with a screenshot of /users
       and its "User detail" drawer: "do the same but add a deactivate account and a reason for deactivation and reactivation").
       Same lift out of "kept as it is" as E8.2 (same decision record). Today the drawer is a text box + "Verify account" + an
@@ -176,6 +181,12 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
          verification, role with an explicit "Make seller / Make buyer", status with Deactivate/Reactivate behind a reason dialog,
          the status history); a "Deactivated" pill and filter in the table. Works + visual 390/768/1440 + gate; the existing
          admin /users baseline re-taken deliberately after reading it.
+      2026-11-10 (session 15): owner's policy asked and chosen (listings hidden, open orders finish, wallet frozen and kept) and,
+      mid-session, "also add a complete deletion of an account" (asked: erase the person and keep the books; only deactivated,
+      wallet 0, nothing open, the email typed; no listing on sale added for safety). Migration `20261110120000_account_deactivation`
+      applied to the dev DB (diff vs schema empty); API + enforcement (login, refresh, authenticate, sockets, kiosk codes, browse,
+      item page, buying) + delete; account-deactivation.spec 7/7. Shop sign-in notice + ?deactivated=1. Admin /users rebuilt
+      (list + panel, reason dialogs, delete dialog). Works + visual + gate next.
 
 ## E9 — Full test pass
 

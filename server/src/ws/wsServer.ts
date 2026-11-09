@@ -9,6 +9,7 @@ import { verifyAccessToken } from '../utils/jwt';
 import { log } from '../utils/logger';
 import { env } from '../config/env';
 import { bearerToken, secretsMatch } from '../utils/secretCompare';
+import { isDeactivated } from '../services/accountStatusService';
 
 export { TaggedWebSocket } from './wsState';
 
@@ -157,6 +158,10 @@ function handleAdminConnection(ws: TaggedWebSocket, req: IncomingMessage) {
 
   ws.role = 'ADMIN';
   ws.userId = payload.userId;
+  // Phase 5E E8.3: a deactivated admin's socket is closed as soon as it is known (not awaited, so no early message is lost).
+  void isDeactivated(payload.userId).then((off) => {
+    if (off) ws.close(4003, 'Account deactivated');
+  });
   ws.isAlive = true;
   registerAdmin(ws);
 

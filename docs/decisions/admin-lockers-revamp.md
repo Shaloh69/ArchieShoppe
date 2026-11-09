@@ -39,4 +39,41 @@ admin page keeps its look.
 
 ## E8.3 Users
 
-Written when E8.3 starts (the migration, the enforcement and the owner's policy on open orders, listings and the wallet).
+- **Migration `20261110120000_account_deactivation` (additive):** nullable `users.deactivatedAt`, `deactivationReason`
+  (VARCHAR 500), `deactivatedBy`; table `account_status_changes` (userId, action DEACTIVATE|REACTIVATE, reason, adminId,
+  createdAt) so every reason, both ways, is kept. `restrictedUntilReviewAt` (E3's hold) is a different, lighter state: the user
+  can still sign in and pay what they owe.
+- **API (`qa/tests/api-audit/account-deactivation.spec.ts`):** `POST /api/users/admin/:id/deactivate {reason}` and
+  `/reactivate {reason}` (admin only; reason 5-500 characters; 404 unknown; 409 already in that state, own account, last active
+  admin; conditional update, so two admins at once write one change). Deactivation also deletes the account's refresh tokens.
+  `GET /api/users/admin/:id` gains `deactivatedAt`, `deactivationReason`, `deactivatedBy`, `statusChanges` (with the admin) and
+  `open` (open orders, listings on sale, wallet); `GET /api/users/admin/all` gains `deactivatedAt` per row and `?status=
+  deactivated|active`. Error bodies may carry an optional `code` (`ACCOUNT_DEACTIVATED`).
+- **Enforcement:** login (checked after the password, so a wrong password never learns the state), refresh, every
+  `authenticate`d request (an access token issued before is refused at once: one primary-key lookup per request), the admin and
+  chat sockets (closed 4003), the account's kiosk codes.
+- **Owner's policy, 2026-11-10** (asked in session 15, recommended options chosen):
+  - **Listings: hidden**, not ended. Browse, the item page and buying skip a deactivated seller's listings; they stay ACTIVE in
+    the DB and are back on sale on reactivation.
+  - **Open orders: finish.** A buyer still collects from a deactivated seller's locker; a deactivated buyer's pickup code stops
+    working, so the hold or the return window runs out as usual (refund / settlement by the existing crons).
+  - **Wallet: frozen and kept.** Nothing moves by the user (they cannot sign in); /money still counts it as owed; an admin can
+    still send a cashout to settle it.
+- **Complete deletion (owner 2026-11-10, mid-session: "also add a complete deletion of an account"; policy asked and chosen the
+  same day, recommended options):** `POST /api/users/admin/:id/delete {reason, confirmEmail}` (admin only). Allowed only for a
+  **deactivated** account, with the **wallet at zero** (send a cashout first), **no open order** (HELD / REFUND_REQUESTED either
+  side) and, added for safety, **no listing on sale** (ACTIVE / PENDING: physical items in a locker need a person first); the
+  admin types the account's **email** (case-insensitive) and a reason. Then:
+  - no money history at all (no items, orders, refunds, reviews, wallet entries, cashouts, payments, proofs, penalties, nor status
+    changes made as an admin): the user row is **removed** (the rest cascades), `{mode: "removed"}`;
+  - otherwise the person is **erased, the books kept**, `{mode: "erased"}`: name "Deleted user", email
+    `deleted-<id>@deleted.invalid` (the real address can register again), an unusable password, no photo, `users.deletedAt` set;
+    sessions, wishlist, notifications, chat threads/messages/blocks deleted; rentals ended; drafts removed. Orders, refunds,
+    wallet and payout rows stay, so the other party's history and /money still balance.
+  - Either way `account_status_changes` gets a DELETE (erased only; a removed account takes its own rows with it) and the audit log
+    an `ACCOUNT_DELETED` with the mode and the reason, never the email or the name. Same migration: `users.deletedAt`, enum `DELETE`.
+  - The users list hides deleted accounts except under `?status=deleted`.
+- **Last-admin guard:** defensive. `adminOnly` trusts the token's role, so the caller is an active admin and the count is at
+  least two whenever another admin is the target; the guard covers a caller whose role changed after the token was issued.
+  (Noted, not changed here: a demoted admin keeps admin rights until their access token expires, because `adminOnly` reads the
+  token, not the DB.)

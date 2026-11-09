@@ -71,7 +71,7 @@ export async function handleEspMessage(ws: TaggedWebSocket, msg: EspMessage): Pr
       if (!slotId || !code) break;
 
       const order = await prisma.order.findFirst({
-        where: { personalCode: code, slotId, status: 'HELD' },
+        where: { personalCode: code, slotId, status: 'HELD', buyer: { deactivatedAt: null } },
       });
 
       if (order) {

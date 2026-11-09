@@ -9,6 +9,7 @@ import { prisma } from '../config/db';
 import { upload } from '../utils/upload';
 import { saveMedia } from '../utils/storage';
 import { createAuditLog } from '../utils/audit';
+import * as accountStatus from '../services/accountStatusService';
 
 const router = Router();
 
@@ -28,9 +29,20 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
   const limit = Number(req.query.limit) || 20;
   const skip = (page - 1) * limit;
 
+  // Phase 5E E8.3 (additive): ?status=deactivated|active filters; each row carries deactivatedAt.
+  const where =
+    req.query.status === 'deactivated'
+      ? { deactivatedAt: { not: null }, deletedAt: null }
+      : req.query.status === 'active'
+        ? { deactivatedAt: null, deletedAt: null }
+        : req.query.status === 'deleted'
+          ? { deletedAt: { not: null } }
+          : {};
+
   const [total, users] = await Promise.all([
-    prisma.user.count(),
+    prisma.user.count({ where }),
     prisma.user.findMany({
+      where,
       orderBy: { createdAt: 'desc' },
       skip,
       take: limit,
@@ -42,6 +54,8 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
         walletBalance: true,
         isVerified: true,
         createdAt: true,
+        deactivatedAt: true,
+        deletedAt: true,
         _count: { select: { items: true, buyerOrders: true, sellerOrders: true } },
       },
     }),
@@ -77,7 +91,31 @@ router.get('/admin/:id', authenticate, adminOnly, async (req: AuthRequest, res: 
     res.status(404).json({ message: 'User not found' });
     return;
   }
-  res.json({ user });
+  // Phase 5E E8.3 (additive): the account's status, every change with its reason, and what stays open at deactivation.
+  const [status, statusChanges, open] = await Promise.all([
+    prisma.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true, deactivationReason: true, deactivatedBy: true, deletedAt: true } }),
+    accountStatus.statusHistory(user.id),
+    accountStatus.openAtDeactivation(user.id),
+  ]);
+  res.json({ user: { ...user, ...status, statusChanges, open } });
+});
+
+// Phase 5E E8.3: deactivate / reactivate with a reason (admin only). docs/decisions/admin-lockers-revamp.md.
+router.post('/admin/:id/deactivate', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const change = await accountStatus.deactivate(req.params.id, req.user!.userId, (req.body ?? {}).reason);
+  res.json({ change });
+});
+
+router.post('/admin/:id/reactivate', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const change = await accountStatus.reactivate(req.params.id, req.user!.userId, (req.body ?? {}).reason);
+  res.json({ change });
+});
+
+// Owner 2026-11-10: complete deletion (deactivated first, wallet zero, nothing open, the email typed). See deleteAccount.
+router.post('/admin/:id/delete', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const body = req.body ?? {};
+  const result = await accountStatus.deleteAccount(req.params.id, req.user!.userId, body.reason, body.confirmEmail);
+  res.json(result);
 });
 
 router.patch('/admin/:id', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

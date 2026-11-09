@@ -37,7 +37,9 @@ export function errorHandler(
       log.sys.error(err.message, err.stack);
     }
 
-    res.status(httpStatus).json({ message: err.message || 'Internal server error' });
+    // `code` (additive, 2026-11-10): a machine-readable reason a client may act on, e.g. ACCOUNT_DEACTIVATED.
+    const code = (err as Error & { code?: unknown }).code;
+    res.status(httpStatus).json({ message: err.message || 'Internal server error', ...(httpStatus < 500 && typeof code === 'string' ? { code } : {}) });
     return;
   }
 

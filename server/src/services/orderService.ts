@@ -29,6 +29,7 @@ function withReturnDeadline<T extends { refund?: { requestedAt: Date } | null }>
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
 import { assertNotOnHold } from './penaltyService';
+import { deactivatedError } from './accountStatusService';
 
 export const createOrderSchema = z.object({
   itemId: z.string().cuid(),
@@ -43,10 +44,11 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
   await assertNotOnHold(buyerId);
   const item = await prisma.item.findUnique({
     where: { id: data.itemId },
-    include: { seller: { select: { id: true } } },
+    include: { seller: { select: { id: true, deactivatedAt: true } } },
   });
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
-  if (item.status !== 'ACTIVE')
+  // Phase 5E E8.3: a deactivated seller's listing is hidden, so it cannot be bought (same answer as a listing not on sale).
+  if (item.status !== 'ACTIVE' || item.seller.deactivatedAt)
     throw Object.assign(new Error('Item is not available'), { status: 400 });
   if (item.sellerId === buyerId)
     throw Object.assign(new Error('Cannot buy your own item'), { status: 400 });
@@ -357,10 +359,15 @@ export async function verifyPersonalCode(code: string) {
     where: { personalCode: code, status: { in: ['HELD', 'REFUND_REQUESTED'] } },
     include: {
       item: { select: { id: true, title: true, imageUrl: true } },
-      buyer: { select: { id: true, fullName: true } },
+      buyer: { select: { id: true, fullName: true, deactivatedAt: true } },
       seller: { select: { id: true, fullName: true } },
     },
   });
+
+  // Phase 5E E8.3: a deactivated buyer's code stops working (their hold or return runs out as usual); a deactivated seller's
+  // buyer still collects.
+  if (order?.buyer.deactivatedAt) throw deactivatedError();
+  if (order) delete (order.buyer as { deactivatedAt?: Date | null }).deactivatedAt;
 
   if (!order) {
     throw Object.assign(new Error('Invalid code or nothing to unlock right now'), {

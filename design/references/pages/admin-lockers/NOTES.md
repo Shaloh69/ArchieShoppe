@@ -25,7 +25,9 @@ A fleet-stat strip, six same cards (title, chip, utilisation bar, dwell/turnover
 box and four full-width buttons of equal weight: Unlock (Emergency) and Lock in the same brown, Out-of-service red, In-service green.
 No camera anywhere; no confirm on the emergency unlock; no history.
 
-## Layout change (G13 spirit, by the owner's request)
+## Rebuilt, not restyled
+
+Layout change (by the owner's request; see Before above):
 
 - **No drawer.** The page is a locker bank and an inline panel: the six lockers as door-plate cards in the physical 2 x 3 order
   (pages/admin-subscriptions' plate), and the selected locker's panel beside the bank at 1440 and below it at 390/768. The
@@ -38,9 +40,7 @@ No camera anywhere; no confirm on the emergency unlock; no history.
   **Emergency unlock as the one danger button, behind a ConfirmDialog** that says the door releases for 5 s and the opening is
   recorded).
 
-## New content
-
-Camera service state; each locker's camera (assigned or default) and its last test (when, ok or why not) on its card; the live
+New content: Camera service state; each locker's camera (assigned or default) and its last test (when, ok or why not) on its card; the live
 test frame; camera assignment; the locker's recent events; the board's online state at the top; "Test every camera" (one after
 another, each card shows its frame).
 

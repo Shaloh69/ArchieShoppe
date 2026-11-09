@@ -9,6 +9,7 @@ import { broadcastToAdmins } from '../ws/broadcaster';
 import { generatePersonalCode } from '../utils/codeGenerator';
 import { getPlatformFeeRate } from './configService';
 import { priceWithFee } from '../utils/money';
+import { deactivatedError } from './accountStatusService';
 
 export function withDisplayPrice<T extends { price: { toNumber(): number } }>(
   item: T,
@@ -67,7 +68,8 @@ export async function browseItems(query: z.infer<typeof browseSchema>, userId?: 
   const { page, limit, category, condition, minPrice, maxPrice, search, sortBy } = query;
   const skip = (page - 1) * limit;
 
-  const where: Prisma.ItemWhereInput = { status: ItemStatus.ACTIVE };
+  // Phase 5E E8.3: a deactivated seller's listings are hidden (owner's policy), not ended: reactivation shows them again.
+  const where: Prisma.ItemWhereInput = { status: ItemStatus.ACTIVE, seller: { deactivatedAt: null } };
   if (category) where.category = category;
   if (condition) where.condition = condition;
   if (minPrice !== undefined || maxPrice !== undefined) {
@@ -149,7 +151,7 @@ export async function getItemById(itemId: string, userId?: string) {
     prisma.item.findUnique({
       where: { id: itemId },
       include: {
-        seller: { select: { id: true, fullName: true, avatarUrl: true } },
+        seller: { select: { id: true, fullName: true, avatarUrl: true, deactivatedAt: true } },
         slot: { select: { slotId: true, status: true } },
         subscriptionPlan: true,
         _count: { select: { wishlist: true } },
@@ -163,6 +165,9 @@ export async function getItemById(itemId: string, userId?: string) {
     }),
   ]);
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
+  // Phase 5E E8.3: hidden while its seller is deactivated (the response keeps its shape: the flag is not sent).
+  if (item.seller?.deactivatedAt) throw Object.assign(new Error('Item not found'), { status: 404 });
+  delete (item.seller as { deactivatedAt?: Date | null }).deactivatedAt;
 
   let isSaved = false;
   if (userId) {
@@ -416,11 +421,15 @@ export async function verifySellerCode(code: string) {
   const item = await prisma.item.findFirst({
     where: { sellerCode: code, status: 'ACTIVE' },
     include: {
-      seller: { select: { id: true, fullName: true } },
+      seller: { select: { id: true, fullName: true, deactivatedAt: true } },
       slot: { select: { slotId: true, status: true } },
       subscriptionPlan: { select: { name: true, durationDays: true, price: true } },
     },
   });
+
+  // Phase 5E E8.3: a deactivated seller's code opens nothing.
+  if (item?.seller.deactivatedAt) throw deactivatedError();
+  if (item) delete (item.seller as { deactivatedAt?: Date | null }).deactivatedAt;
 
   if (!item) {
     throw Object.assign(new Error('Invalid seller code or item not yet approved by admin'), {

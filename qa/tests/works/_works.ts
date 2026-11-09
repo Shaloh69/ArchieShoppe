@@ -71,7 +71,9 @@ export async function purgeUsers(ids: string[]) {
   const p = db();
   const users = await p.user.findMany({ where: { id: { in: ids } }, select: { id: true, email: true, role: true } });
   for (const u of users) {
-    if (u.role === 'ADMIN' || !/^works-/.test(u.email)) throw new Error(`refusing to purge ${u.email}: not a works throwaway`);
+    // A throwaway an admin "deleted" in a test (E8.3) carries the erased address deleted-<its id>@deleted.invalid.
+    const erased = u.email === `deleted-${u.id}@deleted.invalid`;
+    if (u.role === 'ADMIN' || !(/^works-/.test(u.email) || erased)) throw new Error(`refusing to purge ${u.email}: not a works throwaway`);
   }
   const items = await p.item.findMany({ where: { sellerId: { in: ids } }, select: { id: true, slotId: true } });
   const itemIds = items.map((i: any) => i.id);

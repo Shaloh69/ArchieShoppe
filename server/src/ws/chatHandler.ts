@@ -2,6 +2,7 @@ import { IncomingMessage } from 'http';
 import { WebSocket } from 'ws';
 import { TaggedWebSocket } from './wsState';
 import { verifyAccessToken } from '../utils/jwt';
+import { isDeactivated } from '../services/accountStatusService';
 
 /**
  * /ws/chat (Phase 5E E7, docs/decisions/listing-chat.md): live delivery of chat events to their two parties. Authenticated with
@@ -25,6 +26,10 @@ export function handleChatConnection(ws: TaggedWebSocket, req: IncomingMessage) 
   }
   ws.userId = userId;
   ws.isAlive = true;
+  // Phase 5E E8.3: a deactivated account's socket is closed as soon as it is known (checked without blocking registration).
+  void isDeactivated(userId).then((off) => {
+    if (off) ws.close(4003, 'Account deactivated');
+  });
   const set = chatSockets.get(userId) ?? new Set<TaggedWebSocket>();
   set.add(ws);
   chatSockets.set(userId, set);

@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { prisma } from '../config/db';
 import { signAccessToken, signRefreshToken, verifyRefreshToken } from '../utils/jwt';
 import { createAuditLog } from '../utils/audit';
+import { deactivatedError } from './accountStatusService';
 
 export const registerSchema = z.object({
   email: z.string().email(),
@@ -45,6 +46,11 @@ export async function login(data: z.infer<typeof loginSchema>) {
 
   const valid = await bcrypt.compare(data.password, user.passwordHash);
   if (!valid) throw Object.assign(new Error('Invalid credentials'), { status: 401 });
+  // Phase 5E E8.3: checked only after the password, so a wrong password never learns the account's state.
+  if (user.deactivatedAt) {
+    await createAuditLog('AUTH', user.id, 'user', 'LOGIN_REFUSED_DEACTIVATED', { email: user.email });
+    throw deactivatedError();
+  }
 
   const payload = { userId: user.id, email: user.email, role: user.role };
   const accessToken = signAccessToken(payload);
@@ -85,6 +91,7 @@ export async function refresh(token: string) {
 
   const user = await prisma.user.findUnique({ where: { id: payload.userId } });
   if (!user) throw Object.assign(new Error('User not found'), { status: 404 });
+  if (user.deactivatedAt) throw deactivatedError();
 
   const newPayload = { userId: user.id, email: user.email, role: user.role };
   const accessToken = signAccessToken(newPayload);

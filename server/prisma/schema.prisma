@@ -147,8 +147,39 @@ model User {
   chatBlocksMade          ChatBlock[]   @relation("ChatBlocker")
   chatBlocksReceived      ChatBlock[]   @relation("ChatBlocked")
   lockerOpenings          LockerOpening[]
+  // Phase 5E E8.3 (docs/decisions/admin-lockers-revamp.md): an admin deactivated the account (set = cannot sign in; its
+  // listings are hidden, its open orders finish, its wallet is frozen and kept). Every change, both ways, with its reason:
+  // account_status_changes.
+  deactivatedAt           DateTime?
+  deactivationReason      String?       @db.VarChar(500)
+  deactivatedBy           String?
+  // Set when an admin deleted the account (owner 2026-11-10): the person is erased, the money rows stay as "Deleted user".
+  deletedAt               DateTime?
+  statusChanges           AccountStatusChange[] @relation("StatusChangeUser")
+  statusChangesMade       AccountStatusChange[] @relation("StatusChangeAdmin")
 
   @@map("users")
+}
+
+enum AccountStatusAction {
+  DEACTIVATE
+  REACTIVATE
+  DELETE
+}
+
+model AccountStatusChange {
+  id        String              @id @default(cuid())
+  userId    String
+  user      User                @relation("StatusChangeUser", fields: [userId], references: [id], onDelete: Cascade)
+  action    AccountStatusAction
+  reason    String              @db.VarChar(500)
+  adminId   String
+  admin     User                @relation("StatusChangeAdmin", fields: [adminId], references: [id])
+  createdAt DateTime            @default(now())
+
+  @@index([userId])
+  @@index([adminId])
+  @@map("account_status_changes")
 }
 
 model RefreshToken {
