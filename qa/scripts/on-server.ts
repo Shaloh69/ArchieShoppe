@@ -23,6 +23,10 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 
 const HOST = process.env.DEV_SERVER_SSH ?? 'transfer@desktop-gklhcri';
+// A dead link (the Tailscale relay changes path) must error out, not hang a queue forever (2026-11-09: one did, 35 min).
+const SSH_OPTS = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
+process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
+
 const DEV_DIR = 'E:/UniThrift/dev';
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const git = (args: string[]) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
@@ -71,14 +75,14 @@ const script = [
   'exit $LASTEXITCODE',
 ].join('; ');
 const t0 = Date.now();
-const run = spawnSync('ssh', [HOST, script], { stdio: 'inherit' });
+const run = spawnSync('ssh', [...SSH_OPTS, HOST, script], { stdio: 'inherit' });
 const code = run.status ?? 1;
 console.log(`on-server: exit ${code} after ${Math.round((Date.now() - t0) / 1000)} s`);
 
 // 3. Bring back what the run changed in tracked (or new, not ignored) files.
 const result = execFileSync(
   'ssh',
-  [HOST, `Set-Location ${DEV_DIR}; git add -A 2>$null; $t = git write-tree; $c = git commit-tree $t -p ${synced} -m on-server-result; git update-ref refs/sync/result $c; $c`],
+  [...SSH_OPTS, HOST, `Set-Location ${DEV_DIR}; git add -A 2>$null; $t = git write-tree; $c = git commit-tree $t -p ${synced} -m on-server-result; git update-ref refs/sync/result $c; $c`],
   { encoding: 'utf8' },
 ).trim().split(/\s+/).pop()!;
 // A bare hash cannot be fetched ("unadvertised object"): it is fetched through the ref it was just given.

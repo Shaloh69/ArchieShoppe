@@ -20,6 +20,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 
 const HOST = process.env.DEV_SERVER_SSH ?? 'transfer@desktop-gklhcri';
+// A dead link (the Tailscale relay changes path) must error out, not hang a queue forever (2026-11-09: one did, 35 min).
+const SSH_OPTS = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
+process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
+
 const DEV_DIR = 'E:/UniThrift/dev';
 const REMOTE = `${HOST}:${DEV_DIR}`;
 
@@ -49,7 +53,7 @@ const t0 = Date.now();
 execFileSync('git', ['push', '--force', '--quiet', REMOTE, `${commit}:refs/sync/wip`], { cwd: repoRoot, stdio: 'inherit' });
 const out = execFileSync(
   'ssh',
-  [HOST, `git -C ${DEV_DIR} checkout --quiet --force --detach ${commit}; git -C ${DEV_DIR} rev-parse HEAD`],
+  [...SSH_OPTS, HOST, `git -C ${DEV_DIR} checkout --quiet --force --detach ${commit}; git -C ${DEV_DIR} rev-parse HEAD`],
   { encoding: 'utf8' },
 ).trim();
 if (!out.endsWith(commit)) {

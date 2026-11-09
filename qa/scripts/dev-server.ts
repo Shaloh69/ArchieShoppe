@@ -17,6 +17,10 @@
 import { execFileSync } from 'node:child_process';
 
 const HOST = process.env.DEV_SERVER_SSH ?? 'transfer@desktop-gklhcri';
+// A dead link (the Tailscale relay changes path) must error out, not hang a queue forever (2026-11-09: one did, 35 min).
+const SSH_OPTS = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
+process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
+
 
 const TARGETS = {
   db: { task: 'UniThriftDevMysql', port: 31014, container: 'unithrift-mysql-dev' },
@@ -28,7 +32,7 @@ const TARGETS = {
 type Target = keyof typeof TARGETS;
 
 function ssh(script: string): string {
-  return execFileSync('ssh', [HOST, script], { encoding: 'utf8' });
+  return execFileSync('ssh', [...SSH_OPTS, HOST, script], { encoding: 'utf8' });
 }
 
 const [cmd, ...rest] = process.argv.slice(2);
