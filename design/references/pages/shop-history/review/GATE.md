@@ -1,6 +1,6 @@
 # Gate: pages/shop-history
 
-2026-11-09T21:39:55.738Z, at 7e83826 + uncommitted changes. Verdict: **FAIL**
+2026-11-09T22:32:04.541Z, at e414767 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -32,7 +32,7 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-history.works.spec.ts --project=works-shop --reporter=line (36 s)
+npx playwright test qa/tests/works/shop/pages-history.works.spec.ts --project=works-shop --reporter=line (28 s)
 Running 6 tests using 1 worker
 [1/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:17:7 › orders › signed out shows the log-in gate
 [2/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:22:7 › orders › a buyer with no orders sees the empty state
@@ -40,65 +40,65 @@ Running 6 tests using 1 worker
 [4/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:44:7 › orders › the seller sees it under Sales and never the buyer's code
 [5/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:56:7 › orders › the tab is the URL
 [6/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:66:7 › orders › E1.4: where a return stands, for the buyer and the seller, from the real API
-  6 passed (33.9s)
+  6 passed (26.2s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 48 files in design/baselines/redesign/shop/pages-history.visual.spec.ts
-run 1: PASS in 45 s (24 passed (42.7s))
-run 2: PASS in 54 s (24 passed (50.9s))
-run 3: PASS in 52 s (24 passed (49.0s))
+run 1: PASS in 42 s (24 passed (40.3s))
+run 2: PASS in 38 s (24 passed (36.4s))
+run 3: PASS in 41 s (24 passed (39.1s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-shared batch run at 7e83826e (suite-shop-7e83826e.json):
-npx playwright test --project=visual-shop --update-snapshots=none --reporter=line --workers=3 --retries=1 (760 s)
-         |                                      ^
-      79 |   await page.locator('[data-sell-next]').click();
-      80 |   await page.getByRole('alert').first().waitFor();
-      81 |   await snap(page, 'shop-sell-field-errors');
-        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:78:38
+shared batch run at e4147676 (suite-shop-e4147676.json):
+npx playwright test --project=visual-shop --update-snapshots=none --reporter=line --workers=3 --retries=1 (816 s)
+         |              ^
+      55 |   await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
+      56 |   await page.locator(`[data-penalties-ready="${state}"]`).waitFor({ timeout: 30_000 });
+      57 | }
+        at open (D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:54:14)
+        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:75:11
     attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\test-failed-1.png
+    design\screenshots\test-runs\pages-penalties.visual-penalties-hold-asked-rd-shop-1440\test-failed-1.png
     ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\error-context.md
-  1 failed
-    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:98:7 › shop — demo history account routes › history 
-  1 flaky
-    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:76:5 › sell field errors @pages/shop-sell 
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-hold-asked-rd-shop-1440\error-context.md
+  2 flaky
+    [rd-shop-390] › qa\tests\visual\redesign\shop\pages-profile.visual.spec.ts:28:7 › profile buyer @pages/shop-profile 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:72:7 › penalties hold-asked @pages/shop-penalties 
   4 skipped
-  678 passed (12.6m)
+  681 passed (13.6m)
 ```
 
-## FAIL: 8 typecheck
+## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (10 s)
-components/shop-listings/edit-listing.tsx(37,26): error TS2339: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
-npx tsc --noEmit -p . (5 s)
+npx tsc --noEmit -p . (7 s)
+
+npx tsc --noEmit -p . (4 s)
 ```
 
-## FAIL: 9 build
+## PASS: 9 build
 
 ```
-npx next build (30 s)
-   Creating an optimized production build ...
- ✓ Compiled successfully in 11.0s
-   Skipping linting
-   Checking validity of types ...
-Failed to compile.
-./components/shop-listings/edit-listing.tsx:37:26
-Type error: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
-[0m [90m 35 |[39m         [36mif[39m ([33mObject[39m[33m.[39mkeys(errors)[33m.[39mlength) [36mthrow[39m [36mnew[39m [33mFormError[39m(errors)[33m;[39m
- [90m 36 |[39m         [36mtry[39m {
-[31m[1m>[22m[39m[90m 37 |[39m           [36mawait[39m itemsApi[33m.[39medit(item[33m.[39mid[33m,[39m {
- [90m    |[39m                          [31m[1m^[22m[39m
- [90m 38 |[39m             title[33m,[39m
- [90m 39 |[39m             description[33m,[39m
- [90m 40 |[39m             price[33m:[39m [33mMath[39m[33m.[39mround(price [33m*[39m [35m100[39m) [33m/[39m [35m100[39m[33m,[39m[0m
-Next.js build worker exited with code: 1 and signal: null
+npx next build (36 s)
+├ ○ /lockers                              4.8 kB         180 kB
+├ ○ /messages                            8.65 kB         184 kB
+├ ○ /penalties                           4.58 kB         184 kB
+├ ○ /profile                             4.57 kB         179 kB
+├ ○ /refunds/new                         6.31 kB         180 kB
+├ ○ /sell                                5.18 kB         185 kB
+├ ○ /wallet                              1.81 kB         192 kB
+├ ○ /wallet/cashout                        139 B         103 kB
+└ ○ /wallet/top-up                         139 B         103 kB
++ First Load JS shared by all             103 kB
+  ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
+  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
+  └ other shared chunks (total)          2.38 kB
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
 ```

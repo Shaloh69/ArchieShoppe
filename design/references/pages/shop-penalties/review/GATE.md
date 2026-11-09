@@ -1,6 +1,6 @@
 # Gate: pages/shop-penalties
 
-2026-11-08T09:48:02.320Z, at b369683 + uncommitted changes. Verdict: **PASS**
+2026-11-09T22:45:09.509Z, at e414767 + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -35,49 +35,50 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-penalties.works.spec.ts --project=works-shop --reporter=line (13 s)
+npx playwright test qa/tests/works/shop/pages-penalties.works.spec.ts --project=works-shop --reporter=line (24 s)
 Running 4 tests using 1 worker
 [1/4] [works-shop] › qa\tests\works\shop\pages-penalties.works.spec.ts:16:5 › signed out shows the log-in block
 [2/4] [works-shop] › qa\tests\works\shop\pages-penalties.works.spec.ts:21:5 › an owed penalty is listed, the banner shows, Pay takes it from the wallet once; a short wallet is refused
 [3/4] [works-shop] › qa\tests\works\shop\pages-penalties.works.spec.ts:51:5 › E6.2: Pay by GCash: the QR and amount, the proof sent, the row says it is being checked and the wallet button is gone; accepted, it is paid by GCash
 [4/4] [works-shop] › qa\tests\works\shop\pages-penalties.works.spec.ts:77:5 › a held account: the hold block, asking for a review is recorded, buying is refused with the hold message
-  4 passed (11.7s)
+  4 passed (22.5s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 48 files in design/baselines/redesign/shop/pages-penalties.visual.spec.ts
-run 1: PASS in 32 s (24 passed (30.4s))
-run 2: PASS in 30 s (24 passed (27.8s))
-run 3: PASS in 29 s (24 passed (27.2s))
+run 1: PASS in 39 s (24 passed (37.2s))
+run 2: PASS in 42 s (24 passed (40.3s))
+run 3: PASS in 45 s (24 passed (43.3s))
 ```
 
 ## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (888 s)
-[669/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:43:7 › wallet activity loading @pages/shop-wallet
-[670/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet topup tab @pages/shop-wallet
-[671/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet cashout tab @pages/shop-wallet
-[672/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
-[673/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
-[674/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
-[675/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
-[676/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
-[677/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
-[678/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
-[679/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
-[680/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[681/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
+shared batch run at e4147676 (suite-shop-e4147676.json):
+npx playwright test --project=visual-shop --update-snapshots=none --reporter=line --workers=3 --retries=1 (816 s)
+         |              ^
+      55 |   await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
+      56 |   await page.locator(`[data-penalties-ready="${state}"]`).waitFor({ timeout: 30_000 });
+      57 | }
+        at open (D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:54:14)
+        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:75:11
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    design\screenshots\test-runs\pages-penalties.visual-penalties-hold-asked-rd-shop-1440\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-hold-asked-rd-shop-1440\error-context.md
+  2 flaky
+    [rd-shop-390] › qa\tests\visual\redesign\shop\pages-profile.visual.spec.ts:28:7 › profile buyer @pages/shop-profile 
+    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-penalties.visual.spec.ts:72:7 › penalties hold-asked @pages/shop-penalties 
   4 skipped
-  677 passed (14.8m)
+  681 passed (13.6m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (9 s)
+npx tsc --noEmit -p . (8 s)
 
 npx tsc --noEmit -p . (4 s)
 ```
@@ -85,13 +86,13 @@ npx tsc --noEmit -p . (4 s)
 ## PASS: 9 build
 
 ```
-npx next build (35 s)
+npx next build (39 s)
 ├ ○ /lockers                              4.8 kB         180 kB
-├ ○ /messages                             8.5 kB         183 kB
-├ ○ /penalties                           4.46 kB         183 kB
-├ ○ /profile                             4.57 kB         178 kB
-├ ○ /refunds/new                         4.95 kB         179 kB
-├ ○ /sell                                5.19 kB         185 kB
+├ ○ /messages                            8.65 kB         184 kB
+├ ○ /penalties                           4.58 kB         184 kB
+├ ○ /profile                             4.57 kB         179 kB
+├ ○ /refunds/new                         6.31 kB         180 kB
+├ ○ /sell                                5.18 kB         185 kB
 ├ ○ /wallet                              1.81 kB         192 kB
 ├ ○ /wallet/cashout                        139 B         103 kB
 └ ○ /wallet/top-up                         139 B         103 kB
