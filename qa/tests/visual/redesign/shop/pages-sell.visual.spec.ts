@@ -127,7 +127,7 @@ for (const state of ['error', 'loading'] as PageState[]) {
     // data-sell-ready is also "loading" while the SESSION loads (the auth gate's own value), before the form exists. The state
     // captured is "signed in, plans still loading": wait for the stepper (rendered only for a seller) so the shot cannot win
     // the race against sign-in. It lost it on the server dev stack (2026-11-09), never locally, by timing alone.
-    await page.locator('[data-sell-stepper]').waitFor({ timeout: 30_000 });
+    if (state === 'loading') await page.locator('[data-sell-stepper]').waitFor({ timeout: 30_000 });
     await snap(page, `shop-sell-${state}`);
   });
 }
