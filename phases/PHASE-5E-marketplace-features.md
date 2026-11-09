@@ -133,11 +133,11 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       Done 2026-11-08: chat_threads/chat_messages/chat_blocks + users.chatMutedUntil, /api/chat, /ws/chat (delivery only),
       `qa/tests/api-audit/chat.spec.ts` 7/7, full API audit 357/357 (`--workers=1`). `docs/decisions/listing-chat.md`.
 - [x] **E7.2 Shop** DONE 2026-11-09 (components/chat-thread, pages/shop-messages, pages/shop-item-id PASS 9/9): "Message seller" on the item page, a Messages page (NEW, references first). Gates. BUILT 2026-11-08 (session 13): components/chat-thread (Jetchat + Chatwoot refs), /messages, nav entry; works 2/2 + 3/3.
-- [~] **E7.3 Admin Chat moderation page (NEW, template)**: reported messages, mute/block. Gate. BUILT 2026-11-08: /chat-moderation, works 2/2, 21 baselines read; gate owed.
+- [x] **E7.3 Admin Chat moderation page (NEW, template)** DONE 2026-11-09 (pages/admin-chat-moderation PASS 9/9): reported messages, mute/block. Gate. BUILT 2026-11-08: /chat-moderation, works 2/2, 21 baselines read.
 
 ## E8 — Admin navigation and overview for all of the above
 
-- [~] **E8.1** (BUILT 2026-11-08: Marketplace group, overview queue row + GET /api/reports/queue (api 2/2), refund rows link to review; works 3/3; admin suite + overview baseline owed; docs/decisions/admin-marketplace-nav.md) The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
+- [x] **E8.1** DONE 2026-11-09 (admin full visual suite 190/190 unchanged + /overview rebaselined after reading it: only the "Waiting on you" row added, 3 clean runs; BUILT 2026-11-08: Marketplace group, overview queue row + GET /api/reports/queue (api 2/2), refund rows link to review; works 3/3; docs/decisions/admin-marketplace-nav.md) The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
       rebaselined deliberately, as in 5C M4); the overview counts open returns, penalties owed, stock reports, reported messages.
 
 ## E9 — Full test pass
