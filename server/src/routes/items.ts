@@ -5,6 +5,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { upload, saveItemImage } from '../utils/upload';
 import * as itemService from '../services/itemService';
+import * as itemEdit from '../services/itemEditService';
 import * as lockerService from '../services/lockerService';
 import { sendCommandToEsp } from '../ws/espHandler';
 import { verifyAccessToken } from '../utils/jwt';
@@ -143,6 +144,11 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
 
   const item = await itemService.createItem(req.user!.userId, parsed.data, imageUrl);
   res.status(201).json({ item });
+});
+
+// Phase 5E E8.4 (additive): the seller edits their own listing (docs/decisions/listing-edit.md).
+router.patch('/:id', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json({ item: await itemEdit.editItem(req.params.id, req.user!.userId, req.body) });
 });
 
 router.patch('/:id/activate', authenticate, async (req: AuthRequest, res: Response) => {

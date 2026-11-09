@@ -60,3 +60,31 @@ test('without an admin session the page is not reachable', async ({ page }) => {
   await page.goto('/penalties', { waitUntil: 'load', timeout: 60_000 });
   await page.waitForURL((u) => u.pathname.startsWith('/auth/login'), { timeout: 30_000 });
 });
+
+// Phase 5E E11.6: a left-open penalty shows its item and the locker opening on the admin row; the user's own page names them too.
+test('a penalty shows what it is about: the item and the locker opening (admin and the user)', async ({ page, api, seller, world }) => {
+  const admin = await world.asAdmin();
+  const item = await world.listItem(seller, { title: 'Penalty evidence row', price: 90 });
+  expect((await api.post('/api/items/verify-seller-code', { data: { code: item.sellerCode, open: true } })).status()).toBe(200);
+  const opening = await db().lockerOpening.findFirstOrThrow({ where: { itemId: item.id }, orderBy: { unlockedAt: 'desc' } });
+  expect((await api.post(`/api/openings/admin/${opening.id}/review`, { headers: admin, data: { closed: false, note: 'Door left open in the clip' } })).status()).toBe(200);
+  const penaltyId = (await db().lockerOpening.findUniqueOrThrow({ where: { id: opening.id } })).penaltyId!;
+
+  await loginUI(page, ADMIN);
+  await page.goto(`/penalties?userId=${seller.id}`, { waitUntil: 'load', timeout: 60_000 });
+  const ev = page.locator(`[data-penalty="${penaltyId}"] [data-penalty-evidence]`);
+  await expect(ev).toContainText('Penalty evidence row');
+  await expect(ev).toContainText(`locker ${opening.slotId} opened`);
+
+  await page.context().clearCookies();
+  const shop = process.env.SHOP_URL ?? 'http://localhost:3000';
+  await page.goto(`${shop}/auth/login`, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('input[type="email"], input[name="email"]').first().fill(seller.email);
+  await page.locator('input[type="password"]').first().fill(seller.password);
+  await page.locator('button[type="submit"]').first().click();
+  await page.waitForURL((u) => !u.pathname.startsWith('/auth/login'), { timeout: 30_000 });
+  await page.goto(`${shop}/penalties`, { waitUntil: 'load', timeout: 60_000 });
+  const mine = page.locator('[data-penalty-evidence]').first();
+  await expect(mine).toContainText('About Penalty evidence row');
+  await expect(page.locator('a[data-penalty-recording]')).toHaveCount(0);
+});

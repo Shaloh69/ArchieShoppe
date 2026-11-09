@@ -44,6 +44,8 @@ export const ITEM_ENDPOINTS: EndpointSpec[] = [
   { method: 'post', path: '/items/verify-seller-code', auth: 'none', documented: false,
     skipHappyPath: true, invalidBody: {},
     notes: 'Kiosk seller-code check, deliberately unauthenticated. Brute-force surface assessed in the audit report.' },
+  { method: 'patch', path: '/items/does-not-exist', auth: 'user', documented: false, skipHappyPath: true,
+    notes: 'Phase 5E E8.4: the seller edits their own listing; item-edit.spec.ts.' },
   { method: 'patch', path: '/items/does-not-exist/activate', auth: 'user', documented: false,
     skipHappyPath: true },
   { method: 'delete', path: '/items/does-not-exist', auth: 'user', documented: true,

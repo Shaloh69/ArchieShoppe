@@ -1,6 +1,6 @@
 # Gate: pages/shop-history
 
-2026-11-07T22:25:26.349Z, at 095ea3e + uncommitted changes. Verdict: **PASS**
+2026-11-09T21:39:55.738Z, at 7e83826 + uncommitted changes. Verdict: **FAIL**
 
 ## PASS: 1 references
 
@@ -32,7 +32,7 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-history.works.spec.ts --project=works-shop --reporter=line (22 s)
+npx playwright test qa/tests/works/shop/pages-history.works.spec.ts --project=works-shop --reporter=line (36 s)
 Running 6 tests using 1 worker
 [1/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:17:7 › orders › signed out shows the log-in gate
 [2/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:22:7 › orders › a buyer with no orders sees the empty state
@@ -40,64 +40,65 @@ Running 6 tests using 1 worker
 [4/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:44:7 › orders › the seller sees it under Sales and never the buyer's code
 [5/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:56:7 › orders › the tab is the URL
 [6/6] [works-shop] › qa\tests\works\shop\pages-history.works.spec.ts:66:7 › orders › E1.4: where a return stands, for the buyer and the seller, from the real API
-  6 passed (20.3s)
+  6 passed (33.9s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 48 files in design/baselines/redesign/shop/pages-history.visual.spec.ts
-run 1: PASS in 33 s (24 passed (31.7s))
-run 2: PASS in 37 s (24 passed (34.6s))
-run 3: PASS in 36 s (24 passed (33.7s))
+run 1: PASS in 45 s (24 passed (42.7s))
+run 2: PASS in 54 s (24 passed (50.9s))
+run 3: PASS in 52 s (24 passed (49.0s))
 ```
 
-## PASS: 7 suite
+## FAIL: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (787 s)
-[588/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:43:7 › wallet activity loading @pages/shop-wallet
-[589/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet topup tab @pages/shop-wallet
-[590/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet cashout tab @pages/shop-wallet
-[591/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
-[592/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
-[593/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
-[594/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
-[595/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
-[596/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
-[597/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
-[598/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
-[599/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[600/600] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
+shared batch run at 7e83826e (suite-shop-7e83826e.json):
+npx playwright test --project=visual-shop --update-snapshots=none --reporter=line --workers=3 --retries=1 (760 s)
+         |                                      ^
+      79 |   await page.locator('[data-sell-next]').click();
+      80 |   await page.getByRole('alert').first().waitFor();
+      81 |   await snap(page, 'shop-sell-field-errors');
+        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:78:38
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\error-context.md
+  1 failed
+    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:98:7 › shop — demo history account routes › history 
+  1 flaky
+    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:76:5 › sell field errors @pages/shop-sell 
   4 skipped
-  596 passed (13.1m)
+  678 passed (12.6m)
 ```
 
-## PASS: 8 typecheck
+## FAIL: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (12 s)
-
-npx tsc --noEmit -p . (7 s)
+npx tsc --noEmit -p . (10 s)
+components/shop-listings/edit-listing.tsx(37,26): error TS2339: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
+npx tsc --noEmit -p . (5 s)
 ```
 
-## PASS: 9 build
+## FAIL: 9 build
 
 ```
-npx next build (75 s)
-├ ○ /refunds/new                         4.95 kB         176 kB
-├ ○ /sell                                3.17 kB         181 kB
-├ ○ /wallet                                301 B         187 kB
-├ ○ /wallet/cashout                        139 B         103 kB
-└ ○ /wallet/top-up                         139 B         103 kB
-+ First Load JS shared by all             103 kB
-  ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
-  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
-  └ other shared chunks (total)          2.36 kB
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
-(node:24856) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/shop/hero.ts?id=1794090276930 is not specified and it doesn't parse as CommonJS.
-Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to D:\Projects-Shem\Thesis\2026\ArchieShoppe\client\shop\package.json.
-(Use `node --trace-warnings ...` to show where the warning was created)
+npx next build (30 s)
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 11.0s
+   Skipping linting
+   Checking validity of types ...
+Failed to compile.
+./components/shop-listings/edit-listing.tsx:37:26
+Type error: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
+[0m [90m 35 |[39m         [36mif[39m ([33mObject[39m[33m.[39mkeys(errors)[33m.[39mlength) [36mthrow[39m [36mnew[39m [33mFormError[39m(errors)[33m;[39m
+ [90m 36 |[39m         [36mtry[39m {
+[31m[1m>[22m[39m[90m 37 |[39m           [36mawait[39m itemsApi[33m.[39medit(item[33m.[39mid[33m,[39m {
+ [90m    |[39m                          [31m[1m^[22m[39m
+ [90m 38 |[39m             title[33m,[39m
+ [90m 39 |[39m             description[33m,[39m
+ [90m 40 |[39m             price[33m:[39m [33mMath[39m[33m.[39mround(price [33m*[39m [35m100[39m) [33m/[39m [35m100[39m[33m,[39m[0m
+Next.js build worker exited with code: 1 and signal: null
 ```

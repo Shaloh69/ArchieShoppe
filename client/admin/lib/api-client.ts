@@ -495,6 +495,12 @@ export interface AdminPenalty {
   amount: string;
   status: "OPEN" | "PAID" | "WAIVED";
   reason: string;
+  /** Phase 5E E11.6 (additive): what the penalty is about, with the locker opening's recording. */
+  evidence?: {
+    item: { id: string; title: string; imageUrl: string | null; slotId: string | null } | null;
+    order: { id: string; status: string; slotId: string; createdAt: string } | null;
+    opening: { id: string; slotId: string; role: string; unlockedAt: string; recordingStatus: string; recordingUrl: string | null; recordingSeconds: number | null } | null;
+  };
   orderId: string | null;
   itemId: string | null;
   issuedById: string | null;

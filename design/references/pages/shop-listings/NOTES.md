@@ -72,3 +72,10 @@ the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the 
 (the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
 stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
 step's three states re-taken and read (only the new field moved); every other baseline unchanged.
+
+## Phase 5E E8.4 (2026-11-10): Edit listing and Add stock
+
+DRAFT and ACTIVE rows gain "Edit" (components/modal's FormDialog with the sell form's fields: title, description, price with the ₱
+prefix and the fee hint, category, condition; prefilled; field errors in place) and a single unit still for sale gains "Add stock"
+(the restock dialog: it becomes a stocked listing, 1 + the units added). Bought, sold and removed rows offer neither. New visual
+state `shop-listings-edit`; the populated baselines moved by the new buttons, re-taken after reading.

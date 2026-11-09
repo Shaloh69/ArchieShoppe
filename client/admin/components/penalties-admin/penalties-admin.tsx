@@ -62,6 +62,32 @@ function Row({ p, onWaive }: { p: AdminPenalty; onWaive: (p: AdminPenalty) => vo
         <p className="subs-contents" data-penalty-reason="">
           &ldquo;{p.reason}&rdquo;
         </p>
+        {/* Phase 5E E11.6: the evidence behind the penalty (the item, the order, the locker opening and its recording). */}
+        {p.evidence && (p.evidence.item || p.evidence.order || p.evidence.opening) && (
+          <p className="subs-muted" data-penalty-evidence="">
+            About:
+            {p.evidence.item && <> {p.evidence.item.title}</>}
+            {p.evidence.order && (
+              <>
+                {" · order "}
+                <span className="tnum">{p.evidence.order.id.slice(-6)}</span>
+              </>
+            )}
+            {p.evidence.opening && (
+              <>
+                {" · locker "}
+                {p.evidence.opening.slotId} opened {formatWhen(p.evidence.opening.unlockedAt)}{" "}
+                {p.evidence.opening.recordingUrl ? (
+                  <a href={`/openings?review=all&slotId=${p.evidence.opening.slotId}`} className="subs-user" data-penalty-recording="">
+                    watch the recording
+                  </a>
+                ) : (
+                  <span>(not recorded)</span>
+                )}
+              </>
+            )}
+          </p>
+        )}
         <p className="subs-muted">
           {p.issuedById ? "Issued" : "Issued automatically"} {formatWhen(p.createdAt)}
           {p.status === "PAID" && p.paidAt ? ` · paid ${formatWhen(p.paidAt)}${p.paidVia ? ` (${p.paidVia === "WALLET" ? "wallet" : "GCash"})` : ""}` : ""}

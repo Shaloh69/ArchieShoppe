@@ -224,6 +224,10 @@ export const itemsApi = {
       method: "PATCH",
     }),
 
+  /** Phase 5E E8.4: the seller edits their own DRAFT or ACTIVE listing (docs/decisions/listing-edit.md). */
+  edit: (id: string, body: { title?: string; description?: string; price?: number; category?: string; condition?: string }) =>
+    apiFetch<{ item: ApiItem }>(`/api/items/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
+
   remove: (id: string) =>
     apiFetch<{ item: ApiItem }>(`/api/items/${id}`, { method: "DELETE" }),
 
@@ -364,6 +368,12 @@ export interface ApiPenalty {
   amount: string;
   status: "OPEN" | "PAID" | "WAIVED";
   reason: string;
+  /** Phase 5E E11.6 (additive): what the penalty is about (no recording here: it is for admins and the locker's seller). */
+  evidence?: {
+    item: { id: string; title: string } | null;
+    order: { id: string; status: string; slotId: string } | null;
+    opening: { id: string; slotId: string; role: string; unlockedAt: string; recorded: boolean } | null;
+  };
   createdAt: string;
   paidAt: string | null;
   waivedAt: string | null;

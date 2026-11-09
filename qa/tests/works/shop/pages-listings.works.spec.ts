@@ -133,3 +133,36 @@ async function stockedListing(api: any, world: any, seller: any, stock: number, 
   await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });
   return item as { id: string };
 }
+
+// Phase 5E E8.4 (owner 2026-11-10: "Edit Listing ... add more stock, change price etc"): edit a live listing in its dialog (a short
+// title refused first), the DB and the item page follow; "Add stock" turns a single unit into a stocked listing.
+test.describe('E8.4 edit listing', () => {
+  test('edit the title and price; add stock to a single unit', async ({ page, api, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Edit from my listings', price: 120 });
+    await loginUI(page, seller);
+    await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const row = page.locator(`[data-listing="${item.id}"]`);
+    await row.locator('[data-listing-edit]').click();
+    const dialog = page.locator('[data-listing-edit-dialog]');
+    await dialog.locator('input[name="title"]').fill('ab');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog.getByText('At least 3 characters.')).toBeVisible();
+    await dialog.locator('input[name="title"]').fill('Edited from my listings');
+    await dialog.locator('input[name="price"]').fill('95.50');
+    await dialog.getByRole('button', { name: 'Save changes' }).click();
+    await expect(dialog).toBeHidden();
+    const after = await db().item.findUniqueOrThrow({ where: { id: item.id } });
+    expect(after.title).toBe('Edited from my listings');
+    expect(Number(after.price)).toBe(95.5);
+    await expect(row).toContainText('Edited from my listings');
+    expect((await (await api.get(`/api/items/${item.id}`)).json()).item.title).toBe('Edited from my listings');
+
+    await row.locator('[data-listing-add-stock]').click();
+    const add = page.locator('[data-listing-add-stock-dialog]');
+    await add.locator('input[name="add"]').fill('2');
+    await add.getByRole('button', { name: 'Add to stock' }).click();
+    await expect.poll(async () => (await db().item.findUniqueOrThrow({ where: { id: item.id } })).stock).toBe(3);
+    await expect(row.locator('[data-listing-stock]')).toHaveAttribute('data-listing-stock', '3');
+  });
+});

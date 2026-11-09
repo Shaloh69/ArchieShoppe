@@ -163,7 +163,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       inline panel, works 5/5, 27 baselines read, legacy /lockers baseline frozen and re-taken). First gate FAILED: 1 (NOTES
       heading, fixed), 6 + 7 (my own edits to admin files while it ran hot-reloaded the page; not the page). Second gate PASS 9/9.
       LESSON: never edit a tracked file while a gate runs (step 7 refuses, and a hot reload can fail step 6).
-- [ ] **E8.3 Admin Users: deactivate / reactivate with a reason + a better layout** (owner 2026-11-10, with a screenshot of /users
+- [x] **E8.3 Admin Users: deactivate / reactivate with a reason + a better layout** (DONE 2026-11-10: pages/admin-users PASS 9/9, pages/shop-auth-login PASS 9/9; + complete deletion) (owner 2026-11-10, with a screenshot of /users
       and its "User detail" drawer: "do the same but add a deactivate account and a reason for deactivation and reactivation").
       Same lift out of "kept as it is" as E8.2 (same decision record). Today the drawer is a text box + "Verify account" + an
       unlabelled "Toggle role"; no deactivation exists (only E3's restrictedUntilReviewAt hold, which still lets the user sign in).
@@ -189,7 +189,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       (list + panel, reason dialogs, delete dialog), works 5/5, shop sign-in works 6/6; pages/shop-auth-login PASS 9/9.
       pages/admin-users gate 8/9: only step 1 (NOTES named `theming/*` instead of each reused item; fixed). OWED: re-gate.
 
-- [ ] **E8.4 Shop My listings: Edit listing** (owner 2026-11-10, mid-session: "Also add Edit Listing in the Listing Page in Users so
+- [~] **E8.4 Shop My listings: Edit listing** (BUILT 2026-11-10: PATCH /api/items/:id, item-edit.spec 5/5; single-unit Add stock; Edit dialog; works 8/8; gate running) (owner 2026-11-10, mid-session: "Also add Edit Listing in the Listing Page in Users so
       that they can add more stock, change price etc"). No edit endpoint exists (only restock and stock count).
       1. API first (additive, tested): `PATCH /api/items/:id` (the seller's own listing): title, description, price, category,
          condition (the create schema's rules); refused once PENDING / SOLD / REMOVED (409) and for another seller's item (403);
@@ -212,14 +212,14 @@ Order = what the owner named first, then money and trust, then whole missing pag
 
 ### Batch A — evidence and reasons (what the owner named)
 
-- [ ] **E11.1 Refund reason + evidence photos AND videos.** FOUND: `POST /api/refunds` requires `reason` (10-500) but the refund
+- [~] **E11.1 Refund reason + evidence photos AND videos.** (BUILT 2026-11-10: API 03d4acb, UI 7e83826; admin-refund-id PASS 9/9; shop gates owed) FOUND: `POST /api/refunds` requires `reason` (10-500) but the refund
       row has no column: the reason lives only in an audit-log row, so no page shows it, while the shop form promises "An admin
       reads this". Fix: `refunds.reason`, `refunds.reasonKind` (not as described / damaged / wrong item / missing parts / changed
       my mind / other), backfilled from the audit rows; `refund_evidence` (photos jpg/png/webp and videos mp4/webm, up to 3 files,
       buyer only, while REQUESTED/PROCESSING) via `POST /api/refunds/:id/evidence`. Shown: admin /refunds row (kind + excerpt) and
       the Return review ("What the buyer says" + photos/videos beside the drop-off and return photos); the seller on the sale;
       the buyer on the purchase. Shop refund form: reason kind + up to 3 photos/videos.
-- [ ] **E11.2 Decision reasons reach the user.** FOUND: the admin deny dialog says "The buyer sees your reason" but the shop history
+- [~] **E11.2 Decision reasons reach the user.** (BUILT 2026-11-10: 2ea4db9 + 7e83826; decision-reasons 2/2; shop-wallet/history gates owed) FOUND: the admin deny dialog says "The buyer sees your reason" but the shop history
       shows it only for "not returned in time"; a cashout denial and a top-up rejection never tell the user why (notes stored,
       notification silent, wallet row silent). Fix: refund decision note on the purchase; cashout denial and top-up rejection
       reasons in the notification and on the wallet row.
@@ -232,7 +232,7 @@ Order = what the owner named first, then money and trust, then whole missing pag
 - [ ] **E11.5 Account verification with evidence** (from EngiRent: ID photo + staff queue): today "Verify account" has nothing to
       look at. The student uploads a student-ID photo on their profile; admin /users shows it in Verification; verify or refuse
       with a reason the student sees.
-- [ ] **E11.6 Penalty evidence**: penalties carry orderId / itemId / openingId but neither admin /penalties nor shop My penalties
+- [~] **E11.6 Penalty evidence** (BUILT 2026-11-10: penalty-evidence.spec 1/1, works admin 3/3 incl. the shop side; gates running): penalties carry orderId / itemId / openingId but neither admin /penalties nor shop My penalties
       shows them. Link the order, the item and the opening's recording on both.
 - [ ] **E8.4 Edit listing** (owner 2026-11-10; see E8).
 

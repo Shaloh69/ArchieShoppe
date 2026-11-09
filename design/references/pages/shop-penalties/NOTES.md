@@ -50,3 +50,8 @@ components/connection-banner: the same head, stat strip (owed / to pay / paid so
 its caution tone (glyph tile, bold line, a sentence and a "See why" link), and the in-page hold block uses the same caution-2
 ground (measured: rgb(255, 246, 240) for both). The banner renders only while the user owes something or is on hold, so every
 other shop page's baselines are unchanged (the gate's full shop suite checks it).
+
+## Phase 5E E11.6 (2026-11-10): what a penalty is about
+
+Under the reason, the item and when the locker was opened ("an admin reviewed its recording" when there is one). The clip itself
+is never shown here: recordings are for admins and that locker's seller only. No baseline moved (fixtures carry no evidence).

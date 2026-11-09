@@ -50,6 +50,21 @@ test('listings unlist dialog', { tag: '@pages/shop-listings' }, async ({ page })
   await shot(page, 'shop-listings-unlist', { fullPage: false });
 });
 
+// Phase 5E E8.4: the edit dialog, prefilled from the first frozen listing, with a field error (a too-short title).
+test('listings edit dialog', { tag: '@pages/shop-listings' }, async ({ page }) => {
+  await loginAs(page, 'seller');
+  await frozenWallet(page);
+  await withState(page, 'shop/pages/listings', 'populated', REQ);
+  await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
+  await page.locator('[data-listing-edit]').first().click();
+  const dialog = page.locator('[data-listing-edit-dialog]');
+  await dialog.locator('input[name="title"]').fill('ab');
+  await dialog.getByRole('button', { name: 'Save changes' }).click();
+  await dialog.getByText('At least 3 characters.').waitFor({ timeout: 15_000 });
+  await shot(page, 'shop-listings-edit', { fullPage: false });
+});
+
 // Phase 5E E5.3: a stocked listing's tools (stock line, Restock, Count) on the first frozen listing.
 test('listings stocked', { tag: '@pages/shop-listings' }, async ({ page }) => {
   const { readFileSync } = await import('node:fs');

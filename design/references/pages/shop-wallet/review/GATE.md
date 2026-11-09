@@ -1,6 +1,6 @@
 # Gate: pages/shop-wallet
 
-2026-11-08T09:30:23.362Z, at b369683 + uncommitted changes. Verdict: **PASS**
+2026-11-09T21:43:51.981Z, at 7e83826 + uncommitted changes. Verdict: **FAIL**
 
 ## PASS: 1 references
 
@@ -32,72 +32,74 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/pages-wallet.works.spec.ts --project=works-shop --reporter=line (24 s)
-Running 6 tests using 1 worker
-[1/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:19:7 › wallet › signed out shows the log-in gate
-[2/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:25:7 › wallet › the balance and the activity are the API's
-[3/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:38:7 › wallet › a top-up request is a pending row and the balance rises only when an admin approves
-[4/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:56:7 › wallet › E6.2: the receipt shows the QR; a GCash proof is checked, sent, and shown on its request; a rejected one says why and goes again
-[5/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:102:7 › wallet › a cash-out request is a row and lowers the balance
-[6/6] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:120:7 › wallet › the tab is the URL
-  6 passed (22.1s)
+npx playwright test qa/tests/works/shop/pages-wallet.works.spec.ts --project=works-shop --reporter=line (32 s)
+Running 7 tests using 1 worker
+[1/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:19:7 › wallet › signed out shows the log-in gate
+[2/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:25:7 › wallet › the balance and the activity are the API's
+[3/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:38:7 › wallet › a top-up request is a pending row and the balance rises only when an admin approves
+[4/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:56:7 › wallet › E6.2: the receipt shows the QR; a GCash proof is checked, sent, and shown on its request; a rejected one says why and goes again
+[5/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:102:7 › wallet › a cash-out request is a row and lowers the balance
+[6/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:120:7 › wallet › the tab is the URL
+[7/7] [works-shop] › qa\tests\works\shop\pages-wallet.works.spec.ts:131:7 › wallet › a rejected top-up and a denied cash-out say why on their rows
+  7 passed (29.8s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 42 files in design/baselines/redesign/shop/pages-wallet.visual.spec.ts
-run 1: PASS in 25 s (21 passed (23.6s))
-run 2: PASS in 25 s (21 passed (23.4s))
-run 3: PASS in 26 s (21 passed (24.7s))
+run 1: PASS in 33 s (21 passed (31.7s))
+run 2: PASS in 41 s (21 passed (39.0s))
+run 3: PASS in 34 s (21 passed (32.6s))
 ```
 
-## PASS: 7 suite
+## FAIL: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (873 s)
-[669/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:43:7 › wallet activity loading @pages/shop-wallet
-[670/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet topup tab @pages/shop-wallet
-[671/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet cashout tab @pages/shop-wallet
-[672/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
-[673/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
-[674/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
-[675/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
-[676/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
-[677/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
-[678/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
-[679/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
-[680/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[681/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
+shared batch run at 7e83826e (suite-shop-7e83826e.json):
+npx playwright test --project=visual-shop --update-snapshots=none --reporter=line --workers=3 --retries=1 (760 s)
+         |                                      ^
+      79 |   await page.locator('[data-sell-next]').click();
+      80 |   await page.getByRole('alert').first().waitFor();
+      81 |   await snap(page, 'shop-sell-field-errors');
+        at D:\Projects-Shem\Thesis\2026\ArchieShoppe\qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:78:38
+    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
+    design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\test-failed-1.png
+    ────────────────────────────────────────────────────────────────────────────────────────────────
+    Error Context: design\screenshots\test-runs\pages-sell.visual-sell-field-errors-rd-shop-768\error-context.md
+  1 failed
+    [visual-shop] › qa\tests\visual\shop-visual.spec.ts:98:7 › shop — demo history account routes › history 
+  1 flaky
+    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-sell.visual.spec.ts:76:5 › sell field errors @pages/shop-sell 
   4 skipped
-  677 passed (14.5m)
+  678 passed (12.6m)
 ```
 
-## PASS: 8 typecheck
+## FAIL: 8 typecheck
 
 ```
 npx tsc --noEmit -p . (8 s)
-
+components/shop-listings/edit-listing.tsx(37,26): error TS2339: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
 npx tsc --noEmit -p . (4 s)
 ```
 
-## PASS: 9 build
+## FAIL: 9 build
 
 ```
-npx next build (36 s)
-├ ○ /lockers                              4.8 kB         180 kB
-├ ○ /messages                             8.5 kB         183 kB
-├ ○ /penalties                           4.46 kB         183 kB
-├ ○ /profile                             4.57 kB         178 kB
-├ ○ /refunds/new                         4.95 kB         179 kB
-├ ○ /sell                                5.19 kB         185 kB
-├ ○ /wallet                              1.81 kB         192 kB
-├ ○ /wallet/cashout                        139 B         103 kB
-└ ○ /wallet/top-up                         139 B         103 kB
-+ First Load JS shared by all             103 kB
-  ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
-  ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
-  └ other shared chunks (total)          2.38 kB
-○  (Static)   prerendered as static content
-ƒ  (Dynamic)  server-rendered on demand
+npx next build (26 s)
+   Creating an optimized production build ...
+ ✓ Compiled successfully in 9.4s
+   Skipping linting
+   Checking validity of types ...
+Failed to compile.
+./components/shop-listings/edit-listing.tsx:37:26
+Type error: Property 'edit' does not exist on type '{ browse: (params?: Record<string, string> | undefined) => Promise<{ total: number; items: ApiItem[]; }>; getById: (id: string) => Promise<{ item: ApiItem; }>; ... 5 more ...; adminAll: (params?: Record<...> | undefined) => Promise<...>; }'.
+[0m [90m 35 |[39m         [36mif[39m ([33mObject[39m[33m.[39mkeys(errors)[33m.[39mlength) [36mthrow[39m [36mnew[39m [33mFormError[39m(errors)[33m;[39m
+ [90m 36 |[39m         [36mtry[39m {
+[31m[1m>[22m[39m[90m 37 |[39m           [36mawait[39m itemsApi[33m.[39medit(item[33m.[39mid[33m,[39m {
+ [90m    |[39m                          [31m[1m^[22m[39m
+ [90m 38 |[39m             title[33m,[39m
+ [90m 39 |[39m             description[33m,[39m
+ [90m 40 |[39m             price[33m:[39m [33mMath[39m[33m.[39mround(price [33m*[39m [35m100[39m) [33m/[39m [35m100[39m[33m,[39m[0m
+Next.js build worker exited with code: 1 and signal: null
 ```

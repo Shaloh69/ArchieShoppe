@@ -21,8 +21,20 @@ async function ownStocked(itemId: string, sellerId: string) {
   return item;
 }
 
-/** The seller adds units (put in the locker at the kiosk); a sold-out listing goes back on sale. */
+/**
+ * The seller adds units (put in the locker at the kiosk); a sold-out listing goes back on sale. Phase 5E E8.4 (owner 2026-11-10:
+ * "add more stock"): a single-unit listing still for sale (stock null, ACTIVE) becomes stocked with 1 + the units added; a bought
+ * single unit (PENDING) cannot, its one unit belongs to the buyer.
+ */
 export async function restock(itemId: string, sellerId: string, add: number) {
+  const single = await prisma.item.findUnique({ where: { id: itemId }, select: { sellerId: true, stock: true, status: true, slotId: true } });
+  if (single && single.sellerId === sellerId && single.stock === null && single.status === 'ACTIVE' && single.slotId) {
+    // Conditional: a purchase landing at the same moment wins (the listing is then PENDING, not ACTIVE).
+    const done = await prisma.item.updateMany({ where: { id: itemId, stock: null, status: 'ACTIVE' }, data: { stock: 1 + add } });
+    if (done.count === 0) throw err(409, 'This listing was just bought: its one unit belongs to the buyer');
+    await createAuditLog('ORDER', sellerId, itemId, 'STOCK_RESTOCKED', { add, from: 'single' });
+    return prisma.item.findUniqueOrThrow({ where: { id: itemId } });
+  }
   await ownStocked(itemId, sellerId);
   await prisma.$transaction(async (tx) => {
     await tx.item.update({ where: { id: itemId }, data: { stock: { increment: add } } });

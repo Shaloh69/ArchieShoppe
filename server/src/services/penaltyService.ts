@@ -4,6 +4,7 @@ import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { debitWalletInTx } from './walletService';
+import { attachEvidence } from './penaltyEvidenceService';
 
 /**
  * Penalties (Phase 5E E3, docs/decisions/penalties-and-manual-payments.md), EngiRent's model adapted to resale lockers: owed
@@ -118,7 +119,8 @@ export async function mine(userId: string) {
   const { latestByTarget } = await import('./paymentProofService');
   const proofs = penalties.length ? await latestByTarget({ penaltyIds: penalties.map((x) => x.id) }) : new Map();
   return {
-    penalties: penalties.map((x) => ({ ...x, proof: proofs.get(x.id) ?? null })),
+    // Phase 5E E11.6 (additive): what each penalty is about (the item, the order, when the locker was opened; no clip here).
+    penalties: await attachEvidence(penalties.map((x) => ({ ...x, proof: proofs.get(x.id) ?? null })), false),
     owed: Math.round(owed * 100) / 100,
     restricted: !!user?.restrictedUntilReviewAt,
     restrictedSince: user?.restrictedUntilReviewAt ?? null,
@@ -203,5 +205,6 @@ export async function adminList(f: { status?: string; userId?: string; kind?: st
       orderBy: { restrictedUntilReviewAt: 'asc' },
     }),
   ]);
-  return { total, page, limit, penalties, onHold: held };
+  // Phase 5E E11.6 (additive): the item, the order and the locker opening with its recording, for the admin.
+  return { total, page, limit, penalties: await attachEvidence(penalties, true), onHold: held };
 }

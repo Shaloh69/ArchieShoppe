@@ -43,3 +43,9 @@ put the user on hold, the page lists them, Lift clears `restrictedUntilReviewAt`
 Read 2026-11-08 (21 baselines at 390/768/1440) against pages/admin-subscriptions: the same head, filter and row rhythm; the
 plate shows the amount and turns caution while owed; the accounts-on-hold band sits first in the palette's caution tint with
 compact white rows and the Lift action at the right. Admin's shell unchanged around it.
+
+## Phase 5E E11.6 (2026-11-10): what a penalty is about
+
+Under the reason, "About: <item> · order <id> · locker <slot> opened <when>" with a link to that locker's openings (the recording)
+or "(not recorded)". Data from the additive `evidence` the penalty list now carries. The frozen fixtures carry none, so no
+baseline moved; the works spec proves it on a real left-open penalty.

@@ -85,6 +85,15 @@ function Row({
         <p className="type-body-sm" data-penalty-reason="">
           &ldquo;{p.reason}&rdquo;
         </p>
+        {/* Phase 5E E11.6: what it is about. The recording is for admins and the locker's seller, so it is only mentioned. */}
+        {p.evidence && (p.evidence.item || p.evidence.opening) && (
+          <p className="type-body-sm text-paper-11" data-penalty-evidence="">
+            {p.evidence.item ? `About ${p.evidence.item.title}` : "About a locker"}
+            {p.evidence.opening
+              ? ` · locker ${p.evidence.opening.slotId} opened ${formatDeadline(p.evidence.opening.unlockedAt)}${p.evidence.opening.recorded ? "; an admin reviewed its recording" : ""}`
+              : ""}
+          </p>
+        )}
         <p className="type-body-sm text-paper-11">
           {formatDeadline(p.createdAt)}
           {p.status === "PAID" && p.paidAt ? ` · paid ${formatDeadline(p.paidAt)}${p.paidVia === "GCASH" ? " by GCash" : p.paidVia === "WALLET" ? " from your wallet" : ""}` : ""}

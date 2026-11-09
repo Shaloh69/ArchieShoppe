@@ -26,6 +26,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
 import { TextArea, TextField } from "@/components/text-field/text-field";
 import { itemsApi, stockApi, type ApiItem, type StockView } from "@/lib/api-client";
+import { EditListingDialog } from "./edit-listing";
 
 import "./shop-listings.css";
 
@@ -178,6 +179,11 @@ const formatDay = (iso: string) => DAY_FMT.format(new Date(iso));
 
 function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActivate: (i: ApiItem) => Promise<void>; onUnlist: (i: ApiItem) => void; onChanged: () => void }) {
   const [busy, setBusy] = useState(false);
+  // Phase 5E E8.4: edit the listing; add stock to a single unit still for sale (restock makes it stocked).
+  const [editing, setEditing] = useState(false);
+  const [adding, setAdding] = useState(false);
+  const canEdit = item.status === "ACTIVE" || item.status === "DRAFT";
+  const canAddStock = item.status === "ACTIVE" && !!item.slotId && (item.stock === null || item.stock === undefined);
   const ticket = listingTicket(item);
   const plan = planLine(item);
   const canUnlist = item.status === "ACTIVE" || item.status === "DRAFT";
@@ -220,6 +226,16 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
         )}
         {(item.status === "DRAFT" || canUnlist) && (
           <div className="listing-actions">
+            {canEdit && (
+              <Button size="sm" variant="secondary" onClick={() => setEditing(true)} disabled={busy} data-listing-edit="">
+                Edit
+              </Button>
+            )}
+            {canAddStock && (
+              <Button size="sm" variant="ghost" onClick={() => setAdding(true)} disabled={busy} data-listing-add-stock="">
+                Add stock
+              </Button>
+            )}
             {item.status === "DRAFT" && (
               <Button
                 size="sm"
@@ -241,6 +257,41 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
           </div>
         )}
       </div>
+      {canEdit && (
+        <EditListingDialog
+          item={item}
+          open={editing}
+          onClose={() => setEditing(false)}
+          onSaved={() => {
+            setEditing(false);
+            showToast({ tone: "success", title: "Listing saved", detail: "Buyers see the changes now." });
+            onChanged();
+          }}
+        />
+      )}
+      {canAddStock && (
+        <FormDialog
+          open={adding}
+          onClose={() => setAdding(false)}
+          title={`Add stock to ${item.title}`}
+          description="How many more of the same item did you put in the locker? The listing then shows how many are in stock."
+          submitLabel="Add to stock"
+          data-listing-add-stock-dialog=""
+          onSubmit={async (form) => {
+            const add = Number(new FormData(form).get("add"));
+            if (!Number.isInteger(add) || add < 1 || add > 998) throw new FormError({ add: "A whole number from 1 to 998." });
+            try {
+              await stockApi.restock(item.id, add);
+            } catch (e) {
+              throw new Error(modalErrorMessage(e));
+            }
+            setAdding(false);
+            onChanged();
+          }}
+        >
+          {({ fieldErrors, busy: b }) => <TextField label="Units added" name="add" inputMode="numeric" disabled={b} error={fieldErrors.add} />}
+        </FormDialog>
+      )}
     </li>
   );
 }

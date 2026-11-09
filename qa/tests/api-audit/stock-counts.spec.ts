@@ -33,7 +33,9 @@ test('auth and validation: only the seller, only a stocked listing, positive who
   expect((await api.post(`/api/items/${item.id}/restock`, { headers: buyer.headers, data: { add: 1 } })).status()).toBe(403);
   expect((await api.post(`/api/items/${item.id}/restock`, { headers: seller.headers, data: { add: 0 } })).status()).toBe(400);
   expect((await api.post(`/api/items/${item.id}/stock/count`, { headers: seller.headers, data: { counted: -1 } })).status()).toBe(400);
-  expect((await api.post(`/api/items/${single.id}/restock`, { headers: seller.headers, data: { add: 2 } })).status()).toBe(409);
+  // A single-unit listing can be counted only once it is stocked; restocking it (owner 2026-11-10, E8.4: "add more stock")
+  // makes it stocked with 1 + the units added (item-edit.spec.ts covers it), so the count refusal is checked before that.
+  expect((await api.post(`/api/items/${single.id}/stock/count`, { headers: seller.headers, data: { counted: 1 } })).status()).toBe(409);
   expect((await api.get(`/api/items/${item.id}/stock`, { headers: buyer.headers })).status()).toBe(403);
   expect((await api.get('/api/stock/reports', { headers: seller.headers })).status()).toBe(403);
 });
