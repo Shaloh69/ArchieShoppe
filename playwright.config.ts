@@ -1,4 +1,23 @@
 import { defineConfig, devices } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+/**
+ * DEV_REMOTE=1: test against the dev stack on the server PC (owner 2026-11-09,
+ * docs/decisions/dev-servers-on-server.md) instead of local dev servers. Loads the gitignored
+ * .env.devserver (SHOP_URL, ADMIN_URL, KIOSK_URL, API_URL, DATABASE_URL, PW_WEB_SERVERS=none) into
+ * process.env without overriding anything already set. The config is evaluated in every worker,
+ * so the works helper's DATABASE_URL reaches the workers too. Run `npm run dev:sync` first.
+ */
+const DEV_REMOTE = process.env.DEV_REMOTE === '1';
+if (DEV_REMOTE) {
+  const file = path.join(__dirname, '.env.devserver');
+  if (!existsSync(file)) throw new Error('DEV_REMOTE=1 but .env.devserver is missing (docs/decisions/dev-servers-on-server.md)');
+  for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
+    const m = /^([A-Z0-9_]+)=(.*)$/.exec(line.trim());
+    if (m && process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^"(.*)"$/, '$1');
+  }
+}
 
 /**
  * Root-level Playwright config for the UniThrift redesign.
@@ -106,6 +125,12 @@ export default defineConfig({
   use: {
     trace: 'on-first-retry',
     screenshot: 'only-on-failure',
+    // http://<tailscale ip> is not a secure context the way http://localhost is, so clipboard
+    // writes and crypto.randomUUID would fail only because the app is remote. Chromium is told
+    // to treat exactly the dev stack's origins as secure; local runs are unchanged.
+    ...(DEV_REMOTE
+      ? { launchOptions: { args: [`--unsafely-treat-insecure-origin-as-secure=${[SHOP_URL, ADMIN_URL, KIOSK_URL, API_URL].join(',')}`] } }
+      : {}),
   },
 
   projects: [

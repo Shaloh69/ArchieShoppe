@@ -2,7 +2,7 @@
 
 Owner: "on future sessions for developing and everything, host the dev servers on the Server PC too to save Memory."
 
-Status: DECIDED, setup pending (first task of the next session, after the owner answers the port question below).
+Status: SET UP 2026-11-09 (session 14). How to use it: "Day to day" below.
 
 ## Why
 
@@ -45,3 +45,34 @@ The dev stack needs one more port than UniThrift's range has free. Options: allo
 free on 2026-11-09; EcoCharge uses 30010-30014, EngiRent 3000/3001/3307/5000/8001), or keep the dev database on this
 machine and only the four dev servers on the server (then the dev API on the server must reach this machine's MySQL
 over Tailscale, which works only while this machine is on).
+
+## As built (2026-11-09, session 14)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Dev checkout | `E:\UniThrift\dev` | `git clone --no-hardlinks` of the live checkout (read only), then fed by `npm run dev:sync`. Its own `node_modules` (npm cache `E:\UniThrift\npm-cache`), its own `server\.env` and `client\kiosk\.env.local` (gitignored). |
+| Dev MySQL | container `unithrift-mysql-dev`, `0.0.0.0:31014`, volume `unithrift-mysql-dev-data` | mysql:8.0, `--restart no`, loaded from a dump of the dev machine's dev DB (the rows the baselines were taken on). Docker's data disk is on C: (13 GB free); the dev data is small. Never the live `unithrift-mysql` (31005). |
+| Dev API | task `UniThriftDevApi` -> `infra/server/run-dev-api.bat`, port 31010 | ts-node-dev (respawns on synced edits), `RATE_LIMIT_DISABLED=1`, `PYTHON_SERVER_URL=http://127.0.0.1:9` (no vision service in dev; 8001 on this box is EngiRent's ML). |
+| Dev shop / admin / kiosk | tasks `UniThriftDevShop` / `Admin` / `Kiosk` -> `run-dev-web.bat <app> <port>`, 31011 / 31012 / 31013 | `next dev --turbopack --hostname 0.0.0.0`, `NEXT_PUBLIC_QA_MODE=1`, `API_INTERNAL_URL=http://127.0.0.1:31010` (the apps' same-origin proxy: the browser only talks to the app's origin), `NODE_OPTIONS=--max-old-space-size=3072`. `NEXT_PUBLIC_API_URL` is unset there. |
+| Memory guard | task `UniThriftDevWatchdog` -> `dev-watchdog.ps1`, every minute | Restarts a dev app's task when the process on its port passes 3 GB working set (the V8 cap does not cover Turbopack's native memory); stops all dev apps when free RAM < 4 GB. Log: `E:\UniThrift\logs\dev-watchdog.log`. |
+| Firewall | `firewall.ps1`, ports 31000-31014 | Public profile blocked, tailnet allowed. |
+| Registration | `register-dev-tasks.ps1` | No triggers: nothing dev starts at boot. SYSTEM principal (Logon Mode checked). |
+
+Logs: `E:\UniThrift\logs\dev-{api,shop,admin,kiosk,mysql}.log`.
+
+## Day to day (on the dev machine)
+
+1. `npm run dev:server -- start db api shop` (only what the task needs; `status` shows ports, memory, free RAM).
+2. Edit here, then `npm run dev:sync` before every test run (the working tree, uncommitted and untracked files
+   included, goes to `refs/sync/wip` in the dev checkout and is checked out there; only changed files reload).
+3. Tests: `DEV_REMOTE=1 npx playwright test ...` (or `DEV_REMOTE=1 npm run gate -- <item>`). The config loads the
+   gitignored `.env.devserver` (URLs, `DATABASE_URL` with the dev DB password, `PW_WEB_SERVERS=none`) and tells
+   Chromium to treat the dev origins as secure contexts (clipboard, `crypto.randomUUID`).
+   The works helper accepts exactly one non-loopback DB: the dev server's 31014.
+4. `npm run dev:server -- stop shop` when done. The database and API are light and may stay up.
+5. A new migration: sync, then `npm run dev:server -- restart api`; the API applies migrations on start, as live does.
+6. A dependency change: `npm ci` in that package inside `E:\UniThrift\dev` with that app's task stopped.
+
+Known gaps: the kiosk camera works specs set their own `launchOptions` (fake camera flags), which replace the
+secure-origin flag; merge the two when kiosk work (E10) resumes. `npm run gate`'s typecheck and `next build`
+steps still run on the dev machine (one-off processes, not long-lived servers).

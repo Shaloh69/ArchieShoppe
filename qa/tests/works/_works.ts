@@ -43,8 +43,12 @@ export interface Account {
 function localDatabaseUrl(): string {
   const env = process.env.DATABASE_URL ?? /^DATABASE_URL="?([^"\n]+)"?/m.exec(readFileSync(resolve(__dirname, '../../../server/.env'), 'utf8'))?.[1];
   if (!env) throw new Error('no DATABASE_URL in the environment or server/.env');
-  const host = new URL(env).hostname;
-  if (!['localhost', '127.0.0.1'].includes(host)) {
+  const { hostname: host, port } = new URL(env);
+  // The one non-loopback database allowed: the DEV MySQL on the server PC (owner 2026-11-09,
+  // docs/decisions/dev-servers-on-server.md), container unithrift-mysql-dev on 31014. The live
+  // database there is 31005 and published on the server's loopback only, so it never matches.
+  const devServerDb = ['100.122.239.125', 'desktop-gklhcri'].includes(host) && port === '31014';
+  if (!['localhost', '127.0.0.1'].includes(host) && !devServerDb) {
     throw new Error(`works cleanup refuses a non-local database (${host}): CLAUDE.md §2`);
   }
   return env;

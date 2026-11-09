@@ -1,4 +1,4 @@
-# UniThrift - Windows Firewall rules for ports 31000-31009. Idempotent.
+# UniThrift - Windows Firewall rules for ports 31000-31014. Idempotent.
 #
 # Run ON THE SERVER, elevated:
 #   powershell -ExecutionPolicy Bypass -File E:\UniThrift\repo\infra\server\firewall.ps1
@@ -14,6 +14,9 @@
 #   31002 admin   loopback only - reached via its tunnel
 #   31003 kiosk   the kiosk PC's browser, over Tailscale
 #   31005 mysql   loopback only (docker publishes it on 127.0.0.1)
+#   31010-31014   the DEV stack (owner 2026-11-09, docs/decisions/dev-servers-on-server.md): dev API,
+#                 shop, admin, kiosk and the dev MySQL, bound to all interfaces so the dev machine's
+#                 Playwright reaches them over Tailscale. Same two rules: tailnet only.
 # So the only non-loopback traffic that should ever arrive is from the tailnet.
 #
 # Two rules, because Windows resolves Block over Allow:
@@ -22,7 +25,7 @@
 #      interface is Private). Everything else falls to Windows' default-deny.
 # Loopback traffic is not filtered by Windows Firewall, so the local proxying is unaffected.
 $ErrorActionPreference = "Stop"
-$ports = "31000-31009"
+$ports = "31000-31014"
 
 Get-NetFirewallRule -DisplayName "UniThrift *" -ErrorAction SilentlyContinue | Remove-NetFirewallRule
 
