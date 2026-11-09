@@ -1,19 +1,21 @@
-import { Skeleton as HeroSkeleton } from "@heroui/skeleton";
-import { LoadingStage, Skeleton } from "@unithrift/design-system/react";
+// Reference: design/references/pages/admin-lockers/
+// The route's loading frame is the page's own (template loading/skeletons): the head, then the six locker plates.
+import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
 
-// Phase 3 §3.1: mirrors `/lockers`' own in-component fetch-state skeleton exactly — the
-// six-cell fleet grid (ADMIN-METRICS §4), not a generic card-grid shape.
+import "@/components/subscriptions-admin/subscriptions-admin.css";
+import "@/components/lockers-admin/lockers-admin.css";
+
 export default function Loading() {
   return (
-    <div className="space-y-5">
-      <Skeleton variant="text" count={2} className="max-w-sm" />
-      <LoadingStage label="Loading lockers…">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {Array.from({ length: 6 }).map((_, i) => (
-            <HeroSkeleton key={i} className="h-44 rounded-xl bg-surface-bg-3" />
-          ))}
-        </div>
-      </LoadingStage>
-    </div>
+    <article className="subs lk" data-lockers="loading">
+      <header className="subs-head">
+        <h1 className="subs-h1">Lockers</h1>
+      </header>
+      <SkeletonGroup label="Loading the lockers" className="lk-bank">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <Bone key={i} shape="block" w="100%" h="7.5rem" />
+        ))}
+      </SkeletonGroup>
+    </article>
   );
 }

@@ -1,0 +1,92 @@
+{
+  "days": 30,
+  "fleet": {
+    "totalSlots": 6,
+    "occupiedNow": 1,
+    "emptyNow": 4,
+    "outOfServiceNow": 1,
+    "occupancyPercent": 20,
+    "totalErrors": 0
+  },
+  "errorTrackingSince": "2026-08-29",
+  "slots": [
+    {
+      "slotId": "S-01",
+      "status": "EMPTY",
+      "cameraIndex": 0,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 1,
+      "averageDwellHours": 0,
+      "medianDwellHours": 0,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 22
+    },
+    {
+      "slotId": "S-02",
+      "status": "EMPTY",
+      "cameraIndex": 1,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 0,
+      "averageDwellHours": null,
+      "medianDwellHours": null,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 0
+    },
+    {
+      "slotId": "S-03",
+      "status": "EMPTY",
+      "cameraIndex": 2,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 0,
+      "averageDwellHours": null,
+      "medianDwellHours": null,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 0
+    },
+    {
+      "slotId": "S-04",
+      "status": "OCCUPIED",
+      "cameraIndex": 3,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 0,
+      "averageDwellHours": null,
+      "medianDwellHours": null,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 0
+    },
+    {
+      "slotId": "S-05",
+      "status": "EMPTY",
+      "cameraIndex": 4,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 0,
+      "averageDwellHours": null,
+      "medianDwellHours": null,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 0
+    },
+    {
+      "slotId": "S-06",
+      "status": "OUT_OF_SERVICE",
+      "cameraIndex": 5,
+      "utilizationPercent": 0,
+      "downtimePercent": 0,
+      "turnovers": 0,
+      "averageDwellHours": null,
+      "medianDwellHours": null,
+      "errorCount": 0,
+      "lastErrorAt": null,
+      "eventCount": 0
+    }
+  ]
+}

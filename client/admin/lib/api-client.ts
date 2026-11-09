@@ -301,7 +301,46 @@ export const lockersApi = {
       `/api/lockers/camera-assignments/${slotId}`,
       { method: "PATCH", body: JSON.stringify({ cameraIndex }) },
     ),
+
+  // Phase 5E E8.2: the rebuilt /lockers (docs/decisions/admin-lockers-revamp.md).
+  events: (slotId: string, limit = 8) =>
+    apiFetch<{ events: ApiLockerEvent[] }>(`/api/lockers/${slotId}/events?limit=${limit}`),
+
+  cameraStatus: () => apiFetch<ApiCameraStatus>("/api/lockers/camera-status"),
+
+  cameraTest: (slotId: string, cameraIndex?: number) =>
+    apiFetch<ApiCameraTest>(`/api/lockers/${slotId}/camera-test`, {
+      method: "POST",
+      body: JSON.stringify(cameraIndex === undefined ? {} : { cameraIndex }),
+    }),
 };
+
+export interface ApiCameraLastTest {
+  at: string;
+  ok: boolean;
+  cameraIndex: number | null;
+  ms: number | null;
+  reason: string | null;
+  message: string | null;
+  by: string;
+}
+
+export interface ApiCameraStatus {
+  online: boolean;
+  lastSeen: string | null;
+  cameras: { index: number; name: string }[];
+  slots: { slotId: string; cameraIndex: number; assigned: boolean; lastTest: ApiCameraLastTest | null }[];
+}
+
+export interface ApiCameraTest {
+  slotId: string;
+  cameraIndex: number;
+  assigned: boolean;
+  image: string;
+  bytes: number;
+  ms: number;
+  takenAt: string;
+}
 
 // ─── Refunds ──────────────────────────────────────────────────────────────────
 export const refundsApi = {

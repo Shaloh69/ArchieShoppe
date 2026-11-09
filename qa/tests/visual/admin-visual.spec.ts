@@ -65,6 +65,14 @@ test.describe('admin — authenticated routes', () => {
     // Frozen 2026-11-08 (Phase 5E): both drifted with the shared dev DB alone (the diff was rows and counts, the chrome
     // unchanged), so their baselines were re-read and re-taken once on these responses.
     '/users': [['/api/users/admin/all', 'admin-users-all.json']],
+    // Rebuilt 2026-11-10 by the owner's request (Phase 5E E8.2, design/references/pages/admin-lockers/): the page now also reads
+    // the 30-day report and the camera status, and the board's state from the admin socket (mocked below), all frozen here; its
+    // states are covered in full by qa/tests/visual/redesign/admin/pages-lockers.visual.spec.ts.
+    '/lockers': [
+      ['/api/lockers', 'admin-lockers.json'],
+      ['/api/reports/lockers?days=30', 'admin-reports-lockers-30.json'],
+      ['/api/lockers/camera-status', 'admin-camera-status.json'],
+    ],
     // The page asks for 30 days; it is served the real 90-day response (populated charts; the page never prints `days`).
     '/analytics/verification': [['/api/reports/verification?days=30', 'admin-reports-verification-90.json']],
     // Frozen 2026-11-08 (session 13): a waiting top-up left by a works run and the growing approved count moved it; the
@@ -80,6 +88,13 @@ test.describe('admin — authenticated routes', () => {
   for (const [path, name, maskTableBody, fullPage] of routes) {
     test(path, async ({ page }) => {
       for (const [apiPath, fixture] of frozen[path] ?? []) await serveFixture(page, apiPath, fixture);
+      if (path === '/lockers') {
+        // The board's state arrives on the admin socket; a fixed "offline" keeps the health row the same every run.
+        await page.routeWebSocket(/\/ws\/admin/, (ws) => {
+          ws.onMessage(() => {});
+          ws.send(JSON.stringify({ type: 'ESP_HEALTH', connected: false, deviceId: 'Kiosk-1', lastSeen: 0, heartbeatCount: 0, rssi: null, uptime: null, freeHeap: null, slots: [] }));
+        });
+      }
       await expectRouteScreenshot(page, path, name, { maskTableBody, fullPage });
     });
   }

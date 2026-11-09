@@ -1,0 +1,75 @@
+{
+  "online": false,
+  "lastSeen": "2026-11-09T18:11:37.394Z",
+  "cameras": [],
+  "slots": [
+    {
+      "slotId": "S-01",
+      "cameraIndex": 0,
+      "assigned": true,
+      "lastTest": null
+    },
+    {
+      "slotId": "S-02",
+      "cameraIndex": 1,
+      "assigned": true,
+      "lastTest": {
+        "at": "2026-11-09T17:56:30.565Z",
+        "ok": false,
+        "cameraIndex": 1,
+        "ms": 3,
+        "reason": "camera",
+        "message": "Camera 1 not available or frame read failed",
+        "by": "cmusqvuky000i11ny395yot6p"
+      }
+    },
+    {
+      "slotId": "S-03",
+      "cameraIndex": 2,
+      "assigned": true,
+      "lastTest": {
+        "at": "2026-11-09T18:11:46.227Z",
+        "ok": false,
+        "cameraIndex": 2,
+        "ms": 0,
+        "reason": "offline",
+        "message": "The locker camera service is offline",
+        "by": "cmusqvuky000i11ny395yot6p"
+      }
+    },
+    {
+      "slotId": "S-04",
+      "cameraIndex": 3,
+      "assigned": true,
+      "lastTest": {
+        "at": "2026-11-09T17:56:28.411Z",
+        "ok": true,
+        "cameraIndex": 1,
+        "ms": 3,
+        "reason": null,
+        "message": null,
+        "by": "cmusqvuky000i11ny395yot6p"
+      }
+    },
+    {
+      "slotId": "S-05",
+      "cameraIndex": 4,
+      "assigned": true,
+      "lastTest": {
+        "at": "2026-11-09T18:11:42.511Z",
+        "ok": true,
+        "cameraIndex": 2,
+        "ms": 3,
+        "reason": null,
+        "message": null,
+        "by": "cmusqvuky000i11ny395yot6p"
+      }
+    },
+    {
+      "slotId": "S-06",
+      "cameraIndex": 5,
+      "assigned": true,
+      "lastTest": null
+    }
+  ]
+}
