@@ -3926,6 +3926,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   run is alive (a remote run survives killing its local side). EngiRent's hosting was CLOSED by the owner 11-09 (tasks disabled,
 >   DB stopped; its memory notes say do not restart). NEXT: admin full visual suite (only /overview should move: read and
 >   rebaseline deliberately), gate pages/admin-chat-moderation (LOCAL_APPS=admin), tick E7.3/E8.1, then E9.
+> 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
+>   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
+>   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
+>   Kiosk PC (desktop-plnv8vd) IS ON and reachable (`ssh unithrift-kiosk`, LAN 13 ms): bridge running the 2026-09-24 file (df3e968
+>   NOT deployed there), heartbeat fresh, COM5 present; camera_server from 2026-10-29 has NO recorder.py (the live API now sends
+>   RECORD_SLOT on every unlock; this camera server cannot record yet).
+>   **NEXT, in this order (owner 2026-11-10):**
+>   1. E10.2 on the kiosk PC: back up C:\UniThrift\bridge and C:\UniThrift\camera_server, copy the repo's infra/kiosk/
+>      unithrift_bridge.py (+ watchdog) and camera_server/{main,camera_manager,recorder,config}.py, pip install -r requirements in
+>      its venv, restart the tasks by name (UniThriftBridge, UniThriftCameraServer), verify the heartbeat advances and the camera
+>      server reconnects to the live API; then a real test capture per camera and a real recording (empty slot, owner present).
+>   2. **E8.2 Admin Lockers**: camera test button + a better layout (plan in the phase file).
+>   3. **E8.3 Admin Users**: deactivate / reactivate with reasons + a better layout (plan in the phase file; owner to confirm the
+>      open-orders/listings/wallet policy at deactivation).
+>   4. E10.1 kiosk pages, then the rest of 5D, 6, 7.
+>   Test setup now: `LOCAL_APPS=<app> npm run tunneled -- ...` (start the app first with `LOCAL_APPS=<app> npx tsx
+>   qa/scripts/local-app.ts start <app>`, not inside an `sh -c` chain); the dev API allows localhost:3000-3003 origins.
 > 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
 > finished."** State at `f83a06e`:
 > - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).

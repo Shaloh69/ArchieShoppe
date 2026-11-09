@@ -140,6 +140,43 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 - [x] **E8.1** DONE 2026-11-09 (admin full visual suite 190/190 unchanged + /overview rebaselined after reading it: only the "Waiting on you" row added, 3 clean runs; BUILT 2026-11-08: Marketplace group, overview queue row + GET /api/reports/queue (api 2/2), refund rows link to review; works 3/3; docs/decisions/admin-marketplace-nav.md) The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
       rebaselined deliberately, as in 5C M4); the overview counts open returns, penalties owed, stock reports, reported messages.
 
+- [ ] **E8.2 Admin Lockers: camera test + a better layout** (owner 2026-11-10, with a screenshot of /lockers and its slot drawer:
+      "Improve the locker page to add a button to test the Cameras also improve the layout and etc"). This lifts /lockers out of
+      "admin kept as it is" by the owner's own request (record it in docs/decisions/admin-lockers-revamp.md and the INDEX row).
+      1. API first (additive, tested): `POST /api/lockers/:slotId/camera-test` (admin only) takes one frame from the slot's camera
+         through the kiosk PC's camera_server (`requestCameraCapture(slotId, cameraIndex)`, cameraIndex = slot.cameraIndex or the
+         S-0n -> n-1 default), returns the JPEG (data URL) + cameraIndex + ms, stores NO capture row (a test, not evidence), writes
+         an audit row; 503 with reason offline/timeout/camera, 404 unknown slot, 401/403. Optional `POST /api/lockers/camera-test`
+         for all six in turn. API test with the fake camera server (as openings.spec does).
+      2. References first (rule 1/2a): `design/references/pages/admin-lockers/` with NOTES + gate.json `reuses` (template:
+         status-pill, button, modal, state-block, photo-compare, icon, theming/*), plus real references only for what the template
+         lacks (a device/camera "test" panel). Capture `review/before-*` of today's page at 390/768/1440 FIRST.
+      3. Layout (seen in the owner's screenshot): the drawer is a text box + four same-weight buttons; Lock and Unlock look alike;
+         "Unlock (Emergency)" is not marked dangerous and has no confirm; no camera at all. Rebuild: slot cards with status pill,
+         current listing, camera state and last-test thumbnail; the drawer as sections (Overview, Camera: "Test camera" +
+         the frame + camera index, Recent events, Actions with the emergency unlock as a danger action behind a confirm).
+      4. Works spec (test camera: happy with the fake camera, offline 503 shows the reason; emergency unlock needs confirm),
+         visual baselines 390/768/1440 every state, gate; the existing admin `/lockers` baseline is re-taken deliberately after
+         reading it. Then deploy, and check "Test camera" on the REAL kiosk cameras (needs E10.2's camera_server update first).
+- [ ] **E8.3 Admin Users: deactivate / reactivate with a reason + a better layout** (owner 2026-11-10, with a screenshot of /users
+      and its "User detail" drawer: "do the same but add a deactivate account and a reason for deactivation and reactivation").
+      Same lift out of "kept as it is" as E8.2 (same decision record). Today the drawer is a text box + "Verify account" + an
+      unlabelled "Toggle role"; no deactivation exists (only E3's restrictedUntilReviewAt hold, which still lets the user sign in).
+      1. Migration (additive): nullable `User.deactivatedAt`, `deactivationReason`, `deactivatedBy`; table `AccountStatusChange`
+         (userId, action DEACTIVATE|REACTIVATE, reason, adminId, createdAt) so every reason, both ways, is kept.
+      2. API (tested first): `POST /api/users/admin/:id/deactivate {reason}` and `/reactivate {reason}` (admin only; reason required,
+         5-500 chars; an admin cannot deactivate themselves or the last admin); history in GET /api/users/admin/:id (additive).
+         Enforcement: login refused for a deactivated account with a clear message; `authenticate` refuses its existing access
+         tokens; refresh refused; the kiosk code paths refuse it. Decide and record: open HELD orders / listings on sale / wallet
+         balance at deactivation (proposal: allowed, listings come off sale, orders and money stay for admin to settle; owner to
+         confirm). API tests: auth, validation, both directions, the token/refresh refusal, the last-admin guard, the audit rows.
+      3. Shop: a deactivated user sees why on the sign-in screen (its reason is admin-facing; the user sees a plain notice + how to
+         ask for review). Works + visual for that state.
+      4. Admin /users: references first (pages/admin-users, reuses the template), `review/before-*`, rebuilt drawer (identity,
+         verification, role with an explicit "Make seller / Make buyer", status with Deactivate/Reactivate behind a reason dialog,
+         the status history); a "Deactivated" pill and filter in the table. Works + visual 390/768/1440 + gate; the existing
+         admin /users baseline re-taken deliberately after reading it.
+
 ## E9 — Full test pass
 
 - [x] **E9.1** DONE 2026-11-10: API audit 363/363 (362 + cors 5/5 after allowing localhost origins on the dev API); works shop
