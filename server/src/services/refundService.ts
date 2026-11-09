@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { REASON_KINDS, listEvidence } from './refundEvidenceService';
 import { RefundStatus, OrderStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
@@ -15,6 +16,8 @@ import { MEDIA_URL_PREFIX } from '../utils/storage';
 export const requestRefundSchema = z.object({
   orderId: z.string().cuid(),
   reason: z.string().min(10).max(500),
+  // Phase 5E E11.1 (additive): what kind of problem it is. Omitted stays null, so older clients keep working.
+  reasonKind: z.enum(REASON_KINDS).optional(),
 });
 
 function determineRefundPolicy(order: { holdEndsAt: Date; createdAt: Date }) {
@@ -67,6 +70,8 @@ export async function requestRefund(buyerId: string, data: z.infer<typeof reques
         buyerRefundAmount,
         sellerFeeAmount,
         status: policy === 'DENY' ? 'DENIED' : 'REQUESTED',
+        reason: data.reason,
+        reasonKind: data.reasonKind ?? null,
       },
     });
   });
@@ -237,10 +242,12 @@ export async function getAllRefunds(page = 1, limit = 20, status?: string) {
         order: { include: { item: { select: { id: true, title: true, imageUrl: true } } } },
         buyer: { select: { id: true, fullName: true, email: true } },
         seller: { select: { id: true, fullName: true, email: true } },
+        _count: { select: { evidence: true } },
       },
     }),
   ]);
-  return { total, page, limit, refunds };
+  // Phase 5E E11.1 (additive): each row says how many photos/videos the buyer sent.
+  return { total, page, limit, refunds: refunds.map(({ _count, ...r }) => ({ ...r, evidenceCount: _count.evidence })) };
 }
 
 export async function getRefundById(refundId: string, userId: string, isAdmin: boolean) {
@@ -250,6 +257,8 @@ export async function getRefundById(refundId: string, userId: string, isAdmin: b
       order: { include: { item: true, events: { orderBy: { createdAt: 'asc' } } } },
       buyer: { select: { id: true, fullName: true, email: true } },
       seller: { select: { id: true, fullName: true, email: true } },
+      // Phase 5E E11.1 (additive): the buyer's photos and videos.
+      evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } },
     },
   });
   if (!refund) throw Object.assign(new Error('Refund not found'), { status: 404 });
@@ -413,7 +422,11 @@ export async function getRefundReview(refundId: string) {
       processedAt: refund.processedAt,
       returnDeadline: new Date(refund.requestedAt.getTime() + windowHours * 3600_000),
       windowHours,
+      // Phase 5E E11.1 (additive): why the buyer asked.
+      reason: refund.reason,
+      reasonKind: refund.reasonKind,
     },
+    evidence: await listEvidence(refund.id),
     order: {
       id: refund.order.id,
       status: refund.order.status,

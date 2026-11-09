@@ -373,10 +373,44 @@ model Refund {
   adminNotes          String?      @db.Text
   requestedAt         DateTime     @default(now())
   processedAt         DateTime?
+  // Phase 5E E11.1 (docs/decisions/refund-reason-and-evidence.md): the buyer's reason (required since Phase 0 but kept only in
+  // the audit log until now), its kind, and the buyer's photos and videos.
+  reason              String?             @db.VarChar(500)
+  reasonKind          RefundReasonKind?
+  evidence            RefundEvidence[]
 
   @@index([buyerId])
   @@index([status])
   @@map("refunds")
+}
+
+enum RefundReasonKind {
+  NOT_AS_DESCRIBED
+  DAMAGED
+  WRONG_ITEM
+  MISSING_PARTS
+  CHANGED_MIND
+  OTHER
+}
+
+enum RefundEvidenceKind {
+  PHOTO
+  VIDEO
+}
+
+model RefundEvidence {
+  id           String             @id @default(cuid())
+  refundId     String
+  refund       Refund             @relation(fields: [refundId], references: [id], onDelete: Cascade)
+  kind         RefundEvidenceKind @default(PHOTO)
+  url          String             @db.VarChar(500)
+  mimeType     String?            @db.VarChar(100)
+  bytes        Int?
+  uploadedById String
+  createdAt    DateTime           @default(now())
+
+  @@index([refundId])
+  @@map("refund_evidence")
 }
 
 model CameraCapture {

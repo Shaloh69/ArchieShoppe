@@ -2,7 +2,9 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { notify } from '../services/notificationService';
+import multer from 'multer';
 import * as refundService from '../services/refundService';
+import * as refundEvidence from '../services/refundEvidenceService';
 
 const router = Router();
 
@@ -46,6 +48,25 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
   await notify({ userId: refund.sellerId, kind: 'REFUND_REQUESTED', title: 'A buyer asked for a refund',
     body: 'An admin will review it. Nothing changes in your wallet until it is decided.', href: `/orders/${refund.orderId}` });
   res.status(201).json({ refund });
+});
+
+/**
+ * POST /api/refunds/:id/evidence (Phase 5E E11.1, additive): the buyer's photos and videos, multipart field `files` (up to 3 per
+ * refund, while it is open). docs/decisions/refund-reason-and-evidence.md.
+ */
+const evidenceUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: refundEvidence.MAX_VIDEO_BYTES, files: refundEvidence.MAX_EVIDENCE },
+  fileFilter: (_req, file, cb) => {
+    if (refundEvidence.EVIDENCE_TYPES[file.mimetype]) cb(null, true);
+    else cb(Object.assign(new Error('Only photos (jpg, png, webp) and videos (mp4, webm, mov) can be added'), { status: 400 }));
+  },
+});
+
+router.post('/:id/evidence', authenticate, evidenceUpload.array('files', refundEvidence.MAX_EVIDENCE), async (req: AuthRequest, res: Response) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  const evidence = await refundEvidence.addEvidence(req.params.id, req.user!.userId, files);
+  res.status(201).json({ evidence });
 });
 
 router.post('/:id/process', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

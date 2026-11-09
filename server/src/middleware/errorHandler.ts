@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { Prisma } from '@prisma/client';
+import { MulterError } from 'multer';
 import { log } from '../utils/logger';
 
 export function errorHandler(
@@ -13,6 +14,14 @@ export function errorHandler(
     res.status(400).json({
       message: 'Validation error',
       errors: err.flatten().fieldErrors,
+    });
+    return;
+  }
+
+  // An upload over its size or count limit is the sender's mistake, not a server error (was a 500 for every upload route).
+  if (err instanceof MulterError) {
+    res.status(err.code === 'LIMIT_FILE_SIZE' ? 413 : 400).json({
+      message: err.code === 'LIMIT_FILE_SIZE' ? 'That file is too large' : err.code === 'LIMIT_FILE_COUNT' || err.code === 'LIMIT_UNEXPECTED_FILE' ? 'Too many files, or a file in the wrong field' : err.message,
     });
     return;
   }
