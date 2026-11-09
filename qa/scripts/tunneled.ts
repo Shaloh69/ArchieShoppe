@@ -20,7 +20,8 @@
  */
 
 import { execFileSync, spawn, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
 
@@ -51,18 +52,24 @@ async function main() {
   const LOCAL_PORTS: Record<string, number> = { shop: 3000, admin: 3002, kiosk: 3003 };
   const localApps = (process.env.LOCAL_APPS ?? '').split(',').filter(Boolean);
   const forwards = FORWARDS.filter(([l]) => !localApps.some((a) => LOCAL_PORTS[a] === l));
-  const tunnelPid = () => {
-    const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8' });
-    const line = out.split('\n').find((l) => /^\s*TCP\s+127\.0\.0\.1:3309\s+\S+\s+LISTENING/.test(l));
-    return line ? Number(/LISTENING\s+(\d+)/.exec(line)![1]) : null;
-  };
-  const old = tunnelPid();
-  if (old) spawnSync('taskkill', ['/PID', String(old), '/T', '/F']); // our own ssh tunnel, found by the port it holds here
+  // Every earlier tunnel of ours goes first: the PID recorded when it was started, plus any process listening on one of the
+  // forwarded ports in EITHER address family (2026-11-09: an IPv4-only lookup missed one, and its 127.0.0.1:3000 listener kept
+  // taking the shop's traffic to the server). Local apps' own ports are left alone.
+  const pidFile = path.join(tmpdir(), 'unithrift-tunnel.pid');
+  const stale = new Set<number>();
+  if (existsSync(pidFile)) stale.add(Number(readFileSync(pidFile, 'utf8').trim()));
+  const tunnelPorts = FORWARDS.map(([l]) => l).filter((l) => !localApps.some((a) => LOCAL_PORTS[a] === l));
+  for (const line of execFileSync('netstat', ['-ano'], { encoding: 'utf8' }).split('\n')) {
+    const m = /^\s*TCP\s+\S*[:\]](\d+)\s+\S+\s+LISTENING\s+(\d+)/.exec(line);
+    if (m && tunnelPorts.includes(Number(m[1]))) stale.add(Number(m[2]));
+  }
+  for (const pid of stale) if (pid > 0) spawnSync('taskkill', ['/PID', String(pid), '/T', '/F']);
   for (let i = 0; i < 10 && (await listening(3309)); i++) await new Promise((r) => setTimeout(r, 500));
   {
     const args = [...SSH_OPTS, '-o', 'ExitOnForwardFailure=yes', '-N', ...forwards.flatMap(([l, r]) => ['-L', `${l}:127.0.0.1:${r}`]), HOST];
     const child = spawn('ssh', args, { detached: true, stdio: 'ignore', windowsHide: true });
     child.unref();
+    writeFileSync(pidFile, String(child.pid));
     for (let i = 0; i < 30 && !(await listening(3309)); i++) await new Promise((r) => setTimeout(r, 1000));
     if (!(await listening(3309))) {
       console.error('tunneled: the tunnel did not come up (is something local already on 3000-3003 or 3309?)');
