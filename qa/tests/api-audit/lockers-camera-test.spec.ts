@@ -115,6 +115,37 @@ test('with the camera: the frame comes back as a JPEG data URL from the default 
   }
 });
 
+test('assigning a camera (the Lockers page Settings): admin only, validated, audited both ways, and every capture path uses it', async ({ api, buyer, world }) => {
+  const admin = await world.asAdmin();
+  const slot = await db().lockerSlot.findUniqueOrThrow({ where: { slotId: 'S-05' } });
+  const patch = (slotId: string, data: unknown, headers?: Record<string, string>) => api.patch(`/api/lockers/camera-assignments/${slotId}`, { headers, data });
+  expect((await patch('S-05', { cameraIndex: 2 })).status()).toBe(401);
+  expect((await patch('S-05', { cameraIndex: 2 }, buyer.headers)).status()).toBe(403);
+  for (const cameraIndex of [-1, 1.5, 'left']) expect((await patch('S-05', { cameraIndex }, admin)).status(), `cameraIndex ${cameraIndex}`).toBe(400);
+  expect((await patch('S-99', { cameraIndex: 2 }, admin)).status()).toBe(404);
+
+  const since = new Date(Date.now() - 1000);
+  const cam = await fakeCamera('image');
+  try {
+    await db().lockerSlot.update({ where: { slotId: 'S-05' }, data: { cameraIndex: null } });
+    const set = await patch('S-05', { cameraIndex: 2 }, admin);
+    expect(set.status(), await set.text()).toBe(200);
+    expect((await set.json()).slot).toEqual({ slotId: 'S-05', cameraIndex: 2 });
+    expect(await (await api.post('/api/lockers/S-05/camera-test', { headers: admin })).json()).toMatchObject({ cameraIndex: 2, assigned: true });
+
+    // Back to the default: null, and the test goes to camera 4 again.
+    expect((await (await patch('S-05', { cameraIndex: null }, admin)).json()).slot).toEqual({ slotId: 'S-05', cameraIndex: null });
+    expect(await (await api.post('/api/lockers/S-05/camera-test', { headers: admin })).json()).toMatchObject({ cameraIndex: 4, assigned: false });
+
+    const rows = await db().auditLog.findMany({ where: { type: 'LOCKER', action: 'CAMERA_ASSIGNED', entity: 'S-05', createdAt: { gte: since } }, orderBy: { createdAt: 'asc' } });
+    expect(rows.map((r: any) => r.metadata)).toEqual([{ from: null, to: 2 }, { from: 2, to: null }]);
+    expect(rows.every((r: any) => r.actor !== 'SYSTEM')).toBe(true);
+  } finally {
+    await cam.close();
+    await db().lockerSlot.update({ where: { slotId: 'S-05' }, data: { cameraIndex: slot.cameraIndex } });
+  }
+});
+
 test('the camera fails or does not answer: 503 with reason camera, audited with the message', async ({ api, world }) => {
   const admin = await world.asAdmin();
   const cam = await fakeCamera('error');

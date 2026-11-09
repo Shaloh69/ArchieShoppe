@@ -1,0 +1,23 @@
+{
+  "app": "admin",
+  "target": "/lockers",
+  "existingRoute": "/lockers",
+  "waitFor": "[data-lockers=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-openings",
+    "pages/admin-subscriptions",
+    "components/photo-compare",
+    "elements/status-pill",
+    "components/modal",
+    "elements/button",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/imagery",
+    "theming/iconography"
+  ],
+  "fixtures": []
+}

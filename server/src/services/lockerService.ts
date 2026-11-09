@@ -93,12 +93,21 @@ export async function getCameraAssignments() {
   return Object.fromEntries(slots.map((s) => [s.slotId, s.cameraIndex]));
 }
 
-export async function updateCameraAssignment(slotId: string, cameraIndex: number | null) {
-  return prisma.lockerSlot.update({
+/**
+ * Which camera watches a locker (null = the kiosk default S-0n -> n-1, utils/slotCamera.ts). Returns null for an unknown
+ * locker. Since 2026-11-10 (E8.2, assigned from the admin Lockers page) every change is audited: LOCKER / CAMERA_ASSIGNED with
+ * the old and new index and who set it.
+ */
+export async function updateCameraAssignment(slotId: string, cameraIndex: number | null, actorId?: string) {
+  const before = await prisma.lockerSlot.findUnique({ where: { slotId }, select: { cameraIndex: true } });
+  if (!before) return null;
+  const slot = await prisma.lockerSlot.update({
     where: { slotId },
     data: { cameraIndex },
     select: { slotId: true, cameraIndex: true },
   });
+  if (actorId) await createAuditLog('LOCKER', actorId, slotId, 'CAMERA_ASSIGNED', { from: before.cameraIndex, to: cameraIndex });
+  return slot;
 }
 
 export async function updateSubscriptionPlan(id: string, data: { price?: number; name?: string }) {

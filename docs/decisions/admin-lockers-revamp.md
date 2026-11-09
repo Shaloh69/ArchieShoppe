@@ -23,6 +23,12 @@ admin page keeps its look.
     reason, message}`. `GET /api/lockers/camera-status` (admin) reads the latest per locker as its "last test", beside the camera
     service's state (online, last seen, the cameras it detected) and each locker's camera index.
   - No "test all six" endpoint: the page tests them one after another (one capture at a time is what the kiosk PC does anyway).
+- **Assigning a camera (owner 2026-11-10, mid-session: "no camera is assigned to a locker? how do i assign? add that to the Locker
+  Settings also"):** the route existed (`PATCH /api/lockers/camera-assignments/:slotId`, Phase 4) with no page calling it. It is
+  now the Settings section of each locker's panel on /lockers: pick a camera or "Default", Test it (camera-test with
+  `cameraIndex`), then save. Additive on the route: every change audited (`LOCKER` / `CAMERA_ASSIGNED`, `{from, to}`, the admin),
+  404 for an unknown locker (was a Prisma error), a non-integer index is a 400 (was a 500). Response shape unchanged. The admin
+  /settings page keeps its look (admin pages not revamped).
 - **Which camera:** one rule for every capture, recording and test (`server/src/utils/slotCamera.ts`): the admin-assigned index,
   else S-0n -> camera n-1 (the kiosk's default, matched by eye to the six cameras on 2026-11-10). Found on the way: the live DB has
   no index assigned on any locker, and recordings used only the assigned one, so no live opening had ever been recorded (fixed in

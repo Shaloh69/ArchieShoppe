@@ -52,11 +52,15 @@ router.patch(
   async (req: AuthRequest, res: Response) => {
     const { cameraIndex } = req.body;
     const idx = cameraIndex === null || cameraIndex === undefined ? null : Number(cameraIndex);
-    if (idx !== null && (isNaN(idx) || idx < 0)) {
+    if (idx !== null && (!Number.isInteger(idx) || idx < 0)) {
       res.status(400).json({ message: 'cameraIndex must be a non-negative integer or null' });
       return;
     }
-    const slot = await lockerService.updateCameraAssignment(req.params.slotId, idx);
+    const slot = await lockerService.updateCameraAssignment(req.params.slotId, idx, req.user!.userId);
+    if (!slot) {
+      res.status(404).json({ message: 'Locker not found' });
+      return;
+    }
     res.json({ slot });
   },
 );
