@@ -3926,6 +3926,35 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   run is alive (a remote run survives killing its local side). EngiRent's hosting was CLOSED by the owner 11-09 (tasks disabled,
 >   DB stopped; its memory notes say do not restart). NEXT: admin full visual suite (only /overview should move: read and
 >   rebaseline deliberately), gate pages/admin-chat-moderation (LOCAL_APPS=admin), tick E7.3/E8.1, then E9.
+> 0h. **SESSION 15 (2026-11-10, owner asleep from ~05:00: "finish despite of context").** DONE and GATED (all PASS 9/9):
+>   pages/admin-lockers (E8.2: camera test + camera assignment in each locker's Settings + bank/panel layout), pages/admin-users
+>   (E8.3: deactivate / reactivate / complete delete with reasons, owner's policy recorded), pages/shop-auth-login (deactivated
+>   notice), pages/admin-refund-id, pages/shop-refunds-new, pages/shop-history, pages/shop-wallet (E11.1 refund reason + kind +
+>   buyer photos/videos; E11.2 refusal reasons reach the user), pages/shop-listings (E8.4 Edit listing + Add stock on a single unit),
+>   pages/shop-penalties, pages/admin-penalties (E11.6 penalty evidence). Full API audit 394/394 serial.
+>   E10.2 (kiosk PC): bridge df3e968 + camera_server (recorder.py) deployed, backups C:/UniThrift/backups/20261110-0144; all six
+>   cameras captured, a 10 s recording 99 frames; FOUND + fixed: live slots have no cameraIndex, so no opening was ever recorded
+>   (1b309a0, default S-0n -> n-1). Migrations this session (dev applied, diff empty): 20261110120000_account_deactivation,
+>   20261110140000_refund_reason_evidence (backfill 202/219), 20261110150000_topup_decision_note.
+>   Live DB backup unithrift_2026-11-10_0656.sql (996,192 bytes, 29 CREATE TABLE, mirrored to D:). DEPLOY of 18a85bf: see 0i.
+>   LESSONS: (1) never edit ANY file under the apps while a gate runs: step 7 refuses tracked changes, a hot reload breaks step 6,
+>   and an untracked .tsx is still compiled by steps 8-9; (2) after `dev:sync` of server files, restart UniThriftDevApi by task name:
+>   ts-node-dev missed a synced orderService edit; (3) start local apps only AFTER a `LOCAL_APPS=... npm run tunneled` has rebuilt the
+>   tunnel without their ports (an old tunnel's 127.0.0.1:3000 forward made the shop exit on start); (4) `-g "/lockers"` under Git
+>   Bash needs MSYS_NO_PATHCONV=1.
+>   OWED / NEXT (phases/PHASE-5E E11, in order): E11.3 listing photos (3+) + optional video (docs/decisions/listing-photos-video.md:
+>   contract change, world.listItem + kiosk fixtures must attach 3 photos, new components/media-gallery needs 2 real checked refs),
+>   E11.4 admin listing review with evidence + reject reason, E11.5 student-ID verification with evidence, then Batch B (missing
+>   shop/admin pages, account settings, feedback, review moderation, health panel) and Batch C (kiosk). E10.2 still owes the live
+>   end-to-end recording (unlock an empty slot from admin /lockers after the deploy; check the clip on /openings) and "Test camera"
+>   on the real cameras from the live admin. Security note for the owner: adminOnly trusts the token's role, so a demoted admin keeps
+>   admin rights until the access token expires (pre-existing; not changed).
+> 0i. **DEPLOYED 2026-11-10 ~07:00: 960a2192 -> 18a85bf** (deploy.ps1 -Branch redesign/phase-5d-full-redesign; server, shop, admin,
+>   kiosk built and restarted). Verified live: health 200; 15 migrations, "Database schema is up to date"; new routes answer 401
+>   (camera-status, refund evidence, PATCH item, deactivate, penalties/mine); refund reasons backfilled 7/7; live checkout clean.
+>   FOR THE OWNER (needs a live admin session, which this session does not have): on the live admin /lockers, pick an EMPTY locker,
+>   press "Test camera" (a real frame from the kiosk camera), then "Emergency unlock" (confirm), close the door, and check /openings:
+>   the opening should show a recording within a minute or two. That closes E10.2's live end-to-end recording.
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
