@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { frozenWallet, shotTop as shot, test, withState, type PageState } from '../_redesign';
+import { frozenWallet, shotTop as shot, test, withState, type PageState, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-listings (Phase 5D): signed out, populated / empty / error / loading, a status tab, the drop-off code opened and the
@@ -23,6 +23,7 @@ for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
     await frozenWallet(page);
     await withState(page, 'shop/pages/listings', state, REQ);
     await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+    await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
     await page.locator(ready(state === 'error' ? 'failed' : state === 'loading' ? 'loading' : 'ready')).waitFor({ timeout: 30_000 });
     await shot(page, `shop-listings-${state}`);
   });

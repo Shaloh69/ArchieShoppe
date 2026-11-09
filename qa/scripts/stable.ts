@@ -11,6 +11,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
+import { resetDevServer } from './_reset';
 import { createHash } from 'node:crypto';
 import { existsSync, readdirSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
@@ -53,6 +54,7 @@ export function runStable(item: Item, runs = 3): { ok: boolean; report: string }
   const lines = [`baselines: ${start.size} files in ${path.relative(REPO, baselineDir(item)).replace(/\\/g, '/')}`];
   let ok = true;
   for (let i = 1; i <= runs; i++) {
+    resetDevServer(item.app); // server dev stack: under the 3 GB cap before each run (qa/scripts/_reset.ts)
     const t0 = Date.now();
     const res = spawnSync(
       'npx',

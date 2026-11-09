@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState, type PageState } from '../_redesign';
+import { shot, test, withState, type PageState, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-sell (Phase 5D): signed out, buyer gate, details, field errors, plan, review, created, plans error and loading,
@@ -122,7 +122,12 @@ test('sell created', { tag: '@pages/shop-sell' }, async ({ page }) => {
 for (const state of ['error', 'loading'] as PageState[]) {
   test(`sell plans ${state}`, { tag: '@pages/shop-sell' }, async ({ page }) => {
     await asSeller(page, state);
+    await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
     await page.locator(ready(state === 'error' ? 'failed' : 'loading')).waitFor({ timeout: 30_000 });
+    // data-sell-ready is also "loading" while the SESSION loads (the auth gate's own value), before the form exists. The state
+    // captured is "signed in, plans still loading": wait for the stepper (rendered only for a seller) so the shot cannot win
+    // the race against sign-in. It lost it on the server dev stack (2026-11-09), never locally, by timing alone.
+    await page.locator('[data-sell-stepper]').waitFor({ timeout: 30_000 });
     await snap(page, `shop-sell-${state}`);
   });
 }

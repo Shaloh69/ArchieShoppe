@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { loginAs } from '../../_visual-helpers';
-import { shotTop as shot, test } from '../_redesign';
+import { shotTop as shot, test, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-penalties (Phase 5E E3.3, NEW, from the template): signed out, loading, failed, nothing owed, owed (with the banner
@@ -52,6 +52,7 @@ async function serve(page: Page, body: 'loading' | 'error' | object) {
 
 async function open(page: Page, state: string) {
   await page.goto(PENALTIES, { waitUntil: 'load', timeout: 60_000 });
+  await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
   await page.locator(`[data-penalties-ready="${state}"]`).waitFor({ timeout: 30_000 });
 }
 

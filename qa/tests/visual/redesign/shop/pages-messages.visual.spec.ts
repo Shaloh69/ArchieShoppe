@@ -1,6 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { loginAs } from '../../_visual-helpers';
-import { shotTop as shot, test } from '../_redesign';
+import { shotTop as shot, test, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-messages (Phase 5E E7.2, NEW, from the template + components/chat-thread): signed out, loading, failed, empty, the
@@ -83,6 +83,7 @@ async function serve(page: Page, threads: Respond, conversation: 'ok' | 'forbidd
 
 async function open(page: Page, query: string, state: string) {
   await page.goto(`/messages${query}`, { waitUntil: 'load', timeout: 60_000 });
+  await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
   await page.locator(`[data-messages-ready="${state}"]`).waitFor({ timeout: 30_000 });
   if (query.includes('thread=')) await page.locator('[data-messages-thread]:not([data-messages-thread="loading"])').waitFor({ timeout: 30_000 });
 }

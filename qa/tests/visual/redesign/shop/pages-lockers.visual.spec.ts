@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { loginAs } from '../../_visual-helpers';
-import { shotTop as shot, test } from '../_redesign';
+import { shotTop as shot, test, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-lockers (Phase 5E E2.3, NEW, from the template): signed out, loading, failed, empty, populated (an empty locker, one
@@ -57,6 +57,7 @@ async function serve(page: Page, mine: 'loading' | 'error' | object[]) {
 
 async function open(page: Page, state: string) {
   await page.goto(LOCKERS, { waitUntil: 'load', timeout: 60_000 });
+  await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
   await page.locator(`[data-lockers-ready="${state}"]`).waitFor({ timeout: 30_000 });
 }
 

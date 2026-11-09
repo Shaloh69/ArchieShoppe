@@ -1,6 +1,6 @@
 # Gate: components/chat-thread
 
-2026-11-08T10:32:52.935Z, at 50c77d9 + uncommitted changes. Verdict: **FAIL**
+2026-11-08T11:19:48.216Z, at f4fd90e + uncommitted changes. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -32,55 +32,59 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/shop/components-chat-thread.works.spec.ts --project=works-shop --reporter=line (12 s)
+npx playwright test qa/tests/works/shop/components-chat-thread.works.spec.ts --project=works-shop --reporter=line (18 s)
 Running 2 tests using 1 worker
 [1/2] [works-shop] › qa\tests\works\shop\components-chat-thread.works.spec.ts:27:5 › send, the empty guard and the code warning
 [2/2] [works-shop] › qa\tests\works\shop\components-chat-thread.works.spec.ts:64:5 › live delivery, report and block
-  2 passed (9.8s)
+  2 passed (15.5s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
 baselines: 6 files in design/baselines/redesign/shop/components-chat-thread.visual.spec.ts
-run 1: PASS in 8 s (3 passed (6.8s))
-run 2: PASS in 6 s (3 passed (4.6s))
+run 1: PASS in 8 s (3 passed (6.7s))
+run 2: PASS in 7 s (3 passed (4.9s))
 run 3: PASS in 6 s (3 passed (4.6s))
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (1284 s)
-[685/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
-[686/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
-[687/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
-[688/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
-  3 failed
-    [rd-shop-390] › qa\tests\visual\redesign\shop\pages-messages.visual.spec.ts:104:7 › messages open @pages/shop-messages 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-messages.visual.spec.ts:104:7 › messages open @pages/shop-messages 
-    [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-messages.visual.spec.ts:104:7 › messages open @pages/shop-messages 
-  4 flaky
-    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-refunds-new.visual.spec.ts:58:5 › refund ready @pages/shop-refunds-new 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\pages-refunds-new.visual.spec.ts:66:5 › refund field error @pages/shop-refunds-new 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography 
-    [rd-shop-768] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery 
+npx playwright test --project=visual-shop --project=rd-shop-390 --project=rd-shop-768 --project=rd-shop-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (953 s)
+[669/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:43:7 › wallet activity loading @pages/shop-wallet
+[670/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet topup tab @pages/shop-wallet
+[671/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\pages-wallet.visual.spec.ts:52:7 › wallet cashout tab @pages/shop-wallet
+[672/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-empty-state-art.visual.spec.ts:9:5 › empty-state art harness @sprites/empty-state-art
+[673/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:10:5 › icon set harness @sprites/icon-set
+[674/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-icon-set.visual.spec.ts:17:5 › icon set copy cell states @sprites/icon-set
+[675/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-mascot.visual.spec.ts:9:5 › mascot harness @sprites/mascot
+[676/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\sprites-onboarding-art.visual.spec.ts:9:5 › onboarding art harness @sprites/onboarding-art
+[677/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-iconography.visual.spec.ts:10:5 › iconography harness @theming/iconography
+[678/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-imagery.visual.spec.ts:11:5 › imagery harness @theming/imagery
+[679/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-palette.visual.spec.ts:9:5 › palette harness @theming/palette
+[680/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-spacing-radius-shadow.visual.spec.ts:9:5 › spacing-radius-shadow harness @theming/spacing-radius-shadow
+[681/681] [rd-shop-1440] › qa\tests\visual\redesign\shop\theming-typography.visual.spec.ts:9:5 › typography harness @theming/typography
   4 skipped
-  670 passed (21.4m)
+  677 passed (15.9m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (19 s)
+npx tsc --noEmit -p . (14 s)
 
-npx tsc --noEmit -p . (8 s)
+npx tsc --noEmit -p . (4 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (106 s)
+npx next build (36 s)
+├ ○ /lockers                              4.8 kB         180 kB
+├ ○ /messages                            8.65 kB         184 kB
+├ ○ /penalties                           4.46 kB         183 kB
+├ ○ /profile                             4.57 kB         178 kB
 ├ ○ /refunds/new                         4.95 kB         179 kB
 ├ ○ /sell                                5.19 kB         185 kB
 ├ ○ /wallet                              1.81 kB         192 kB
@@ -92,8 +96,4 @@ npx next build (106 s)
   └ other shared chunks (total)          2.38 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-(node:29740) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///D:/Projects-Shem/Thesis/2026/ArchieShoppe/client/shop/hero.ts?id=1794133899470 is not specified and it doesn't parse as CommonJS.
-Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to D:\Projects-Shem\Thesis\2026\ArchieShoppe\client\shop\package.json.
-(Use `node --trace-warnings ...` to show where the warning was created)
 ```

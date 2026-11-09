@@ -68,6 +68,16 @@ export async function shot(page: Page, name: string, opts: { fullPage?: boolean;
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 }
 
+/**
+ * Shop: wait until the account has loaded (the nav's account skeleton is gone). Nine shop pages put the auth gate's own value
+ * into their ready marker (`gate = authLoading ? "loading" : ...`), so `[data-…-ready="loading"]` also matches the moment
+ * before sign-in finishes, when the page is a bare skeleton. A signed-in "loading" capture must wait for this first, or it
+ * races sign-in: it won locally by timing alone and lost on the server dev stack (2026-11-09: sell, listings, wallet).
+ */
+export async function accountLoaded(page: Page) {
+  await page.locator('[data-nav-skeleton]').first().waitFor({ state: 'detached', timeout: 30_000 });
+}
+
 export type PageState = 'loading' | 'empty' | 'error' | 'populated';
 
 /**

@@ -30,6 +30,7 @@ import path from 'node:path';
 import { imageSize } from './capture-reference';
 import { IMAGE_EXT, listRefs, parseItem, readGate, REPO, VIEWPORTS, vpName, type Item } from './_item';
 import { runStable, visualProjects } from './stable';
+import { resetDevServer } from './_reset';
 
 type Result = { name: string; ok: boolean | null; detail: string };
 
@@ -171,6 +172,7 @@ function main() {
     process.exit(bad.length ? 1 : 0);
   }
 
+  resetDevServer(item.app);
   add(
     existsSync(item.worksSpec)
       ? run('5 works', 'npx', ['playwright', 'test', path.relative(REPO, item.worksSpec).replace(/\\/g, '/'), `--project=works-${item.app}`, '--reporter=line'])
@@ -184,6 +186,7 @@ function main() {
   // gated harness each time (avatar, button + select, iconography), each passing alone: dev-server
   // load, not a regression. A real regression fails both tries; a retried pass is printed as
   // "flaky" with its name in GATE.md. The item's own set (step 6) stays strict: 3 runs, no retry.
+  resetDevServer(item.app);
   add(
     run('7 suite', 'npx', ['playwright', 'test', `--project=visual-${item.app}`, ...visualProjects(item), '--update-snapshots=none', '--reporter=line', '--workers=2', '--retries=1']),
   );

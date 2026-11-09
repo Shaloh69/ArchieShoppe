@@ -65,7 +65,15 @@ Logs: `E:\UniThrift\logs\dev-{api,shop,admin,kiosk,mysql}.log`.
 1. `npm run dev:server -- start db api shop` (only what the task needs; `status` shows ports, memory, free RAM).
 2. Edit here, then `npm run dev:sync` before every test run (the working tree, uncommitted and untracked files
    included, goes to `refs/sync/wip` in the dev checkout and is checked out there; only changed files reload).
-3. Tests: `DEV_REMOTE=1 npx playwright test ...` (or `DEV_REMOTE=1 npm run gate -- <item>`). The config loads the
+3. Tests, PREFERRED: `npm run on-server -- npm run gate -- <item>` or `npm run on-server -- npx playwright test ...`:
+   syncs, runs on the server against 127.0.0.1, and writes back every tracked file the run changed (GATE.md, review
+   captures, baselines), unstaged. Playwright 1.62.1 and Chromium live in the dev checkout (browsers in
+   `E:\UniThrift\pw-browsers`). Measured 2026-11-09: when Tailscale falls back to a DERP relay (hkg, ~200 ms, low
+   bandwidth; "direct connection not established"), a warm `next dev` /sell took 42-72 s to load from here and a gate
+   timed out in its 30 s waits; on the server the same spec ran in 1.9 min. Pixel parity: 31 of 33 pages-sell baselines
+   taken on the dev machine matched on the server; the other 2 were a spec race (fixed). It also keeps Chromium's memory
+   off the dev machine.
+   Alternative, for a direct link only: `DEV_REMOTE=1 npx playwright test ...` (or `DEV_REMOTE=1 npm run gate -- <item>`). The config loads the
    gitignored `.env.devserver` (URLs, `DATABASE_URL` with the dev DB password, `PW_WEB_SERVERS=none`) and tells
    Chromium to treat the dev origins as secure contexts (clipboard, `crypto.randomUUID`).
    The works helper accepts exactly one non-loopback DB: the dev server's 31014.

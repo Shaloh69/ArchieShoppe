@@ -1,5 +1,5 @@
 import { loginAs } from '../../_visual-helpers';
-import { shotTop as shot, test, withState, type PageState } from '../_redesign';
+import { shotTop as shot, test, withState, type PageState, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-wallet (Phase 5D): signed out, activity (populated / empty / error / loading), Top up tab, Cash out tab, at every shop
@@ -42,6 +42,7 @@ test('wallet signed out', { tag: '@pages/shop-wallet' }, async ({ page }) => {
 for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
   test(`wallet activity ${state}`, { tag: '@pages/shop-wallet' }, async ({ page }) => {
     await open(page, state);
+    await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
     await page.locator(`[data-wallet-ready="${state === 'error' ? 'error' : state === 'loading' ? 'loading' : 'ready'}"]`).waitFor({ timeout: 30_000 });
     if (state === 'populated' || state === 'empty') await page.locator('[data-ledger-count], [data-wallet-state="empty"]').first().waitFor({ timeout: 15_000 });
     await shot(page, `shop-wallet-activity-${state}`);

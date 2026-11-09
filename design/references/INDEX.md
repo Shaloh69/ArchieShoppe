@@ -77,7 +77,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | tutorial | How-it-works modal | `components/tutorial/` | [x] | [x] | [x] | [x] |
 | connection-banner | Offline banner | `components/connection-banner/` | [x] | [x] | [x] | [x] |
 | seller-banner | Become-a-seller prompt | `components/seller-banner/` | [x] | [x] | [x] | [x] |
-| chat-thread | Listing chat: the conversation (bubbles, day breaks, removed/reported states), the composer with the code warning, the conversation list row with its unread count (Phase 5E E7.2; /api/chat, /ws/chat) | `components/chat-thread/` | [ ] | [ ] | [ ] | [ ] |
+| chat-thread | Listing chat: the conversation (bubbles, day breaks, removed/reported states), the composer with the code warning, the conversation list row with its unread count (Phase 5E E7.2; /api/chat, /ws/chat) | `components/chat-thread/` | [x] | [x] | [x] | [x] |
 
 ## template / sprites
 

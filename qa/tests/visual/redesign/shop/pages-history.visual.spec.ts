@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAs } from '../../_visual-helpers';
-import { shotTop as shot, test, withState, type PageState } from '../_redesign';
+import { shotTop as shot, test, withState, type PageState, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-history (Phase 5D): signed out, purchases (populated / empty / error / loading) and sales, at every shop viewport with
@@ -35,6 +35,7 @@ for (const state of ['populated', 'empty', 'error', 'loading'] as PageState[]) {
     await frozenMe(page);
     await withState(page, 'shop/pages/history', state, { '/api/orders/my/purchases?limit=50': 'purchases' });
     await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await accountLoaded(page); // the marker reads "loading" before sign-in too (_redesign.ts)
     await page.locator(`[data-orders-ready="${state === 'error' ? 'failed' : state === 'loading' ? 'loading' : 'ready'}"]`).waitFor({ timeout: 30_000 });
     await shot(page, `shop-history-purchases-${state}`);
   });
