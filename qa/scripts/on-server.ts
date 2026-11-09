@@ -78,10 +78,11 @@ console.log(`on-server: exit ${code} after ${Math.round((Date.now() - t0) / 1000
 // 3. Bring back what the run changed in tracked (or new, not ignored) files.
 const result = execFileSync(
   'ssh',
-  [HOST, `Set-Location ${DEV_DIR}; git add -A 2>$null; $t = git write-tree; git commit-tree $t -p ${synced} -m on-server-result`],
+  [HOST, `Set-Location ${DEV_DIR}; git add -A 2>$null; $t = git write-tree; $c = git commit-tree $t -p ${synced} -m on-server-result; git update-ref refs/sync/result $c; $c`],
   { encoding: 'utf8' },
 ).trim().split(/\s+/).pop()!;
-git(['fetch', '--quiet', `${HOST}:${DEV_DIR}`, result]);
+// A bare hash cannot be fetched ("unadvertised object"): it is fetched through the ref it was just given.
+git(['fetch', '--quiet', `${HOST}:${DEV_DIR}`, 'refs/sync/result']);
 const changed = git(['diff', '--name-only', '--no-renames', synced, result]).split('\n').filter(Boolean);
 const deleted = new Set(git(['diff', '--name-only', '--no-renames', '--diff-filter=D', synced, result]).split('\n').filter(Boolean));
 const written = changed.filter((f) => !deleted.has(f));

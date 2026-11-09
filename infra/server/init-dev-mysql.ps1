@@ -28,7 +28,10 @@ if ($exists -eq $Name) {
         -v unithrift-mysql-dev-data:/var/lib/mysql `
         -e "MYSQL_ROOT_PASSWORD=$RootPassword" -e MYSQL_DATABASE=unithrift `
         -e MYSQL_USER=unithrift -e "MYSQL_PASSWORD=$AppPassword" `
-        mysql:8.0 | Out-Null
+        mysql:8.0 --innodb-flush-log-at-trx-commit=2 --sync-binlog=0 | Out-Null
+    # Durability relaxed for the DEV database only (2026-11-09): on Docker's virtual disk here each fsync'd commit took
+    # ~1.4 s (works specs timed out; a 13 MB dump took ~25 min); with these two it is ~6 ms. A crash loses at most the last
+    # second of test data. Never on the live unithrift-mysql. (The running container got them by SET PERSIST.)
     if ($LASTEXITCODE -ne 0) { throw "docker run failed" }
     Write-Output "$Name created; waiting for it to accept connections"
 }

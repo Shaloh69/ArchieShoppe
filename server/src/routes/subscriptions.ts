@@ -22,7 +22,10 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
 });
 
 router.post('/admin/expire-overdue', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
-  res.json(await subs.expireOverdue());
+  // releasedItemIds (additive, E9 follow-up): listings that left a locker nothing entitled them to any more.
+  const expired = await subs.expireOverdue();
+  const { releasedItemIds } = await subs.releaseStrandedSlots();
+  res.json({ ...expired, releasedItemIds });
 });
 
 router.post('/admin/:id/extend', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

@@ -2,7 +2,7 @@ import cron from 'node-cron';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
-import { expireOverdue } from '../services/subscriptionService';
+import { expireOverdue, releaseStrandedSlots } from '../services/subscriptionService';
 import { expireRecordings } from '../services/openingService';
 
 /**
@@ -17,6 +17,8 @@ export function startSubscriptionExpiryCron(): void {
     try {
       const { subscriptionIds } = await expireOverdue();
       if (subscriptionIds.length) console.log(`[cron] Expired ${subscriptionIds.length} locker subscription(s)`);
+      const { releasedItemIds } = await releaseStrandedSlots();
+      if (releasedItemIds.length) console.log(`[cron] Released ${releasedItemIds.length} stranded locker(s)`);
     } catch (err) {
       console.error('[cron] subscription expiry error:', err);
     }

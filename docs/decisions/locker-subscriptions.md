@@ -63,3 +63,19 @@ money refused); reuse (no charge, slot and end date from the subscription, a sec
 (refused with an open order, then free, old listing out of the locker with its history); the race (201 + 409, nothing charged);
 renew (charged once, extended, listings follow) and end (409 while listed, 403 for others, ENDED frees the locker, no money);
 old-style listings get a subscription; expiry; admin list/extend/end.
+
+## Stranded lockers (E9 follow-up, 2026-11-09)
+
+Found: a listing could keep `items.slotId` after nothing entitled it to the locker. The E2 backfill wrote EXPIRED subscriptions
+for listings already past their end (local S-01, S-05: SOLD, subscription EXPIRED 2026-11-05), and `expireOverdue` only visits
+ACTIVE subscriptions, while the legacy item sweep only visits DRAFT/ACTIVE listings. `freeSlot` skips any locker that holds a
+listing, so those lockers were never offered again. Live gets the same rows when the E2 migration deploys.
+
+Fix (`releaseStrandedSlots`, hourly cron and `POST /api/subscriptions/admin/expire-overdue`, which gains `releasedItemIds`,
+additive): a listing whose subscription is EXPIRED or ENDED, or a pre-subscription listing past `subscriptionEndsAt`, leaves the
+locker (DRAFT/ACTIVE -> REMOVED, SOLD stays SOLD); the locker goes EMPTY unless an ACTIVE subscription holds it. Never while the
+listing is PENDING or has a HELD or REFUND_REQUESTED order: the returning buyer opens `order.slotId`, so that locker must not be
+rented to someone else mid-return. `expireOverdue` got the same guard (it used to release a SOLD listing with a return under way).
+A SOLD listing under an ACTIVE subscription keeps the locker until the subscription ends (the seller may reuse it). Each release is
+a conditional update on the row as read, with an audit row `STRANDED_SLOT_RELEASED`.
+Test: `qa/tests/api-audit/stranded-slots.spec.ts`.

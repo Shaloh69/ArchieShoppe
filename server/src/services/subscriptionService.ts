@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { OrderStatus, Prisma } from '@prisma/client';
 import { z } from 'zod';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
@@ -34,6 +34,9 @@ export function daysLeft(endsAt: Date, now = new Date()) {
 function shape<T extends { endsAt: Date; status: string }>(s: T) {
   return { ...s, daysLeft: s.status === 'ACTIVE' ? daysLeft(s.endsAt) : 0 };
 }
+
+/** Orders that still need the item's locker: a sale not yet collected, or a refund whose item is coming back to it. */
+const OPEN_ORDER: OrderStatus[] = ['HELD', 'REFUND_REQUESTED'];
 
 const lostRace = (e: unknown) =>
   e instanceof Prisma.PrismaClientKnownRequestError && (e.code === 'P2002' || e.code === 'P2034');
@@ -216,8 +219,12 @@ export async function expireOverdue(now = new Date()) {
       const claimed = await tx.lockerSubscription.updateMany({ where: { id: s.id, status: 'ACTIVE' }, data: { status: 'EXPIRED', activeSlotId: null } });
       if (claimed.count === 0) return false;
       await tx.item.updateMany({ where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { in: ['DRAFT', 'ACTIVE'] } }, data: { status: 'REMOVED' } });
-      // PENDING (an open order) keeps its locker until the order settles; everything else leaves it.
-      await tx.item.updateMany({ where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { not: 'PENDING' } }, data: { slotId: null } });
+      // PENDING (an open order) and a listing with a return under way keep the locker until that settles (the returning buyer
+      // opens order.slotId, which must still be theirs to open); releaseStrandedSlots frees it afterwards. Everything else leaves.
+      await tx.item.updateMany({
+        where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { not: 'PENDING' }, orders: { none: { status: { in: OPEN_ORDER } } } },
+        data: { slotId: null },
+      });
       const stillHeld = await tx.item.count({ where: { lockerSubscriptionId: s.id, slotId: { not: null } } });
       if (!stillHeld) await tx.lockerSlot.updateMany({ where: { slotId: s.slotId }, data: { status: 'EMPTY' } });
       return true;
@@ -228,4 +235,48 @@ export async function expireOverdue(now = new Date()) {
     broadcastToAdmins({ type: 'SUBSCRIPTION_UPDATE', subscriptionId: s.id, status: 'EXPIRED' });
   }
   return { subscriptionIds };
+}
+
+/**
+ * Stranded lockers (E9 follow-up, docs/decisions/locker-subscriptions.md): a listing can keep `slotId` after nothing entitles it to
+ * the locker any more: a SOLD or REMOVED listing whose subscription is already EXPIRED or ENDED (the E2 backfill wrote EXPIRED rows
+ * for listings past their end, which expireOverdue never revisits), a listing that kept its locker through expiry because of an
+ * open order or return that has since settled, or a listing from before subscriptions whose paid period is over. Such a locker
+ * was never offered again (freeSlot skips any locker holding a listing). This frees it: the listing leaves the locker (DRAFT or
+ * ACTIVE come off sale as REMOVED; SOLD stays SOLD) and the locker goes EMPTY unless another ACTIVE subscription holds it.
+ * Never while the listing is PENDING or has a HELD or REFUND_REQUESTED order. Hourly cron and POST /admin/expire-overdue.
+ */
+export async function releaseStrandedSlots(now = new Date()) {
+  const stranded = await prisma.item.findMany({
+    where: {
+      slotId: { not: null },
+      status: { not: 'PENDING' },
+      orders: { none: { status: { in: OPEN_ORDER } } },
+      OR: [
+        { lockerSubscription: { status: { in: ['EXPIRED', 'ENDED'] } } },
+        { lockerSubscriptionId: null, subscriptionEndsAt: { lt: now } },
+      ],
+    },
+    select: { id: true, slotId: true, status: true, title: true },
+  });
+  const releasedItemIds: string[] = [];
+  for (const item of stranded) {
+    const slotId = item.slotId!;
+    const done = await prisma.$transaction(async (tx) => {
+      // Conditional on the row as read: a listing that changed since (sold, given an order, moved) is left for the next run.
+      const moved = await tx.item.updateMany({
+        where: { id: item.id, slotId, status: item.status, orders: { none: { status: { in: OPEN_ORDER } } } },
+        data: { slotId: null, ...(item.status === 'DRAFT' || item.status === 'ACTIVE' ? { status: 'REMOVED' as const } : {}) },
+      });
+      if (moved.count === 0) return false;
+      const rented = await tx.lockerSubscription.count({ where: { activeSlotId: slotId } });
+      if (!rented) await tx.lockerSlot.updateMany({ where: { slotId }, data: { status: 'EMPTY' } });
+      return true;
+    });
+    if (!done) continue;
+    releasedItemIds.push(item.id);
+    await createAuditLog('LOCKER', 'SYSTEM', slotId, 'STRANDED_SLOT_RELEASED', { itemId: item.id, itemStatus: item.status, title: item.title });
+    broadcastToAdmins({ type: 'ITEM_UPDATE', itemId: item.id, status: item.status === 'SOLD' || item.status === 'REMOVED' ? item.status : 'REMOVED', reason: 'LOCKER_RELEASED' });
+  }
+  return { releasedItemIds };
 }
