@@ -10,6 +10,7 @@ import { expect, test } from '../_works';
  */
 
 const ADMIN_URL = process.env.ADMIN_URL ?? 'http://localhost:3002';
+const SHOP_URL = process.env.SHOP_URL ?? 'http://localhost:3000';
 
 // size: [px, default weight, rendered stroke in px]
 const SIZES: Record<string, [number, string, number]> = {
@@ -230,11 +231,20 @@ test('additive: the scrapped icons still render', async ({ page }) => {
   expect(legacy.paths).toBeGreaterThan(0);
 });
 
-test('the layer is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
-  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
-  for (const url of [ADMIN_URL]) {
+test('the layer is ONE template: admin carries the shop icon layer with the same values (rule 2a, 2026-11-08)', async ({ page }) => {
+  // Was "admin does not define it" (2026-11-04: admin kept its own look). Superseded 2026-11-08 by CLAUDE.md §1 rule 2a: admin's
+  // NEW pages are built from the template, so client/admin/styles/globals.css imports themes/shop-icon.css (e56cf6b). Admin's
+  // existing pages use none of these names; the admin visual suite guards their pixels. What must hold now is that the layer
+  // is the same one: admin's values equal the shop's, so the template cannot drift between apps.
+  const read = async (url: string) => {
     await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
-    const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--spacing-icon-md').trim());
-    expect(v, `${url} must not carry the shop icon layer`).toBe('');
-  }
+    return page.evaluate(() =>
+      ['--spacing-icon-xs', '--spacing-icon-sm', '--spacing-icon-md', '--spacing-icon-lg', '--spacing-icon-xl'].map((n) =>
+        getComputedStyle(document.documentElement).getPropertyValue(n).trim(),
+      ),
+    );
+  };
+  const shop = await read(SHOP_URL);
+  expect(shop.every(Boolean), `the shop defines the icon layer: ${shop.join(', ')}`).toBe(true);
+  expect(await read(ADMIN_URL), 'admin carries the same icon layer as the shop').toEqual(shop);
 });
