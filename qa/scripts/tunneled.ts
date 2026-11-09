@@ -46,8 +46,21 @@ async function main() {
   const sync = spawnSync('npx', ['tsx', 'qa/scripts/dev-sync.ts'], { cwd: repoRoot, stdio: 'inherit', shell: true, env: { ...process.env, DEV_SERVER_SSH: HOST } });
   if (sync.status !== 0) process.exit(sync.status ?? 1);
 
-  if (!(await listening(3309))) {
-    const args = [...SSH_OPTS, '-o', 'ExitOnForwardFailure=yes', '-N', ...FORWARDS.flatMap(([l, r]) => ['-L', `${l}:127.0.0.1:${r}`]), HOST];
+  // LOCAL_APPS=shop[,admin,kiosk] (owner 2026-11-09: while the server PC is in heavy use): those dev apps run HERE on their usual
+  // ports (qa/scripts/local-app.ts), so the tunnel must not forward their ports. The tunnel is rebuilt to match each run.
+  const LOCAL_PORTS: Record<string, number> = { shop: 3000, admin: 3002, kiosk: 3003 };
+  const localApps = (process.env.LOCAL_APPS ?? '').split(',').filter(Boolean);
+  const forwards = FORWARDS.filter(([l]) => !localApps.some((a) => LOCAL_PORTS[a] === l));
+  const tunnelPid = () => {
+    const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8' });
+    const line = out.split('\n').find((l) => /^\s*TCP\s+127\.0\.0\.1:3309\s+\S+\s+LISTENING/.test(l));
+    return line ? Number(/LISTENING\s+(\d+)/.exec(line)![1]) : null;
+  };
+  const old = tunnelPid();
+  if (old) spawnSync('taskkill', ['/PID', String(old), '/T', '/F']); // our own ssh tunnel, found by the port it holds here
+  for (let i = 0; i < 10 && (await listening(3309)); i++) await new Promise((r) => setTimeout(r, 500));
+  {
+    const args = [...SSH_OPTS, '-o', 'ExitOnForwardFailure=yes', '-N', ...forwards.flatMap(([l, r]) => ['-L', `${l}:127.0.0.1:${r}`]), HOST];
     const child = spawn('ssh', args, { detached: true, stdio: 'ignore', windowsHide: true });
     child.unref();
     for (let i = 0; i < 30 && !(await listening(3309)); i++) await new Promise((r) => setTimeout(r, 1000));
@@ -55,7 +68,7 @@ async function main() {
       console.error('tunneled: the tunnel did not come up (is something local already on 3000-3003 or 3309?)');
       process.exit(1);
     }
-    console.log(`tunneled: tunnel up (ssh pid ${child.pid}): localhost 3000-3003, 3309 -> ${HOST} 31010-31014`);
+    console.log(`tunneled: tunnel up (ssh pid ${child.pid}): ${forwards.map(([l, r]) => `${l}->${r}`).join(' ')}${localApps.length ? `; local: ${localApps.join(', ')}` : ''}`);
   }
 
   const env = Object.fromEntries(
@@ -76,8 +89,9 @@ async function main() {
       DEV_REMOTE: '',
       PW_WEB_SERVERS: 'none',
       DATABASE_URL: `mysql://unithrift:${env.DEV_MYSQL_PASSWORD}@127.0.0.1:3309/unithrift`,
-      DEV_APP_RESET: remotePs('dev-app-reset.ps1'),
-      DEV_APP_CTL: remotePs('dev-app-ctl.ps1'),
+      // local-app.ts acts on the LOCAL_APPS here and passes every other app to the server's scripts over ssh.
+      DEV_APP_RESET: (process.env.LOCAL_APPS ? 'npx tsx qa/scripts/local-app.ts reset' : remotePs('dev-app-reset.ps1')),
+      DEV_APP_CTL: (process.env.LOCAL_APPS ? 'npx tsx qa/scripts/local-app.ts' : remotePs('dev-app-ctl.ps1')),
       GATE_SUITE_WORKERS: process.env.GATE_SUITE_WORKERS ?? '3',
       GATE_STABLE_WORKERS: process.env.GATE_STABLE_WORKERS ?? '3',
     },
