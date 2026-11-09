@@ -21,7 +21,7 @@ import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { TabPanel, Tabs, useUrlParam } from "@/components/tabs/tabs";
 import { useAuth } from "@/contexts/auth-context";
-import { ordersApi, type ApiOrder } from "@/lib/api-client";
+import { REASON_KIND_WORD, ordersApi, type ApiOrder } from "@/lib/api-client";
 
 import "./shop-history.css";
 
@@ -132,6 +132,34 @@ function ReturnLine({ order, buying }: { order: ApiOrder; buying: boolean }) {
   );
 }
 
+/**
+ * Phase 5E E11.1 / E11.2 (owner 2026-11-10: "Refunds dont actually show why"): the refund's reason, to the buyer who wrote it and to
+ * the seller it is about, and the admin's decision note once decided ("not returned in time" has its own return line).
+ */
+function RefundWhy({ order, buying }: { order: ApiOrder; buying: boolean }) {
+  const r = order.refund;
+  if (!r) return null;
+  const decided = r.status !== "REQUESTED" && r.status !== "PROCESSING";
+  const note = decided && r.adminNotes && r.adminNotes !== "Not returned in time" ? r.adminNotes : null;
+  if (!r.reason && !note) return null;
+  return (
+    <div className="order-why type-body-sm" data-order-why={order.id}>
+      {r.reason && (
+        <p data-order-why-reason="">
+          <span className="order-why-label">{buying ? "You asked for a refund" : "The buyer asked for a refund"}</span>
+          {r.reasonKind ? <> &middot; {REASON_KIND_WORD[r.reasonKind]}</> : null}: &ldquo;{r.reason}&rdquo;
+          {r.evidence && r.evidence.length > 0 ? ` (${r.evidence.length} photo${r.evidence.length === 1 ? "" : "s"} or video${r.evidence.length === 1 ? "" : "s"} sent)` : ""}
+        </p>
+      )}
+      {note && (
+        <p data-order-why-decision="">
+          <span className="order-why-label">Admin&apos;s decision</span>: &ldquo;{note}&rdquo;
+        </p>
+      )}
+    </div>
+  );
+}
+
 function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
   const buying = tab === "purchases";
   const ticket = buying ? orderTicket(order) : null;
@@ -162,6 +190,7 @@ function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
           )}
         </p>
         <ReturnLine order={order} buying={buying} />
+        <RefundWhy order={order} buying={buying} />
         {ticket && order.status !== "COMPLETED" && (
           <details className="order-code" open={order.status === "HELD"}>
             <summary className="type-body-sm font-semibold">{order.status === "HELD" ? "Pickup code" : "Return code"}</summary>

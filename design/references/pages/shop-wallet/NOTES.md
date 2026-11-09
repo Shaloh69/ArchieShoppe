@@ -62,3 +62,9 @@ GCash form with the steps and "Your top-up requests", Cash out the same for cash
 debits drawn with two minus signs, the balance card's figure running under its buttons in a narrow column (and overflowing
 its own harness at 768), and an approval landing between two polls never showing its moment. Route switched 2026-11-06
 (`app/(rebuilt)/wallet`; `/wallet/top-up` and `/wallet/cashout` redirect to the tabs); old entry re-baselined.
+
+## Phase 5E E11.2 (2026-11-10): the reason on a refused request
+
+A rejected top-up (with no rejected proof, which explains itself) and a denied cash-out show "Reason: ..." with the admin's note
+under the row, wrapping like the proof line. Proven by the works spec; the frozen fixtures carry no refused rows with notes, so
+no baseline moved.

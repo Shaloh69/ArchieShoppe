@@ -53,3 +53,9 @@ The order as a receipt card, the refund the policy gives right now and when it d
 out the final amount"), the reason field, and "What happens next" in three steps (send, return it at the kiosk, an admin
 decides); ineligible orders say why and link to the orders. Route switched 2026-11-06 (`app/(rebuilt)/refunds/new`, Suspense
 around the orderId param); old entry re-baselined on the history account's real settled order (the ineligible state).
+
+## Phase 5E E11.1 (2026-11-10): the kind and the evidence
+
+The form gains "What kind of problem" (elements/select, optional) and "Photos or videos (optional, up to 3)" in the GCash proof
+form's dashed file field (components/top-up-form); a wrong type or size is refused in the form; the files go up right after the
+request, and a failed upload is said plainly without undoing the request. The hint now says the seller reads the reason too.

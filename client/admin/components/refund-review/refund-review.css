@@ -43,16 +43,17 @@
 .review-grid {
   display: grid;
   gap: var(--spacing-sp-6);
-  grid-template-areas: "photos" "panel" "history";
+  grid-template-areas: "claim" "photos" "panel" "history";
 }
+.review-claim { grid-area: claim; min-width: 0; display: grid; gap: var(--spacing-sp-2); }
 .review-photos { grid-area: photos; min-width: 0; }
 .review-panel { grid-area: panel; }
 .review-history { grid-area: history; min-width: 0; }
 @media (min-width: 1024px) {
   .review-grid {
     grid-template-columns: minmax(0, 1fr) 21rem;
-    grid-template-areas: "photos panel" "history panel";
-    grid-template-rows: auto 1fr;
+    grid-template-areas: "claim panel" "photos panel" "history panel";
+    grid-template-rows: auto auto 1fr;
     align-items: start;
   }
   .review-panel { position: sticky; top: var(--spacing-sp-5); }
@@ -120,3 +121,19 @@
   line-height: var(--type-body-sm-lh);
   color: var(--color-paper-11);
 }
+
+/* Phase 5E E11.1: the buyer's claim (reason, kind, photos and videos). */
+.review-claim .review-h2 { margin-bottom: 0; }
+.review-claim-kind {
+  justify-self: start;
+  padding: 2px var(--spacing-sp-2);
+  border-radius: 999px;
+  background: var(--color-caution-3);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+.review-claim-reason { margin: 0; padding-left: var(--spacing-sp-3); border-left: 3px solid var(--color-paper-6); font-size: var(--type-body-size); }
+.review-claim-by { margin-top: var(--spacing-sp-1); font-size: var(--type-caption-size); color: var(--color-paper-11); }
+.review-claim-none { font-size: var(--type-body-sm-size); color: var(--color-paper-11); }
+.review-claim-evidence { display: grid; gap: var(--spacing-sp-3); margin: 0; padding: 0; list-style: none; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); }
+.review-claim-print { max-width: none; }

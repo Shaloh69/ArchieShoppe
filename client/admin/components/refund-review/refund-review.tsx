@@ -22,7 +22,9 @@ import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { TextArea } from "@/components/text-field/text-field";
-import { penaltiesApi, refundsApi, type RefundReview } from "@/lib/api-client";
+import { REASON_KIND_WORD, mediaSrc, penaltiesApi, refundsApi, type RefundReview } from "@/lib/api-client";
+
+import "../openings-admin/openings-admin.css";
 
 import "./refund-review.css";
 
@@ -226,6 +228,61 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
   );
 }
 
+/**
+ * Phase 5E E11.1 (owner 2026-11-10: "Refunds dont actually show why, Admin dont see Evidences Shown"): the buyer's own reason,
+ * its kind and the photos and videos they sent, in the capture print the openings page uses for its clips (theming/imagery).
+ */
+function BuyerClaim({ r }: { r: RefundReview }) {
+  const evidence = r.evidence ?? [];
+  return (
+    <section className="review-claim" aria-labelledby="review-claim-h" data-buyer-claim={r.refund.reason ? "reason" : "none"}>
+      <h2 id="review-claim-h" className="review-h2">
+        What the buyer says
+      </h2>
+      {r.refund.reasonKind && (
+        <p className="review-claim-kind" data-claim-kind={r.refund.reasonKind}>
+          {REASON_KIND_WORD[r.refund.reasonKind]}
+        </p>
+      )}
+      {r.refund.reason ? (
+        <blockquote className="review-claim-reason" data-claim-reason="">
+          &ldquo;{r.refund.reason}&rdquo;
+          <footer className="review-claim-by">{r.buyer.fullName}</footer>
+        </blockquote>
+      ) : (
+        <p className="review-claim-none">This refund was asked before reasons were kept, so its reason was not recorded.</p>
+      )}
+      {evidence.length === 0 ? (
+        <p className="review-claim-none" data-claim-evidence="0">
+          No photos or videos sent.
+        </p>
+      ) : (
+        <ul className="review-claim-evidence" data-claim-evidence={evidence.length}>
+          {evidence.map((e, i) => (
+            <li key={e.id}>
+              <figure className="open-print review-claim-print" data-evidence-kind={e.kind}>
+                {e.kind === "VIDEO" ? (
+                  // eslint-disable-next-line jsx-a11y/media-has-caption
+                  <video className="open-video" src={mediaSrc(e.url)} controls preload="metadata" data-evidence-video="" />
+                ) : (
+                  <a href={mediaSrc(e.url)} target="_blank" rel="noreferrer" aria-label={`Open the buyer's photo ${i + 1} full size`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="open-video" src={mediaSrc(e.url)} alt="" data-evidence-photo="" />
+                  </a>
+                )}
+                <figcaption className="open-caption">
+                  <strong>{e.kind === "VIDEO" ? "Video" : "Photo"} {i + 1}</strong>
+                  <span>{formatWhen(e.createdAt)}</span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export function RefundReviewSkeleton() {
   return (
     <SkeletonGroup label="Loading the refund" className="review" data-refund-review="loading">
@@ -269,6 +326,7 @@ export function RefundReviewView({ review, onDecided }: { review: RefundReview; 
       </header>
 
       <div className="review-grid">
+        <BuyerClaim r={r} />
         <div className="review-photos">
           <PhotoCompare
             title={r.item.title}

@@ -67,3 +67,9 @@ own pieces and the template (CLAUDE.md §1 rule 2a): the palette's caution and n
 `theming/iconography` glyphs (hold, in-progress) so it is never colour alone, the card's type-body-sm. The deadline is the API's
 (`refund.returnDeadline`, docs/decisions/return-deadline.md). Works: the real buyer → kiosk return → seller → decided sequence;
 visual: purchases and sales "returning" at 390/768/1440; the earlier baselines unchanged.
+
+## Phase 5E E11.1 / E11.2 (2026-11-10): why, and the decision
+
+Each refunded order card carries the reason (and its kind) to the buyer who wrote it and the seller it is about, and the admin's
+decision note once decided ("not returned in time" keeps its own return line). Quiet record text under the return line, a paper
+rule at the left, no tone. Fixture refunds gained reasons (real refunds carry them since the backfill); baselines re-taken.

@@ -44,7 +44,10 @@
         "id": "cmvtis0ke0005g2ydze8n2ya8",
         "fullName": "Visual QA Seller",
         "email": "visual-qa-buyer-flow-seller-i30zw1@demo.uclm.edu.ph"
-      }
+      },
+      "reason": "The photos showed a working charger; it does not charge at all.",
+      "reasonKind": "NOT_AS_DESCRIBED",
+      "evidenceCount": 2
     },
     {
       "id": "cmusqvxd9009j12vqrprpz2bx",
@@ -127,7 +130,10 @@
         "id": "cmusqvwci000f12vq3lctud7p",
         "fullName": "Dane R.",
         "email": "student16@demo.uclm.edu.ph"
-      }
+      },
+      "reason": "The spine of the book is torn and pages 40 to 52 are missing.",
+      "reasonKind": "DAMAGED",
+      "evidenceCount": 1
     },
     {
       "id": "cmusqvylb00mf12vqpvak4pq9",
@@ -210,7 +216,10 @@
         "id": "cmusqvwci000f12vq3lctud7p",
         "fullName": "Dane R.",
         "email": "student16@demo.uclm.edu.ph"
-      }
+      },
+      "reason": "I bought the size M hoodie but a size S came out of the locker.",
+      "reasonKind": "WRONG_ITEM",
+      "evidenceCount": 0
     },
     {
       "id": "cmusqvy9000ir12vqysvredna",
@@ -293,7 +302,10 @@
         "id": "cmusqvwas000612vqd1sujsat",
         "fullName": "Ivy T.",
         "email": "student07@demo.uclm.edu.ph"
-      }
+      },
+      "reason": "The calculator came without its cover and battery door.",
+      "reasonKind": "MISSING_PARTS",
+      "evidenceCount": 3
     },
     {
       "id": "cmusqvx0u005v12vq9jr4ztwe",
@@ -376,7 +388,10 @@
         "id": "cmusqvwbw000c12vq5w9qjkyf",
         "fullName": "Jhoana C.",
         "email": "student13@demo.uclm.edu.ph"
-      }
+      },
+      "reason": "I found the same lab gown cheaper at the campus store.",
+      "reasonKind": "CHANGED_MIND",
+      "evidenceCount": 0
     }
   ]
 }

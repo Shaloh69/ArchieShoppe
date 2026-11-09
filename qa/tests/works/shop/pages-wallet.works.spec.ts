@@ -126,4 +126,20 @@ test.describe('wallet', () => {
     await page.goBack();
     await expect(page.getByRole('tab', { name: /Activity/ })).toHaveAttribute('aria-selected', 'true');
   });
+
+  // Phase 5E E11.2: an admin's reason for refusing money is shown on the person's own row (it used to be silent).
+  test('a rejected top-up and a denied cash-out say why on their rows', async ({ page, api, buyer, world }) => {
+    const admin = await world.asAdmin();
+    const top = await (await api.post('/api/wallet/top-up', { headers: buyer.headers, data: { amount: 15000 } })).json();
+    expect((await api.post(`/api/wallet/admin/top-ups/${top.id}/reject`, { headers: admin, data: { adminNotes: 'No GCash payment with that reference arrived' } })).status()).toBe(200);
+    await world.fund(buyer, 300);
+    const asked = await (await api.post('/api/wallet/cashout', { headers: buyer.headers, data: { amount: 150, method: 'GCASH', accountNumber: '09171234567', accountName: 'Works Buyer' } })).json();
+    expect((await api.post(`/api/cashouts/${asked.request.id}/deny`, { headers: admin, data: { adminNotes: 'The GCash name does not match the account' } })).status()).toBe(200);
+
+    await loginUI(page, buyer);
+    await page.goto(`${WALLET}?tab=topup`, { waitUntil: 'load', timeout: 60_000 });
+    await expect(page.locator(`[data-request="${top.id}"] [data-request-why]`)).toContainText('No GCash payment with that reference arrived');
+    await page.goto(`${WALLET}?tab=cashout`, { waitUntil: 'load', timeout: 60_000 });
+    await expect(page.locator(`[data-request="${asked.request.id}"] [data-request-why]`)).toContainText('The GCash name does not match the account');
+  });
 });

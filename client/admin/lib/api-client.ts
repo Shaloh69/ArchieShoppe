@@ -393,6 +393,23 @@ export interface ReviewPhoto {
 }
 
 /** GET /api/refunds/:id/review (docs/decisions/return-review.md). */
+export type RefundReasonKind = "NOT_AS_DESCRIBED" | "DAMAGED" | "WRONG_ITEM" | "MISSING_PARTS" | "CHANGED_MIND" | "OTHER";
+export const REASON_KIND_WORD: Record<RefundReasonKind, string> = {
+  NOT_AS_DESCRIBED: "Not as described",
+  DAMAGED: "Damaged",
+  WRONG_ITEM: "Wrong item",
+  MISSING_PARTS: "Missing parts",
+  CHANGED_MIND: "Changed my mind",
+  OTHER: "Something else",
+};
+export interface RefundEvidence {
+  id: string;
+  kind: "PHOTO" | "VIDEO";
+  url: string;
+  mimeType: string | null;
+  createdAt: string;
+}
+
 export interface RefundReview {
   refund: {
     id: string;
@@ -406,7 +423,12 @@ export interface RefundReview {
     processedAt: string | null;
     returnDeadline: string;
     windowHours: number;
+    /** Phase 5E E11.1: why the buyer asked (null on refunds made before the reason was kept, with no audit row). */
+    reason?: string | null;
+    reasonKind?: RefundReasonKind | null;
   };
+  /** Phase 5E E11.1: the buyer's photos and videos. */
+  evidence?: RefundEvidence[];
   order: { id: string; status: string; slotId: string; amount: string; createdAt: string };
   item: { id: string; title: string; imageUrl: string | null; price: string; condition: string };
   buyer: { id: string; fullName: string; email: string };
@@ -1091,6 +1113,11 @@ export interface ApiRefund {
   adminNotes?: string;
   requestedAt: string;
   processedAt?: string;
+  /** Phase 5E E11.1 (additive): the buyer's reason, its kind, and how many photos/videos they sent (admin list). */
+  reason?: string | null;
+  reasonKind?: RefundReasonKind | null;
+  evidenceCount?: number;
+  evidence?: RefundEvidence[];
   /*
    * Additive, read-only — `classificationResult` already exists on the Prisma `Refund`
    * model and the admin/all + detail routes already return it (no `select` narrows it

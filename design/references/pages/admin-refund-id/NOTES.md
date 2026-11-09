@@ -77,3 +77,9 @@ penalty to the buyer" with the escalation in its hint (₱50; a second within 90
 by `POST /api/penalties/admin {kind: WRONG_ITEM_RETURN, reason, orderId}`; the API sets the amount and the hold. Works: the deny
 test checks it and finds the OPEN ₱50 penalty with the order and reason in the DB. The deny-dialog baselines were re-taken and
 read; nothing else on the page moved.
+
+## Phase 5E E11.1 (2026-11-10): what the buyer says
+
+Above the photo comparison: the buyer's reason kind (a caution chip), the quoted reason with the buyer's name, and their photos and
+playable videos in the capture print the openings page uses (theming/imagery). An old refund with no recorded reason and no
+evidence says so. Baselines re-taken after reading (the returned state at 1440 read; new state `no-claim`).

@@ -16,9 +16,12 @@ import { formatPeso } from "@/components/price/price";
 import { DetailSkeleton } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { TextArea } from "@/components/text-field/text-field";
+import { Select } from "@/components/select/select";
 import { showToast } from "@/components/toast/toast";
 import { useAuth } from "@/contexts/auth-context";
-import { ordersApi, refundsApi, type ApiOrder } from "@/lib/api-client";
+import { REASON_KIND_WORD, ordersApi, refundsApi, type ApiOrder, type RefundReasonKind } from "@/lib/api-client";
+
+import "../top-up-form/top-up-form.css";
 
 import "./shop-refunds-new.css";
 
@@ -42,10 +45,18 @@ const hoursWord = (h: number) => (h >= 1 ? `${Math.floor(h)} h ${Math.round((h %
 
 type Load = { kind: "loading" } | { kind: "none" } | { kind: "ready"; order: ApiOrder } | { kind: "notfound" } | { kind: "failed"; error: unknown };
 
+const MAX_EVIDENCE = 3;
+const EVIDENCE_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/webm", "video/quicktime"];
+const KINDS = Object.keys(REASON_KIND_WORD) as RefundReasonKind[];
+
 export function ShopRefundsNew({ orderId }: { orderId: string | null }) {
   const { user, loading: authLoading } = useAuth();
   const [state, setState] = useState<Load>(orderId ? { kind: "loading" } : { kind: "none" });
   const [reason, setReason] = useState("");
+  // Phase 5E E11.1: what kind of problem, and up to 3 photos or videos the admin will see.
+  const [kind, setKind] = useState<RefundReasonKind | "">("");
+  const [files, setFiles] = useState<File[]>([]);
+  const [evidenceNote, setEvidenceNote] = useState("");
   const [errors, setErrors] = useState<FormErrorItem[]>([]);
   const [refusal, setRefusal] = useState("");
   const [focusKey, setFocusKey] = useState(0);
@@ -86,10 +97,31 @@ export function ShopRefundsNew({ orderId }: { orderId: string | null }) {
       setFocusKey((k) => k + 1);
       return;
     }
+    const problems: FormErrorItem[] = [];
+    if (files.length > MAX_EVIDENCE) problems.push({ name: "evidence", message: `Choose up to ${MAX_EVIDENCE} photos or videos.` });
+    for (const f of files) {
+      const video = f.type.startsWith("video/");
+      if (!EVIDENCE_TYPES.includes(f.type)) problems.push({ name: "evidence", message: `${f.name}: only photos (jpg, png, webp) and videos (mp4, webm, mov).` });
+      else if (f.size > (video ? 50 : 8) * 1024 * 1024) problems.push({ name: "evidence", message: `${f.name} is too large (${video ? "videos up to 50 MB" : "photos up to 8 MB"}).` });
+    }
+    if (problems.length) {
+      setErrors(problems.slice(0, 1));
+      setFocusKey((k) => k + 1);
+      return;
+    }
     setErrors([]);
     setBusy(true);
     try {
-      const res = await refundsApi.request({ orderId: order.id, reason: r });
+      const res = await refundsApi.request({ orderId: order.id, reason: r, ...(kind ? { reasonKind: kind } : {}) });
+      // The request stands even if an upload fails: the buyer is told, and the reason already reached the admin.
+      setEvidenceNote("");
+      if (files.length) {
+        try {
+          await refundsApi.addEvidence(res.refund.id, files);
+        } catch (e) {
+          setEvidenceNote(`Your request was sent, but the photos or videos were not: ${(e as Error).message || "try again"}.`);
+        }
+      }
       setDone({ amount: Number(res.refund.buyerRefundAmount), policy: res.refund.policy });
       showToast({ tone: "success", title: "Refund requested", detail: "An admin will review it." });
     } catch (e) {
@@ -140,6 +172,11 @@ export function ShopRefundsNew({ orderId }: { orderId: string | null }) {
           <section className="refund-done surface-raised" aria-live="polite" data-refund-done={done.policy}>
             <h2 className="type-title-2">Refund requested</h2>
             <p className="type-body">{done.policy === "DENY" ? "This order is past the refund window, so no amount is due. An admin will still look at it." : `You get ${formatPeso(done.amount)} back if it is approved.`}</p>
+            {evidenceNote && (
+              <p role="alert" className="type-body-sm text-critical-11" data-refund-evidence-failed="">
+                {evidenceNote}
+              </p>
+            )}
             <ButtonLink href="/history" size="lg" data-refund-back="">
               Back to orders
             </ButtonLink>
@@ -184,7 +221,42 @@ export function ShopRefundsNew({ orderId }: { orderId: string | null }) {
               <ErrorSummary errors={errors} message={refusal} focusKey={focusKey} />
               <FormSection legend="What went wrong?">
                 <FormField>
-                  <TextArea label="Reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={4} maxChars={500} hint="At least 10 characters. An admin reads this." error={errors.find((x) => x.name === "reason")?.message} />
+                  <Select
+                    label="What kind of problem"
+                    name="reasonKind"
+                    value={kind}
+                    onChange={(e) => setKind(e.target.value as RefundReasonKind | "")}
+                    options={[{ value: "", label: "Choose one (optional)" }, ...KINDS.map((k) => ({ value: k, label: REASON_KIND_WORD[k] }))]}
+                    data-refund-kind=""
+                  />
+                </FormField>
+                <FormField>
+                  <TextArea label="Reason" name="reason" value={reason} onChange={(e) => setReason(e.target.value)} rows={4} maxChars={500} hint="At least 10 characters. An admin reads this, and so does the seller." error={errors.find((x) => x.name === "reason")?.message} />
+                </FormField>
+                <FormField>
+                  <label className="topup-proof-file" data-refund-evidence={files.length}>
+                    <span className="type-body font-semibold">Photos or videos (optional, up to {MAX_EVIDENCE})</span>
+                    <span className="type-body-sm text-paper-11">Show the problem: a crack, a missing part, the wrong item. Photos up to 8 MB, videos up to 50 MB.</span>
+                    <input
+                      type="file"
+                      name="evidence"
+                      multiple
+                      accept={EVIDENCE_TYPES.join(",")}
+                      disabled={busy}
+                      onChange={(e) => setFiles(Array.from(e.target.files ?? []))}
+                      data-refund-evidence-input=""
+                    />
+                    {files.length > 0 && (
+                      <span className="type-body-sm" data-refund-evidence-chosen="">
+                        {files.map((f) => f.name).join(", ")}
+                      </span>
+                    )}
+                    {errors.find((x) => x.name === "evidence") && (
+                      <span role="alert" className="type-body-sm text-critical-11" data-refund-evidence-error="">
+                        {errors.find((x) => x.name === "evidence")?.message}
+                      </span>
+                    )}
+                  </label>
                 </FormField>
               </FormSection>
               <FormActions>

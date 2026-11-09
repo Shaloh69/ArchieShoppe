@@ -22,7 +22,7 @@ import {
 
 import { StatusChip } from "@/components/unithrift/status-chip";
 import { ResponsiveTable } from "@unithrift/design-system/react";
-import { refundsApi, type ApiRefund } from "@/lib/api-client";
+import { REASON_KIND_WORD, refundsApi, type ApiRefund } from "@/lib/api-client";
 import { peso, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError, notifySuccess } from "@/lib/unithrift-toast";
 
@@ -105,7 +105,7 @@ export default function AdminRefundsPage() {
           <Table
             aria-label="Refund queue table"
             classNames={{
-              base: "border border-border-subtle rounded-xl bg-surface-bg-2 min-w-[1040px]",
+              base: "border border-border-subtle rounded-xl bg-surface-bg-2 min-w-[1240px]",
               th: "bg-surface-bg-3 text-text-2",
               tr: "border-b border-border-subtle hover:bg-brand-primary-50",
               td: "text-text-2",
@@ -116,6 +116,7 @@ export default function AdminRefundsPage() {
               <TableColumn>ORDER ID</TableColumn>
               <TableColumn>BUYER</TableColumn>
               <TableColumn>SELLER</TableColumn>
+              <TableColumn>WHY</TableColumn>
               <TableColumn>AMOUNT</TableColumn>
               <TableColumn>REQUESTED AT</TableColumn>
               <TableColumn>POLICY</TableColumn>
@@ -141,6 +142,22 @@ export default function AdminRefundsPage() {
                   </TableCell>
                   <TableCell>
                     {entry.seller?.fullName ?? entry.sellerId}
+                  </TableCell>
+                  {/* Phase 5E E11.1: the buyer's reason (it was required but never shown), its kind and their photos/videos. */}
+                  <TableCell>
+                    <div className="max-w-[16rem]" data-refund-why={entry.id}>
+                      {entry.reasonKind && (
+                        <p className="text-xs font-semibold text-text-1">{REASON_KIND_WORD[entry.reasonKind]}</p>
+                      )}
+                      <p className="truncate text-xs text-text-2" title={entry.reason ?? undefined}>
+                        {entry.reason ?? "No reason recorded"}
+                      </p>
+                      {(entry.evidenceCount ?? 0) > 0 && (
+                        <p className="text-[11px] text-text-3">
+                          {entry.evidenceCount} photo{entry.evidenceCount === 1 ? "" : "s"}/video{entry.evidenceCount === 1 ? "" : "s"} sent
+                        </p>
+                      )}
+                    </div>
                   </TableCell>
                   <TableCell>{peso(Number(entry.amount))}</TableCell>
                   <TableCell>{shortDateTime(entry.requestedAt)}</TableCell>

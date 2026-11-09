@@ -79,7 +79,10 @@
         },
         "adminNotes": null,
         "requestedAt": "2026-10-01T17:00:00.000Z",
-        "processedAt": "2026-10-02T06:00:00.000Z"
+        "processedAt": "2026-10-02T06:00:00.000Z",
+        "reason": "The listing said it charges fast; it barely charges at all.",
+        "reasonKind": "NOT_AS_DESCRIBED",
+        "evidence": []
       },
       "review": null,
       "events": [
@@ -213,7 +216,10 @@
         },
         "adminNotes": null,
         "requestedAt": "2026-09-08T13:00:00.000Z",
-        "processedAt": "2026-09-09T17:00:00.000Z"
+        "processedAt": "2026-09-09T17:00:00.000Z",
+        "reason": "The cover is cracked along the hinge.",
+        "reasonKind": "DAMAGED",
+        "evidence": []
       },
       "review": null,
       "events": [
@@ -303,7 +309,10 @@
         },
         "adminNotes": null,
         "requestedAt": "2026-09-02T23:00:00.000Z",
-        "processedAt": "2026-09-03T10:00:00.000Z"
+        "processedAt": "2026-09-03T10:00:00.000Z",
+        "reason": "A different model came out of the locker.",
+        "reasonKind": "WRONG_ITEM",
+        "evidence": []
       },
       "review": null,
       "events": [

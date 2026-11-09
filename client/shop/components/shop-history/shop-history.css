@@ -69,6 +69,10 @@
   .order-return > svg { flex: none; margin-top: 3px; }
   .order-return[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
   .order-return[data-tone="notice"] { background: var(--color-notice-3); color: var(--color-notice-11); }
+  /* Phase 5E E11.1 / E11.2: why the refund was asked and what the admin decided, quiet text on the paper (no tone: it is a record). */
+  .order-why { display: grid; gap: var(--spacing-sp-1); margin: 0; padding-left: var(--spacing-sp-3); border-left: 3px solid var(--color-paper-6); color: var(--color-paper-11); }
+  .order-why p { margin: 0; }
+  .order-why-label { font-weight: 600; color: var(--color-paper-12); }
   .order-actions {
     display: flex;
     flex-wrap: wrap;

@@ -166,11 +166,27 @@ function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabl
             </span>
             <StatusPill kind={kind === "topup" ? "topup" : "cashout"} status={topup ? r.status : r.status} size="sm" />
             {topup && <TopUpProofLine r={r as ApiTopUpPayment} onSent={retry} />}
+            {/* Phase 5E E11.2: why an admin refused it (a rejected proof explains itself in the proof line above). */}
+            {refusalNote(r, topup) && (
+              <p className="type-body-sm text-paper-11 wallet-request-why" data-request-why="">
+                <strong className="text-paper-12">Reason:</strong> {refusalNote(r, topup)}
+              </p>
+            )}
           </li>
         );
       })}
     </ul>
   );
+}
+
+function refusalNote(r: ApiTopUpPayment | ApiCashoutRequest, topup: boolean): string | null {
+  if (topup) {
+    const t = r as ApiTopUpPayment;
+    if (t.status !== "rejected" || !t.adminNotes || t.proof?.status === "REJECTED") return null;
+    return t.adminNotes;
+  }
+  const c = r as ApiCashoutRequest;
+  return c.status === "DENIED" && c.adminNotes ? c.adminNotes : null;
 }
 
 export function ShopWallet() {

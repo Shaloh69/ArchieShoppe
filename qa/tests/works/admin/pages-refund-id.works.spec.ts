@@ -143,6 +143,39 @@ test('waiting for the return shows the API deadline; once expired the page is re
   await expect(page.locator('[data-step="expired"]')).toBeVisible();
 });
 
+// Phase 5E E11.1 (owner 2026-11-10: "Admin dont see Evidences Shown", "Also Photos and Videos"): the buyer's reason, its kind and
+// the photos and videos they sent are on the review; the video is a real WebM the browser decodes.
+test('what the buyer says: the reason, its kind, a photo and a playable video', async ({ page, api, buyer, seller, world }) => {
+  const item = await world.listItem(seller, { title: 'Review page evidence', price: 180 });
+  await world.fund(buyer, 300);
+  const { id: orderId } = await world.buy(buyer, item.id);
+  const asked = await api.post('/api/refunds', { headers: buyer.headers, data: { orderId, reason: 'Two keys are missing from the keyboard', reasonKind: 'MISSING_PARTS' } });
+  expect(asked.status(), await asked.text()).toBe(201);
+  const { refund } = await asked.json();
+  const clip = await (await page.request.get('/harness/openings/locker-clip.webm')).body();
+  const up = await api.post(`/api/refunds/${refund.id}/evidence`, { headers: buyer.headers, multipart: { files: { name: 'keys.png', mimeType: 'image/png', buffer: PNG } } });
+  expect(up.status(), await up.text()).toBe(201);
+  const up2 = await api.post(`/api/refunds/${refund.id}/evidence`, { headers: buyer.headers, multipart: { files: { name: 'keys.webm', mimeType: 'video/webm', buffer: clip } } });
+  expect(up2.status(), await up2.text()).toBe(201);
+
+  await loginUI(page, ADMIN);
+  await open(page, refund.id);
+  const claim = page.locator('[data-buyer-claim="reason"]');
+  await expect(claim.locator('[data-claim-kind="MISSING_PARTS"]')).toHaveText('Missing parts');
+  await expect(claim.locator('[data-claim-reason]')).toContainText('Two keys are missing from the keyboard');
+  await expect(claim.locator('[data-claim-evidence]')).toHaveAttribute('data-claim-evidence', '2');
+  await expect.poll(() => claim.locator('[data-evidence-photo]').evaluate((i) => (i as HTMLImageElement).naturalWidth)).toBe(1);
+  const video = claim.locator('[data-evidence-video]');
+  await expect.poll(() => video.evaluate((v) => (v as HTMLVideoElement).videoWidth), { timeout: 15_000 }).toBe(640);
+
+  // The admin list says why too.
+  await page.goto('/refunds', { waitUntil: 'load', timeout: 60_000 });
+  const why = page.locator(`[data-refund-why="${refund.id}"]`);
+  await expect(why).toContainText('Missing parts');
+  await expect(why).toContainText('Two keys are missing');
+  await expect(why).toContainText('2 photos/videos sent');
+});
+
 test('an unknown refund is not found; without an admin session the page is not reachable', async ({ page }) => {
   await page.goto('/refunds/does-not-exist', { waitUntil: 'load', timeout: 60_000 });
   await page.waitForURL((u) => u.pathname.startsWith('/auth/login'), { timeout: 30_000 });

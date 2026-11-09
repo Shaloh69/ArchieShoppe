@@ -422,11 +422,18 @@ export const lockersApi = {
 
 // ─── Refunds ──────────────────────────────────────────────────────────────────
 export const refundsApi = {
-  request: (body: { orderId: string; reason: string }) =>
+  request: (body: { orderId: string; reason: string; reasonKind?: RefundReasonKind }) =>
     apiFetch<{ refund: ApiRefund }>("/api/refunds", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Phase 5E E11.1: the buyer's photos and videos (up to 3 per refund, while it is open). */
+  addEvidence: (id: string, files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    return apiFetch<{ evidence: RefundEvidence[] }>(`/api/refunds/${id}/evidence`, { method: "POST", body: form });
+  },
 
   getById: (id: string) =>
     apiFetch<{ refund: ApiRefund }>(`/api/refunds/${id}`),
@@ -706,6 +713,8 @@ export interface ApiTopUpPayment {
   checkoutSessionId: string;
   amount: string;
   status: "pending" | "paid" | "rejected" | "failed" | string;
+  /** Phase 5E E11.2 (additive): the admin's note on the decision. */
+  adminNotes?: string | null;
   paymentMethod: "manual" | "checkout" | "qrph" | string;
   createdAt: string;
   completedAt?: string | null;
@@ -778,6 +787,23 @@ export interface ApiLockerPlan {
   highlight: boolean;
 }
 
+export type RefundReasonKind = "NOT_AS_DESCRIBED" | "DAMAGED" | "WRONG_ITEM" | "MISSING_PARTS" | "CHANGED_MIND" | "OTHER";
+export const REASON_KIND_WORD: Record<RefundReasonKind, string> = {
+  NOT_AS_DESCRIBED: "Not as described",
+  DAMAGED: "Damaged",
+  WRONG_ITEM: "Wrong item",
+  MISSING_PARTS: "Missing parts",
+  CHANGED_MIND: "Changed my mind",
+  OTHER: "Something else",
+};
+export interface RefundEvidence {
+  id: string;
+  kind: "PHOTO" | "VIDEO";
+  url: string;
+  mimeType: string | null;
+  createdAt: string;
+}
+
 export interface ApiRefund {
   id: string;
   orderId: string;
@@ -791,6 +817,10 @@ export interface ApiRefund {
   sellerFeeAmount: string;
   status: string;
   adminNotes?: string;
+  /** Phase 5E E11.1 (additive): the buyer's reason, its kind and their photos/videos. */
+  reason?: string | null;
+  reasonKind?: RefundReasonKind | null;
+  evidence?: RefundEvidence[];
   requestedAt: string;
   processedAt?: string;
   /** Phase 5E E1.4: on the order lists, when the item must be back in its locker (requestedAt + the return window). */

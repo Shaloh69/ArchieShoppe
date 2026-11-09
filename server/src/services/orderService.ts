@@ -271,7 +271,7 @@ export async function getOrdersByBuyer(buyerId: string, page = 1, limit = 20) {
       include: {
         item: { select: { id: true, title: true, imageUrl: true, category: true } },
         seller: { select: { id: true, fullName: true, avatarUrl: true } },
-        refund: true,
+        refund: { include: { evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } } } }, // E11.1: + the buyer's photos/videos
         review: { select: { id: true, rating: true, comment: true, createdAt: true } },
         events: { orderBy: { createdAt: 'asc' } },
       },
@@ -295,7 +295,7 @@ export async function getOrdersBySeller(sellerId: string, page = 1, limit = 20) 
         // (saleSplit: the recorded basePrice, else this price) and the category placeholder.
         item: { select: { id: true, title: true, imageUrl: true, price: true, category: true } },
         buyer: { select: { id: true, fullName: true, avatarUrl: true } },
-        refund: true,
+        refund: { include: { evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } } } }, // E11.1: + the buyer's photos/videos
         events: { orderBy: { createdAt: 'asc' } },
       },
     }),
@@ -312,7 +312,7 @@ export async function getOrderById(orderId: string, userId: string) {
       item: true,
       buyer: { select: { id: true, fullName: true, email: true } },
       seller: { select: { id: true, fullName: true, email: true } },
-      refund: true,
+      refund: { include: { evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } } } }, // E11.1: + the buyer's photos/videos
       events: { orderBy: { createdAt: 'asc' } },
     },
   });
