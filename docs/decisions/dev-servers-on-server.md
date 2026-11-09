@@ -95,3 +95,13 @@ with 4 workers (`GATE_SUITE_WORKERS`), ~9 min for the shop's 674 captures; 3 gat
 Memory: during the shared suite only that app runs (`dev-app-ctl.ps1` stops the others): shop + admin + 4 Chromium workers
 took free RAM to 3,957 MB and the watchdog's 4 GB floor stopped both apps mid-suite. `--with=admin` starts the apps the
 per-item steps need afterwards (theming/iconography's works spec visits admin).
+
+## Memory floor 3 GB, test browsers on the dev machine when the server PC is busy (owner, 2026-11-09)
+
+The server PC is also someone's desktop. With Office, Edge and Discord open it had ~5.7 GB free, and the dev shop alone (~2 GB)
+took it under the watchdog's 4 GB floor, so the shop was stopped every time it started. Owner's choices: (1) the floor is now
+**3 GB** (`dev-watchdog.ps1`); (2) the test browsers run on the dev machine: `npm run tunneled -- <command>` opens an SSH tunnel
+(localhost 3000-3003 and 3309 -> the server's 31010-31014) and runs the command here, so every page is http://localhost, the
+origin the baselines were taken on (the clipboard test failed on the server's Tailscale URL even with Chromium's
+insecure-origin flag). The dev servers and the dev database stay on the server. `npm run on-server` remains for when the server
+PC is idle.
