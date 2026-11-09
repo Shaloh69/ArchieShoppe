@@ -3905,6 +3905,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   theming/iconography. THEN: admin full visual suite (expect only /overview to move: the queue row, fixture
 >   qa/fixtures/visual/admin-reports-queue.json; read and rebaseline it deliberately), then gate pages/admin-chat-moderation,
 >   then E9.
+> 0f. **SESSION 14 (2026-11-09).** Dev stack on the server set up and used (see 00). Queue 2's result (2026-11-08): components/chat-thread
+>   PASS (ticked); shop-sell, shop-item-id, theming/iconography FAILED on environment only (local MySQL died mid-queue, P1001);
+>   shop-messages failed only its suite step. All four are OWED, re-gate them ON THE SERVER in this order: pages/shop-sell (running),
+>   pages/shop-messages, pages/shop-item-id, theming/iconography; then admin full visual suite, pages/admin-chat-moderation, E9.
+>   Found and fixed this session: (a) 7 shop visual specs raced sign-in in their "loading" captures (the ready marker is "loading"
+>   during auth too): shared `accountLoaded()` in _redesign.ts; (b) the 3 GB watchdog restarted the shop mid-gate: the gate now
+>   resets the app between steps when > 1.5 GB (qa/scripts/_reset.ts, infra/server/dev-app-reset.ps1); (c) dev MySQL commits
+>   took 1.4 s on the server's Docker disk: innodb_flush_log_at_trx_commit=2 + sync_binlog=0 (dev only) -> 6 ms; (d) E9 follow-up
+>   DONE: stranded lockers released (`releaseStrandedSlots`, API 14/14, docs/decisions/locker-subscriptions.md).
+>   LESSON: a gate started through `npm run on-server` keeps running on the server if this session dies; before starting another,
+>   check `Get-NetTCPConnection -RemotePort 31011 -State Established` on the server is empty (two runs on one dev DB deadlock).
 > 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
 > finished."** State at `f83a06e`:
 > - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).
