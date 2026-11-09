@@ -142,7 +142,12 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 
 ## E9 — Full test pass
 
-- [ ] **E9.1** API audit, works (shop, admin, kiosk), visual (all three), typecheck, `next build` x3; deploy per the standing
+- [x] **E9.1** DONE 2026-11-10: API audit 363/363 (362 + cors 5/5 after allowing localhost origins on the dev API); works shop
+      350/350, admin 27/27, kiosk 90/90 (stale rule-2a and race specs fixed, no app code changed); visual shop 674/674, admin
+      191/191 (/overview rebaselined after reading), kiosk 82/82; tsc x5 clean; next build x3 + API build OK. Live DB backed up
+      (unithrift_2026-11-10_0123.sql, 21 tables, mirrored to D:), deployed 13206698 -> 960a2192, 8 migrations applied (12 total),
+      4 subscriptions backfilled ACTIVE, health 200, public shop/admin 200, new E6/E7 routes answer 401 (live, auth-gated).
+      API audit, works (shop, admin, kiosk), visual (all three), typecheck, `next build` x3; deploy per the standing
       go-ahead (backup first, migrations through the deploy).
 
 ## E10 — Kiosk (after the above, owner's order)
