@@ -59,7 +59,9 @@ function startScript(t: Target): string {
 
 const statusScript = `
 $free = [math]::Round((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024)
-foreach ($x in @(${targets.map((t) => `@('${t}','${TARGETS[t].task}',${TARGETS[t].port})`).join(',')})) {
+$list = @()
+${targets.map((t) => `$list += ,@('${t}','${TARGETS[t].task}',${TARGETS[t].port})`).join('\n')}
+foreach ($x in $list) {
   $task = (Get-ScheduledTask -TaskName $x[1] -ErrorAction SilentlyContinue).State
   $c = Get-NetTCPConnection -LocalPort $x[2] -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 } | Select-Object -First 1
   $mem = ''
