@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, unlinkSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import type { Page } from '@playwright/test';
-import { expect, test } from '../_works';
+import { expect, test, expectSameTemplateLayer } from '../_works';
 
 /**
  * theming/imagery works check (design/references/theming/imagery/NOTES.md): a real photo
@@ -183,6 +183,8 @@ test('the hairline is an overlay over a loaded photo, and only when asked for', 
 
 test('captions keep 4.5:1 and the fallback glyph 3:1 on the plate', async ({ page }) => {
   await open(page);
+  // A "broken" frame exists only once its image has failed to load; count after they have all settled (2026-11-09: 7 of 8).
+  await expect.poll(() => page.locator('[data-photo-state="none"], [data-photo-state="broken"]').count(), { timeout: 30_000 }).toBeGreaterThanOrEqual(8);
   const rows = await page.locator('[data-photo-state="none"], [data-photo-state="broken"]').evaluateAll((frames) => {
     const lum = (c: string) => {
       const [r, g, b] = c.match(/[\d.]+/g)!.slice(0, 3).map((n) => {
@@ -270,11 +272,7 @@ test('the photo fades in over 240 ms, and appears at once under reduced motion',
   expect(reduced).toBeLessThan(0.001);
 });
 
-test('the layer is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
-  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
-  for (const url of [ADMIN_URL]) {
-    await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
-    const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--aspect-item').trim());
-    expect(v, `${url} must not carry the shop imagery layer`).toBe('');
-  }
+test('the layer is ONE template: admin carries the shop imagery layer with the same values (rule 2a, 2026-11-08)', async ({ page }) => {
+  // Was "admin does not define it" (2026-11-04); superseded by rule 2a (2026-11-08): see expectSameTemplateLayer in _works.ts.
+  await expectSameTemplateLayer(page, ['--aspect-item']);
 });

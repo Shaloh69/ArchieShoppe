@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { expect, test } from '../_works';
+import { expect, test, expectSameTemplateLayer } from '../_works';
 
 /**
  * theming/palette works check (design/references/theming/palette/NOTES.md):
@@ -86,11 +86,7 @@ test('every promised pair passes AA, measured from computed colours', async ({ p
   }
 });
 
-test('the palette is the shop template: admin does not define it (the kiosk shares it since 2026-11-04)', async ({ page }) => {
-  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
-  for (const url of [ADMIN_URL]) {
-    await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
-    const value = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--color-tag-9').trim());
-    expect(value, `${url} must not carry the shop palette`).toBe('');
-  }
+test('the palette is ONE template: admin carries the shop palette with the same values (rule 2a, 2026-11-08)', async ({ page }) => {
+  // Was "admin does not define it" (2026-11-04); superseded by rule 2a (2026-11-08): see expectSameTemplateLayer in _works.ts.
+  await expectSameTemplateLayer(page, ['--color-tag-9']);
 });

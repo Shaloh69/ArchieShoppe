@@ -56,7 +56,7 @@ test.describe('icon set', () => {
     expect(pass).toEqual(expect.arrayContaining(['show', 'hide', 'password']));
     expect(pass).not.toContain('wallet');
     await expect(page.locator('[data-icon-count]')).toHaveAttribute('data-icon-count', String(pass.length));
-    await expect(page.locator('[data-icon-count]')).toContainText(`${pass.length} of 64 meanings match`);
+    await expect(page.locator('[data-icon-count]')).toContainText(`${pass.length} of 66 meanings match`);
 
     await search(page).fill('plan');
     expect(await names(page)).toEqual(['calendar']);
@@ -95,9 +95,9 @@ test.describe('icon set', () => {
   test('the gated iconography map is unchanged', async ({ page }) => {
     await page.goto('/harness/theming/iconography', { waitUntil: 'load', timeout: 60_000 });
     await page.locator('[data-harness-ready]').waitFor();
-    // its "One meaning, one glyph" frame draws map.ts only: 40 meanings
+    // its "One meaning, one glyph" frame draws map.ts only: 42 meanings
     const mapSection = page.locator('section[aria-labelledby="map"]');
-    await expect(mapSection.locator('svg[data-icon]')).toHaveCount(40);
+    await expect(mapSection.locator('svg[data-icon]')).toHaveCount(42); // 40 + chat, report (E7.2, 079ddc5; theming/iconography re-gated 2026-11-09)
     await expect(mapSection.locator('svg[data-icon="home"]')).toHaveCount(0);
   });
 });

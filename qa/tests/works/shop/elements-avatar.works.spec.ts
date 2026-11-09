@@ -109,6 +109,8 @@ test('initials: the first and last word\'s first letter, for every name in the D
     ['🙂 123', ''],
     ['', ''],
   ];
+  // data-harness-ready is in the server HTML; __avatarInitials is set by an effect after hydration (lost that race 2026-11-09).
+  await page.waitForFunction(() => typeof (window as any).__avatarInitials === 'function', null, { timeout: 30_000 });
   const got = await page.evaluate((names) => names.map((n) => (window as any).__avatarInitials(n)), cases.map(([n]) => n));
   expect(got).toEqual(cases.map(([, want]) => want));
 

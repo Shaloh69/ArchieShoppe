@@ -38,12 +38,13 @@ const port = PORTS[app];
 /**
  * PID of the listening socket on the port on this machine, any address family. Not netstat: a `next dev` that binds only [::]
  * shows up there in no LISTENING row, and Get-NetTCPConnection reports it as "Closed" (memory: local-dev-servers-go-stale);
- * the listening socket is the one with no remote end (RemotePort 0). No search by process name.
+ * the listening socket is the one with no remote end (RemotePort 0), and its owner must still be alive (Windows keeps a dead
+ * process's socket entry for a while: a just-stopped shop made `start` think it was up). No search by process name.
  */
 function listenerPid(): number | null {
   const out = execFileSync(
     'powershell',
-    ['-NoProfile', '-Command', `(Get-NetTCPConnection -LocalPort ${port} -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 } | Select-Object -First 1).OwningProcess`],
+    ['-NoProfile', '-Command', `(Get-NetTCPConnection -LocalPort ${port} -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 -and (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue) } | Select-Object -First 1).OwningProcess`],
     { encoding: 'utf8' },
   ).trim();
   return out ? Number(out) : null;
@@ -80,9 +81,10 @@ async function start() {
     env: {
       ...process.env,
       NEXT_PUBLIC_QA_MODE: '1',
-      NEXT_PUBLIC_API_URL: '', // the app's own /api proxy, not .env.local's direct URL
-      NEXT_PUBLIC_WS_URL: '',
-      API_INTERNAL_URL: 'http://127.0.0.1:3001', // the tunnel to the server's dev API
+      // NEXT_PUBLIC_API_URL / NEXT_PUBLIC_WS_URL come from the app's .env.local (http://localhost:3001: the tunnel to the server's
+      // dev API), exactly as the local dev setup the specs and baselines were written against: some works specs match API
+      // requests by port 3001 (2026-11-09: proxy mode made the filter-bar and double-click specs see no request at all).
+      API_INTERNAL_URL: 'http://127.0.0.1:3001',
       NODE_OPTIONS: '--max-old-space-size=3072',
     },
   });

@@ -237,3 +237,19 @@ export const test = base.extend<{ api: APIRequestContext; created: string[]; buy
 });
 
 export { expect };
+
+/**
+ * ONE template across apps (CLAUDE.md §1 rule 2a, owner 2026-11-08): admin imports the shop's theme layers for its NEW pages
+ * (client/admin/styles/globals.css, e56cf6b), so each layer must be defined there with exactly the shop's values. Replaces the
+ * 2026-11-04 checks "admin does not define it" (admin then kept its own look). Admin's existing pages use none of these names;
+ * the admin visual suite guards their pixels.
+ */
+export async function expectSameTemplateLayer(page: Page, vars: string[], shopUrl = process.env.SHOP_URL ?? 'http://localhost:3000', adminUrl = process.env.ADMIN_URL ?? 'http://localhost:3002') {
+  const read = async (url: string) => {
+    await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
+    return page.evaluate((names) => names.map((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim()), vars);
+  };
+  const shop = await read(shopUrl);
+  expect(shop.every(Boolean), `the shop defines ${vars.join(', ')}: ${shop.join(' | ')}`).toBe(true);
+  expect(await read(adminUrl), `admin carries the same ${vars.join(', ')} as the shop`).toEqual(shop);
+}

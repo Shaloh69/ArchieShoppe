@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { expect, test } from '../_works';
+import { expect, test, expectSameTemplateLayer } from '../_works';
 
 /**
  * theming/typography works check (design/references/theming/typography/NOTES.md):
@@ -84,11 +84,7 @@ test('prices are tabular: different digits share one advance width, proportional
   expect(tab).toContain('tabular-nums');
 });
 
-test('the type layer is the shop template: admin does not define the scale (the kiosk shares it since 2026-11-04)', async ({ page }) => {
-  // Admin only: since 2026-11-04 the kiosk uses the shop's tokens on purpose (one overall template), admin keeps its own look.
-  for (const url of [ADMIN_URL]) {
-    await page.goto(`${url}/harness`, { waitUntil: 'load', timeout: 60_000 });
-    const v = await page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--type-title-1-size').trim());
-    expect(v, `${url} must not carry the shop type scale`).toBe('');
-  }
+test('the type layer is ONE template: admin carries the shop type scale with the same values (rule 2a, 2026-11-08)', async ({ page }) => {
+  // Was "admin does not define it" (2026-11-04); superseded by rule 2a (2026-11-08): see expectSameTemplateLayer in _works.ts.
+  await expectSameTemplateLayer(page, ['--type-title-1-size']);
 });
