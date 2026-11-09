@@ -263,7 +263,7 @@ export const MISSING_FROM_CODE = [
   // NOTE: /api/reports/sales, /commissions, /refunds and /payouts used to be here. Phase 2
   // §2.1b built them, so they moved into REPORT_ENDPOINTS above. That move is the whole
   // point of this list being asserted rather than prose.
-  { path: 'PATCH /api/items/:id', note: 'No update-listing endpoint exists at all. A seller cannot edit a listing after creating it.' },
+  // PATCH /api/items/:id: built 2026-11-10 (Phase 5E E8.4, docs/decisions/listing-edit.md), so it left this list.
   { path: 'POST /api/items/:id/image', note: 'Image upload is folded into POST /api/items (multipart); storage is Supabase, not local disk.' },
   { path: 'GET /api/items/seller/mine', note: 'Real path is GET /api/items/my/listings.' },
   { path: 'GET /api/wallet', note: 'Split into /wallet/balance and /wallet/transactions.' },
