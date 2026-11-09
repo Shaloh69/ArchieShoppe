@@ -84,3 +84,14 @@ Logs: `E:\UniThrift\logs\dev-{api,shop,admin,kiosk,mysql}.log`.
 Known gaps: the kiosk camera works specs set their own `launchOptions` (fake camera flags), which replace the
 secure-origin flag; merge the two when kiosk work (E10) resumes. `npm run gate`'s typecheck and `next build`
 steps still run on the dev machine (one-off processes, not long-lived servers).
+
+## Gating faster: `gate:batch` (2026-11-09)
+
+`npm run on-server -- npm run gate:batch -- [--with=admin] <item> <item> ...` gates several items with ONE run of the app's
+full visual suite (step 7, ~16 of each gate's ~20 min), which each item's gate takes through `gate.ts --suite-from` (refused
+unless it ran at the same commit with no tracked change since, other than the batch's own review/ evidence). Every other step
+runs per item. Order the items so a reused item comes first (step 1 needs its passing GATE.md). On the server the suite runs
+with 4 workers (`GATE_SUITE_WORKERS`), ~9 min for the shop's 674 captures; 3 gates went from ~60 to ~17 min.
+Memory: during the shared suite only that app runs (`dev-app-ctl.ps1` stops the others): shop + admin + 4 Chromium workers
+took free RAM to 3,957 MB and the watchdog's 4 GB floor stopped both apps mid-suite. `--with=admin` starts the apps the
+per-item steps need afterwards (theming/iconography's works spec visits admin).

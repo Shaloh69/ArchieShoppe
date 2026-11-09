@@ -58,7 +58,7 @@ export function runStable(item: Item, runs = 3): { ok: boolean; report: string }
     const t0 = Date.now();
     const res = spawnSync(
       'npx',
-      ['playwright', 'test', path.relative(REPO, item.visualSpec).replace(/\\/g, '/'), ...visualProjects(item), '--update-snapshots=none', '--reporter=line'],
+      ['playwright', 'test', path.relative(REPO, item.visualSpec).replace(/\\/g, '/'), ...visualProjects(item), '--update-snapshots=none', '--reporter=line', ...(process.env.GATE_STABLE_WORKERS ? [`--workers=${process.env.GATE_STABLE_WORKERS}`] : [])],
       { cwd: REPO, encoding: 'utf8', shell: true },
     );
     const summary = (res.stdout + res.stderr).split('\n').filter((l) => /\d+ (passed|failed|flaky|skipped)/.test(l)).join('; ').trim();

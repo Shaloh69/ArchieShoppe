@@ -66,6 +66,9 @@ const vars: Record<string, string> = {
   DEV_REMOTE: '',
   // The server has 12 threads; the suite (step 7, or gate:batch's shared run) takes 4 workers there (local default stays 2).
   GATE_SUITE_WORKERS: '4',
+  // The 3 stable runs had no worker cap, so Playwright took half the server's threads (6 browsers); with shop + admin up that
+  // took free RAM under the watchdog's 4 GB floor (2026-11-09 20:09). 3 is plenty for one item's ~33 captures.
+  GATE_STABLE_WORKERS: '3',
   // qa/scripts/gate-batch.ts: other dev apps stopped while a shared suite runs, started again for the per-item steps.
   DEV_APP_CTL: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-ctl.ps1',
   // qa/scripts/_reset.ts: restart the app between gate steps when it is over 1.5 GB (the 3 GB watchdog never fires mid-run).
