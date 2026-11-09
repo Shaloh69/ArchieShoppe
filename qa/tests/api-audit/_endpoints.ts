@@ -126,7 +126,7 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
   { method: 'post', path: '/refunds/expire-overdue', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E1.1: runs the return-deadline sweep now (settles sales); covered by return-deadline.spec.ts.' },
   { method: 'post', path: '/refunds/does-not-exist/evidence', auth: 'user', documented: false, skipHappyPath: true,
-    notes: 'Phase 5E E11.1: the buyer's photos/videos (multipart); refund-reason-evidence.spec.ts.' },
+    notes: 'Phase 5E E11.1: photos and videos from the buyer (multipart); refund-reason-evidence.spec.ts.' },
   { method: 'get', path: '/refunds/does-not-exist/review', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E1.2: the admin return review; covered by refund-review.spec.ts.' },
   { method: 'get', path: '/subscriptions/mine', auth: 'user', documented: false, skipHappyPath: true,

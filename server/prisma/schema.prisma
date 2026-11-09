@@ -453,6 +453,9 @@ model PaymongoPayment {
   completedAt       DateTime?
 
   @@index([userId])
+  // Phase 5E E11.2: the admin's note on a manual top-up decision (shown to the payer).
+  adminNotes        String?  @db.VarChar(500)
+
   @@map("paymongo_payments")
 }
 

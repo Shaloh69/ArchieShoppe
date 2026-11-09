@@ -36,7 +36,8 @@ router.post('/:id/deny', authenticate, adminOnly, async (req: AuthRequest, res: 
   const { adminNotes } = req.body;
   const request = await cashoutService.denyCashout(req.params.id, req.user!.userId, adminNotes);
   await notify({ userId: request.userId, kind: 'CASHOUT_DECIDED', title: 'Your cashout was denied',
-    body: `₱${Number(request.amount).toFixed(2)} was returned to your wallet.`, href: '/wallet' });
+    // Phase 5E E11.2: the admin's reason reaches the user.
+    body: `₱${Number(request.amount).toFixed(2)} was returned to your wallet.${request.adminNotes ? ` Reason: ${request.adminNotes}` : ''}`, href: '/wallet' });
   res.json({ request });
 });
 

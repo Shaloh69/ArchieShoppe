@@ -89,7 +89,8 @@ router.post('/admin/top-ups/:id/reject', authenticate, adminOnly, async (req: Au
   );
   await notify({ userId: request.userId, kind: 'TOPUP_DECIDED',
     title: 'Top-up rejected',
-    body: `Your top-up of ₱${Number(request.amount).toFixed(2)} was not accepted. Your wallet was not changed.`,
+    // Phase 5E E11.2: the admin's reason reaches the payer.
+    body: `Your top-up of ₱${Number(request.amount).toFixed(2)} was not accepted.${request.adminNotes ? ` Reason: ${request.adminNotes}` : ''} Your wallet was not changed.`,
     href: '/wallet' });
   res.json({ request });
 });

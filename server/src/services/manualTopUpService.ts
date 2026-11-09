@@ -197,7 +197,7 @@ export async function decideManualTopUp(
   const row = await prisma.$transaction(async (tx) => {
     const claimed = await tx.paymongoPayment.updateMany({
       where: { id, paymentMethod: 'manual', status: 'pending' },
-      data: { status: approve ? 'paid' : 'rejected', completedAt: new Date() },
+      data: { status: approve ? 'paid' : 'rejected', completedAt: new Date(), adminNotes: adminNotes ?? null },
     });
 
     if (claimed.count === 0) {
