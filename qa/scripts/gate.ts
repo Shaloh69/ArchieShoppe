@@ -206,7 +206,9 @@ function main() {
     const here = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: REPO, encoding: 'utf8' }).stdout.trim();
     // Gates in the batch write their own review/ evidence; any other tracked change since the suite ran voids it.
     const dirtyNow = spawnSync('git', ['diff', '--name-only', 'HEAD'], { cwd: REPO, encoding: 'utf8' })
-      .stdout.split('\n').filter((f) => f && !/\/review\//.test(f)).join(', ');
+      // Not code under test: the batch's own review/ evidence, tsc's incremental caches (step 8 rewrites them) and Claude
+      // Code's own local settings.
+      .stdout.split('\n').filter((f) => f && !/\/review\/|\.tsbuildinfo$|^\.claude\//.test(f)).join(', ');
     const valid = shared.app === item.app && shared.head === here && !dirtyNow;
     add({
       name: '7 suite',
