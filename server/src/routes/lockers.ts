@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as lockerService from '../services/lockerService';
 import * as classificationService from '../services/classificationService';
+import * as cameraTestService from '../services/cameraTestService';
 import { upload } from '../utils/upload';
 import { prisma } from '../config/db';
 import { requestCameraCapture, CameraCaptureError } from '../ws/cameraRequests';
@@ -59,6 +60,30 @@ router.patch(
     res.json({ slot });
   },
 );
+
+// Phase 5E E8.2 (additive): the camera service's state per locker, and an admin camera test (services/cameraTestService.ts).
+router.get('/camera-status', authenticate, adminOnly, async (_req, res: Response) => {
+  res.json(await cameraTestService.cameraStatus());
+});
+
+router.post('/:slotId/camera-test', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const raw = (req.body ?? {}).cameraIndex;
+  let override: number | undefined;
+  if (raw !== undefined && raw !== null) {
+    override = Number(raw);
+    if (!Number.isInteger(override) || override < 0 || override > cameraTestService.MAX_CAMERA_INDEX) {
+      res.status(400).json({ message: `cameraIndex must be a whole number from 0 to ${cameraTestService.MAX_CAMERA_INDEX}` });
+      return;
+    }
+  }
+  try {
+    res.json(await cameraTestService.testSlotCamera(req.params.slotId, req.user!.userId, override));
+  } catch (e) {
+    const x = e as Error & { status?: number; reason?: string; cameraIndex?: number };
+    if (!x.status) throw e;
+    res.status(x.status).json({ message: x.message, ...(x.reason ? { reason: x.reason, cameraIndex: x.cameraIndex } : {}) });
+  }
+});
 
 router.get('/:slotId', async (req, res: Response) => {
   const slot = await lockerService.getSlot(req.params.slotId);

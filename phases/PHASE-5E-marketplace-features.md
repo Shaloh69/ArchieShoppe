@@ -193,3 +193,15 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       kiosk sides of E2 (reuse a locker at drop-off), E4 (recording notice), E5 (seller restock/count, buy a quantity).
 - [ ] **E10.2** Hardware owed list on the kiosk PC: bridge fix df3e968, camera_manager.py, enable-display-camera.ps1, real drop-off +
       return photos, a real recording.
+      2026-11-10 (session 15): DONE on the kiosk PC: backups `C:\UniThrift\backups\20261110-0144\{bridge,camera_server}` (source +
+      .env, no venv); deployed the repo's unithrift_bridge.py (df3e968 mutex) and camera_server main/camera_manager/recorder/config
+      (SHA-256 read back = repo); tasks restarted by name; bridge found the board on COM5 and reconnected (heartbeat advanced
+      01:44:30 -> 01:45:16), camera server "Detected 6 camera(s)" and reconnected to the live API. Real captures through the
+      deployed CameraManager: all six cameras OK (~2.5 s each, frames looked at: six locker interiors, S-02 holds an item); a real
+      10 s recording through recorder.py on camera 5: 99 frames, 640x480 10 fps WebM, decodes. FOUND: every live slot has
+      cameraIndex null, so recordOpening marked every live opening UNAVAILABLE; fixed in `1b309a0` (default S-0n -> n-1, one rule
+      in utils/slotCamera.ts, openings.spec 5/5). STILL OWED: the live end-to-end recording (unlock an empty slot on live ->
+      RECORD_SLOT -> clip uploaded) after `1b309a0` is deployed (with E8.2's batch); real drop-off + return photos through kiosk
+      codes (E10.1); enable-display-camera.ps1 NOT run on purpose: a browser preview holding a camera open may block the camera
+      server's captures of that slot (exclusive DirectShow access); decide in E10.1 with the kiosk pages. Noise: OpenCV's DSHOW/MSMF
+      probe warnings still print at camera-server start (the setLogLevel call does not take in this build); harmless.
