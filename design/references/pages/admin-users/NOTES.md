@@ -41,8 +41,10 @@ finishing, wallet kept), the Deactivated filter with counts, the account id, rec
 - `pages/admin-lockers` (gated with this session's batch): the panel, its sections and fact lists, the URL selection, the hint
   when nothing is picked. `pages/admin-subscriptions` / `pages/admin-openings`: head, raised rows, filters.
 - `elements/status-pill` (new `account` kind, both copies: Verified / Not verified / On hold / Deactivated), `components/modal`
-  (FormDialog with `elements/text-input`'s TextArea and its error), SearchField, `elements/button` (danger only for Deactivate),
-  `components/state-block`, `loading/skeletons`, `theming/*`.
+  (FormDialog with `elements/text-input`'s TextArea and its error), SearchField, `components/tabs-segmented` (SegmentedControl for
+  the status and role filters), `elements/button` (danger only for Deactivate and Delete), `components/state-block`,
+  `loading/skeletons`, `theming/palette` (the critical scale on the deactivated block), `theming/typography`,
+  `theming/spacing-radius-shadow` (raised rows and panel), `theming/iconography` (account, success, cancelled, error, sell).
 
 ## What we deliberately do not take
 

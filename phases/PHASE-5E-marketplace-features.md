@@ -140,7 +140,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 - [x] **E8.1** DONE 2026-11-09 (admin full visual suite 190/190 unchanged + /overview rebaselined after reading it: only the "Waiting on you" row added, 3 clean runs; BUILT 2026-11-08: Marketplace group, overview queue row + GET /api/reports/queue (api 2/2), refund rows link to review; works 3/3; docs/decisions/admin-marketplace-nav.md) The admin sidebar gains the new pages without moving an existing admin baseline (or each moved baseline is read and
       rebaselined deliberately, as in 5C M4); the overview counts open returns, penalties owed, stock reports, reported messages.
 
-- [ ] **E8.2 Admin Lockers: camera test + a better layout** (owner 2026-11-10, with a screenshot of /lockers and its slot drawer:
+- [x] **E8.2 Admin Lockers: camera test + a better layout** (DONE 2026-11-10: pages/admin-lockers PASS 9/9, second gate) (owner 2026-11-10, with a screenshot of /lockers and its slot drawer:
       "Improve the locker page to add a button to test the Cameras also improve the layout and etc"). This lifts /lockers out of
       "admin kept as it is" by the owner's own request (record it in docs/decisions/admin-lockers-revamp.md and the INDEX row).
       1. API first (additive, tested): `POST /api/lockers/:slotId/camera-test` (admin only) takes one frame from the slot's camera
@@ -161,8 +161,8 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       2026-11-10 (session 15): BUILT. API `506ad2d` + `622071c` (camera-test, camera-status, camera assignment audited; owner
       mid-session: "how do i assign? add that to the Locker Settings": the panel's Settings section), page `ca5b7c1` (bank +
       inline panel, works 5/5, 27 baselines read, legacy /lockers baseline frozen and re-taken). First gate FAILED: 1 (NOTES
-      heading, fixed), 6 + 7 (my own edits to admin files while it ran hot-reloaded the page; not the page). OWED: re-gate with a
-      clean tree and nothing edited meanwhile.
+      heading, fixed), 6 + 7 (my own edits to admin files while it ran hot-reloaded the page; not the page). Second gate PASS 9/9.
+      LESSON: never edit a tracked file while a gate runs (step 7 refuses, and a hot reload can fail step 6).
 - [ ] **E8.3 Admin Users: deactivate / reactivate with a reason + a better layout** (owner 2026-11-10, with a screenshot of /users
       and its "User detail" drawer: "do the same but add a deactivate account and a reason for deactivation and reactivation").
       Same lift out of "kept as it is" as E8.2 (same decision record). Today the drawer is a text box + "Verify account" + an
@@ -186,7 +186,8 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
       wallet 0, nothing open, the email typed; no listing on sale added for safety). Migration `20261110120000_account_deactivation`
       applied to the dev DB (diff vs schema empty); API + enforcement (login, refresh, authenticate, sockets, kiosk codes, browse,
       item page, buying) + delete; account-deactivation.spec 7/7. Shop sign-in notice + ?deactivated=1. Admin /users rebuilt
-      (list + panel, reason dialogs, delete dialog). Works + visual + gate next.
+      (list + panel, reason dialogs, delete dialog), works 5/5, shop sign-in works 6/6; pages/shop-auth-login PASS 9/9.
+      pages/admin-users gate 8/9: only step 1 (NOTES named `theming/*` instead of each reused item; fixed). OWED: re-gate.
 
 - [ ] **E8.4 Shop My listings: Edit listing** (owner 2026-11-10, mid-session: "Also add Edit Listing in the Listing Page in Users so
       that they can add more stock, change price etc"). No edit endpoint exists (only restock and stock count).
@@ -198,6 +199,64 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
          (template components/form-layout, text-input, select, price), beside the existing Restock / Count; re-gate
          pages/shop-listings (its baselines move: read and re-take deliberately). Works: edit price and title, the item page shows
          them; add stock through Restock from the same place.
+
+## E11 — Audit: missing parts of existing features, and documented features never built (owner 2026-11-10)
+
+**Owner, 2026-11-10 (session 15):** "Refunds dont actually show why. Admin dont see Evidences Shown etc. Improve upon the pages and
+features that we already have, think critically, find missing parts of features or missing entirely and implement them also",
+then "Also Photos and Videos also. Check the docs again for features not implemented and phase it for implementation".
+
+Found by reading the code and the docs (session 15), not assumed. Each item follows the usual rules: API tested first (happy, auth,
+validation, the invariant), additive migrations, references / template reuse (rule 2a), works + visual + gate, deploy per batch.
+Order = what the owner named first, then money and trust, then whole missing pages.
+
+### Batch A — evidence and reasons (what the owner named)
+
+- [ ] **E11.1 Refund reason + evidence photos AND videos.** FOUND: `POST /api/refunds` requires `reason` (10-500) but the refund
+      row has no column: the reason lives only in an audit-log row, so no page shows it, while the shop form promises "An admin
+      reads this". Fix: `refunds.reason`, `refunds.reasonKind` (not as described / damaged / wrong item / missing parts / changed
+      my mind / other), backfilled from the audit rows; `refund_evidence` (photos jpg/png/webp and videos mp4/webm, up to 3 files,
+      buyer only, while REQUESTED/PROCESSING) via `POST /api/refunds/:id/evidence`. Shown: admin /refunds row (kind + excerpt) and
+      the Return review ("What the buyer says" + photos/videos beside the drop-off and return photos); the seller on the sale;
+      the buyer on the purchase. Shop refund form: reason kind + up to 3 photos/videos.
+- [ ] **E11.2 Decision reasons reach the user.** FOUND: the admin deny dialog says "The buyer sees your reason" but the shop history
+      shows it only for "not returned in time"; a cashout denial and a top-up rejection never tell the user why (notes stored,
+      notification silent, wallet row silent). Fix: refund decision note on the purchase; cashout denial and top-up rejection
+      reasons in the notification and on the wallet row.
+- [ ] **E11.3 Listing photos (at least 3) + optional video** (owner 2026-11-07, `docs/decisions/listing-photos-video.md`, PLANNED and
+      never started): `Item.imageUrls`, `Item.videoUrl`; sell form multi-photo + video; the item page gallery (new
+      components/media-gallery, references first); kiosk item page; admin sees all photos and the video when approving.
+- [ ] **E11.4 Admin listing review with evidence + reject with a reason** (INDEX admin listing-id): admin approves today from a table
+      row with no photo, description or condition. NEW /listings/[id]: photos/video, description, condition, price, the seller,
+      the drop-off capture and its comparison; approve; reject/remove with a reason the seller sees (new endpoint).
+- [ ] **E11.5 Account verification with evidence** (from EngiRent: ID photo + staff queue): today "Verify account" has nothing to
+      look at. The student uploads a student-ID photo on their profile; admin /users shows it in Verification; verify or refuse
+      with a reason the student sees.
+- [ ] **E11.6 Penalty evidence**: penalties carry orderId / itemId / openingId but neither admin /penalties nor shop My penalties
+      shows them. Link the order, the item and the opening's recording on both.
+- [ ] **E8.4 Edit listing** (owner 2026-11-10; see E8).
+
+### Batch B — whole pages documented and never built (INDEX "NEW" rows)
+
+- [ ] **E11.7 Admin** /orders + /orders/[id] (every order, filters, events, complete), /users/[id] (covered by the /users panel:
+      close the INDEX row or add a full page), /lockers/[slotId] (covered by the /lockers panel: same), /alerts (attendant calls
+      from the kiosk, new table + endpoints + WS), /analytics/sales, /commissions, /refunds, /payouts (endpoints exist, no client).
+- [ ] **E11.8 Shop** /saved (wishlist), /history/[id] (order detail + timeline + pickup code), /refunds/[id] (refund tracker with the
+      evidence), /listings/[id] (own listing: code, slot, plan expiry, edit, withdraw), /seller/[id] (profile + reviews),
+      /notifications (full page; preferences, mark all read: from EngiRent), /auth/forgot + /auth/reset (password reset, new
+      table), /help (how it works, fees, refund policy, FAQ).
+- [ ] **E11.9 Account settings** (from EngiRent): change password, delete my own account (password + the E8.3 deletion rules), a
+      saved GCash payout destination for cashouts.
+- [ ] **E11.10 Feedback / report a problem** (from EngiRent): users send feedback or a problem with an optional photo; admin queue
+      to read and close it.
+- [ ] **E11.11 Review moderation**: admin can hide an abusive review with a reason (EngiRent: delete review).
+- [ ] **E11.12 System health panel** (EngiRent's self-test): API, DB, camera service, locker board, cron last runs, disk, in one
+      admin page.
+
+### Batch C — kiosk (E10.1 remainder, INDEX kiosk rows)
+
+- [ ] **E11.13 Kiosk** sell-slot, sell-place, return, error, not-found, help + call an attendant (feeds E11.7 /alerts),
+      out-of-service screen, my-orders and my-listings after login (open without typing the code), plus the E2/E4/E5 kiosk sides.
 
 ## E9 — Full test pass
 

@@ -229,7 +229,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | refunds | /refunds (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | top-ups | /top-ups (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | cashouts | /cashouts (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
-| lockers | /lockers REBUILT by the owner's request (Phase 5E E8.2, 2026-11-10): locker bank + inline panel, camera test, camera assignment, events, emergency unlock behind a confirm (docs/decisions/admin-lockers-revamp.md) | `pages/admin-lockers/` | [x] | [x] | [x] | [ ] |
+| lockers | /lockers REBUILT by the owner's request (Phase 5E E8.2, 2026-11-10): locker bank + inline panel, camera test, camera assignment, events, emergency unlock behind a confirm (docs/decisions/admin-lockers-revamp.md) | `pages/admin-lockers/` | [x] | [x] | [x] | [x] |
 | monitor | /monitor (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | kiosk-ads | /kiosk-ads (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | listings | /listings (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
