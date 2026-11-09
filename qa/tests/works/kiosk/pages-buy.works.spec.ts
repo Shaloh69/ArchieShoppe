@@ -92,7 +92,14 @@ test('an order with a refund requested: the same code says return, and carries R
 
 test('a USB keyboard types the code and Enter checks it', async ({ page }) => {
   await open(page);
-  await page.keyboard.type('k7q2mw');
+  // The keydown listener is attached in an effect that runs just after hydration, so the fiber check in open() can still win
+  // the race (1 in 3 on 2026-11-09). Press the first key until the screen shows it, then type the rest.
+  const slots = page.locator('[data-code-slots]');
+  await expect(async () => {
+    if ((await slots.getAttribute('data-code-value')) !== 'K') await page.keyboard.press('k');
+    await expect(slots).toHaveAttribute('data-code-value', 'K', { timeout: 500 });
+  }).toPass({ timeout: 15_000 });
+  await page.keyboard.type('7q2mw');
   await expect(page.locator('[data-code-slots]')).toHaveAttribute('data-code-value', 'K7Q2MW');
   await page.keyboard.press('Backspace');
   await expect(page.locator('[data-code-slots]')).toHaveAttribute('data-code-value', 'K7Q2M');
