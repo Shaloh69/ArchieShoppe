@@ -3916,6 +3916,16 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   DONE: stranded lockers released (`releaseStrandedSlots`, API 14/14, docs/decisions/locker-subscriptions.md).
 >   LESSON: a gate started through `npm run on-server` keeps running on the server if this session dies; before starting another,
 >   check `Get-NetTCPConnection -RemotePort 31011 -State Established` on the server is empty (two runs on one dev DB deadlock).
+>   **LATER (night of 11-09):** ALL FOUR OWED GATES PASS 9/9: shop-sell, shop-item-id, theming/iconography, shop-messages (E5.3,
+>   E7.2 ticked). The iconography works spec was stale (admin carries the shop icon layer since e56cf6b, rule 2a): updated to
+>   "admin's icon layer equals the shop's". HOW TO RUN NOW (owner choices 11-09): the server PC is also someone's desktop
+>   (CapCut, Office, Edge, Discord); its watchdog floor is 3 GB. Run gates with the app being gated ON THIS PC and the API + dev
+>   MySQL on the server: `LOCAL_APPS=shop npm run tunneled -- npm run gate:batch -- [--with=admin] <items in dependency order>`
+>   (tunnel maps localhost 3001/3002/3003/3309 to the server; the local app serves its usual port, so every page is localhost as in
+>   the baselines). When the server PC is idle, `npm run on-server -- ...` keeps everything there. Never dev:sync while a remote
+>   run is alive (a remote run survives killing its local side). EngiRent's hosting was CLOSED by the owner 11-09 (tasks disabled,
+>   DB stopped; its memory notes say do not restart). NEXT: admin full visual suite (only /overview should move: read and
+>   rebaseline deliberately), gate pages/admin-chat-moderation (LOCAL_APPS=admin), tick E7.3/E8.1, then E9.
 > 0c. **END OF SESSION 12 — OWNER: "build the rest on next session, don't stop regardless of context until everything is
 > finished."** State at `f83a06e`:
 > - DONE: E6.1 API (`8ba45f2`), E7.1 chat API + /ws/chat (`1b15980`, chat.spec 7/7, full API audit 357/357 with `--workers=1`).
