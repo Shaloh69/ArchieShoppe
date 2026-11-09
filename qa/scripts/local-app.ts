@@ -35,11 +35,18 @@ if (!LOCAL.includes(app)) {
 
 const port = PORTS[app];
 
-/** PID listening on the port on this machine (netstat; no process search by name). */
+/**
+ * PID of the listening socket on the port on this machine, any address family. Not netstat: a `next dev` that binds only [::]
+ * shows up there in no LISTENING row, and Get-NetTCPConnection reports it as "Closed" (memory: local-dev-servers-go-stale);
+ * the listening socket is the one with no remote end (RemotePort 0). No search by process name.
+ */
 function listenerPid(): number | null {
-  const out = execFileSync('netstat', ['-ano', '-p', 'tcp'], { encoding: 'utf8' });
-  const line = out.split('\n').find((l) => new RegExp(`^\\s*TCP\\s+\\S+:${port}\\s+\\S+\\s+LISTENING\\s+(\\d+)`).test(l));
-  return line ? Number(/LISTENING\s+(\d+)/.exec(line)![1]) : null;
+  const out = execFileSync(
+    'powershell',
+    ['-NoProfile', '-Command', `(Get-NetTCPConnection -LocalPort ${port} -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 } | Select-Object -First 1).OwningProcess`],
+    { encoding: 'utf8' },
+  ).trim();
+  return out ? Number(out) : null;
 }
 function workingSetMb(pid: number): number {
   const out = execFileSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8' });
