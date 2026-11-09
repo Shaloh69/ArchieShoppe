@@ -5,6 +5,7 @@ import { OpeningRole, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { env } from '../config/env';
 import { createAuditLog } from '../utils/audit';
+import { slotCameraIndex } from '../utils/slotCamera';
 import { MEDIA_URL_PREFIX, saveMedia } from '../utils/storage';
 import { broadcastToAdmins, sendToCameraServer } from '../ws/broadcaster';
 import { issue } from './penaltyService';
@@ -49,10 +50,12 @@ export async function recordOpening(input: OpeningInput) {
     const slot = await prisma.lockerSlot.findUnique({ where: { slotId: input.slotId }, select: { cameraIndex: true } });
     let status: 'REQUESTED' | 'UNAVAILABLE' = 'UNAVAILABLE';
     let why: string | null = null;
-    if (slot?.cameraIndex === null || slot?.cameraIndex === undefined) {
-      why = 'No camera is assigned to this locker';
+    // The assigned camera, or the kiosk default (S-0n -> n-1) like every capture path (utils/slotCamera.ts).
+    const cameraIndex = slotCameraIndex(input.slotId, slot?.cameraIndex);
+    if (!slot) {
+      why = 'Unknown locker';
     } else if (
-      sendToCameraServer({ type: 'RECORD_SLOT', openingId: opening.id, slotId: input.slotId, cameraIndex: slot.cameraIndex, maxSeconds: MAX_RECORDING_SECONDS })
+      sendToCameraServer({ type: 'RECORD_SLOT', openingId: opening.id, slotId: input.slotId, cameraIndex, maxSeconds: MAX_RECORDING_SECONDS })
     ) {
       status = 'REQUESTED';
     } else {

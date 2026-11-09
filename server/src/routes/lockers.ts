@@ -6,6 +6,7 @@ import * as classificationService from '../services/classificationService';
 import { upload } from '../utils/upload';
 import { prisma } from '../config/db';
 import { requestCameraCapture, CameraCaptureError } from '../ws/cameraRequests';
+import { slotCameraIndex } from '../utils/slotCamera';
 import { markItemReturned } from '../services/refundService';
 
 const router = Router();
@@ -258,8 +259,7 @@ router.post('/:slotId/kiosk-capture/locker-camera', async (req, res: Response) =
 
   const slot = await prisma.lockerSlot.findUnique({ where: { slotId } });
   // Same fallback as the kiosk's own DEFAULT_SLOT_CAM_INDEX (S-01 -> 0 ... S-06 -> 5) when admin never assigned one.
-  const digits = Number(slotId.replace(/\D/g, ''));
-  const cameraIndex = slot?.cameraIndex ?? (Number.isFinite(digits) && digits > 0 ? digits - 1 : 0);
+  const cameraIndex = slotCameraIndex(slotId, slot?.cameraIndex);
 
   let image: Buffer;
   try {

@@ -33,13 +33,15 @@ async function fakeCamera() {
 
 const openings = (where: object) => db().lockerOpening.findMany({ where, orderBy: { unlockedAt: 'asc' } });
 
-test('kiosk codes write an opening only when the locker is opened (SELLER, BUYER, RETURN); no camera: UNAVAILABLE', async ({ api, buyer, seller, world }) => {
+test('kiosk codes write an opening only when the locker is opened (SELLER, BUYER, RETURN); no camera server: UNAVAILABLE', async ({ api, buyer, seller, world }) => {
   const item = await world.listItem(seller, { title: 'Openings seller code', price: 90 });
   expect((await api.post('/api/items/verify-seller-code', { data: { code: item.sellerCode, open: false } })).status()).toBe(200);
   expect(await openings({ itemId: item.id })).toHaveLength(0);
   expect((await api.post('/api/items/verify-seller-code', { data: { code: item.sellerCode, open: true } })).status()).toBe(200);
   const [sellerOpen] = await openings({ itemId: item.id });
-  expect(sellerOpen).toMatchObject({ role: 'SELLER', slotId: item.slotId, userId: seller.id, recordingStatus: 'UNAVAILABLE' });
+  expect(sellerOpen).toMatchObject({
+    role: 'SELLER', slotId: item.slotId, userId: seller.id, recordingStatus: 'UNAVAILABLE', recordingError: 'The camera server is not connected',
+  });
 
   await world.fund(buyer, 300);
   const order = await world.buy(buyer, item.id);
@@ -85,6 +87,24 @@ test('with a camera server: RECORD_SLOT (600 s), RECORDING_STARTED, the clip upl
     const served = await api.get(done.recordingUrl);
     expect(served.status()).toBe(200);
     expect(Buffer.compare(await served.body(), CLIP)).toBe(0);
+  } finally {
+    await cam.close();
+    await db().lockerSlot.update({ where: { slotId: item.slotId }, data: { cameraIndex: slot.cameraIndex } });
+  }
+});
+
+test('a locker with no assigned camera records on its default camera (S-0n -> n-1), as every capture does', async ({ api, seller, world }) => {
+  // The live DB has no cameraIndex on any slot (2026-11-10): before this rule no live opening was ever recorded.
+  const item = await world.listItem(seller, { title: 'Openings default camera', price: 90 });
+  const slot = await db().lockerSlot.findUniqueOrThrow({ where: { slotId: item.slotId } });
+  await db().lockerSlot.update({ where: { slotId: item.slotId }, data: { cameraIndex: null } });
+  const cam = await fakeCamera();
+  try {
+    expect((await api.post('/api/items/verify-seller-code', { data: { code: item.sellerCode, open: true } })).status()).toBe(200);
+    await expect.poll(() => cam.records.length).toBe(1);
+    const [opening] = await openings({ itemId: item.id });
+    expect(cam.records[0]).toMatchObject({ openingId: opening.id, slotId: item.slotId, cameraIndex: Number(item.slotId.replace(/\D/g, '')) - 1 });
+    expect(opening).toMatchObject({ recordingStatus: 'REQUESTED', recordingError: null });
   } finally {
     await cam.close();
     await db().lockerSlot.update({ where: { slotId: item.slotId }, data: { cameraIndex: slot.cameraIndex } });
