@@ -65,7 +65,9 @@ const vars: Record<string, string> = {
   npm_config_cache: 'E:\\UniThrift\\npm-cache',
   DEV_REMOTE: '',
   // The server has 12 threads; the suite (step 7, or gate:batch's shared run) takes 4 workers there (local default stays 2).
-  GATE_SUITE_WORKERS: '4',
+  // 3, not 4: the server PC is also someone's desktop (Office, Edge, Discord: ~2.5 GB on 2026-11-09), and the watchdog's 4 GB
+  // free-RAM floor protects live UniThrift, EngiRent, EcoCharge and that person first.
+  GATE_SUITE_WORKERS: '3',
   // The 3 stable runs had no worker cap, so Playwright took half the server's threads (6 browsers); with shop + admin up that
   // took free RAM under the watchdog's 4 GB floor (2026-11-09 20:09). 3 is plenty for one item's ~33 captures.
   GATE_STABLE_WORKERS: '3',

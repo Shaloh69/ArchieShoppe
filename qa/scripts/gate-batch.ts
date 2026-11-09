@@ -21,8 +21,8 @@ import { visualProjects } from './stable';
 
 const REPO = path.resolve(__dirname, '../..');
 const argv = process.argv.slice(2);
-// --with=admin,kiosk: apps the per-item steps need besides each item's own (a works spec may visit another app). They are
-// stopped while a shared suite runs (RAM: the watchdog's 4 GB floor) and started before the items are gated.
+// --with=admin,kiosk: apps a works spec visits besides the item's own; passed to gate.ts, which runs them only for the works
+// step (RAM: the watchdog's 4 GB floor). Every other app is stopped while a shared suite runs.
 const withApps = (argv.find((a) => a.startsWith('--with='))?.slice('--with='.length) ?? '').split(',').filter(Boolean);
 const items = argv.filter((a) => !a.startsWith('--')).map((id) => parseItem(id));
 if (!items.length) {
@@ -50,11 +50,12 @@ for (const app of [...new Set(items.map((i) => i.app))]) {
   console.log(`${res.status === 0 ? 'PASS' : 'FAIL'}  shared suite ${app} (${Math.round((Date.now() - t0) / 1000)} s)`);
 }
 
-for (const app of new Set([...items.map((i) => i.app), ...withApps])) devAppCtl('start', app);
+// The items' own apps come up now; the --with apps only around each item's works step (gate.ts --with), for RAM.
+for (const app of new Set(items.map((i) => i.app))) devAppCtl('start', app);
 
 let failed = 0;
 for (const item of items) {
-  const res = spawnSync('npx', ['tsx', 'qa/scripts/gate.ts', item.id, `--suite-from=${suiteFile[item.app]}`], { cwd: REPO, encoding: 'utf8', shell: true, maxBuffer: 256 * 1024 * 1024 });
+  const res = spawnSync('npx', ['tsx', 'qa/scripts/gate.ts', item.id, `--suite-from=${suiteFile[item.app]}`, ...(withApps.length ? [`--with=${withApps.join(',')}`] : [])], { cwd: REPO, encoding: 'utf8', shell: true, maxBuffer: 256 * 1024 * 1024 });
   const out = `${res.stdout ?? ''}${res.stderr ?? ''}`;
   const verdict = /GATE (PASS|FAIL|INCOMPLETE)/.exec(out)?.[1] ?? 'ERROR';
   if (verdict !== 'PASS') failed++;

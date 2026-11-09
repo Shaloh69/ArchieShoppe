@@ -30,7 +30,7 @@ import path from 'node:path';
 import { imageSize } from './capture-reference';
 import { IMAGE_EXT, listRefs, parseItem, readGate, REPO, VIEWPORTS, vpName, type Item } from './_item';
 import { runStable, visualProjects } from './stable';
-import { resetDevServer } from './_reset';
+import { devAppCtl, resetDevServer } from './_reset';
 
 /** Step 7's command. GATE_SUITE_WORKERS (default 2): the server dev stack has 12 threads and runs more. */
 export function suiteArgs(app: string, projects: string[]) {
@@ -179,11 +179,16 @@ function main() {
   }
 
   resetDevServer(item.app);
+  // --with=admin,...: other apps the works spec visits (theming/iconography checks an admin page). On the server dev stack they
+  // run only for this step: kept up through the stable runs they took free RAM under the watchdog's 4 GB floor (2026-11-09).
+  const withApps = (args.find((a) => a.startsWith('--with='))?.slice('--with='.length) ?? '').split(',').filter((a) => a && a !== item.app);
+  for (const a of withApps) devAppCtl('start', a);
   add(
     existsSync(item.worksSpec)
       ? run('5 works', 'npx', ['playwright', 'test', path.relative(REPO, item.worksSpec).replace(/\\/g, '/'), `--project=works-${item.app}`, '--reporter=line'])
       : { name: '5 works', ok: false, detail: `no works spec ${path.relative(REPO, item.worksSpec)}` },
   );
+  for (const a of withApps) devAppCtl('stop', a);
 
   const stable = runStable(item, 3);
   add({ name: '6 stable (3 runs)', ok: stable.ok, detail: stable.report });
