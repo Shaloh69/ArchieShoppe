@@ -23,7 +23,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { HOSTS, SERVER_TAILNET, SSH_OPTS, pullFile, runPs, runPsOut, type HostName } from './_hosts';
+import { APP_HOST, HOSTS, SERVER_TAILNET, SSH_OPTS, pullFile, runPs, runPsOut, type HostName } from './_hosts';
 import { devSync } from './dev-sync';
 
 process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
@@ -72,7 +72,8 @@ const vars: Record<string, string> = {
   UNITHRIFT_TEST_HOST: hostName,
   SHOP_URL: `http://${srv}:31011`,
   API_URL: `http://${srv}:31010`,
-  ADMIN_URL: `http://${srv}:31012`,
+  // The admin on the PC running the command answers on loopback; on the other PC only a server-hosted admin is reachable.
+  ADMIN_URL: APP_HOST.admin === hostName ? 'http://127.0.0.1:31012' : `http://${SERVER_TAILNET}:31012`,
   KIOSK_URL: 'http://127.0.0.1:31013',
   DATABASE_URL: dbUrl.toString(),
   PW_WEB_SERVERS: 'none',

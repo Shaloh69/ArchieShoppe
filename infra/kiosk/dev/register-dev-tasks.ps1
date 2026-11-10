@@ -16,9 +16,12 @@ $principal = New-ScheduledTaskPrincipal -UserId "SYSTEM" -LogonType ServiceAccou
 
 $settings = New-ScheduledTaskSettingsSet -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries `
     -ExecutionTimeLimit ([TimeSpan]::Zero) -Priority 7
-$action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c $Dir\run-dev-kiosk.bat"
-Register-ScheduledTask -TaskName "UniThriftDevKiosk" -Action $action -Principal $principal -Settings $settings -Force | Out-Null
-"registered (not started) UniThriftDevKiosk"
+# The dev admin may live here too (owner 2026-11-10: spread the dev servers; the server PC kept hitting its free-RAM floor).
+foreach ($t in @(@("UniThriftDevKiosk", "kiosk 31013"), @("UniThriftDevAdmin", "admin 31012"))) {
+    $action = New-ScheduledTaskAction -Execute "cmd.exe" -Argument "/c $Dir\run-dev-web.bat $($t[1])"
+    Register-ScheduledTask -TaskName $t[0] -Action $action -Principal $principal -Settings $settings -Force | Out-Null
+    "registered (not started) " + $t[0]
+}
 
 $wAction = New-ScheduledTaskAction -Execute "powershell.exe" `
     -Argument "-NoProfile -NonInteractive -ExecutionPolicy Bypass -File $Dir\dev-watchdog.ps1"
@@ -29,7 +32,7 @@ Register-ScheduledTask -TaskName "UniThriftDevWatchdog" -Action $wAction -Trigge
     -Settings $wSettings -Force | Out-Null
 "registered UniThriftDevWatchdog (every minute)"
 
-foreach ($name in "UniThriftDevKiosk", "UniThriftDevWatchdog") {
+foreach ($name in "UniThriftDevKiosk", "UniThriftDevAdmin", "UniThriftDevWatchdog") {
     $t = Get-ScheduledTask -TaskName $name
     "{0,-22} principal={1} priority={2} state={3}" -f $name, $t.Principal.UserId, $t.Settings.Priority, $t.State
 }

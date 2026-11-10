@@ -83,15 +83,16 @@ function onServer(ts: Target[]): number {
   return code;
 }
 
-// ── the kiosk PC: only the kiosk app ───────────────────────────────────────────
+// ── the kiosk PC: the kiosk app, and the admin when DEV_ADMIN_ON=kiosk ──────────
 function onKiosk(ts: Target[]): number {
   if (!ts.length) return 0;
   const script = 'C:/UniThrift/dev/infra/kiosk/dev/dev-app.ps1';
-  const call = (a: string) => `& powershell -NoProfile -ExecutionPolicy Bypass -File ${script} ${a} kiosk`;
+  const call = (a: string, app: string) => `& powershell -NoProfile -ExecutionPolicy Bypass -File ${script} ${a} ${app}`;
   if (cmd === 'status') console.log(`── kiosk PC (${HOSTS.kiosk.ssh})`);
-  const steps = cmd === 'restart' ? [call('stop'), call('start')] : [call(cmd)];
+  const steps =
+    cmd === 'status' ? [call('status', 'kiosk')] : ts.flatMap((t) => (cmd === 'restart' ? [call('stop', t), call('start', t)] : [call(cmd, t)]));
   const code = runPs(HOSTS.kiosk, steps.join('\n') + '\nexit $LASTEXITCODE', { inherit: true }).status ?? 1;
-  if (cmd !== 'status') console.log(`${cmd}: kiosk (task UniThriftDevKiosk on ${HOSTS.kiosk.ssh}, 127.0.0.1:31013 there)`);
+  if (cmd !== 'status') console.log(`${cmd}: ${ts.join(', ')} (task names on ${HOSTS.kiosk.ssh}, 127.0.0.1 there)`);
   return code;
 }
 

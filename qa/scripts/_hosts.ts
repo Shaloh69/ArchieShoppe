@@ -70,9 +70,10 @@ export const HOSTS: Record<HostName, Host> = {
 /** The server's tailnet address: the kiosk PC reaches the dev API and MySQL there (direct LAN path, ~4 ms, 2026-11-10). */
 export const SERVER_TAILNET = '100.122.239.125';
 
+/** DEV_ADMIN_ON=kiosk moves the dev admin to the kiosk PC (2026-11-10: the server PC's free RAM kept falling under its floor). */
 export const APP_HOST: Record<WebApp, HostName> = {
   shop: 'server',
-  admin: 'server',
+  admin: process.env.DEV_ADMIN_ON === 'kiosk' ? 'kiosk' : 'server',
   kiosk: process.env.DEV_KIOSK_ON === 'server' ? 'server' : 'kiosk',
 };
 
