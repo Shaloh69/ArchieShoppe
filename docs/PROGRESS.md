@@ -4087,16 +4087,28 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   (3) Owner asked for a journey audit + research: phase file Batch D E11.14-E11.25 (critical: E11.15 order clock from pickup,
 >   E11.22 rental ends with the item inside, E11.21 system penalties never hooked, E11.14 nobody notified). Owner: cancel FREE
 >   with money back (E11.19), rest "your recommendation" (48 h pickup, 24 h inspection, 7 days uncollected, E11.20 dropped).
->   (4) MONEY AUDIT (docs/decisions/money-returns-audit.md), code written, NOT YET RUN OR COMMITTED: settleSaleInTx +
->   creditWalletInTx (sale settlement and refund decisions atomic), refund events on the order timeline, seller notified,
->   not-returned refunds no longer put the item on sale, partial split rounded, `POST /api/orders/:id/cancel` (E11.19 API),
->   migration 20261111020000_notification_kinds_cancel_penalty (apply on dev: stop api, prisma generate, restart), shop
->   notification kinds/glyphs. Spec qa/tests/api-audit/money-returns.spec.ts: run it FIRST with the fixes stashed (expect red),
->   then with them (green), then the full API audit.
->   (5) E11.7a admin /orders written, NOT YET RUN: API q/from/to/counts (orders-admin-list.spec), components/orders-admin, works
->   + visual specs, references NOTES/gate.json; then baselines on-kiosk, gate.
->   NEXT: gate result -> commit; dev API: migrate + generate + restart; money spec red->green; orders-admin-list spec; full API
->   audit; orders baselines + gate; deploy API+admin+shop (backup first); then E11.15 + E11.22 decision record and build.
+>   (4) MONEY AUDIT DONE `b84e874` (docs/decisions/money-returns-audit.md): red on the old code (no refund timeline event,
+>   item back on sale before return, seller never told, cancel 404, CASHOUT/PURCHASE ledger rows unlinked), green now:
+>   money-returns.spec 8/8, full API audit 418/418 (stock.spec asserted the old approve-before-return behaviour: fixed).
+>   Migration 20261111020000 applied on dev. E11.19 free cancel: API + shop button `684be2e`, works 8/8, baselines
+>   waiting/cancel-confirm `7b62e1d`.
+>   (5) E11.7a admin /orders `8767529`+`4fb253e`+`ccd0c90`: works 2/2 (caught: required date fields blocked Find; filters raced);
+>   42 baselines read; verdict written.
+>   (6) GATES RUNNING (session 18 end): kiosk `gate:batch pages/admin-lockers pages/admin-orders` (GATE_SUITE_WORKERS=1,
+>   scratchpad gate18c-batch.log); server `gate pages/shop-history` (gate18d-history.log, steps 1-6 PASS). If on-kiosk's ssh drops,
+>   the run continues there: read C:/UniThrift/dev/design/references/pages/<item>/review/GATE.md; do not re-run on-kiosk meanwhile.
+>   Admin-lockers' earlier FAILs were environment / my WIP leaking into the sync (lesson: park untracked specs too, not only
+>   tracked files; on-kiosk syncs untracked files).
+>   (7) E11.15 pickup clock WRITTEN, NOT YET RUN OR COMMITTED: migration 20261111030000_pickup_clock_collection (orders.pickedUpAt
+>   with a backfill from delivered BUYER/KEYPAD openings, items.awaitingCollectionSince, kinds PICKUP_REMINDER/RENTAL_ENDING),
+>   orderService (48 h window, markPickedUp, cancelHeldOrder shared with E11.19, releaseExpiredHolds completes picked-up /
+>   cancels+refunds not-collected, sendPickupReminders, confirmByBuyer), routes (pickup on delivered unlock, POST
+>   /api/orders/:id/confirm), espHandler keypad pickup, refund policy from pickedUpAt, hold-release tests given a pickup.
+>   Spec qa/tests/api-audit/pickup-clock.spec.ts (fake board on /ws/esp). After the gates: dev:sync, stop api, prisma generate on
+>   the server, start api, migrate status, run pickup-clock + full API audit, commit.
+>   NEXT: the above; E11.15 shop UI ("Report a problem by", "All good"); E11.22 (docs/decisions/pickup-clock-and-collection.md);
+>   E11.14 + E11.21; reports queue (E11.16/18 + E11.23); E11.17; E11.25. Deploy after each batch (backup first). Owner owes:
+>   SMTP credentials (E11.24); hardware: kiosk PC on Ethernet / Wi-Fi off the cameras' USB controller.
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
