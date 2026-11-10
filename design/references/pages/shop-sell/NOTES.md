@@ -88,3 +88,14 @@ the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the 
 (the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
 stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
 step's three states re-taken and read (only the new field moved); every other baseline unchanged.
+
+## Phase 5E E11.3 (2026-11-10): listing photos (3 to 8) and an optional video
+
+Owner 2026-11-07: "Images should be mandatory, at least 3. Video is only optional." The details step's one optional photo became
+a photo picker in the template's dashed file box (top-up proof, refund evidence): chosen photos as 1:1 tiles (theming/imagery),
+the first marked Cover, Make cover and Remove on each, an Add tile while under 8 that says how many more are needed; then one
+optional video with a preview and Remove. Under 3 photos, a non-photo, a photo over 10 MB or a wrong video type is refused on
+the field in the template's field-error style (icon + words, "Error:" for screen readers) and in the error summary, with nothing
+sent; the API's own photo/video refusals land on the same field. The review lists "3 photos and a video". New states captured:
+photos and video chosen. Works: `pages-sell.works.spec.ts` (13: under 3 refused, the chosen cover and the video reach the listing
+byte for byte). components/media-gallery shows them to buyers.

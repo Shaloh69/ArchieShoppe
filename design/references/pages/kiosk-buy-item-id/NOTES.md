@@ -64,3 +64,11 @@ elements/price's breakdown that adds up, elements/rating-stars, elements/status-
 Verdict (2026-11-07, `review/before-after-1080x1920.png` and the populated, short, loading and error baselines read): the single card becomes a task screen whose price
 rows add up to the figure on the button; the wallet consequence is stated in words with a tint (never colour alone). The
 comparison with the shop's item page deliberately differs in having no save, share or message actions.
+
+## Phase 5E E11.3 (2026-11-10): the photo is now the listing's gallery (kiosk copy)
+
+The square photo beside the price became the kiosk copy of components/media-gallery at touch scale: the same square frame and
+panel radius, 64px arrows with the counter, 88px thumbnails (four fit the 400px column), the video last behind a 6rem play
+button. Listings with no photo look exactly as before (existing baselines unchanged). New state captured: gallery with three
+photos and a video. Works: `pages-buy-item-id.works.spec.ts` test 7 (a real, activated listing's photos in order; tap through
+to the video, which plays the uploaded file).

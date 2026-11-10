@@ -83,3 +83,11 @@ the count between, "N in stock · ₱X each") with "2 × ₱X = ₱Y" under the 
 (the openings, an open shortfall report in the caution tone). Works: buying a quantity from the picker (the DB order has it, the
 stock went down), listing 6 units, restock / a short count (a report) / the openings. Visual: new stocked states; the sell details
 step's three states re-taken and read (only the new field moved); every other baseline unchanged.
+
+## Phase 5E E11.3 (2026-11-10): the photo is now the listing's gallery
+
+The single photo became components/media-gallery: every photo the seller added (at least 3 since E11.3) and the optional video,
+one slide at a time, counter and arrows, a thumbnail rail, moving on its own until the buyer takes over. Listings from before keep
+their one photo (no controls) or the "No photo yet" plate: every existing baseline is pixel-identical. New state captured: gallery
+with three photos and a video, on the second photo. Works: `pages-item-id.works.spec.ts` (a real listing's three photos are the
+slides, in order; next and a thumbnail move it).

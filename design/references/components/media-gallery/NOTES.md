@@ -28,6 +28,10 @@ load showed no carousel), Allbirds products.json (blocked), Dawn media viewer (t
 - ref-03 (Sense): **the video as one more slide**, shown as its first frame with **a round light play button in the centre**;
   the slide keeps the gallery's rounded corners. Pressing play plays it inline, muted at first, with the browser's controls.
 
+- From the gated template (rule 2a): every slide and thumbnail is theming/imagery's frame (`ItemPhoto`: the paper plate, the
+  fade-in, "No photo yet" and "Photo unavailable"), the arrows are theming/iconography's `back` and `next` glyphs, and colours,
+  radii, shadows and durations are the design-system tokens.
+
 ## What we deliberately do not take
 
 - The zoom button and full-screen media viewer (ref-01): a 3:4 slide on a phone is already the full width; a zoom viewer is a
@@ -61,3 +65,18 @@ auto-advance moves on its own when motion is allowed and does not in reduced mot
 (src equals the API's imageUrls, in order). Pages using it: pages-item-id (shop) and kiosk pages-buy-item-id.
 
 ## Reference comparison
+
+Read 2026-11-10 (`review/side-by-side-ref-01/02/03` and the harness baselines at 390, 768 and 1440):
+- Matches ref-01 (Dawn, mobile): one large slide at a time on a quiet plate, the counter ("1 / 3") between a previous and a next
+  arrow under it, the previous arrow dimmed on the first slide and next on the last; swiping moves it on a phone.
+- Matches ref-02 (Ride, desktop): a row of square thumbnails under the slide, the current one outlined (ours in ink at 2px with
+  the rest slightly faded, Ride's in white), pressing one shows it; with eight photos the row scrolls sideways and keeps the
+  current one in view.
+- Matches ref-03 (Sense): the video is one more slide, its first frame with a round light play button in the centre, the slide's
+  rounded corners kept; pressing it plays the seller's own file inline, muted, with the browser's controls.
+- Deliberately different: the template's warm paper instead of Ride's black stage; no zoom button or full-screen viewer (ref-01);
+  the counter and the rail together (Dawn has only the counter on a phone, Ride only the rail): a buyer needs both the count and
+  the overview; the video's thumbnail is the category glyph with a small play mark (no second video element just for a thumb);
+  it moves on its own (the owner's "shuffle through the images"), which none of the three does, and stops the moment the buyer
+  touches it. Kiosk copy: square frame beside the price, 64px arrows, 88px thumbnails.
+
