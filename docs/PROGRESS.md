@@ -3942,7 +3942,8 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ts-node-dev missed a synced orderService edit; (3) start local apps only AFTER a `LOCAL_APPS=... npm run tunneled` has rebuilt the
 >   tunnel without their ports (an old tunnel's 127.0.0.1:3000 forward made the shop exit on start); (4) `-g "/lockers"` under Git
 >   Bash needs MSYS_NO_PATHCONV=1.
->   OWED / NEXT (phases/PHASE-5E E11, in order): E11.3 listing photos (3+) + optional video (docs/decisions/listing-photos-video.md:
+>   OWED / NEXT (phases/PHASE-5E E11, in order): E11.3 listing photos (3+) + optional video (components/media-gallery: ref-01 Dawn
+>   mobile slider captured + checked, ref-02 still owed, the failed tries are in its NOTES; docs/decisions/listing-photos-video.md:
 >   contract change, world.listItem + kiosk fixtures must attach 3 photos, new components/media-gallery needs 2 real checked refs),
 >   E11.4 admin listing review with evidence + reject reason, E11.5 student-ID verification with evidence, then Batch B (missing
 >   shop/admin pages, account settings, feedback, review moderation, health panel) and Batch C (kiosk). E10.2 still owes the live
