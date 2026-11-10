@@ -248,7 +248,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | user-id | NEW /users/[id]: profile, wallet, purchases, sales, verify (GET /api/users/admin/:id exists, unused) | `pages/admin-user-id/` | [ ] | [ ] | [ ] | [ ] |
 | refund-id | NEW /refunds/[id]: decision page with drop-off vs return photos (GET /api/refunds/:id and /api/lockers/:slotId/captures exist, unused) | `pages/admin-refund-id/` | [x] | [x] | [x] | [x] |
 | locker-id | NEW /lockers/[slotId]: slot detail, event history, captures (GET /api/lockers/:slotId, /events, /captures exist; no client) | `pages/admin-locker-id/` | [ ] | [ ] | [ ] | [ ] |
-| listing-id | NEW /listings/[id]: item detail, approve, reject with reason (NEW ENDPOINT: reject with reason) | `pages/admin-listing-id/` | [x] | [x] | [x] | [ ] |
+| listing-id | NEW /listings/[id]: item detail, approve, reject with reason (NEW ENDPOINT: reject with reason) | `pages/admin-listing-id/` | [x] | [x] | [x] | [x] |
 | alerts | NEW /alerts: attendant calls from the kiosk, acknowledge (NEW ENDPOINTS + table, live over WS) | `pages/admin-alerts/` | [ ] | [ ] | [ ] | [ ] |
 | analytics-sales | NEW /analytics/sales (GET /api/reports/sales exists, no client) | `pages/admin-analytics-sales/` | [ ] | [ ] | [ ] | [ ] |
 | analytics-commissions | NEW /analytics/commissions (GET /api/reports/commissions exists, no client) | `pages/admin-analytics-commissions/` | [ ] | [ ] | [ ] | [ ] |
