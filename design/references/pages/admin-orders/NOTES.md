@@ -44,4 +44,13 @@ sent); Clear; the pickup codes are nowhere in the HTML; without an admin session
 
 ## Reference comparison
 
-To be read at the gate against pages/admin-subscriptions and pages/admin-penalties (the baselines at 390/768/1440).
+Read 2026-11-11 (review/current-* on the dev DB, 291 real orders, and the 42 frozen baselines) against pages/admin-subscriptions
+and pages/admin-penalties: the same head, the same raised rows with the square "Locker / n" plate at the left and the muted meta
+line; the status row is the template chip group with each count from the API (scrolls sideways at 390); search, two dates and
+Find share one row from 768 and stack at 390; paging "1–20 of 291" with Newer / Older. Deliberately different: no amount plate
+(the amount leads the meta line, an order's locker matters more than a rental's price), and the date error is a line under the
+row rather than the field's own error (the field's error lifted its label out of line at 768). Admin's shell unchanged; the
+Marketplace group (Orders last) sits below the fold of the sidebar's scrolling middle, as for every E8 page.
+
+Found by the works spec and fixed before the gate: the template's TextField is required unless `optional`, so an empty date
+blocked Find; Find rebuilt the URL from the render's params and undid an "All" click made just before it.
