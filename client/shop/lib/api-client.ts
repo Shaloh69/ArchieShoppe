@@ -531,7 +531,9 @@ export const reviewsApi = {
 // ─── Notifications ───────────────────────────────────────────────────────────
 export type ApiNotificationKind =
   | "ORDER_PLACED" | "ORDER_SOLD" | "ORDER_COMPLETED" | "REFUND_REQUESTED"
-  | "REFUND_DECIDED" | "TOPUP_DECIDED" | "CASHOUT_DECIDED" | "REVIEW_RECEIVED";
+  | "REFUND_DECIDED" | "TOPUP_DECIDED" | "CASHOUT_DECIDED" | "REVIEW_RECEIVED"
+  /** Phase 5E E11.4: an admin rejected (removed) the seller's listing; the body is the reason. */
+  | "LISTING_REVIEWED";
 
 export interface ApiNotification {
   id: string;
@@ -599,6 +601,8 @@ export interface ApiItem {
   imageUrls?: string[] | null;
   /** Phase 5E E11.3: the listing's optional video. */
   videoUrl?: string | null;
+  /** Phase 5E E11.4: why an admin removed (did not approve) the listing; the seller reads it on My listings. */
+  removedReason?: string | null;
   displayPrice?: number;
   serviceFee?: number;
   savedCount?: number;

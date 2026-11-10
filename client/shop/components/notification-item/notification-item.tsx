@@ -14,6 +14,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import {
   ArrowCounterClockwise,
   CheckCircle,
+  ClipboardText,
   Coins,
   Package,
   Star,
@@ -38,6 +39,8 @@ const GLYPH: Record<ApiNotificationKind, PhosphorIcon> = {
   TOPUP_DECIDED: Coins,
   CASHOUT_DECIDED: Wallet,
   REVIEW_RECEIVED: Star,
+  // Phase 5E E11.4: an admin's decision on the seller's listing (the reason is the body).
+  LISTING_REVIEWED: ClipboardText,
 };
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then a date. */

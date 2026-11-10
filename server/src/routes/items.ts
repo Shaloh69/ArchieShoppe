@@ -6,6 +6,7 @@ import { adminOnly } from '../middleware/adminOnly';
 import { listingUpload, checkListingFiles, saveListingMedia } from '../services/listingMediaService';
 import * as itemService from '../services/itemService';
 import * as itemEdit from '../services/itemEditService';
+import * as listingReview from '../services/listingReviewService';
 import * as lockerService from '../services/lockerService';
 import { sendCommandToEsp } from '../ws/espHandler';
 import { verifyAccessToken } from '../utils/jwt';
@@ -90,6 +91,16 @@ router.get('/', async (req: Request, res: Response) => {
 // Phase 5D (pages/shop-home, docs/decisions/items-summary.md): real counts for the shop front. Additive, public.
 router.get('/summary', async (_req: Request, res: Response) => {
   res.json(await itemService.itemsSummary());
+});
+
+// Phase 5E E11.4 (additive, docs/decisions/listing-review.md): the admin's listing review, and reject with a reason the seller reads.
+router.get('/admin/:id/review', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  res.json(await listingReview.getListingReview(req.params.id));
+});
+
+router.post('/admin/:id/reject', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason : '';
+  res.json({ item: await listingReview.rejectListing(req.params.id, req.user!.userId, reason) });
 });
 
 router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

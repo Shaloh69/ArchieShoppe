@@ -217,6 +217,12 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
             {plan}
           </p>
         )}
+        {/* Phase 5E E11.4: why an admin did not approve (removed) it, as the wallet says why a request was refused (E11.2). */}
+        {item.status === "REMOVED" && item.removedReason && (
+          <p className="type-body-sm text-paper-11 listing-why" data-listing-why="">
+            <strong className="text-paper-12">Not approved:</strong> {item.removedReason}
+          </p>
+        )}
         {item.stock !== null && item.stock !== undefined && <StockTools item={item} onChanged={onChanged} />}
         {ticket && item.status !== "REMOVED" && item.status !== "SOLD" && (
           <details className="listing-code">
