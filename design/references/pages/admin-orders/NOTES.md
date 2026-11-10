@@ -22,7 +22,7 @@ Admin's shell around it is its existing look, unchanged; the sidebar's Marketpla
   the count after each label, from the API's `counts`; "All" totals them.
 - `elements/text-input` (SearchField with its clear button, two date TextFields with the error on the first), `elements/button`
   (Find, Newer / Older), `elements/status-pill` (order kind), `elements/price`, `components/state-block` (empty, no match,
-  failed), `loading/skeletons`, `theming/*`.
+  failed), `loading/skeletons`, `theming/palette`, `theming/typography`, `theming/spacing-radius-shadow`.
 
 ## What we deliberately do not take
 
