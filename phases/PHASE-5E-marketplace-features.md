@@ -76,7 +76,7 @@ reason, waiver by an admin, everything paid manually or from the wallet and show
 - [x] **E3.2 Migration + API** DONE 2026-11-08 (`20261108140000_penalties`; penalties.spec.ts 5/5, API audit 318/318; /money counts
       paid penalties in earned so the books stay balanced; auto-issue hooks land with E4/E5 and the Return review deny): `Penalty` (user, kind, amount, status OPEN/PAID/WAIVED, reason, refs to order/item/opening, issuedBy,
       dueAt), nullable `User.restrictedUntilReviewAt`; pay from wallet (`POST /api/penalties/:id/pay`, debit once), pay by GCash proof
-      (E6), admin issue/waive, auto-issue hooks (E1.1, E4, E5). A restricted user cannot buy, list or open a locker (the API refuses,
+      (E6), admin issue/waive, auto-issue hooks (E1.1, E4, E5). **Found 2026-11-11: the three SYSTEM penalties the decision record lists (NO_DROP_OFF hourly, UNCOLLECTED_ITEM daily, REPEAT_NO_SHOW) were never hooked to anything: E11.21.** A restricted user cannot buy, list or open a locker (the API refuses,
       the shop says why). API tests: paid once under a race, waiver credits nothing, restriction enforced on every action.
 - [x] **E3.3 Shop: My penalties** DONE 2026-11-08: /penalties + the hold/owed banner under the nav, pages/shop-penalties PASS 9/9. (on the account area; references first) and the restriction banner. Gate.
 - [x] **E3.4 Admin Penalties page (NEW, template)** DONE 2026-11-08: /penalties, pages/admin-penalties PASS 9/9.: issue, waive, see owed, lift a suspension after review. Gate.
@@ -273,6 +273,71 @@ Order = what the owner named first, then money and trust, then whole missing pag
 
 - [ ] **E11.13 Kiosk** sell-slot, sell-place, return, error, not-found, help + call an attendant (feeds E11.7 /alerts),
       out-of-service screen, my-orders and my-listings after login (open without typing the code), plus the E2/E4/E5 kiosk sides.
+
+### Batch D — user journeys walked end to end (owner 2026-11-11 on the open choices: "the rest is for your recommendation": pickup
+deadline 48 h from purchase, inspection window 24 h from pickup, uncollected rental items cleared after 7 days, seller-rates-buyer
+NOT built (E11.20 dropped: a no-show already counts through REPEAT_NO_SHOW), email needs SMTP credentials when the owner has them) (owner 2026-11-11: "how does a seller report the buyer for problems such as he took
+multiple items ... check for missing features, be concrete, follow how a user might do it and how the admin or the other users
+respond"). Each gap was found in the code (session 18), not from docs. API test first for anything new, then the pages.
+
+- [ ] **E11.14 Tell people what happened to them** (CRITICAL, small): `penaltyService.issue/waive/pay` and `stockService.resolve` only
+      `broadcastToAdmins`; the person charged gets NO notification (there is no PENALTY notification kind) and the seller who
+      reported a shortfall is never told the outcome. Add NotificationKind `PENALTY_ISSUED`, `PENALTY_DECIDED` (waived/paid),
+      `STOCK_REPORT_DECIDED` (seller: "resolved, N unit(s) charged to the person who opened it" or "resolved, nobody charged",
+      never who) through the existing notify(); shop notification-item glyphs; additive migration (enum values).
+- [ ] **E11.15 Pickup-based order clock** (CRITICAL, money; decision record first, owner sets the hours). Measured: a pickup never
+      changes the order; `releaseExpiredHolds` completes EVERY HELD order 24 h after PURCHASE and pays the seller; refunds are allowed
+      only while HELD, so a buyer who picks up at hour 23 has 1 hour to inspect; a buyer who never came has paid, the code stops
+      working (verifyPersonalCode matches only HELD/REFUND_REQUESTED) and the item sits in a locker marked SOLD. How others do it:
+      the inspection clock starts at delivery/pickup and the seller is paid only after it (Shopee PH ~3 days after receipt, paid on
+      "Order Received" or at the end; Mercari 3 days after delivery; Vinted's report window after delivery); locker operators remind
+      before the pickup deadline and return + refund after it (InPost UK 3 days + a reminder 24 h before; USPS 5 days + 2 reminder
+      emails; Amazon Locker 3 days then auto-return and refund). Build: additive nullable `orders.pickedUpAt`, set by the first
+      BUYER opening that unlocked; pickup deadline (default 48 h from purchase) with a reminder 24 h and 2 h before; not collected
+      by then: order NOT auto-completed but marked for "not collected" (admin: extend once / refund the buyer in full and hand the
+      item back to the seller's listing / complete), buyer and seller notified; collected: an inspection window from pickedUpAt
+      (default 24 h, refund request allowed until its end), then auto-complete pays the seller; optional buyer "All good" ends the
+      window early (Shopee's Order Received). REPEAT_NO_SHOW (E11.21) counts the not-collected orders.
+- [ ] **E11.16 Report a problem with an order, both sides**: today a seller's only tool is the stock COUNT (stocked listings only,
+      My listings) and chat reports cover messages only. Add "Report a problem" on an order for the buyer (/history/[id]) and the
+      seller (My sales): reason (took more than paid / wrong or damaged item left / locker left open / did not show / other) + text
+      + optional photos; one open report per order per side; admin queue (/reports, the overview "Waiting on you" row) shows the
+      order, both parties, the locker's openings and recordings around it, and acts: penalty (existing E3 kinds), refund, dismiss
+      with a reason; both sides notified of the outcome (E11.14). The stock shortfall report links to it instead of standing alone.
+- [ ] **E11.17 Contest a penalty**: the charged user can only "ask for a review" once on hold. Add "Dispute" on each OPEN penalty
+      (text, once), shown to the admin on /penalties beside its evidence; the admin upholds or waives with a reason; notified.
+- [ ] **E11.18 Report a listing / a user** (not a chat message): prohibited or fake listing, a seller who never drops off, abuse
+      outside chat; admin queue with hide-listing / deactivate (E8.3) / dismiss; reporter notified of the outcome. Folds into the
+      same admin reports queue as E11.16.
+- [ ] **E11.19 Buyer cancels before pickup** (OWNER 2026-11-11: "buyer cancel should be free and return money also"): no cancel
+      endpoint exists; a buyer who changes their mind before opening the locker must go through a refund. Allow cancel while HELD
+      and no BUYER opening yet: FREE, the full amount paid back to the wallet (one ledger row, audited), stock/listing back on
+      sale, seller notified, order CANCELLED.
+- [-] **E11.20 Seller rates the buyer** (dropped on the owner's 'your recommendation', 2026-11-11) (no-shows, rude, damaged on return): reviews are buyer-to-seller only. Optional, owner to
+      confirm; if yes, a buyer reputation shown to sellers only.
+
+- [ ] **E11.21 The system penalties the record promised** (E3.1 list, never hooked): `NO_DROP_OFF` (an approved listing not dropped
+      off within 48 h: hourly job, the listing comes off sale, ₱20), `UNCOLLECTED_ITEM` (₱10/day capped ₱100 while a seller's item
+      stays in a locker whose rental ended: daily job, needs E11.22's "awaiting collection" state to know), `REPEAT_NO_SHOW` (3 not
+      collected in 30 days: restriction until review; needs E11.15's pickedUpAt). Each with its notification (E11.14), API-tested.
+- [ ] **E11.22 A rental that ends with the item still inside** (physical, CRITICAL): the hourly job sets an unsold listing REMOVED and
+      the locker **EMPTY** with the seller's item still in it, so the next seller can be given an occupied locker and the first
+      seller's code no longer opens it. How consignment shops do it: a fixed pickup window after the term (5 to 14 days, often
+      counted from the notice), then the item is donated or becomes the shop's, sometimes with a storage fee. Build: reminders 3
+      days and 1 day before a rental ends (renew or collect); at the end the locker becomes "awaiting collection" (never offered to
+      another seller), the seller's code still opens it for a COLLECT opening, UNCOLLECTED_ITEM accrues; after N days (owner: e.g.
+      7) an admin empties it to the counter (an opening with a reason) and the item is held/donated per the owner's rule.
+- [ ] **E11.23 Seller answers a refund request**: the seller is notified (REFUND_REQUESTED) but cannot respond; the admin decides
+      blind to the seller's side. How Shopee does it: the seller has 2 days to accept, contest, or offer a partial refund; silence
+      approves. Build (admin stays the final decision): on My sales the seller can accept (refund goes ahead without waiting) or
+      contest with a note + photos within 48 h; both shown on admin /refunds/[id]; no answer = the admin decides as today.
+- [ ] **E11.24 Reach students outside the site**: every notification is in-app only, so a pickup reminder or a rental ending reaches
+      nobody who is not looking. Email (the university address they registered with) for: ready to pick up, pickup/rental
+      reminders, not collected, refund decided, penalty issued. Needs SMTP credentials from the owner (CLAUDE.md §7.1); a
+      per-kind opt-out on the notifications page (E11.8).
+- [ ] **E11.25 Small process gaps**: a user cannot withdraw a pending top-up request or a pending cashout request (both wait for an
+      admin forever); stale requests never expire; a buyer cannot reply to a review / a seller cannot reply to one (Mercari lets
+      both rate and reply). Each a small additive route + its button.
 
 ## E9 — Full test pass
 

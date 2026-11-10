@@ -4068,6 +4068,35 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0o. **SESSION 18 (2026-11-11, from ~00:35).** (1) **LIVE CAMERA FIX DEPLOYED AND PROVEN.** Causes (docs/decisions/
+>   camera-identity-by-usb-path.md): half-open WS (ping off); DSHOW and MSMF number the cameras differently (DSHOW 0-5 = MSMF
+>   2,3,4,0,1,5) so the fallback opened another camera; every unlock records up to 10 min through DirectShow (YUY2), which blocks
+>   every other camera; with five recording the sixth cannot capture. `ab19d7c`: cameras by USB device key (camera_map.json on the
+>   kiosk PC, seeded in DSHOW order = the owner's live assignments), MSMF first, recordings MSMF, recorder.paused() for a capture,
+>   rescans, moved/missing, ping 20/20 + close 5; `904a274`: uploads.py (a failed clip upload is kept in pending_uploads and
+>   retried every 2 min, gives up after 24 h; live 01:37 lost one S-01 clip mid-upload in a network blip). 49 unit tests (local +
+>   kiosk venv); deployed 01:02 and 01:55 (backups C:/UniThrift/backups/20261111-{0102,0155}-camera_server). **Owner's live "Test
+>   every camera" 01:47-01:48: all six lockers captured in 1-2 s** (E10.2 live camera test DONE). HARDWARE NOTE for the owner: the
+>   kiosk PC's only network is a USB Wi-Fi adapter on the cameras' USB controller; at 01:36 Wi-Fi and camera 3 dropped together
+>   (MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED): Ethernet, or the adapter on another controller, recommended.
+>   (2) API + admin `df372ad`/`7b3bf50` (NOT deployed): camera-status `missing` + per-slot `cameraState`, admin /lockers notices.
+>   Gate pages/admin-lockers: first run steps 1-6 PASS, step 7 FAILED on environment (network blip at 01:36 + 2-worker contention
+>   on the kiosk i3: the 6 failures pass serially). RE-GATING with GATE_SUITE_WORKERS=1 (scratchpad gate18b-lockers.log). If
+>   on-kiosk loses its ssh link again, the run continues there: read C:/UniThrift/dev/design/references/pages/admin-lockers/
+>   review/GATE.md; do NOT re-run on-kiosk while it runs.
+>   (3) Owner asked for a journey audit + research: phase file Batch D E11.14-E11.25 (critical: E11.15 order clock from pickup,
+>   E11.22 rental ends with the item inside, E11.21 system penalties never hooked, E11.14 nobody notified). Owner: cancel FREE
+>   with money back (E11.19), rest "your recommendation" (48 h pickup, 24 h inspection, 7 days uncollected, E11.20 dropped).
+>   (4) MONEY AUDIT (docs/decisions/money-returns-audit.md), code written, NOT YET RUN OR COMMITTED: settleSaleInTx +
+>   creditWalletInTx (sale settlement and refund decisions atomic), refund events on the order timeline, seller notified,
+>   not-returned refunds no longer put the item on sale, partial split rounded, `POST /api/orders/:id/cancel` (E11.19 API),
+>   migration 20261111020000_notification_kinds_cancel_penalty (apply on dev: stop api, prisma generate, restart), shop
+>   notification kinds/glyphs. Spec qa/tests/api-audit/money-returns.spec.ts: run it FIRST with the fixes stashed (expect red),
+>   then with them (green), then the full API audit.
+>   (5) E11.7a admin /orders written, NOT YET RUN: API q/from/to/counts (orders-admin-list.spec), components/orders-admin, works
+>   + visual specs, references NOTES/gate.json; then baselines on-kiosk, gate.
+>   NEXT: gate result -> commit; dev API: migrate + generate + restart; money spec red->green; orders-admin-list spec; full API
+>   audit; orders baselines + gate; deploy API+admin+shop (backup first); then E11.15 + E11.22 decision record and build.
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
