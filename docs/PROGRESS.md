@@ -4022,7 +4022,13 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   notifications/users 30/30 on the server. E11.5 UI (`781ff40`): shop /profile verification card (works 8/8), NEW admin
 >   /verification "Student IDs" (works 2/2), overview "Waiting on you" sixth tile (additive `verifications` on /api/reports/queue,
 >   report-queue.spec green). Baselines written on the server and read (diff boxes measured vs HEAD).
->   GATES RUNNING (server, background, scratchpad gate17a.log): `gate:batch pages/shop-profile pages/admin-verification`.
+>   GATES: pages/shop-profile PASS 9/9 (`237e6c3`). pages/admin-verification failed three times ON ENVIRONMENT ONLY: the server
+>   PC was in use (Firefox, CapCut, WSL, Chrome, Discord), free RAM fell to 2.7-3.0 GB and its watchdog stopped the dev admin
+>   mid-gate (21:06, 21:25, 21:30); the page's own steps passed (works, evidence after `npm run compare`, stable once, typecheck,
+>   build). FIX (`db084e9`): the dev admin can live on the kiosk PC (`DEV_ADMIN_ON=kiosk`; tasks UniThriftDevKiosk +
+>   UniThriftDevAdmin there via run-dev-web.bat, both loopback, priority 7, one watchdog). Re-gating there:
+>   `DEV_ADMIN_ON=kiosk npm run on-kiosk -- npm run gate -- pages/admin-verification` (scratchpad gate17d.log).
+>   OWNED GATE until it passes: pages/admin-verification.
 >   LESSONS: (a) never put backticks/template literals inside `node -e "..."` in Bash (the shell ran them twice this session);
 >   (b) a `|` in an on-server argument is re-read by cmd.exe through npx.cmd: run separate greps; (c) Windows PowerShell 5.1 with
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.

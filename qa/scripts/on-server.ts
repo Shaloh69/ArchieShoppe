@@ -62,7 +62,8 @@ dbUrl.hostname = hostName === 'server' ? '127.0.0.1' : SERVER_TAILNET;
 // 1. Ship the working tree. DEV_SYNC_SERVER=0 (on-kiosk only) leaves the server's checkout alone: a gate running there must not
 // have its files changed under it (a hot reload breaks its steps). Use it only when the server code has not changed since.
 const skipServer = hostName === 'kiosk' && process.env.DEV_SYNC_SERVER === '0';
-const synced = devSync(hostName === 'server' ? ['server'] : skipServer ? ['kiosk'] : ['server', 'kiosk']);
+// The commit THIS host has checked out (the kiosk keeps its earlier one when the tree is unchanged): the result's parent.
+const synced = devSync(hostName === 'server' ? ['server'] : skipServer ? ['kiosk'] : ['server', 'kiosk'])[hostName]!;
 
 // 2. Run it there. PowerShell single quotes: a ' inside an argument is doubled.
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -98,6 +99,14 @@ const lines = [
   // On the kiosk PC the live kiosk screen shares four threads with the run: everything this starts inherits below-normal.
   ...(onServer ? [] : [`(Get-Process -Id $PID).PriorityClass = 'BelowNormal'`]),
   `Set-Location ${host.devDir}`,
+  // The kiosk PC's Prisma client (the works helper's DB access) is regenerated when the schema changed since the last time
+  // (2026-11-10: a client older than the VerificationRequest model failed a works spec there). The server's dev API owns its own.
+  ...(onServer
+    ? []
+    : [
+        "$h = (Get-FileHash server/prisma/schema.prisma).Hash; $stamp = 'C:/UniThrift/tmp/prisma-schema.hash'",
+        "if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $h) { & 'C:/Program Files/nodejs/npx.cmd' --prefix server prisma generate --schema server/prisma/schema.prisma 2>&1 | Select-Object -Last 1; if ($LASTEXITCODE -eq 0) { Set-Content $stamp $h } }",
+      ]),
   `${exe(cmd[0])} ${cmd.slice(1).map(q).join(' ')}`,
   'exit $LASTEXITCODE',
 ];
@@ -127,6 +136,7 @@ if (onServer) {
       '$t = git write-tree',
       `if ($t -eq (git log -1 --format=%T ${synced})) { 'SAME ${synced}'; exit 0 }`,
       `$c = git commit-tree $t -p ${synced} -m on-kiosk-result`,
+      "if (-not $c) { 'NO-RESULT-COMMIT'; exit 1 }",
       'git update-ref refs/sync/result $c',
       `git bundle create --quiet ${tmpWin}\\kiosk-result.bundle refs/sync/result ^${synced}`,
       "'BUNDLE ' + $c",

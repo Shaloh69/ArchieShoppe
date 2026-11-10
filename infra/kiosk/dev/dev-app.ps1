@@ -10,16 +10,21 @@ param(
     [string] $App = "kiosk"
 )
 $Apps = @{ kiosk = @("UniThriftDevKiosk", 31013); admin = @("UniThriftDevAdmin", 31012) }
-$ResetAt = 1.2GB
+# 1.8 GB, not 1.2: on this i3 every restart means a cold Turbopack compile (first visits took > 60 s on 2026-11-10 and failed a
+# gate's stable run); the watchdog's 2.5 GB cap stays the hard limit.
+$ResetAt = 1.8GB
 $Log = "C:\UniThrift\logs\dev-watchdog.log"
 
 function Get-ListenerPid([int] $port) { $c = Get-NetTCPConnection -LocalPort $port -ErrorAction SilentlyContinue | Where-Object { $_.RemotePort -eq 0 } | Select-Object -First 1; if ($c) { [int]$c.OwningProcess } }
 function Wait-Ready([int] $port) {
-    for ($i = 0; $i -lt 120; $i++) {
-        try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 "http://127.0.0.1:$port/" | Out-Null; return $true }
-        catch { if ($_.Exception.Response) { return $true } else { Start-Sleep -Seconds 2 } }
+    $up = $false
+    for ($i = 0; $i -lt 120 -and -not $up; $i++) {
+        try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 90 "http://127.0.0.1:$port/" | Out-Null; $up = $true }
+        catch { if ($_.Exception.Response) { $up = $true } else { Start-Sleep -Seconds 2 } }
     }
-    return $false
+    # Warm the sign-in route every test passes through, so its first compile is not inside a test's 60 s goto.
+    if ($up) { try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 180 "http://127.0.0.1:$port/auth/login" | Out-Null } catch { } }
+    return $up
 }
 function Stop-Dev([string] $task, [int] $port) {
     Stop-ScheduledTask -TaskName $task -ErrorAction SilentlyContinue

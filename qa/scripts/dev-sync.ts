@@ -53,7 +53,8 @@ function syncServer(commit: string): void {
   if (!out.endsWith(commit)) throw new Error(`dev-sync: the server's dev checkout is at ${out}, expected ${commit}`);
 }
 
-function syncKiosk(commit: string): string {
+/** Returns how it went and the commit the kiosk now has checked out (an unchanged tree keeps its earlier commit). */
+function syncKiosk(commit: string): { how: string; at: string } {
   const host = HOSTS.kiosk;
   const sh = (cmd: string) => execFileSync('ssh', [...SSH_OPTS, host.ssh, cmd], { encoding: 'utf8' }).trim();
   // What the kiosk already has: its last synced commit, if this machine still knows it (then the bundle carries only the delta).
@@ -67,7 +68,7 @@ function syncKiosk(commit: string): string {
   if (haveBase && git(['log', '-1', '--format=%T', base]) === git(['log', '-1', '--format=%T', commit])) {
     // Same tree as last time: no bundle needed (an empty one is refused), just make sure it is what is checked out.
     sh(`git -C ${host.devDir} checkout --quiet --force --detach ${base}`);
-    return 'unchanged';
+    return { how: 'unchanged', at: base };
   }
   git(['update-ref', 'refs/sync/kiosk-wip', commit]);
   const bundle = path.join(tmpdir(), `unithrift-kiosk-sync-${process.pid}.bundle`);
@@ -81,21 +82,28 @@ function syncKiosk(commit: string): string {
         `git -C ${host.devDir} checkout --quiet --force --detach ${commit} && git -C ${host.devDir} rev-parse HEAD`,
     );
     if (!out.endsWith(commit)) throw new Error(`dev-sync: the kiosk's dev checkout is at ${out}, expected ${commit}`);
-    return `${haveBase ? 'delta' : 'full'} bundle ${mb} MB`;
+    return { how: `${haveBase ? 'delta' : 'full'} bundle ${mb} MB`, at: commit };
   } finally {
     rmSync(bundle, { force: true });
   }
 }
 
-/** Sync the working tree to the given hosts; returns the synced commit. */
-export function devSync(hosts: HostName[]): string {
+/**
+ * Sync the working tree to the given hosts; returns, per host, the commit it now has checked out. Same tree everywhere, but the
+ * kiosk keeps its earlier commit when nothing changed (2026-11-10: on-kiosk used the new hash, which the kiosk never received, and
+ * its result commit could not be made).
+ */
+export function devSync(hosts: HostName[]): Partial<Record<HostName, string>> {
   const commit = snapshot();
+  const at: Partial<Record<HostName, string>> = {};
   for (const h of hosts) {
     const t0 = Date.now();
-    const how = h === 'server' ? (syncServer(commit), 'push') : syncKiosk(commit);
-    console.log(`dev-sync: ${HOSTS[h].devDir} on ${HOSTS[h].ssh} now at ${commit.slice(0, 10)} (HEAD ${git(['rev-parse', '--short', 'HEAD'])} + working tree, ${how}), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+    const r = h === 'server' ? (syncServer(commit), { how: 'push', at: commit }) : syncKiosk(commit);
+    at[h] = r.at;
+    const how = r.how;
+    console.log(`dev-sync: ${HOSTS[h].devDir} on ${HOSTS[h].ssh} now at ${r.at.slice(0, 10)} (HEAD ${git(['rev-parse', '--short', 'HEAD'])} + working tree, ${how}), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   }
-  return commit;
+  return at;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
