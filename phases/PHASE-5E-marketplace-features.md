@@ -223,7 +223,7 @@ Order = what the owner named first, then money and trust, then whole missing pag
       shows it only for "not returned in time"; a cashout denial and a top-up rejection never tell the user why (notes stored,
       notification silent, wallet row silent). Fix: refund decision note on the purchase; cashout denial and top-up rejection
       reasons in the notification and on the wallet row.
-- [ ] **E11.3 Listing photos (at least 3) + optional video** (owner 2026-11-07, `docs/decisions/listing-photos-video.md`, PLANNED and
+- [x] **E11.3 Listing photos (at least 3) + optional video** (DONE 2026-11-10 session 16: API fc98890, listing-media.spec 5/5, full API audit; components/media-gallery, pages/shop-sell, pages/shop-item-id, pages/kiosk-buy-item-id PASS 9/9; admin's every-photo view comes with E11.4) (owner 2026-11-07, `docs/decisions/listing-photos-video.md`, PLANNED and
       never started): `Item.imageUrls`, `Item.videoUrl`; sell form multi-photo + video; the item page gallery (new
       components/media-gallery, references first); kiosk item page; admin sees all photos and the video when approving.
 - [ ] **E11.4 Admin listing review with evidence + reject with a reason** (INDEX admin listing-id): admin approves today from a table

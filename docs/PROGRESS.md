@@ -3956,6 +3956,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   FOR THE OWNER (needs a live admin session, which this session does not have): on the live admin /lockers, pick an EMPTY locker,
 >   press "Test camera" (a real frame from the kiosk camera), then "Emergency unlock" (confirm), close the door, and check /openings:
 >   the opening should show a recording within a minute or two. That closes E10.2's live end-to-end recording.
+> 0j. **SESSION 16 (2026-11-10, from ~12:00).** E11.3 DONE: references ref-02 (Shopify Ride thumbnail rail) and ref-03 (Shopify Sense
+>   video slide) captured and checked by eye; API fc98890 (items.imageUrls JSON + items.videoUrl, migration 20261110160000_listing_media,
+>   POST /api/items takes 3 to 8 `images` + optional `video`, fewer than 3 = 400, nothing stored or charged on a refusal;
+>   listing-media.spec 5/5; every listing-creating test goes through qa/tests/_listing-media.ts withPhotos/appendPhotos; full API
+>   audit passes). GATED 9/9: components/media-gallery (shop; kiosk copy in client/kiosk/components/media-gallery), pages/shop-sell
+>   (photo picker + video), pages/shop-item-id (gallery), pages/kiosk-buy-item-id (touch gallery). Legacy shop-visual /sell and
+>   /listings baselines re-taken after reading (listings had been stale since E8.4).
+>   BUGS FOUND BY MEASURING: the play button was centred with a transform that the press feedback replaced on :active, so the click
+>   landed on the video; a mouse drag started a native image drag that cancelled the swipe; the thumbnail rail clipped focus rings;
+>   lazy slides out of view never loaded (the 3rd stability run caught it).
+>   LESSONS: (1) tunneled API-audit runs see the server clock ~1 s behind: specs that look up audit rows with `createdAt >= since`
+>   fail tunneled and pass with `npm run on-server`; (2) after a schema change the dev API needs `prisma generate` on the server
+>   (stop api, `npm run on-server -- npx --prefix server prisma generate --schema server/prisma/schema.prisma`, start api);
+>   `restart api` applies migrations but the client stays stale; (3) gate-batch `--with=admin` does NOT run admin's visual suite
+>   (it only makes admin reachable for works specs): run admin's suite separately.
+>   NEXT: E11.4 admin listing review (drafts in this session: decision record, listingReviewService, listing-review.spec), then
+>   E11.5 student-ID verification, then deploy the batch (backup first; migrations 20261110160000 + E11.4's).
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
