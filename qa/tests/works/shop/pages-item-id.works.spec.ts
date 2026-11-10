@@ -33,6 +33,23 @@ test.describe('item detail', () => {
     expect(await page.locator('main').innerText()).not.toMatch(/verified/i);
   });
 
+  test('E11.3: the gallery shows the listing photos in their order, and the buyer moves through them', async ({ page, seller, world }) => {
+    const item = (await world.listItem(seller, { title: 'Works gallery item', price: 120 })) as any;
+    expect(item.imageUrls).toHaveLength(3);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const g = page.locator('[data-item-gallery] .media-gallery');
+    await expect(g).toHaveAttribute('data-gallery-slides', '3');
+    for (const [i, url] of (item.imageUrls as string[]).entries()) {
+      await expect(g.locator(`[data-gallery-slide="${i}"] img`)).toHaveAttribute('src', url);
+    }
+    await g.locator('[data-gallery-next]').click();
+    await expect(g).toHaveAttribute('data-gallery-current', '1');
+    await expect(g.locator('[data-gallery-slide="1"] [data-photo-state="loaded"]')).toBeVisible();
+    await g.locator('[data-gallery-thumb="2"]').click();
+    await expect(g.locator('[data-gallery-count]')).toHaveText('3 / 3');
+  });
+
   test('an unknown id is the not-found state', async ({ page }) => {
     await page.goto(ITEM('no-such-item-id'), { waitUntil: 'load', timeout: 60_000 });
     await ready(page, 'notfound');
