@@ -331,7 +331,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       blind to the seller's side. How Shopee does it: the seller has 2 days to accept, contest, or offer a partial refund; silence
       approves. Build (admin stays the final decision): on My sales the seller can accept (refund goes ahead without waiting) or
       contest with a note + photos within 48 h; both shown on admin /refunds/[id]; no answer = the admin decides as today.
-- [ ] **E11.24 Reach students outside the site**: every notification is in-app only, so a pickup reminder or a rental ending reaches
+- [!] **E11.24 Reach students outside the site** (BLOCKED: SMTP credentials from the owner): every notification is in-app only, so a pickup reminder or a rental ending reaches
       nobody who is not looking. Email (the university address they registered with) for: ready to pick up, pickup/rental
       reminders, not collected, refund decided, penalty issued. Needs SMTP credentials from the owner (CLAUDE.md §7.1); a
       per-kind opt-out on the notifications page (E11.8).
