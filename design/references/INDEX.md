@@ -243,7 +243,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | analytics-inventory | /analytics/inventory (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | error | error boundary (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
 | not-found | 404 (kept as it is (not revamped); stays in the full regression suite) | — | — | — | — | — |
-| orders | NEW /orders: every order, filters (GET /api/orders/admin/all exists) | `pages/admin-orders/` | [ ] | [ ] | [ ] | [ ] |
+| orders | NEW /orders: every order, filters (GET /api/orders/admin/all exists) | `pages/admin-orders/` | [x] | [x] | [x] | [x] |
 | order-id | NEW /orders/[id]: detail, events, complete (GET /api/orders/:id, POST /:id/complete exist) | `pages/admin-order-id/` | [ ] | [ ] | [ ] | [ ] |
 | user-id | NEW /users/[id]: profile, wallet, purchases, sales, verify (GET /api/users/admin/:id exists, unused) | `pages/admin-user-id/` | [ ] | [ ] | [ ] | [ ] |
 | refund-id | NEW /refunds/[id]: decision page with drop-off vs return photos (GET /api/refunds/:id and /api/lockers/:slotId/captures exist, unused) | `pages/admin-refund-id/` | [x] | [x] | [x] | [x] |
