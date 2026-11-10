@@ -1,5 +1,6 @@
 # Account verification with a student-ID photo (Phase 5E E11.5)
-nStatus: PLANNED (session 16, 2026-11-10): not started; API tests first.
+
+Status: PLANNED (session 16, 2026-11-10): not started; API tests first.
 
 Owner 2026-11-10: "find missing parts of features" (from EngiRent: ID photo + staff queue). Today "Verify account" in admin /users
 flips `User.isVerified` with nothing to look at; a student cannot ask to be verified.
