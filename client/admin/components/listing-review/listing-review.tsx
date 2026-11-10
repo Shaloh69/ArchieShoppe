@@ -210,7 +210,7 @@ function Seller({ r }: { r: ListingReview }) {
             {s.deactivatedAt ? " · deactivated" : ""}
           </dd>
         </div>
-        <div>
+        <div className="listing-review-wide">
           <dt>Email</dt>
           <dd className="listing-review-wrap">{s.email}</dd>
         </div>

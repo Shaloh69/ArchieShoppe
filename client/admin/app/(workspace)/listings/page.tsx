@@ -1,5 +1,6 @@
 "use client";
 
+import NextLink from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@heroui/button";
 import {
@@ -174,7 +175,13 @@ export default function AdminListingsPage() {
               {(item) => (
                 <TableRow key={item.id}>
                   <TableCell>{item.id.slice(0, 10)}…</TableCell>
-                  <TableCell>{item.title}</TableCell>
+                  <TableCell>
+                    {/* Phase 5E E11.4: the listing review (every photo, the drop-off photo, approve / reject with a reason) is a page
+                        of its own. Inherits the cell's look (underline on hover only), so the list keeps its baseline. */}
+                    <NextLink href={`/listings/${item.id}`} className="hover:underline focus-visible:underline" data-listing-review-link={item.id}>
+                      {item.title}
+                    </NextLink>
+                  </TableCell>
                   <TableCell>
                     {item.seller?.fullName ?? item.sellerId}
                   </TableCell>

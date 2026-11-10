@@ -91,3 +91,12 @@ test('a listing with an open order shows no reject; an unknown id is not found',
   await page.goto('/listings/no-such-listing', { waitUntil: 'load', timeout: 60_000 });
   await expect(page.locator('[data-listing-review="not-found"]')).toBeVisible({ timeout: 30_000 });
 });
+
+test('the Listings table opens the review from the title', async ({ page, seller, world }) => {
+  const item = (await world.listItem(seller, { title: `Review works link ${Date.now().toString(36)}`, price: 110, draft: true })) as any;
+  await loginUI(page, ADMIN);
+  await page.goto('/listings', { waitUntil: 'load', timeout: 60_000 });
+  await page.locator(`[data-listing-review-link="${item.id}"]`).click({ timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`/listings/${item.id}$`));
+  await expect(page.locator('[data-listing-review]')).toHaveAttribute('data-listing-review', 'DRAFT', { timeout: 30_000 });
+});

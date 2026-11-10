@@ -36,6 +36,8 @@
 .listing-review-facts dt { font-size: var(--type-body-sm-size, 0.875rem); color: var(--color-paper-11); }
 .listing-review-facts dd { margin: 0; color: var(--color-paper-12); font-weight: 600; }
 .listing-review-wrap { overflow-wrap: anywhere; }
+/* An email is one long word: give it the whole row on a phone instead of breaking it mid-address. */
+@media (max-width: 639.98px) { .listing-review-wide { grid-column: 1 / -1; } }
 .listing-review-dd { text-align: right; }
 .listing-review-desc { margin: 0; color: var(--color-paper-12); white-space: pre-line; }
 .listing-review-print { max-width: 24rem; }

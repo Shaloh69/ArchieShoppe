@@ -1,0 +1,23 @@
+{
+  "app": "admin",
+  "target": "/harness/pages/admin-listing-id",
+  "waitFor": "[data-listing-review]",
+  "reuses": [
+    "components/media-gallery",
+    "components/event-timeline",
+    "elements/status-pill",
+    "elements/price",
+    "elements/button",
+    "components/modal",
+    "elements/text-input",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography",
+    "theming/imagery",
+    "sprites/icon-set"
+  ],
+  "fixtures": []
+}
