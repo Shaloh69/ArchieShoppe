@@ -5,9 +5,9 @@ Status: API DONE (session 17, 2026-11-10): migration 20261110180000_verification
 admin side (step 5).
 
 As built, differences from the plan: the photo type is read from the file's own bytes (JPEG/PNG/WebP magic numbers), not its name
-or the browser's claim, and 413 above 8 MB (its own multer, not the shared 10 MB one); every response carries 
-() and never ; PRIVATE_MEDIA_DIR defaults to a sibling of MEDIA_DIR named
- (live: , no .env change needed; dev: , gitignored); the audit
+or the browser's claim, and 413 above 8 MB (its own multer, not the shared 10 MB one); every response carries
+`photoUrl` (`/api/verification/<id>/photo`) and never `photoPath`; PRIVATE_MEDIA_DIR defaults to a sibling of MEDIA_DIR named
+`private-media` (live: `E:/UniThrift/private-media`, no .env change needed; dev: `server/private-media`, gitignored); the audit
 also records VERIFICATION_REQUESTED; decide is exactly-once by a conditional update (two admins at once: one gets 409); the queue
 hides deleted accounts and lists PENDING oldest first, decided ones newest first.
 
