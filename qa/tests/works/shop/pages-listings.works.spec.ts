@@ -167,3 +167,17 @@ test.describe('E8.4 edit listing', () => {
     await expect(row.locator('[data-listing-stock]')).toHaveAttribute('data-listing-stock', '3');
   });
 });
+
+test('E11.4: a listing an admin did not approve shows the admin\'s reason', async ({ page, api, seller, world }) => {
+  const item = (await world.listItem(seller, { title: `Works not approved ${Date.now().toString(36)}`, price: 90, draft: true })) as any;
+  const reason = 'The photos show a different model from the title.';
+  const res = await api.post(`/api/items/admin/${item.id}/reject`, { headers: await world.asAdmin(), data: { reason } });
+  expect(res.status(), await res.text()).toBe(200);
+  await loginUI(page, seller);
+  await page.goto(`${LISTINGS}${LISTINGS.includes('?') ? '&' : '?'}status=REMOVED`, { waitUntil: 'load', timeout: 60_000 });
+  await ready(page);
+  const row = page.locator(`[data-listing="${item.id}"]`);
+  await expect(row.locator('[data-listing-why]')).toHaveText(`Not approved: ${reason}`);
+  // A removed listing cannot be edited.
+  await expect(row.locator('[data-listing-edit]')).toHaveCount(0);
+});

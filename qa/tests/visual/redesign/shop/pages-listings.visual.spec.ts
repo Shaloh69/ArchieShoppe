@@ -80,3 +80,19 @@ test('listings stocked', { tag: '@pages/shop-listings' }, async ({ page }) => {
   await page.locator('[data-listing-stock]').waitFor({ timeout: 30_000 });
   await shot(page, 'shop-listings-stocked');
 });
+
+// Phase 5E E11.4: a listing an admin did not approve shows why ("Not approved: <reason>"), on the Removed tab.
+test('listings not approved', { tag: '@pages/shop-listings' }, async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const dir = join(__dirname, '..', '..', '..', '..', 'fixtures', 'visual', 'redesign', 'shop', 'pages-listings');
+  const body = JSON.parse(readFileSync(join(dir, 'listings.populated.json'), 'utf8'));
+  const removed = body.items.find((i: { status: string }) => i.status === 'REMOVED');
+  removed.removedReason = 'The photos show a different belt from the one in the locker.';
+  await loginAs(page, 'seller');
+  await frozenWallet(page);
+  await page.route((u) => u.pathname === '/api/items/my/listings', (r) => r.fulfill({ json: body }));
+  await page.goto(`${LISTINGS}${LISTINGS.includes('?') ? '&' : '?'}status=REMOVED`, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-listing-why]').waitFor({ timeout: 30_000 });
+  await shot(page, 'shop-listings-not-approved');
+});

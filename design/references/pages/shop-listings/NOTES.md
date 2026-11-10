@@ -79,3 +79,11 @@ DRAFT and ACTIVE rows gain "Edit" (components/modal's FormDialog with the sell f
 prefix and the fee hint, category, condition; prefilled; field errors in place) and a single unit still for sale gains "Add stock"
 (the restock dialog: it becomes a stocked listing, 1 + the units added). Bought, sold and removed rows offer neither. New visual
 state `shop-listings-edit`; the populated baselines moved by the new buttons, re-taken after reading.
+
+## Phase 5E E11.4 (2026-11-10): why an admin did not approve a listing
+
+A removed listing an admin rejected says why, in the same "Reason:" line style the wallet uses for a refused request (E11.2):
+"**Not approved:** <the admin's reason>". The seller also gets a LISTING_REVIEWED notification with it (components/notification-item:
+its own glyph). New state captured: listings not approved (the Removed tab). Works: `pages-listings.works.spec.ts` (an admin rejects
+through the real API; the seller's row shows the reason; no Edit on it).
+
