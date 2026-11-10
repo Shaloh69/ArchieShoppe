@@ -54,7 +54,8 @@ async function fakeBoard(slotId: string) {
 }
 
 const code = async (orderId: string) => (await db().order.findUniqueOrThrow({ where: { id: orderId } })).personalCode;
-const events = async (orderId: string) => (await db().orderEvent.findMany({ where: { orderId }, orderBy: { createdAt: 'asc' } })).map((e: any) => e.event);
+const events = async (orderId: string): Promise<string[]> =>
+  (await db().orderEvent.findMany({ where: { orderId }, orderBy: { createdAt: 'asc' } })).map((e: any) => e.event as string);
 
 test('a purchase waits 48 h; a delivered pickup starts a 24 h window; the deadline then completes the sale and pays the seller once', async ({ api, buyer, seller, world }) => {
   const item = await world.listItem(seller, { title: 'Pickup clock: picked up', price: 100 });
