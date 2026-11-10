@@ -236,7 +236,7 @@ Order = what the owner named first, then money and trust, then whole missing pag
       with a reason the student sees.
 - [x] **E11.6 Penalty evidence** (DONE 2026-11-10: penalty-evidence.spec 1/1, works 3/3; admin-penalties, shop-penalties PASS 9/9): penalties carry orderId / itemId / openingId but neither admin /penalties nor shop My penalties
       shows them. Link the order, the item and the opening's recording on both.
-- [ ] **E8.4 Edit listing** (owner 2026-11-10; see E8).
+- [x] **E8.4 Edit listing** (owner 2026-11-10; DONE: see E8.4 under E8, gated 2026-11-10).
 
 ### Batch B — whole pages documented and never built (INDEX "NEW" rows)
 
@@ -285,7 +285,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       reported a shortfall is never told the outcome. Add NotificationKind `PENALTY_ISSUED`, `PENALTY_DECIDED` (waived/paid),
       `STOCK_REPORT_DECIDED` (seller: "resolved, N unit(s) charged to the person who opened it" or "resolved, nobody charged",
       never who) through the existing notify(); shop notification-item glyphs; additive migration (enum values).
-- [ ] **E11.15 Pickup-based order clock** (CRITICAL, money; decision record first, owner sets the hours). Measured: a pickup never
+- [~] **E11.15 Pickup-based order clock** (API DONE 2026-11-11 `5fda4db`: pickup-clock.spec 5/5, API audit 423/423; owed: shop UI "report a problem by" + "All good", deploy) (CRITICAL, money; decision record first, owner sets the hours). Measured: a pickup never
       changes the order; `releaseExpiredHolds` completes EVERY HELD order 24 h after PURCHASE and pays the seller; refunds are allowed
       only while HELD, so a buyer who picks up at hour 23 has 1 hour to inspect; a buyer who never came has paid, the code stops
       working (verifyPersonalCode matches only HELD/REFUND_REQUESTED) and the item sits in a locker marked SOLD. How others do it:
@@ -309,7 +309,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
 - [ ] **E11.18 Report a listing / a user** (not a chat message): prohibited or fake listing, a seller who never drops off, abuse
       outside chat; admin queue with hide-listing / deactivate (E8.3) / dismiss; reporter notified of the outcome. Folds into the
       same admin reports queue as E11.16.
-- [ ] **E11.19 Buyer cancels before pickup** (OWNER 2026-11-11: "buyer cancel should be free and return money also"): no cancel
+- [~] **E11.19 Buyer cancels before pickup** (API `b84e874` + shop button `684be2e`, money-returns 8/8, works 8/8; owed: pages/shop-history gate, deploy) (OWNER 2026-11-11: "buyer cancel should be free and return money also"): no cancel
       endpoint exists; a buyer who changes their mind before opening the locker must go through a refund. Allow cancel while HELD
       and no BUYER opening yet: FREE, the full amount paid back to the wallet (one ledger row, audited), stock/listing back on
       sale, seller notified, order CANCELLED.
@@ -354,6 +354,9 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
 - [ ] **E10.1** Kiosk /return switched and gated (screen already written), then the rest of the kiosk pages in INDEX order, plus the
       kiosk sides of E2 (reuse a locker at drop-off), E4 (recording notice), E5 (seller restock/count, buy a quantity).
 - [ ] **E10.2** Hardware owed list on the kiosk PC: bridge fix df3e968, camera_manager.py, enable-display-camera.ps1, real drop-off +
+      2026-11-11 (session 18): camera_server rebuilt (cameras by USB port, MSMF, recordings yield, uploads retried), deployed
+      01:02 + 01:55; owner's live "Test every camera" 01:47-01:48: all six lockers captured. Still owed: a recording seen on /openings
+      end to end after the deploy.
       return photos, a real recording.
       2026-11-10 (session 15): DONE on the kiosk PC: backups `C:\UniThrift\backups\20261110-0144\{bridge,camera_server}` (source +
       .env, no venv); deployed the repo's unithrift_bridge.py (df3e968 mutex) and camera_server main/camera_manager/recorder/config
