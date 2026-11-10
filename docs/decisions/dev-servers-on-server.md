@@ -154,6 +154,18 @@ only what the kiosk's `refs/sync/wip` lacks, copies it with scp and fetches it t
 way. The first bundle carries the whole history (~356 MB), later ones the delta. Changing that PC's default ssh shell would
 also change it for the live kiosk's maintenance scripts, so it was left alone.
 
+### Proven (2026-11-10, session 17)
+
+Install over ssh (npm ci in root, packages/design-system, client/kiosk, server; prisma generate; Playwright 1.62.1 Chromium; tasks
+registered SYSTEM, priority 7) took 56 min on the i3 (npm ci of client/kiosk alone ~45 min, Defender scanning; at below-normal
+priority the CPU stayed ~5 %). `npm run dev:server -- start kiosk`: ready, 1.0 GB, 6.7 GB free, live tasks Running. **The kiosk
+visual suites (visual-kiosk + rd-kiosk-1080) passed 83/83 there against the existing baselines** (3.3 min, 2 workers): pixel
+parity holds. A delta sync after that: 3.7 MB in 5 s.
+
+Measured the same evening on the server: with someone using it, free RAM fell to ~3.0 GB and the 3 GB floor stopped the dev
+admin twice mid-gate. If that keeps happening, the next move is the dev admin to the kiosk PC too (6+ GB free there), with an
+`APP_HOST.admin` switch like the kiosk's.
+
 ### Day to day (replaces "Day to day" above for anything that starts a process)
 
 1. `npm run dev:server -- start db api shop` (shop work) or `start db api kiosk` (kiosk work: the kiosk app starts on the

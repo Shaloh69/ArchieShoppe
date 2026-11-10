@@ -4014,9 +4014,8 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   retries). `tunneled`/`LOCAL_APPS` retired; playwright.config.ts refuses without UNITHRIFT_TEST_HOST (on-server/on-kiosk set it)
 >   and starts no webServer unless PW_WEB_SERVERS names one. bridge-e2e: on the SERVER with venv E:/UniThrift/venv-bridge, never
 >   on the kiosk PC (the live bridge holds the per-machine mutex). `DEV_SYNC_SERVER=0 npm run on-kiosk -- ...` skips the server
->   sync (use while a server gate runs). Decision record: docs/decisions/dev-servers-on-server.md "The kiosk PC". STILL TO PROVE:
->   kiosk PC install finishing (npm ci, prisma generate, Chromium, tasks), then `npm run dev:server -- start kiosk` and the kiosk
->   visual suite there (pixel parity with the baselines) before calling it done.
+>   sync (use while a server gate runs). Decision record: docs/decisions/dev-servers-on-server.md "The kiosk PC". PROVEN: install
+>   done (56 min), dev kiosk ready there, kiosk visual suites 83/83 ON THE KIOSK PC against the existing baselines (`23dd5bc`).
 >   (2) E11.5 API DONE (`cb8809c`): migration 20261110180000_verification_requests (dev applied, migrate diff empty), /api/verification
 >   (photo under PRIVATE_MEDIA_DIR = sibling of MEDIA_DIR "private-media", live E:/UniThrift/private-media, never /media; type
 >   sniffed; 8 MB; one pending; decide exactly once; account deletion purges rows + files). verification.spec 5/5 + deletion/
