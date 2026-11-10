@@ -45,10 +45,8 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
-- Session 18: **pages/shop-history** (E11.19 Cancel order) FAILED only step 7: the server's watchdog stopped the dev shop at 03:30
-  (free RAM 2.4 GB < 3 GB floor; the server PC is in use); works 8/8, stable x3, typecheck, build PASS. Re-gate with
-  `GATE_SUITE_WORKERS=2 npm run on-server -- npm run gate -- pages/shop-history` when the server has RAM.
-  **pages/admin-lockers + pages/admin-orders**: batch gate running on the kiosk PC (gate18c-batch.log).
+- Session 18: none owed. pages/admin-lockers, pages/shop-history, pages/admin-orders all PASS 9/9 (earlier failures were the
+  server watchdog, WIP leaking into the sync, a NOTES wording, and an implicit any in a new qa spec; all fixed and re-gated).
 
 The owner allows starting the next item while one is still gating, on one condition: "if it fails
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
@@ -4099,21 +4097,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   waiting/cancel-confirm `7b62e1d`.
 >   (5) E11.7a admin /orders `8767529`+`4fb253e`+`ccd0c90`: works 2/2 (caught: required date fields blocked Find; filters raced);
 >   42 baselines read; verdict written.
->   (6) GATES RUNNING (session 18 end): kiosk `gate:batch pages/admin-lockers pages/admin-orders` (GATE_SUITE_WORKERS=1,
->   scratchpad gate18c-batch.log); server `gate pages/shop-history` (gate18d-history.log, steps 1-6 PASS). If on-kiosk's ssh drops,
->   the run continues there: read C:/UniThrift/dev/design/references/pages/<item>/review/GATE.md; do not re-run on-kiosk meanwhile.
->   Admin-lockers' earlier FAILs were environment / my WIP leaking into the sync (lesson: park untracked specs too, not only
->   tracked files; on-kiosk syncs untracked files).
->   (7) E11.15 pickup clock WRITTEN, NOT YET RUN OR COMMITTED: migration 20261111030000_pickup_clock_collection (orders.pickedUpAt
->   with a backfill from delivered BUYER/KEYPAD openings, items.awaitingCollectionSince, kinds PICKUP_REMINDER/RENTAL_ENDING),
->   orderService (48 h window, markPickedUp, cancelHeldOrder shared with E11.19, releaseExpiredHolds completes picked-up /
->   cancels+refunds not-collected, sendPickupReminders, confirmByBuyer), routes (pickup on delivered unlock, POST
->   /api/orders/:id/confirm), espHandler keypad pickup, refund policy from pickedUpAt, hold-release tests given a pickup.
->   Spec qa/tests/api-audit/pickup-clock.spec.ts (fake board on /ws/esp). After the gates: dev:sync, stop api, prisma generate on
->   the server, start api, migrate status, run pickup-clock + full API audit, commit.
->   NEXT: the above; E11.15 shop UI ("Report a problem by", "All good"); E11.22 (docs/decisions/pickup-clock-and-collection.md);
->   E11.14 + E11.21; reports queue (E11.16/18 + E11.23); E11.17; E11.25. Deploy after each batch (backup first). Owner owes:
->   SMTP credentials (E11.24); hardware: kiosk PC on Ethernet / Wi-Fi off the cameras' USB controller.
+>   (6) GATED: pages/admin-lockers PASS 9/9 (kiosk, `0a93c89`), pages/shop-history PASS 9/9 (server, `0393572`), pages/admin-orders
+>   PASS 9/9 (kiosk, `42bbb4e`, INDEX ticked). Lessons: on-kiosk syncs UNTRACKED files too (park WIP specs, not only tracked
+>   files); run the ROOT `npx tsc --noEmit -p .` before committing a qa spec (the gates' qa typecheck caught implicit any); the
+>   server's watchdog stops the dev shop under 3 GB free (gate the shop with GATE_SUITE_WORKERS=2).
+>   (7) E11.15 pickup clock API `5fda4db` + `7e2c394`: pickup-clock.spec 5/5, full API audit 423/423.
+>   (8) **DEPLOYED 2026-11-11 06:37: 4669d18 -> 42bbb4e.** Backup first: unithrift_2026-11-11_0632.sql (1,036,524 bytes, 32 CREATE
+>   TABLE, result 0). Bundle 4669d18..redesign/phase-5d-full-redesign (4.9 MB; the bundle must carry the BRANCH ref, deploy.ps1
+>   pulls it by name). Verified on the server: 20 migrations, "Database schema is up to date"; API health 200; /api/orders/admin/all,
+>   /api/orders/x/cancel, /x/confirm, /api/lockers/camera-status 401 without auth; shop / and /history, admin /orders and /lockers,
+>   kiosk / all 200 from 127.0.0.1 (the web apps listen on loopback only); live open orders 0, so the pickedUpAt backfill touched
+>   nothing; camera_server reconnected 06:38:01 by itself after the API restart (ping/pong).
+>   NEXT (session 19): E11.15 shop UI (after pickup: "Report a problem by <holdEndsAt>" + "All good" on /history; the reminder and
+>   cancel notifications have proper glyphs), then E11.22 (rental ends with the item inside: expireOverdue, releaseStrandedSlots and
+>   the legacy item cron all free the locker with the item still in it; verifySellerCode must open an awaiting-collection locker;
+>   reminders 3 d / 1 d; admin clear after 7 d), then E11.14 + E11.21, the reports queue (E11.16/18 + E11.23), E11.17, E11.25,
+>   E11.7b /orders/[id]. Owner owes: SMTP credentials (E11.24); hardware: kiosk PC on Ethernet / Wi-Fi off the cameras' USB
+>   controller, cameras on a powered hub (two USB resets on 2026-11-11 dropped Wi-Fi and a camera together).
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
