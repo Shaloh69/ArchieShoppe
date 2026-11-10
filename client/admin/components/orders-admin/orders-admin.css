@@ -13,3 +13,4 @@
 .ord-amount { font-weight: 700; color: var(--color-paper-12); }
 .ord-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sp-3); }
 .ord-pager-buttons { display: flex; gap: var(--spacing-sp-2); }
+.ord-error { display: flex; align-items: center; gap: var(--spacing-sp-2); margin: calc(var(--spacing-sp-3) * -1) 0 0; font-size: var(--type-body-sm-size); color: var(--color-critical-11); font-weight: 600; }

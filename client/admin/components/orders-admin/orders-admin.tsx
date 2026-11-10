@@ -9,10 +9,11 @@
 // The list's API row carries the buyer's pickup code (an existing contract, CLAUDE.md §2); this page never renders it.
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { Button } from "@/components/button/button";
 import { Chip, ChipGroup } from "@/components/chip/chip";
+import { Icon } from "@/components/icon/icon";
 import { formatWhen } from "@/components/event-timeline/event-timeline";
 import { formatPeso } from "@/components/price/price";
 import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -101,6 +102,11 @@ export function OrdersAdmin() {
   const [state, setState] = useState<State>({ kind: "loading" });
   const [draft, setDraft] = useState({ q, from, to });
   const [dateError, setDateError] = useState<string | null>(null);
+  const requested = useRef<string | null>(null);
+  // Once the address shows what was asked for, it is the truth again.
+  useEffect(() => {
+    if (requested.current === params.toString()) requested.current = null;
+  }, [params]);
 
   useEffect(() => setDraft({ q, from, to }), [q, from, to]);
 
@@ -123,12 +129,15 @@ export function OrdersAdmin() {
   }, [load]);
 
   const go = (next: Partial<Record<"status" | "q" | "from" | "to" | "page", string>>) => {
-    const sp = new URLSearchParams(params.toString());
+    // From the last query this page asked for, not the render's params: router.replace lands asynchronously, so a chip click and
+    // a Find in quick succession used to undo each other (the works spec caught Find restoring a status "All" had just cleared).
+    const sp = new URLSearchParams(requested.current ?? params.toString());
     for (const [k, v] of Object.entries(next)) {
       if (!v || (k === "status" && v === "ALL") || (k === "page" && v === "1")) sp.delete(k);
       else sp.set(k, v);
     }
     if (!("page" in next)) sp.delete("page");
+    requested.current = sp.toString();
     router.replace(`/orders${sp.toString() ? `?${sp}` : ""}`);
   };
 
@@ -161,6 +170,7 @@ export function OrdersAdmin() {
       <form className="ord-search" onSubmit={submit} role="search" aria-label="Find orders" data-orders-search="">
         <SearchField
           label="Search"
+          optional
           name="q"
           placeholder="Buyer, seller, item or order number"
           value={draft.q}
@@ -168,12 +178,18 @@ export function OrdersAdmin() {
           onChange={(e) => setDraft((d) => ({ ...d, q: e.target.value }))}
           data-orders-q=""
         />
-        <TextField label="From" name="from" type="date" value={draft.from} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} error={dateError ?? undefined} data-orders-from="" />
-        <TextField label="To" name="to" type="date" value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} data-orders-to="" />
+        <TextField label="From" name="from" type="date" optional value={draft.from} onChange={(e) => setDraft((d) => ({ ...d, from: e.target.value }))} data-orders-from="" />
+        <TextField label="To" name="to" type="date" optional value={draft.to} onChange={(e) => setDraft((d) => ({ ...d, to: e.target.value }))} data-orders-to="" />
         <Button type="submit" variant="secondary" icon="search" data-orders-apply="">
           Find
         </Button>
       </form>
+      {dateError && (
+        // Its own line under the search row (the field's own error lifted its label out of line with the others at 768).
+        <p id="orders-date-error" className="ord-error" role="alert" data-orders-date-error="">
+          <Icon name="error" size="sm" /> {dateError}
+        </p>
+      )}
 
       <ChipGroup label="Status" layout="scroll" data-orders-status="">
         {ORDER_STATUSES.map((s) => (
