@@ -40,7 +40,8 @@ from camera_manager import CameraManager
 from config import (
     get_ws_url, RECONNECT_DELAY, HEARTBEAT_INTERVAL, WS_URL, CAMERA_WS_SECRET, PING_INTERVAL, PING_TIMEOUT, CAMERA_RESCAN_SECONDS,
 )
-from recorder import MAX_SECONDS, Recorder, http_base, upload_clip
+from recorder import MAX_SECONDS, Recorder, Recording, http_base, upload_clip
+import uploads
 
 # ── Logging ────────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -114,6 +115,7 @@ async def handle_capture(ws, msg: dict) -> None:
     if recorder and recorder.is_recording(camera_index):
         image_data = recorder.latest_jpeg(camera_index)
         if image_data:
+            logger.info("Camera %d is recording: answered from its latest frame (%d bytes base64)", camera_index, len(image_data))
             await ws.send(json.dumps({"type": "CAPTURE_RESULT", "requestId": request_id, "slotId": slot_id, "imageData": image_data}))
             return
 
@@ -172,22 +174,25 @@ async def handle_record(ws, msg: dict) -> None:
     def on_done(rec) -> None:
         if rec.frames == 0:
             send({"type": "RECORDING_ERROR", "openingId": rec.opening_id, "error": rec.error or "No frames were recorded"})
-        else:
-            status = upload_clip(http_base(WS_URL), CAMERA_WS_SECRET, rec)
-            if status != 200:
-                send({"type": "RECORDING_ERROR", "openingId": rec.opening_id, "error": f"Upload failed (HTTP {status})"})
-            else:
-                logger.info("Recording %s uploaded (%d frames, %.0f s)", rec.opening_id, rec.frames, rec.seconds)
-        try:
-            os.remove(rec.path)
-        except OSError:
-            pass
+            uploads._remove(rec.path)
+            return
+        if rec.error:
+            logger.warning("Recording %s ended early: %s (%d frames kept)", rec.opening_id, rec.error, rec.frames)
+        # 2026-11-11: a failed upload keeps the clip for retry (uploads.py) instead of deleting it.
+        uploads.settle(rec.opening_id, rec.path, rec.seconds, upload_recording, send)
 
     logger.info("Recording opening %s on camera %d for up to %d s", opening_id, camera_index, max_seconds)
     recorder.start(opening_id, int(camera_index), max_seconds, on_started=on_started, on_done=on_done)
 
 
 # ── WebSocket session ─────────────────────────────────────────────────────────
+
+def upload_recording(opening_id: str, path: str, seconds: float) -> int:
+    """uploads.Upload: POST one clip to the API with the camera key."""
+    rec = Recording(opening_id=opening_id, camera_index=-1, path=path, max_seconds=0)
+    rec.seconds = seconds
+    return upload_clip(http_base(WS_URL), CAMERA_WS_SECRET, rec)
+
 
 def cameras_message() -> dict:
     """CAMERA_CONNECTED: `cameras` keeps its meaning (the cameras found now); `missing` is additive (2026-11-11)."""
@@ -253,13 +258,25 @@ async def run_session() -> None:
                     if await asyncio.to_thread(camera_manager.rescan, False):
                         await send_cameras(ws)
 
+        loop = asyncio.get_running_loop()
+
+        def send_now(payload: dict) -> None:
+            asyncio.run_coroutine_threadsafe(ws.send(json.dumps(payload)), loop)
+
+        async def pending_loop():
+            # Clips whose upload failed (uploads.py): retried now and then while connected.
+            while True:
+                await asyncio.to_thread(uploads.retry_pending, upload_recording, send_now)
+                await asyncio.sleep(uploads.PENDING_RETRY_SECONDS)
+
         recv_task = asyncio.create_task(recv_loop())
         hb_task = asyncio.create_task(heartbeat_loop())
         rescan_task = asyncio.create_task(rescan_loop())
+        pending_task = asyncio.create_task(pending_loop())
         shutdown_task = asyncio.create_task(_shutdown.wait())
 
         done, pending = await asyncio.wait(
-            [recv_task, hb_task, rescan_task, shutdown_task],
+            [recv_task, hb_task, rescan_task, pending_task, shutdown_task],
             return_when=asyncio.FIRST_COMPLETED,
         )
 

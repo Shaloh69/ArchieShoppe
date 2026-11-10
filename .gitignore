@@ -157,3 +157,4 @@ server/private-media/
 # camera_server runtime state on the kiosk PC (which USB port is which camera number), never in git
 camera_server/camera_map.json
 camera_server/camera_map.json.*
+camera_server/pending_uploads/
