@@ -3973,6 +3973,18 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   (it only makes admin reachable for works specs): run admin's suite separately.
 >   NEXT: E11.4 admin listing review (drafts in this session: decision record, listingReviewService, listing-review.spec), then
 >   E11.5 student-ID verification, then deploy the batch (backup first; migrations 20261110160000 + E11.4's).
+> 0k. **SESSION 16, later: E11.4 DONE.** API 81cd758 (GET /api/items/admin/:id/review, POST /api/items/admin/:id/reject {reason};
+>   migration 20261110170000_listing_review: items.removedReason/removedAt/removedById + NotificationKind LISTING_REVIEWED; the spec
+>   caught the ITEM_CREATED audit row carrying the seller code into the review's history: stripped). NEW admin /listings/[id] from the
+>   template (admin ports of imagery + media-gallery in client/admin/components/); /listings title links to it. GATED 9/9:
+>   pages/admin-listing-id (admin suite 248/248 in its gate), pages/shop-listings ("Not approved: <reason>"),
+>   components/notification-item (LISTING_REVIEWED glyph). Decision record docs/decisions/listing-review.md (reject moves no money and
+>   keeps a locker rented with the listing).
+>   LESSON: never start a gate with `&` inside a foreground Bash call: the shell's exit killed the suite child (109 s, "Running 708
+>   tests" then nothing). Always run_in_background.
+>   NEXT: deploy E11.3 + E11.4 (backup first; migrations 20261110160000_listing_media, 20261110170000_listing_review), then E11.5
+>   (draft in the session-16 scratchpad, copied into docs/decisions/account-verification.md: private student-ID photo storage
+>   outside /media, served only to the owner or an admin).
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.

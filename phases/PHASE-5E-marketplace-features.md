@@ -226,7 +226,7 @@ Order = what the owner named first, then money and trust, then whole missing pag
 - [x] **E11.3 Listing photos (at least 3) + optional video** (DONE 2026-11-10 session 16: API fc98890, listing-media.spec 5/5, full API audit; components/media-gallery, pages/shop-sell, pages/shop-item-id, pages/kiosk-buy-item-id PASS 9/9; admin's every-photo view comes with E11.4) (owner 2026-11-07, `docs/decisions/listing-photos-video.md`, PLANNED and
       never started): `Item.imageUrls`, `Item.videoUrl`; sell form multi-photo + video; the item page gallery (new
       components/media-gallery, references first); kiosk item page; admin sees all photos and the video when approving.
-- [ ] **E11.4 Admin listing review with evidence + reject with a reason** (INDEX admin listing-id): admin approves today from a table
+- [x] **E11.4 Admin listing review with evidence + reject with a reason** (DONE 2026-11-10 session 16: API 81cd758, listing-review.spec 3/3; pages/admin-listing-id, pages/shop-listings, components/notification-item PASS 9/9; admin suite 248/248) (INDEX admin listing-id): admin approves today from a table
       row with no photo, description or condition. NEW /listings/[id]: photos/video, description, condition, price, the seller,
       the drop-off capture and its comparison; approve; reject/remove with a reason the seller sees (new endpoint).
 - [ ] **E11.5 Account verification with evidence** (from EngiRent: ID photo + staff queue): today "Verify account" has nothing to
