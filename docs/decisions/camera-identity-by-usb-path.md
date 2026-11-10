@@ -74,3 +74,15 @@ re-verified.
 Tests: `camera_server/test_camera_identity.py`, `test_main.py`, `test_camera_manager.py` (legacy probe),
 `qa/tests/api-audit/lockers-camera-test.spec.ts` (camera-status states, validation), admin visual states
 `camera-moved` / `camera-missing`.
+
+## Seen live after the deploy (2026-11-11)
+
+- **01:36** network drop and camera 3 invalidated mid-recording together (MF_E_VIDEO_RECORDING_DEVICE_INVALIDATED); the service
+  reconnected in 5 s; the clip's upload was cut by the same drop and the old code deleted it (fixed: uploads.py keeps and retries).
+- **02:23** another drop; reconnected in 20 s; the rescan found camera 3 back under a **different USB hub instance**
+  (`#8&1f9df1b` -> `#6&2f9cabe1`, a hub reset re-enumerated it): the map kept it as camera 3 with `movedAt`, exactly the case the
+  admin's "Camera moved: test it" is for. Under the old index numbering every camera after it would have shifted to the wrong
+  locker silently.
+- Both events took the Wi-Fi link down at the same moment: the kiosk PC's only network is a USB Wi-Fi adapter on the cameras'
+  controller. **Recommendation to the owner:** Ethernet (or the Wi-Fi adapter on a separate USB controller), and the six cameras
+  on a powered USB hub, so a camera's power draw cannot reset the network.
