@@ -1,31 +1,27 @@
 /**
- * `npm run dev:sync`: copy this machine's working tree to the dev checkout on the server PC.
+ * `npm run dev:sync [-- server|kiosk|all]`: copy this machine's working tree to the dev checkout(s). Default: server.
  *
- * Owner 2026-11-09: the dev servers run on desktop-gklhcri (E:\UniThrift\dev, ports 31010-31014),
- * not on this machine. Editing stays here; this script ships the edits there so the server's
- * `next dev` / ts-node-dev hot-reload them. Run it after editing and before any test run.
- * Setup and rules: docs/decisions/dev-servers-on-server.md.
+ * Owner 2026-11-09/11-10: the dev servers run on the server PC (E:\UniThrift\dev: MySQL, API, shop, admin) and the kiosk PC
+ * (C:\UniThrift\dev: the kiosk app), never on this machine. Editing stays here; this ships the edits there so `next dev` /
+ * ts-node-dev hot-reload them. `npm run on-server` / `npm run on-kiosk` call it before every run.
+ * docs/decisions/dev-servers-on-server.md.
  *
- * How: the whole working tree (uncommitted and untracked files included, .gitignore respected)
- * is written as a throwaway commit through a TEMPORARY index, so this machine's real index,
- * branch and stash are never touched. That commit is force-pushed to refs/sync/wip in the dev
- * checkout, which then checks it out detached. Only changed files are rewritten there, so only
- * they trigger a reload. node_modules, .env files and .next stay put (ignored files are never
- * touched by a checkout). Never the live checkout E:\UniThrift\repo.
+ * How: the whole working tree (uncommitted and untracked files included, .gitignore respected) is written as a throwaway
+ * commit through a TEMPORARY index, so this machine's real index, branch and stash are never touched. It reaches the host as
+ * refs/sync/wip in the dev checkout, which then checks it out detached. Only changed files are rewritten there, so only they
+ * trigger a reload; node_modules, .env files and .next stay put. Never a live checkout.
+ *   server: `git push` over ssh (its login shell is PowerShell).
+ *   kiosk:  a git bundle over scp (its login shell is cmd.exe, which keeps the single quotes git puts around the remote path,
+ *           so git's own ssh transport cannot reach it). The bundle holds only what the kiosk's refs/sync/wip lacks.
  */
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, rmSync } from 'node:fs';
+import { copyFileSync, existsSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { HOSTS, SSH_OPTS, pushFile, type HostName } from './_hosts';
 
-const HOST = process.env.DEV_SERVER_SSH ?? 'transfer@desktop-gklhcri';
-// A dead link (the Tailscale relay changes path) must error out, not hang a queue forever (2026-11-09: one did, 35 min).
-const SSH_OPTS = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
 process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
-
-const DEV_DIR = 'E:/UniThrift/dev';
-const REMOTE = `${HOST}:${DEV_DIR}`;
 
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const gitDir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { encoding: 'utf8' }).trim();
@@ -34,30 +30,80 @@ function git(args: string[], env: NodeJS.ProcessEnv = process.env): string {
   return execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', env, maxBuffer: 64 * 1024 * 1024 }).trim();
 }
 
-const tmpIndex = path.join(tmpdir(), `unithrift-dev-sync-${process.pid}.index`);
-// Start from the real index so `add -A` reuses its stat cache (fast), then diverge from it freely.
-if (existsSync(path.join(gitDir, 'index'))) copyFileSync(path.join(gitDir, 'index'), tmpIndex);
-const env = { ...process.env, GIT_INDEX_FILE: tmpIndex };
-
-let commit: string;
-try {
-  git(['-c', 'core.safecrlf=false', 'add', '-A'], env);
-  const tree = git(['write-tree'], env);
-  commit = git(['commit-tree', tree, '-p', 'HEAD', '-m', `dev-sync ${new Date().toISOString()}`], env);
-} finally {
-  rmSync(tmpIndex, { force: true });
+/** The working tree as a throwaway commit (parent HEAD). */
+export function snapshot(): string {
+  const tmpIndex = path.join(tmpdir(), `unithrift-dev-sync-${process.pid}-${Date.now()}.index`);
+  // Start from the real index so `add -A` reuses its stat cache (fast), then diverge from it freely.
+  if (existsSync(path.join(gitDir, 'index'))) copyFileSync(path.join(gitDir, 'index'), tmpIndex);
+  const env = { ...process.env, GIT_INDEX_FILE: tmpIndex };
+  try {
+    git(['-c', 'core.safecrlf=false', 'add', '-A'], env);
+    const tree = git(['write-tree'], env);
+    return git(['commit-tree', tree, '-p', 'HEAD', '-m', `dev-sync ${new Date().toISOString()}`], env);
+  } finally {
+    rmSync(tmpIndex, { force: true });
+  }
 }
 
-const t0 = Date.now();
-// git-receive-pack is on the server's PATH (Git for Windows cmd/); the remote shell is PowerShell.
-execFileSync('git', ['push', '--force', '--quiet', REMOTE, `${commit}:refs/sync/wip`], { cwd: repoRoot, stdio: 'inherit' });
-const out = execFileSync(
-  'ssh',
-  [...SSH_OPTS, HOST, `git -C ${DEV_DIR} checkout --quiet --force --detach ${commit}; git -C ${DEV_DIR} rev-parse HEAD`],
-  { encoding: 'utf8' },
-).trim();
-if (!out.endsWith(commit)) {
-  console.error(`dev-sync: the dev checkout is at ${out}, expected ${commit}`);
-  process.exit(1);
+function syncServer(commit: string): void {
+  const host = HOSTS.server;
+  // git-receive-pack is on the server's PATH (Git for Windows cmd/); the remote shell is PowerShell.
+  execFileSync('git', ['push', '--force', '--quiet', `${host.ssh}:${host.devDir}`, `${commit}:refs/sync/wip`], { cwd: repoRoot, stdio: 'inherit' });
+  const out = execFileSync('ssh', [...SSH_OPTS, host.ssh, `git -C ${host.devDir} checkout --quiet --force --detach ${commit}; git -C ${host.devDir} rev-parse HEAD`], { encoding: 'utf8' }).trim();
+  if (!out.endsWith(commit)) throw new Error(`dev-sync: the server's dev checkout is at ${out}, expected ${commit}`);
 }
-console.log(`dev-sync: ${DEV_DIR} on ${HOST} now at ${commit.slice(0, 10)} (HEAD ${git(['rev-parse', '--short', 'HEAD'])} + working tree), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+
+function syncKiosk(commit: string): string {
+  const host = HOSTS.kiosk;
+  const sh = (cmd: string) => execFileSync('ssh', [...SSH_OPTS, host.ssh, cmd], { encoding: 'utf8' }).trim();
+  // What the kiosk already has: its last synced commit, if this machine still knows it (then the bundle carries only the delta).
+  let base = '';
+  try {
+    base = sh(`git -C ${host.devDir} rev-parse --verify --quiet refs/sync/wip`);
+  } catch {
+    base = ''; // first sync: no ref yet
+  }
+  const haveBase = !!base && (() => { try { git(['cat-file', '-e', `${base}^{commit}`]); return true; } catch { return false; } })();
+  if (haveBase && git(['log', '-1', '--format=%T', base]) === git(['log', '-1', '--format=%T', commit])) {
+    // Same tree as last time: no bundle needed (an empty one is refused), just make sure it is what is checked out.
+    sh(`git -C ${host.devDir} checkout --quiet --force --detach ${base}`);
+    return 'unchanged';
+  }
+  git(['update-ref', 'refs/sync/kiosk-wip', commit]);
+  const bundle = path.join(tmpdir(), `unithrift-kiosk-sync-${process.pid}.bundle`);
+  try {
+    git(['bundle', 'create', '--quiet', bundle, 'refs/sync/kiosk-wip', ...(haveBase ? [`^${base}`] : [])]);
+    const mb = (statSync(bundle).size / 1024 / 1024).toFixed(1);
+    pushFile(host, bundle, `${host.tmp}/kiosk-sync.bundle`);
+    const tmpWin = host.tmp.replace(/\//g, '\\');
+    const out = sh(
+      `git -C ${host.devDir} fetch --quiet ${tmpWin}\\kiosk-sync.bundle +refs/sync/kiosk-wip:refs/sync/wip && ` +
+        `git -C ${host.devDir} checkout --quiet --force --detach ${commit} && git -C ${host.devDir} rev-parse HEAD`,
+    );
+    if (!out.endsWith(commit)) throw new Error(`dev-sync: the kiosk's dev checkout is at ${out}, expected ${commit}`);
+    return `${haveBase ? 'delta' : 'full'} bundle ${mb} MB`;
+  } finally {
+    rmSync(bundle, { force: true });
+  }
+}
+
+/** Sync the working tree to the given hosts; returns the synced commit. */
+export function devSync(hosts: HostName[]): string {
+  const commit = snapshot();
+  for (const h of hosts) {
+    const t0 = Date.now();
+    const how = h === 'server' ? (syncServer(commit), 'push') : syncKiosk(commit);
+    console.log(`dev-sync: ${HOSTS[h].devDir} on ${HOSTS[h].ssh} now at ${commit.slice(0, 10)} (HEAD ${git(['rev-parse', '--short', 'HEAD'])} + working tree, ${how}), ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+  }
+  return commit;
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(__filename)) {
+  const arg = process.argv[2] ?? 'server';
+  const hosts: HostName[] = arg === 'all' ? ['server', 'kiosk'] : arg === 'server' || arg === 'kiosk' ? [arg] : [];
+  if (!hosts.length) {
+    console.error('usage: npm run dev:sync [-- server|kiosk|all]');
+    process.exit(2);
+  }
+  devSync(hosts);
+}

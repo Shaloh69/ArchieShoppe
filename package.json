@@ -22,6 +22,7 @@
     "dev:sync": "tsx qa/scripts/dev-sync.ts",
     "dev:server": "tsx qa/scripts/dev-server.ts",
     "on-server": "tsx qa/scripts/on-server.ts",
+    "on-kiosk": "tsx qa/scripts/on-server.ts --host=kiosk",
     "tunneled": "tsx qa/scripts/tunneled.ts",
     "local-app": "tsx qa/scripts/local-app.ts",
     "test:works": "playwright test --project=works-shop --project=works-admin --project=works-kiosk",

@@ -3,6 +3,22 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
 /**
+ * Where tests may run (owner 2026-11-10: "I dont want the dev servers to be here on this pc Spread them to the kiosk pc and
+ * server pc"; docs/decisions/dev-servers-on-server.md). Playwright runs on the PC where the dev apps run, never on the dev PC:
+ * `npm run on-server -- ...` (shop, admin) and `npm run on-kiosk -- ...` (kiosk) set UNITHRIFT_TEST_HOST there. Without it
+ * the run is refused, so nothing (no test browser, no webServer) starts on the dev PC by habit. UNITHRIFT_TEST_HOST=here is
+ * the deliberate override, for the owner to choose.
+ */
+if (!process.env.UNITHRIFT_TEST_HOST) {
+  throw new Error(
+    'Playwright runs where the dev apps run, not on this PC (owner 2026-11-10). Use:\n' +
+      '  npm run on-server -- npx playwright test ...   (shop, admin)\n' +
+      '  npm run on-kiosk  -- npx playwright test ...   (kiosk)\n' +
+      'docs/decisions/dev-servers-on-server.md',
+  );
+}
+
+/**
  * DEV_REMOTE=1: test against the dev stack on the server PC (owner 2026-11-09,
  * docs/decisions/dev-servers-on-server.md) instead of local dev servers. Loads the gitignored
  * .env.devserver (SHOP_URL, ADMIN_URL, KIOSK_URL, API_URL, DATABASE_URL, PW_WEB_SERVERS=none) into
@@ -215,8 +231,8 @@ export default defineConfig({
     },
   ],
 
-  // PW_WEB_SERVERS=api,shop limits which dev servers Playwright may start (RAM: a shop-only gate
-  // must not boot admin and kiosk). Unset keeps every server, as before.
+  // PW_WEB_SERVERS=api,shop names the dev servers Playwright may start itself. Unset starts NONE (owner 2026-11-10: dev
+  // servers run as scheduled tasks on the server PC and the kiosk PC, started with `npm run dev:server`, never by a test run).
   webServer: [
     {
       name: 'api',
@@ -258,5 +274,5 @@ export default defineConfig({
       stdout: 'pipe' as const,
       env: qaEnv,
     },
-  ].filter((w) => !process.env.PW_WEB_SERVERS || process.env.PW_WEB_SERVERS.split(',').includes(w.name)),
+  ].filter((w) => (process.env.PW_WEB_SERVERS ?? '').split(',').includes(w.name)),
 });

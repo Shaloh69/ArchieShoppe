@@ -1,41 +1,53 @@
 /**
- * `npm run on-server -- <command ...>`: run a test command ON the server PC, beside the dev stack, and bring its results back.
+ * `npm run on-server -- <command ...>` / `npm run on-kiosk -- <command ...>`: run a test command ON the PC where the dev apps
+ * run, and bring its results back. Owner 2026-11-10: no dev servers and no test browsers on this dev PC; Playwright runs where
+ * the apps run. docs/decisions/dev-servers-on-server.md.
  *
- *   npm run on-server -- npm run gate -- pages/shop-sell
- *   npm run on-server -- npx playwright test qa/tests/works/shop/pages-wallet.works.spec.ts --project=works-shop
+ *   npm run on-server -- npm run gate -- pages/shop-sell                     shop and admin items (server PC)
+ *   npm run on-kiosk  -- npm run gate -- pages/kiosk-buy                     kiosk items (kiosk PC)
+ *   npm run on-kiosk  -- npx playwright test --project=visual-kiosk
  *
- * Why (2026-11-09): over Tailscale the dev apps are only as fast as the link. When it falls back to a DERP relay (hkg,
- * ~200 ms, low bandwidth) a warm /sell took 42-72 s to load in dev mode and gates timed out. Run on the server, Playwright
- * talks to 127.0.0.1 and the link carries only the sync and the results. It also keeps Chromium off the dev machine (owner
- * 2026-11-09: save this machine's memory). Pixel parity was checked first: 31 of 33 pages-sell baselines taken on the dev machine
- * matched on the server; the other two were a spec race (fixed), not rendering.
+ * Server PC: everything on 127.0.0.1 there (API 31010, shop 31011, admin 31012, MySQL 31014).
+ * Kiosk PC: the kiosk app on its own 127.0.0.1:31013; the API and MySQL on the server over the LAN path (~4 ms). A loopback
+ * kiosk origin keeps the page a secure context, as in the baselines.
  *
- * Steps: `npm run dev:sync`; run the command in E:\UniThrift\dev with loopback URLs (SHOP/ADMIN/KIOSK/API_URL,
- * DATABASE_URL from .env.devserver with the host swapped to 127.0.0.1, PW_WEB_SERVERS=none, Playwright's browsers on E:);
- * then the server's working tree is committed (detached, throwaway) and fetched here, and every file that differs from what
- * was synced (GATE.md, review captures, baselines a run wrote) is written into this working tree, unstaged. Gitignored output
- * (design/screenshots/test-runs, the HTML report) stays on the server.
+ * Steps: sync (the server always, since the API reads the synced server code; the kiosk PC too for on-kiosk); run the command
+ * in the dev checkout with UNITHRIFT_TEST_HOST set (playwright.config.ts refuses to run without it), Playwright's browsers on
+ * that PC, and the gate's between-step hooks pointed at that PC's scripts; then the host's working tree is committed (detached,
+ * throwaway) and brought back, and every file that differs from what was synced (GATE.md, review captures, baselines a run
+ * wrote) is written into this working tree, unstaged. Gitignored output (test-runs, the HTML report) stays there.
  * Exit code: the remote command's.
  */
 
-import { execFileSync, spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { HOSTS, SERVER_TAILNET, SSH_OPTS, pullFile, runPs, runPsOut, type HostName } from './_hosts';
+import { devSync } from './dev-sync';
 
-const HOST = process.env.DEV_SERVER_SSH ?? 'transfer@desktop-gklhcri';
-// A dead link (the Tailscale relay changes path) must error out, not hang a queue forever (2026-11-09: one did, 35 min).
-const SSH_OPTS = ['-o', 'ServerAliveInterval=30', '-o', 'ServerAliveCountMax=4', '-o', 'ConnectTimeout=30'];
 process.env.GIT_SSH_COMMAND ??= `ssh ${SSH_OPTS.join(' ')}`;
 
-const DEV_DIR = 'E:/UniThrift/dev';
 const repoRoot = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
 const git = (args: string[]) => execFileSync('git', args, { cwd: repoRoot, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim();
 
-const cmd = process.argv.slice(2);
+let args = process.argv.slice(2);
+let hostName: HostName = 'server';
+if (args[0]?.startsWith('--host=')) {
+  const h = args[0].slice('--host='.length);
+  if (h !== 'server' && h !== 'kiosk') {
+    console.error(`unknown host ${h}`);
+    process.exit(2);
+  }
+  hostName = h;
+  args = args.slice(1);
+}
+const cmd = args;
 if (!cmd.length) {
-  console.error('usage: npm run on-server -- <command ...>');
+  console.error(`usage: npm run on-${hostName} -- <command ...>`);
   process.exit(2);
 }
+const host = HOSTS[hostName];
 
 const env = Object.fromEntries(
   readFileSync(path.join(repoRoot, '.env.devserver'), 'utf8')
@@ -45,65 +57,98 @@ const env = Object.fromEntries(
     .map((m) => [m[1], m[2]]),
 );
 const dbUrl = new URL(env.DATABASE_URL);
-dbUrl.hostname = '127.0.0.1';
+dbUrl.hostname = hostName === 'server' ? '127.0.0.1' : SERVER_TAILNET;
 
 // 1. Ship the working tree.
-const sync = spawnSync('npx', ['tsx', 'qa/scripts/dev-sync.ts'], { cwd: repoRoot, stdio: 'inherit', shell: true, env: { ...process.env, DEV_SERVER_SSH: HOST } });
-if (sync.status !== 0) process.exit(sync.status ?? 1);
-const synced = git(['ls-remote', `${HOST}:${DEV_DIR}`, 'refs/sync/wip']).split(/\s+/)[0];
+const synced = devSync(hostName === 'server' ? ['server'] : ['server', 'kiosk']);
 
 // 2. Run it there. PowerShell single quotes: a ' inside an argument is doubled.
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
+const onServer = hostName === 'server';
+const srv = onServer ? '127.0.0.1' : SERVER_TAILNET;
 const vars: Record<string, string> = {
-  SHOP_URL: 'http://127.0.0.1:31011',
-  API_URL: 'http://127.0.0.1:31010',
-  ADMIN_URL: 'http://127.0.0.1:31012',
+  UNITHRIFT_TEST_HOST: hostName,
+  SHOP_URL: `http://${srv}:31011`,
+  API_URL: `http://${srv}:31010`,
+  ADMIN_URL: `http://${srv}:31012`,
   KIOSK_URL: 'http://127.0.0.1:31013',
   DATABASE_URL: dbUrl.toString(),
   PW_WEB_SERVERS: 'none',
-  PLAYWRIGHT_BROWSERS_PATH: 'E:\\UniThrift\\pw-browsers',
-  npm_config_cache: 'E:\\UniThrift\\npm-cache',
+  PLAYWRIGHT_BROWSERS_PATH: host.browsers,
+  npm_config_cache: host.npmCache,
   DEV_REMOTE: '',
-  // The server has 12 threads; the suite (step 7, or gate:batch's shared run) takes 4 workers there (local default stays 2).
-  // 3, not 4: the server PC is also someone's desktop (Office, Edge, Discord: ~2.5 GB on 2026-11-09), and the watchdog's 4 GB
-  // free-RAM floor protects live UniThrift, EngiRent, EcoCharge and that person first.
-  GATE_SUITE_WORKERS: '3',
-  // The 3 stable runs had no worker cap, so Playwright took half the server's threads (6 browsers); with shop + admin up that
-  // took free RAM under the watchdog's 4 GB floor (2026-11-09 20:09). 3 is plenty for one item's ~33 captures.
-  GATE_STABLE_WORKERS: '3',
+  GATE_SUITE_WORKERS: host.workers,
+  GATE_STABLE_WORKERS: host.workers,
   // qa/scripts/gate-batch.ts: other dev apps stopped while a shared suite runs, started again for the per-item steps.
-  DEV_APP_CTL: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-ctl.ps1',
-  // qa/scripts/_reset.ts: restart the app between gate steps when it is over 1.5 GB (the 3 GB watchdog never fires mid-run).
-  DEV_APP_RESET: 'powershell -NoProfile -ExecutionPolicy Bypass -File E:/UniThrift/dev/infra/server/dev-app-reset.ps1',
+  DEV_APP_CTL: host.appCtl,
+  // qa/scripts/_reset.ts: restart the app between gate steps when it has grown (the watchdog's cap never fires mid-run).
+  DEV_APP_RESET: host.appReset,
+  // bridge-e2e (api-audit) runs the real bridge, which needs pyserial + websocket-client: a dev-only venv on the server's E:.
+  // NEVER on the kiosk PC: the bridge holds a one-per-machine named mutex, which the LIVE bridge there owns.
+  ...(onServer ? { PYTHON: 'E:\\UniThrift\\venv-bridge\\Scripts\\python.exe' } : {}),
 };
 const exe = (c: string) => (c === 'npm' || c === 'npx' ? `& 'C:\\Program Files\\nodejs\\${c}.cmd'` : `& ${q(c)}`);
-const script = [
+const lines = [
   ...Object.entries(vars).map(([k, v]) => `$env:${k}=${q(v)}`),
-  `Set-Location ${DEV_DIR}`,
+  // Node is not on the kiosk PC's PATH for an ssh session started before it was installed; harmless on the server.
+  `$env:Path = 'C:\\Program Files\\nodejs;' + $env:Path`,
+  // On the kiosk PC the live kiosk screen shares four threads with the run: everything this starts inherits below-normal.
+  ...(onServer ? [] : [`(Get-Process -Id $PID).PriorityClass = 'BelowNormal'`]),
+  `Set-Location ${host.devDir}`,
   `${exe(cmd[0])} ${cmd.slice(1).map(q).join(' ')}`,
   'exit $LASTEXITCODE',
-].join('; ');
+];
 const t0 = Date.now();
-const run = spawnSync('ssh', [...SSH_OPTS, HOST, script], { stdio: 'inherit' });
+const run = runPs(host, onServer ? lines.join('; ') : lines.join('\n'), { inherit: true });
 const code = run.status ?? 1;
-console.log(`on-server: exit ${code} after ${Math.round((Date.now() - t0) / 1000)} s`);
+console.log(`on-${hostName}: exit ${code} after ${Math.round((Date.now() - t0) / 1000)} s`);
 
 // 3. Bring back what the run changed in tracked (or new, not ignored) files.
-const result = execFileSync(
-  'ssh',
-  [...SSH_OPTS, HOST, `Set-Location ${DEV_DIR}; git add -A 2>$null; $t = git write-tree; $c = git commit-tree $t -p ${synced} -m on-server-result; git update-ref refs/sync/result $c; $c`],
-  { encoding: 'utf8' },
-).trim().split(/\s+/).pop()!;
-// A bare hash cannot be fetched ("unadvertised object"): it is fetched through the ref it was just given.
-git(['fetch', '--quiet', `${HOST}:${DEV_DIR}`, 'refs/sync/result']);
-const changed = git(['diff', '--name-only', '--no-renames', synced, result]).split('\n').filter(Boolean);
-const deleted = new Set(git(['diff', '--name-only', '--no-renames', '--diff-filter=D', synced, result]).split('\n').filter(Boolean));
+let result: string;
+if (onServer) {
+  result = execFileSync(
+    'ssh',
+    [...SSH_OPTS, host.ssh, `Set-Location ${host.devDir}; git add -A 2>$null; $t = git write-tree; $c = git commit-tree $t -p ${synced} -m on-server-result; git update-ref refs/sync/result $c; $c`],
+    { encoding: 'utf8' },
+  ).trim().split(/\s+/).pop()!;
+  // A bare hash cannot be fetched ("unadvertised object"): it is fetched through the ref it was just given.
+  git(['fetch', '--quiet', `${host.ssh}:${host.devDir}`, 'refs/sync/result']);
+} else {
+  // The kiosk PC: a bundle of the result commit (only what this machine lacks: everything past the synced commit), over scp.
+  const tmpWin = host.tmp.replace(/\//g, '\\');
+  const out = runPsOut(
+    host,
+    [
+      `Set-Location ${host.devDir}`,
+      'git add -A 2>$null',
+      '$t = git write-tree',
+      `if ($t -eq (git log -1 --format=%T ${synced})) { 'SAME ${synced}'; exit 0 }`,
+      `$c = git commit-tree $t -p ${synced} -m on-kiosk-result`,
+      'git update-ref refs/sync/result $c',
+      `git bundle create --quiet ${tmpWin}\\kiosk-result.bundle refs/sync/result ^${synced}`,
+      "'BUNDLE ' + $c",
+    ].join('\n'),
+  ).trim();
+  const [kind, sha] = out.split(/\s+/).slice(-2);
+  result = sha;
+  if (kind === 'BUNDLE') {
+    const local = path.join(tmpdir(), `unithrift-kiosk-result-${process.pid}.bundle`);
+    try {
+      pullFile(host, `${host.tmp}/kiosk-result.bundle`, local);
+      git(['fetch', '--quiet', local, '+refs/sync/result:refs/sync/kiosk-result']);
+    } finally {
+      rmSync(local, { force: true });
+    }
+  }
+}
+const changed = result === synced ? [] : git(['diff', '--name-only', '--no-renames', synced, result]).split('\n').filter(Boolean);
+const deleted = new Set(result === synced ? [] : git(['diff', '--name-only', '--no-renames', '--diff-filter=D', synced, result]).split('\n').filter(Boolean));
 const written = changed.filter((f) => !deleted.has(f));
 if (written.length) {
   // checkout <commit> -- paths writes the files (and stages them); unstage so they read as ordinary edits.
   for (let i = 0; i < written.length; i += 200) git(['checkout', result, '--', ...written.slice(i, i + 200)]);
   git(['reset', '--quiet', '--', ...written]);
 }
-console.log(`on-server: ${written.length} file(s) brought back${written.length ? ':\n  ' + written.slice(0, 30).join('\n  ') + (written.length > 30 ? `\n  ... ${written.length - 30} more` : '') : ''}`);
-if (deleted.size) console.log(`on-server: the run deleted ${deleted.size} file(s) there; not deleted here: ${[...deleted].slice(0, 10).join(', ')}`);
+console.log(`on-${hostName}: ${written.length} file(s) brought back${written.length ? ':\n  ' + written.slice(0, 30).join('\n  ') + (written.length > 30 ? `\n  ... ${written.length - 30} more` : '') : ''}`);
+if (deleted.size) console.log(`on-${hostName}: the run deleted ${deleted.size} file(s) there; not deleted here: ${[...deleted].slice(0, 10).join(', ')}`);
 process.exit(code);

@@ -105,3 +105,68 @@ took it under the watchdog's 4 GB floor, so the shop was stopped every time it s
 origin the baselines were taken on (the clipboard test failed on the server's Tailscale URL even with Chromium's
 insecure-origin flag). The dev servers and the dev database stay on the server. `npm run on-server` remains for when the server
 PC is idle.
+
+## The kiosk PC, and nothing dev on the dev PC (owner, 2026-11-10)
+
+Owner: "I dont want the dev servers to be here on this pc Spread them to the kiosk pc and server pc on the next future
+sessions." This supersedes the section above for the dev PC: no `next dev`, no API, no MySQL and no test browser on the dev PC,
+not even for one gate. `LOCAL_APPS` and `npm run tunneled` are retired (both scripts now refuse and point here). The dev PC
+keeps editing, git and ssh.
+
+### Measured before deciding (2026-11-10, ~20:00)
+
+| | server PC desktop-gklhcri | kiosk PC desktop-plnv8vd |
+|---|---|---|
+| CPU | Ryzen 5 5600GT, 6 cores / 12 threads | i3-4150, 2 cores / 4 threads |
+| RAM | 24 GB, 8.3 GB free (dev MySQL + API up; someone's desktop, has fallen to ~5.7 GB) | 12 GB, 8.8 GB free |
+| Disk | E: 96 GB free | C: 171 GB free |
+| Already running | live UniThrift (31000-31005), EcoCharge, dev MySQL + API | the LIVE kiosk: UniThriftKioskDisplay (Edge), UniThriftBridge (+ watchdog), UniThriftCameraServer |
+| Link | | to the server: direct LAN path (tailscale ping 4 ms via 192.168.1.18), dev API health in ~0.1 s |
+
+### Decision: which app lives where
+
+- **Server PC: dev MySQL (31014), dev API (31010), shop (31011), admin (31012).** The shop is the big one (674 visual captures,
+  most gates) and needs the 12 threads; admin stays beside it because every gate's suite also runs admin's suite and shop
+  works specs visit admin. As before: stopped by task name only, 3 GB watchdog cap, 3 GB free-RAM floor.
+- **Kiosk PC: the dev kiosk app (31013) and every kiosk test run.** The kiosk specs need only the kiosk app, the API and the
+  database (their admin steps are API calls, not the admin app), so a kiosk gate runs entirely on the kiosk PC, with the API
+  and MySQL reached over the LAN. The kiosk suite is small (82 captures) and its 1080x1920 pages are what this machine is for.
+  The i3 is the limit, not memory: the dev app and the tests run at **below-normal priority** so the live kiosk screen keeps
+  the CPU, with 2 Playwright workers.
+- The server keeps its `UniThriftDevKiosk` task registered as a fallback: `DEV_KIOSK_ON=server` puts the kiosk back there when
+  the kiosk PC is away (as on 2026-11-08).
+
+### As built on the kiosk PC
+
+| Piece | Where | Notes |
+|---|---|---|
+| Node | `C:\Program Files\nodejs` | v24.13.0 (the server's version), official MSI, SHA-256 checked against nodejs.org's SHASUMS256.txt, `msiexec /qn` (winget does not work over ssh there). |
+| Dev checkout | `C:\UniThrift\dev` | Its own repo, fed only by `npm run dev:sync -- kiosk` (git bundles over scp, see below). Its own `node_modules` in root, `client/kiosk`, `packages/design-system`, `server` (the works helper loads `@prisma/client` from there). Never `C:\UniThrift\bridge` or `camera_server` (live). |
+| Dev kiosk | task `UniThriftDevKiosk` -> `infra/kiosk/dev/run-dev-kiosk.bat`, **127.0.0.1:31013** | SYSTEM, no trigger, Priority 7 (below normal, inherited by node). `next dev --turbopack`, QA mode, `API_INTERNAL_URL=http://100.122.239.125:31010`, V8 heap 2 GB, `client\kiosk\.env.local` = the server's (`NEXT_PUBLIC_SHOP_URL=http://localhost:3000`, what the QR baselines encode). Loopback only: nothing is exposed, no firewall change. |
+| Watchdog | task `UniThriftDevWatchdog` -> `infra/kiosk/dev/dev-watchdog.ps1`, every minute | Restarts the dev kiosk past 2.5 GB working set; stops it when free RAM < 3 GB. Log `C:\UniThrift\logs\dev-watchdog.log`. |
+| Start / stop / reset | `infra/kiosk/dev/dev-app.ps1` | By the exact task name and the PID on 31013 only. `reset` restarts past 1.2 GB between gate steps. The live tasks are only read (status line). |
+| Browsers | `C:\UniThrift\pw-browsers` | Playwright's Chromium for the repo's Playwright version. Camera specs use Chromium's fake devices; no test opens a real camera (the live camera server holds them). |
+| Registration | `infra/kiosk/dev/register-dev-tasks.ps1` | Run over ssh (ssh sessions there carry the full admin token). |
+
+**Why bundles for the kiosk PC:** its OpenSSH login shell is cmd.exe, which keeps the single quotes git puts around the remote
+path (`fatal: ''C:/UniThrift/dev'' does not appear to be a git repository`). `dev-sync` therefore writes a git bundle of
+only what the kiosk's `refs/sync/wip` lacks, copies it with scp and fetches it there; `on-kiosk` brings results back the same
+way. The first bundle carries the whole history (~356 MB), later ones the delta. Changing that PC's default ssh shell would
+also change it for the live kiosk's maintenance scripts, so it was left alone.
+
+### Day to day (replaces "Day to day" above for anything that starts a process)
+
+1. `npm run dev:server -- start db api shop` (shop work) or `start db api kiosk` (kiosk work: the kiosk app starts on the
+   kiosk PC). `status` shows both PCs.
+2. Edit here. Tests only through:
+   - `npm run on-server -- npm run gate -- <shop or admin item>` (or any `npx playwright test ...`), and
+   - `npm run on-kiosk -- npm run gate -- <kiosk item>`.
+   Both sync first (on-kiosk syncs the server too: the API runs the synced server code), set `UNITHRIFT_TEST_HOST`, and bring
+   back what the run wrote. `playwright.config.ts` refuses to run without `UNITHRIFT_TEST_HOST`, and starts no webServer
+   unless `PW_WEB_SERVERS` names one, so a habit cannot start anything on the dev PC.
+3. `npm run dev:server -- stop kiosk` when done (always, on the kiosk PC: it is the live kiosk's machine).
+4. bridge-e2e runs ON THE SERVER (`npm run on-server -- npx playwright test qa/tests/api-audit/bridge-e2e.spec.ts
+   --project=api-audit`): on-server sets `PYTHON` to a dev-only venv `E:\UniThrift\venv-bridge` (Python 3.12, pyserial 3.5,
+   websocket-client 1.9.2; made 2026-11-10 because the server's own Python lacks pyserial). **Never on the kiosk PC**: the
+   bridge takes a one-per-machine named mutex, which the LIVE bridge there holds; a test bridge would either refuse to start or,
+   worse, race the live one.
