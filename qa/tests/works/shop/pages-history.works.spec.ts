@@ -128,7 +128,8 @@ test.describe('orders', () => {
     await card.locator('[data-order-cancel]').click();
     await dialog.getByRole('button', { name: 'Cancel the order' }).click();
     await expect(card).toHaveAttribute('data-status', 'CANCELLED', { timeout: 30_000 });
-    await expect(card.locator('[data-code-text]')).toHaveCount(0);
+    // The gated code-display shows a cancelled order's code as a closed ticket ("Cancelled. The code no longer opens a locker.").
+    await expect(card.locator('[data-state="closed"]')).toContainText('Cancelled. The code no longer opens a locker.');
     await expect(card.locator('[data-order-cancel]')).toHaveCount(0);
     expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('CANCELLED');
     expect(await world.balance(buyer)).toBeCloseTo(start, 2);

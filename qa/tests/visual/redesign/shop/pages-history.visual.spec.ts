@@ -92,3 +92,37 @@ for (const name of ['purchases', 'sales'] as const) {
     await shot(page, `shop-history-${name}-returning`);
   });
 }
+
+/**
+ * Phase 5E E11.19 (owner 2026-11-11: cancel before pickup, free): a purchase waiting at its locker, with Cancel order beside Request
+ * a refund, and the confirmation. The frozen purchases have none waiting, so the first one is turned into one (FROZEN_NOW is
+ * 2026-11-06 12:00 Manila; its hold runs to the next day).
+ */
+function waiting() {
+  const body = JSON.parse(readFileSync(join(FIXTURES, 'purchases.populated.json'), 'utf8'));
+  const [a] = body.orders;
+  a.status = 'HELD';
+  a.refund = null;
+  a.review = null;
+  a.personalCode = 'K7Q2M9';
+  a.createdAt = '2026-11-06T02:00:00.000Z';
+  a.holdEndsAt = '2026-11-07T02:00:00.000Z';
+  return body;
+}
+
+for (const [name, open] of [['waiting', false], ['cancel-confirm', true]] as const) {
+  test(`orders purchases ${name}`, { tag: '@pages/shop-history' }, async ({ page }) => {
+    await loginAs(page, 'history');
+    await frozenMe(page);
+    const body = waiting();
+    await page.route((u: URL) => u.pathname + u.search === '/api/orders/my/purchases?limit=50', (route: any) => route.fulfill({ json: body }));
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await page.locator('[data-orders-ready="ready"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-order-cancel]').waitFor();
+    if (open) {
+      await page.locator('[data-order-cancel]').click();
+      await page.locator('[data-order-cancel-dialog]').getByRole('button', { name: 'Cancel the order' }).waitFor();
+    }
+    await shot(page, `shop-history-purchases-${name}`);
+  });
+}
