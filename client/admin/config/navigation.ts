@@ -110,4 +110,6 @@ export const adminNav: NavItem[] = [
   { label: "Locker openings", shortLabel: "Openings", href: "/openings", group: "marketplace" },
   { label: "Stock reports", shortLabel: "Stock", href: "/stock", group: "marketplace" },
   { label: "Chat reports", shortLabel: "Chat", href: "/chat-moderation", group: "marketplace" },
+  // Phase 5E E11.7a: every order.
+  { label: "Orders", shortLabel: "Orders", href: "/orders", group: "marketplace" },
 ];

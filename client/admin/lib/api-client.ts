@@ -275,7 +275,7 @@ export const ordersApi = {
 
   adminAll: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
-    return apiFetch<{ total: number; orders: ApiOrder[] }>(
+    return apiFetch<AdminOrderList>(
       `/api/orders/admin/all${qs}`,
     );
   },
@@ -1063,8 +1063,18 @@ export interface ApiOrder {
   personalCode: string;
   holdEndsAt: string;
   createdAt: string;
+  quantity?: number | null;
   refund?: ApiRefund;
   events?: ApiOrderEvent[];
+}
+
+/** GET /api/orders/admin/all. `page`, `limit`, `counts` added to the type in Phase 5E E11.7a (the API always sent page/limit). */
+export interface AdminOrderList {
+  total: number;
+  page: number;
+  limit: number;
+  orders: ApiOrder[];
+  counts: Record<"HELD" | "COMPLETED" | "REFUND_REQUESTED" | "REFUNDED" | "PARTIAL_REFUND" | "CANCELLED", number>;
 }
 
 export interface ApiOrderEvent {

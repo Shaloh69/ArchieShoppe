@@ -1,0 +1,22 @@
+{
+  "app": "admin",
+  "target": "/orders",
+  "waitFor": "[data-orders=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-subscriptions",
+    "pages/admin-penalties",
+    "components/filter-bar",
+    "elements/chip-badge",
+    "elements/text-input",
+    "elements/status-pill",
+    "elements/price",
+    "elements/button",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

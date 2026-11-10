@@ -1,0 +1,15 @@
+/* Reference: design/references/pages/admin-orders/ (the rentals page's classes, subscriptions-admin.css, plus these). */
+
+/* Search, two dates and Find on one row where there is room; stacked on a phone. */
+.ord-search {
+  display: grid;
+  gap: var(--spacing-sp-3);
+  align-items: end;
+}
+@media (min-width: 768px) {
+  .ord-search { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+}
+.ord-people { display: flex; flex-wrap: wrap; gap: var(--spacing-sp-1) var(--spacing-sp-4); font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); }
+.ord-amount { font-weight: 700; color: var(--color-paper-12); }
+.ord-pager { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--spacing-sp-3); }
+.ord-pager-buttons { display: flex; gap: var(--spacing-sp-2); }
