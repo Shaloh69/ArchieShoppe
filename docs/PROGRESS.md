@@ -45,6 +45,11 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
+- Session 18: **pages/shop-history** (E11.19 Cancel order) FAILED only step 7: the server's watchdog stopped the dev shop at 03:30
+  (free RAM 2.4 GB < 3 GB floor; the server PC is in use); works 8/8, stable x3, typecheck, build PASS. Re-gate with
+  `GATE_SUITE_WORKERS=2 npm run on-server -- npm run gate -- pages/shop-history` when the server has RAM.
+  **pages/admin-lockers + pages/admin-orders**: batch gate running on the kiosk PC (gate18c-batch.log).
+
 The owner allows starting the next item while one is still gating, on one condition: "if it fails
 the checks you WILL ALWAYS come back and redo it until it passes." Every item started but not yet
 gated is listed here with what failed; it is fixed and re-gated before anything else is called done.
