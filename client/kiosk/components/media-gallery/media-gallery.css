@@ -1,0 +1,169 @@
+/* Reference: design/references/components/media-gallery/ (kiosk copy, touch scale)
+
+   The shop's gallery (client/shop/components/media-gallery/media-gallery.css) at the kiosk's touch scale: 64px arrow targets,
+   88px thumbnails, a 6rem play button, no hover states (a touch panel has no pointer to hover with). Slides cross-fade as in the
+   shop; reduced motion and QA mode stop it. */
+
+@layer components {
+  .media-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    min-width: 0;
+  }
+
+  .media-gallery-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-panel);
+    background: var(--color-paper-3);
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .media-gallery-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out-soft);
+  }
+  .media-gallery-slide[data-current] {
+    opacity: 1;
+  }
+
+  .media-gallery-video {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .media-gallery-video video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--color-paper-12);
+  }
+
+  /* Centred with margins, not a transform: the press feedback's transform would move it off the finger (the shop's note). */
+  .media-gallery-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 6rem;
+    height: 6rem;
+    margin: -3rem 0 0 -3rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-paper-1);
+    color: var(--color-paper-12);
+    box-shadow: var(--shadow-raised);
+    cursor: pointer;
+  }
+  .media-gallery-play:active {
+    background: var(--color-paper-3);
+  }
+  .media-gallery-play:focus-visible {
+    outline: 3px solid var(--color-paper-12);
+    outline-offset: 3px;
+  }
+  .media-gallery-play-glyph {
+    display: block;
+    width: 1.75rem;
+    height: 2rem;
+    margin-left: 0.375rem;
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .media-gallery-play-glyph--small {
+    position: absolute;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    width: 0.875rem;
+    height: 1rem;
+    margin: 0;
+  }
+
+  .media-gallery-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-4);
+  }
+  .media-gallery-count {
+    min-width: 4.5rem;
+    text-align: center;
+    color: var(--color-paper-11);
+  }
+  .media-gallery-arrow {
+    display: grid;
+    place-items: center;
+    width: 4rem;
+    height: 4rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-paper-3);
+    color: var(--color-paper-12);
+    cursor: pointer;
+  }
+  .media-gallery-arrow:active:not(:disabled) {
+    background: var(--color-paper-5);
+  }
+  .media-gallery-arrow:focus-visible {
+    outline: 3px solid var(--color-paper-12);
+    outline-offset: 3px;
+  }
+  .media-gallery-arrow:disabled {
+    background: transparent;
+    color: var(--color-paper-8);
+    cursor: default;
+  }
+
+  /* A scroll container clips what is drawn outside it: 7px of room for the current outline; the margin keeps the alignment. */
+  .media-gallery-rail {
+    display: flex;
+    gap: var(--spacing-sp-2);
+    overflow-x: auto;
+    margin: -3px -7px;
+    padding: 7px;
+    scrollbar-width: none;
+  }
+  .media-gallery-thumb {
+    position: relative;
+    flex: 0 0 5.5rem; /* four fit the item screen's 400px column */
+    width: 5.5rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    cursor: pointer;
+    opacity: 0.72;
+  }
+  .media-gallery-thumb[aria-current="true"] {
+    opacity: 1;
+    outline: 3px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .media-gallery-thumb:focus-visible {
+    opacity: 1;
+    outline: 3px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .media-gallery-thumb-video {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-control);
+    background: var(--color-paper-4);
+    color: var(--color-paper-11);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .media-gallery-slide {
+      transition: none;
+    }
+  }
+}

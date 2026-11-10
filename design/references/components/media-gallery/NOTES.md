@@ -48,7 +48,8 @@ load showed no carousel), Allbirds products.json (blocked), Dawn media viewer (t
 - Motion: auto-advance every 5 s ("They will shuffle through the images", owner 2026-11-07), paused while the pointer is over
   the gallery, while it holds focus, after any press or swipe (the buyer took over), and while the video plays; never in reduced
   motion or QA mode. Slides cross-fade (opacity, 240 ms, the template's ease); reduced motion: instant.
-- Kiosk copy at touch scale: bigger arrows (64 px targets), thumbs as 96 px squares, no hover state.
+- Kiosk copy at touch scale: bigger arrows (64 px targets), thumbs as 88 px squares (four fit the item screen's 400 px photo
+  column), the frame square (1:1) beside the price as the screen's photo was, no hover state.
 
 ## Works check (CLAUDE.md §1.2): the real actions this item must be proven to do
 

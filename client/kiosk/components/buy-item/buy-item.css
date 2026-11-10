@@ -23,6 +23,11 @@
     width: 400px;
     border-radius: var(--radius-panel);
   }
+  /* Phase 5E E11.3: the gallery's main frame keeps this screen's panel radius (the rail's thumbnails keep their own). */
+  .bi-photo > .media-gallery > [data-photo-state],
+  .bi-photo .media-gallery-slide [data-photo-state] {
+    border-radius: var(--radius-panel);
+  }
 
   .bi-facts {
     display: flex;

@@ -2,7 +2,7 @@
 
 // Reference: design/references/pages/kiosk-buy-item-id/ (built from gated items: components/screen-header, theming/imagery's
 // item frame, elements/price (the breakdown that adds up), elements/rating-stars (summary form), elements/status-pill, the
-// shop's pages/shop-item-id order of facts).
+// shop's pages/shop-item-id order of facts), components/media-gallery (Phase 5E E11.3: every photo and the video, kiosk copy).
 //
 // /buy/item/[id]: one listing, for a signed-in buyer. The flow's header (Back to the list, Sign out), the photo large, then
 // the facts in the order a buyer checks them: what it is and its condition, the price as rows that add up (the seller's
@@ -18,7 +18,7 @@ import { useArrivalSignIn } from "@/components/buy-login/arrival-sign-in";
 import { itemsApi, reviewsApi, type ApiItem } from "@/lib/api-client";
 import { conditionLabel } from "@/lib/unithrift-mocks";
 import { ScreenHeader } from "@/components/screen-header/screen-header";
-import { ItemPhoto } from "@/components/imagery/item-photo";
+import { MediaGallery, photosOfItem } from "@/components/media-gallery/media-gallery";
 import { formatPeso } from "@/components/price/format";
 import { Icon } from "@/components/icon/icon";
 import { SHOP_STEPS } from "@/components/buy-login/buy-login-screen";
@@ -117,7 +117,9 @@ export function BuyItemScreen({ id }: { id: string }) {
       {header(item.title)}
 
       <div className="bi-top">
-        <ItemPhoto src={item.imageUrl} title={item.title} category={item.category} ratio="thumb" loading="eager" className="bi-photo" />
+        <div className="bi-photo" data-bi-gallery="">
+          <MediaGallery photos={photosOfItem(item)} videoUrl={item.videoUrl} title={item.title} category={item.category} ratio="thumb" />
+        </div>
         <div className="bi-facts">
           <p className="bi-cond type-body-lg">
             <span className="bi-pill">{conditionLabel(item.condition)}</span>

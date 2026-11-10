@@ -1,4 +1,8 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { test, expect } from '../_works';
+import { listingPhotos, withPhotos } from '../../_listing-media';
 
 import { kioskSignIn } from './_kiosk';
 
@@ -12,6 +16,7 @@ import { kioskSignIn } from './_kiosk';
  *   4  a wallet that is short: Buy is disabled and says how much is short
  *   5  an item no longer for sale (bought by someone else): said so, back to the list
  *   6  the item failing to load: the error and Try again
+ *   7  Phase 5E E11.3: the listing's own photos in order and its video, which plays, in the kiosk gallery
  *
  * Creates listings: serial, and never beside another listing-creating spec (only S-01..S-03 are free locally).
  */
@@ -91,4 +96,36 @@ test('the item failing to load: the error, and Try again recovers', async ({ pag
   fail = false;
   await page.getByRole('button', { name: 'Try again' }).click();
   await page.locator('[data-buy-item="ready"]').waitFor({ timeout: 20_000 });
+});
+
+test('E11.3: the gallery shows the listing photos in order, and its video plays', async ({ page, api, buyer, seller, world }) => {
+  const plans = await (await api.get('/api/lockers/plans')).json();
+  const plan = [...(Array.isArray(plans) ? plans : plans.plans)].sort((a: any, b: any) => Number(a.price) - Number(b.price))[0];
+  await world.fund(seller, Number(plan.price));
+  const clip = readFileSync(resolve(__dirname, '../../../fixtures/media/turning-item.webm'));
+  const made = await api.post('/api/items', {
+    headers: seller.headers,
+    multipart: withPhotos(
+      { data: JSON.stringify({ title: `Works kiosk gallery ${Date.now()}`, category: 'Tech', condition: 'GOOD', price: 90, description: 'Kiosk gallery works spec.', subscriptionPlanId: plan.id }) },
+      { photos: listingPhotos(3), video: { name: 'clip.webm', mimeType: 'video/webm', buffer: clip } },
+    ),
+  });
+  expect(made.status(), await made.text()).toBe(201);
+  const item = (await made.json()).item;
+  // Only listings for sale show on the kiosk: activate it as the admin does on drop-off.
+  expect((await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() })).status()).toBe(200);
+  await kioskSignIn(page, buyer);
+  await page.goto(`/buy/item/${item.id}`, { waitUntil: 'load' });
+  await page.locator('[data-buy-item="ready"]').waitFor({ timeout: 30_000 });
+  const g = page.locator('[data-bi-gallery] .media-gallery');
+  await expect(g).toHaveAttribute('data-gallery-slides', '4');
+  for (const [i, url] of (item.imageUrls as string[]).entries()) {
+    await expect(g.locator(`[data-gallery-slide="${i}"] img`)).toHaveAttribute('src', url);
+  }
+  await g.locator('[data-gallery-next]').click();
+  await expect(g.locator('[data-gallery-count]')).toHaveText('2 / 4');
+  await g.locator('[data-gallery-thumb="3"]').click();
+  await g.locator('[data-gallery-play]').click();
+  await expect(g).toHaveAttribute('data-gallery-video', 'playing', { timeout: 15_000 });
+  await expect.poll(() => g.locator('video').evaluate((v: HTMLVideoElement) => !v.paused && v.currentTime > 0), { timeout: 15_000 }).toBe(true);
 });

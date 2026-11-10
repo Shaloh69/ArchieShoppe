@@ -1,5 +1,4 @@
 /**
-import { appendPhotos } from '../_listing-media';
  * Real, disposable fixtures for the kiosk's deep multi-step screens
  * (/buy/browse, /buy/item/[id], /buy/confirm, /buy/success, /sell/slot, /sell/place) —
  * these can't be reached by a bare `page.goto`, the kiosk only gets there via a real
@@ -11,6 +10,7 @@ import { appendPhotos } from '../_listing-media';
  * produced by the real flow. Plain `fetch`, not Playwright's APIRequestContext, same
  * choice those two specs made (a real FormData body for the one multipart endpoint).
  */
+import { appendPhotos } from '../_listing-media';
 
 const API_URL = process.env.API_URL ?? 'http://localhost:3001';
 const ADMIN = { email: 'admin@unithrift.edu.ph', password: process.env.ADMIN_PASSWORD ?? 'AdminPassword123!' };

@@ -40,3 +40,30 @@ for (const [name, item, balance, state] of cases) {
     await shot(page, `kiosk-buy-item-${name}`);
   });
 }
+
+// Phase 5E E11.3: a listing with three photos and a video, as the kiosk gallery (touch-scale arrows and thumbnails, the video's
+// thumbnail last), on its second photo. The photos are the shop's harness imagery set, served by the test: the same pixels
+// every run, nothing added to the kiosk app.
+const IMAGERY = join(__dirname, '..', '..', '..', '..', '..', 'client', 'shop', 'public', 'harness', 'imagery');
+test('buy-item gallery with photos and a video', { tag: '@pages/kiosk-buy-item-id' }, async ({ page }) => {
+  const body = fixture('item');
+  const item = body.item ?? body;
+  item.imageUrls = ['/media/test/calculator-9x16.jpg', '/media/test/sneaker-4x3.jpg', '/media/test/mug-white-1x1.jpg'];
+  item.imageUrl = item.imageUrls[0];
+  item.videoUrl = '/media/test/turning-item.webm';
+  await frozenBuyer(page, '1000.00');
+  await page.route((u) => u.pathname.startsWith('/media/test/'), (r) => {
+    const file = new URL(r.request().url()).pathname.split('/').pop()!;
+    return r.fulfill({ body: readFileSync(join(IMAGERY, file)), contentType: file.endsWith('.webm') ? 'video/webm' : 'image/jpeg' });
+  });
+  await page.route((u) => u.pathname === `/api/items/${ID}`, (r) => r.fulfill({ json: body }));
+  await page.route((u) => u.pathname === '/api/reviews', (r) => r.fulfill({ json: fixture('reviews') }));
+  await page.goto(`/buy/item/${ID}`, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-buy-item="ready"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-bi-rating]').waitFor();
+  const g = page.locator('[data-bi-gallery] .media-gallery');
+  await g.locator('[data-gallery-next]').click();
+  await g.locator('[data-gallery-slide="1"] [data-photo-state="loaded"]').waitFor({ timeout: 20_000 });
+  await page.waitForFunction(() => !document.querySelector('[data-bi-gallery] [data-photo-state="loading"]'), null, { timeout: 20_000 });
+  await shot(page, 'kiosk-buy-item-gallery');
+});
