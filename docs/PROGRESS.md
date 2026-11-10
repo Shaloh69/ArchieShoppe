@@ -4044,7 +4044,25 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   (`DEV_ADMIN_ON=kiosk npm run dev:server -- start admin`, then `DEV_ADMIN_ON=kiosk npm run on-kiosk -- npm run gate -- <item>`)
 >   while the server PC is in use; one gate at a time on the dev DB. If on-kiosk's result retrieval ever fails, the run's files
 >   are still in C:/UniThrift/dev: do NOT re-run on-kiosk (its forced checkout wipes them); bundle refs by hand as on 11-11.
->   NEXT: Batch B, E11.7a /orders (plan in the phase file under E11.7, with the personalCode note), then E11.7b-h.
+>   NEXT: FIRST the camera fix below (owner reported it live), then Batch B, E11.7a /orders (plan in the phase file under E11.7,
+>   with the personalCode note), then E11.7b-h.
+> 0n. **OWNER REPORT 2026-11-11 ~00:25: "The locker camera service is offline" on live admin /lockers, "three cameras returning no
+>   images, now all of them"; asked for auto-reconnect and re-verifying cameras that moved.** MEASURED (kiosk PC camera_server.log,
+>   live api.log, probes): (1) after the 00:12 deploy restarted the API, camera_server sat on a HALF-OPEN socket 00:12:38 -> 00:25:21
+>   (WinError 121, "no close frame"): main.py connects with ping_interval=None and its HEARTBEAT loop only sends, so a dead link is
+>   never noticed until Windows times it out; reconnect itself works (5 s, rescans all 6). At 00:26:13 the bridge AND camera_server
+>   dropped together (bridge: ping/pong timed out): a Wi-Fi/Tailscale blip (path now IPv6). (2) cameras 1, 2, 3 failed "No frame
+>   ... with MSMF/DSHOW" at 00:22-00:23 while 0, 4, 5 captured; a probe at 00:29 got 10/10 frames from all three, but camera 1
+>   and 3 only via MSMF and camera 2 only via DSHOW, the OPPOSITE of the backend each was recorded with at scan: DSHOW and MSMF
+>   number devices in different orders, so index N on the fallback backend can be another physical camera. (3) PnP shows 6 cameras OK
+>   + 18 "Unknown" ghosts: cameras have been moved between USB ports; indices re-number when they move.
+>   FIX PLAN (camera_server, kiosk PC; unit tests, then backup C:/UniThrift/camera_server, deploy, restart task UniThriftCameraServer
+>   by name, test every camera from live admin /lockers): (a) websockets ping_interval=20 + ping_timeout=20 (the API's `ws` answers
+>   pings), keep HEARTBEAT; (b) stable identity per camera = its USB device path (port), with the DSHOW/MSMF index mapped to the
+>   path, lockers assigned to paths, captures never falling back to "the same index on the other backend"; (c) rescan when idle
+>   (every few min, never during a recording) and on a failed capture, report changes with CAMERA_CONNECTED; a camera counts as
+>   missing only after two scans in a row (the kiosk browser can hold one); admin /lockers shows "camera moved/missing".
+>   Also: 6 cameras + the live kiosk on one USB controller: open cameras one at a time with a settle (already the scan's rule).
 >   LESSONS: (a) never put backticks/template literals inside `node -e "..."` in Bash (the shell ran them twice this session);
 >   (b) a `|` in an on-server argument is re-read by cmd.exe through npx.cmd: run separate greps; (c) Windows PowerShell 5.1 with
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
