@@ -3874,6 +3874,15 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 ## Next concrete step — Phase 5B (Design & Motion Revamp), per direct owner ruling — this supersedes the Phase 6 plan this section used to name
 
 > **CURRENT (2026-11-06, session 7), read this first; everything below in this section is history.** Phase 5D.
+> 000. **OWNER 2026-11-10, STANDING (supersedes LOCAL_APPS): "I dont want the dev servers to be here on this pc Spread them to
+>   the kiosk pc and server pc on the next future sessions."** No dev server of any kind on this dev PC, not even for a gate:
+>   `LOCAL_APPS=<app> npm run tunneled` is retired. FIRST JOB OF THE NEXT SESSION, before E11.5: split the dev stack between
+>   desktop-gklhcri (dev MySQL 31014 + dev API 31010 already there) and the kiosk PC desktop-plnv8vd (`ssh unithrift-kiosk`;
+>   it also runs the LIVE kiosk browser, bridge and camera server: measure its free RAM, cap any dev app, stop dev processes only
+>   by task name / owned port, never touch the live kiosk tasks). Decide which Next dev app lives where from measured memory,
+>   run Playwright where the apps run (`npm run on-server`, plus an equivalent for the kiosk PC), extend
+>   docs/decisions/dev-servers-on-server.md with a kiosk-PC section, and update qa/scripts (dev-server, dev-sync, tunneled) so
+>   nothing starts locally. This PC keeps editing, git and ssh only.
 > 00. **OWNER 2026-11-09, STANDING: run the dev servers ON THE SERVER PC (desktop-gklhcri), not on this machine, to save its memory.** Set it up at the start of the next session, before building: a separate dev checkout `E:/UniThrift/dev` (never the live repo), its own dev MySQL (never the live DB), dev API/shop/admin/kiosk as scheduled tasks on UniThrift ports (stop by task name only), a 3 GB memory cap per Next dev server, only the app in use running, Playwright here pointed at them over Tailscale. Ports decided by the owner 2026-11-09: dev uses 31010-31014 (31010 API, 31011 shop, 31012 admin, 31013 kiosk, 31014 MySQL). Plan in docs/decisions/dev-servers-on-server.md.
 >   **SET UP 2026-11-09 (session 14, `b967435`).** Use it every session: `npm run dev:server -- start db api shop` (only what is
 >   needed; `status` shows ports/memory/free RAM), edit here, `npm run dev:sync` before every test run, then
