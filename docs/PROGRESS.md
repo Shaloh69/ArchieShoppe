@@ -4028,7 +4028,23 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   build). FIX (`db084e9`): the dev admin can live on the kiosk PC (`DEV_ADMIN_ON=kiosk`; tasks UniThriftDevKiosk +
 >   UniThriftDevAdmin there via run-dev-web.bat, both loopback, priority 7, one watchdog). Re-gating there:
 >   `DEV_ADMIN_ON=kiosk npm run on-kiosk -- npm run gate -- pages/admin-verification` (scratchpad gate17d.log).
->   OWNED GATE until it passes: pages/admin-verification.
+>   **PASSED 9/9 ON THE KIOSK PC** (`4669d18`; admin's whole visual suite included) after three on-kiosk fixes (`5b5a308`:
+>   the result commit's parent is the commit the kiosk holds; the kiosk's Prisma client regenerates on a schema change; reset at
+>   1.8 GB + /auth/login warmed). The kiosk dev repo got a local git identity ("UniThrift dev sync", dev-sync@unithrift.invalid):
+>   commit-tree refused without one. No owed gates.
+>   Pre-deploy API audit 406/406 on the server (bridge-e2e via the venv). Live DB backup unithrift_2026-11-11_0007.sql (1,002,762
+>   bytes, 31 CREATE TABLE, result 0, mirrored to D:). **DEPLOYED 2026-11-11 00:12: 4fd7fe0 -> 4669d18** (14 commits, bundle
+>   3.5 MB, deploy.ps1 -Branch redesign/phase-5d-full-redesign). Verified on the server: health 200; 18 migrations, "Database
+>   schema is up to date"; /api/verification/{mine,admin,x/photo}, POST /api/verification and /api/reports/queue 401 without
+>   auth; shop /profile, admin /verification, kiosk / 200; /media/verification/* 404; four tasks Running; live checkout clean.
+>   E11.5 [x]. The live private folder E:/UniThrift/private-media appears on the first student upload.
+>   STATE OF THE DEV STACK (end of session 17): server PC: dev MySQL + API up; shop and admin stopped. Kiosk PC: dev admin may
+>   still be running (stop it: `DEV_ADMIN_ON=kiosk npm run dev:server -- stop admin`); dev kiosk stopped.
+>   HOW TO RUN NOW: shop work on the server (`npm run on-server -- ...`); admin and kiosk work on the kiosk PC
+>   (`DEV_ADMIN_ON=kiosk npm run dev:server -- start admin`, then `DEV_ADMIN_ON=kiosk npm run on-kiosk -- npm run gate -- <item>`)
+>   while the server PC is in use; one gate at a time on the dev DB. If on-kiosk's result retrieval ever fails, the run's files
+>   are still in C:/UniThrift/dev: do NOT re-run on-kiosk (its forced checkout wipes them); bundle refs by hand as on 11-11.
+>   NEXT: Batch B, E11.7a /orders (plan in the phase file under E11.7, with the personalCode note), then E11.7b-h.
 >   LESSONS: (a) never put backticks/template literals inside `node -e "..."` in Bash (the shell ran them twice this session);
 >   (b) a `|` in an on-server argument is re-read by cmd.exe through npx.cmd: run separate greps; (c) Windows PowerShell 5.1 with
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
