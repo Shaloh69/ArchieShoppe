@@ -51,4 +51,11 @@ photo.
 
 ## Reference comparison
 
-To be read at the gate against pages/admin-payment-proofs.
+Read 2026-11-10 (session 17): `review/current-{390x844,768x1024,1440x900}.png` (the live dev DB, Approved list: empty there, so
+the template's empty StateBlock) and the 66 baselines (to check, approved, refused, empty, loading, error, photo gone, both dialogs,
+at 390/768/1440 with reduced-motion twins) against pages/admin-payment-proofs. Matches its intent: the same head (title, then
+what to check and why), the same SegmentedControl with the check mark on the active segment, the same raised rows with the plate
+at the left and the facts row (label over value) under the name and email, Approve dark and Refuse ghost, the caution tag for a
+deactivated account, the same StateBlock for empty and failed, the modal sheet from the bottom at 390. Deliberately differs: the
+plate is a landscape 8:5 card shown whole (an ID card, read in full) where the receipt plate is portrait and cropped; no status
+pill on the row (the filter says which list it is); no QR card (nothing to set up).
