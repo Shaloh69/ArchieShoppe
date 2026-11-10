@@ -1,0 +1,193 @@
+/* Reference: design/references/components/media-gallery/
+
+   One slide at a time on the imagery frame; the slides sit on top of each other and cross-fade (opacity, the template's base
+   duration and soft ease), so nothing moves sideways under the reader's thumb. Under the stage: the counter between previous and
+   next (Dawn, ref-01), then the thumbnail rail with the current one outlined in ink (Ride, ref-02). The video slide waits behind
+   a round paper play button in the centre (Sense, ref-03). */
+
+@layer components {
+  .media-gallery {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-3);
+    min-width: 0;
+  }
+
+  .media-gallery-stage {
+    position: relative;
+    overflow: hidden;
+    border-radius: var(--radius-card);
+    background: var(--color-paper-3);
+    touch-action: pan-y;
+    user-select: none;
+  }
+
+  .media-gallery-slide {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity var(--duration-base) var(--ease-out-soft);
+  }
+  .media-gallery-slide[data-current] {
+    opacity: 1;
+  }
+
+  .media-gallery-video {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+  }
+  .media-gallery-video video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: var(--color-paper-12);
+  }
+
+  /* ref-03: a round light button with a dark triangle, centred on the poster frame. Centred with margins, not a transform: the
+     template's press feedback scales a pressed button with `transform`, which would drop a translate and move the button off the
+     pointer between press and release (measured 2026-11-10: the release landed on the video and the click never reached it). */
+  .media-gallery-play {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    display: grid;
+    place-items: center;
+    width: 4.5rem;
+    height: 4.5rem;
+    margin: -2.25rem 0 0 -2.25rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-paper-1);
+    color: var(--color-paper-12);
+    box-shadow: var(--shadow-raised);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out-soft);
+  }
+  .media-gallery-play:hover {
+    background: var(--color-paper-2);
+  }
+  .media-gallery-play:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 3px;
+  }
+  .media-gallery-play-glyph {
+    display: block;
+    width: 1.25rem;
+    height: 1.5rem;
+    margin-left: 0.25rem; /* a triangle's optical centre sits right of its box's centre */
+    background: currentColor;
+    clip-path: polygon(0 0, 100% 50%, 0 100%);
+  }
+  .media-gallery-play-glyph--small {
+    position: absolute;
+    right: 0.375rem;
+    bottom: 0.375rem;
+    width: 0.625rem;
+    height: 0.75rem;
+    margin: 0;
+  }
+
+  /* ref-01: previous, "2 / 4", next. */
+  .media-gallery-controls {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-4);
+  }
+  .media-gallery-count {
+    min-width: 3.5rem;
+    text-align: center;
+    color: var(--color-paper-11);
+  }
+  .media-gallery-arrow {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border: 0;
+    border-radius: 9999px;
+    background: transparent;
+    color: var(--color-paper-12);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out-soft);
+  }
+  .media-gallery-arrow:hover:not(:disabled) {
+    background: var(--color-paper-3);
+  }
+  .media-gallery-arrow:active:not(:disabled) {
+    background: var(--color-paper-5);
+  }
+  .media-gallery-arrow:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .media-gallery-arrow:disabled {
+    color: var(--color-paper-8);
+    cursor: default;
+  }
+
+  /* ref-02: square thumbnails in a row, the current one outlined; it scrolls sideways when there are more than fit. */
+  .media-gallery-rail {
+    display: flex;
+    gap: var(--spacing-sp-2);
+    overflow-x: auto;
+    /* A scroll container clips what is drawn outside it: 6px is room for the focus ring (2px at a 4px offset); the negative
+       margin keeps the thumbnails aligned with the stage. */
+    margin: -3px -6px;
+    padding: 6px;
+    scrollbar-width: thin;
+  }
+  .media-gallery-thumb {
+    position: relative;
+    flex: 0 0 4rem;
+    width: 4rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: transparent;
+    cursor: pointer;
+    opacity: 0.72;
+    transition: opacity var(--duration-fast) var(--ease-out-soft);
+  }
+  .media-gallery-thumb:hover {
+    opacity: 1;
+  }
+  .media-gallery-thumb[aria-current="true"] {
+    opacity: 1;
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .media-gallery-thumb:focus-visible {
+    opacity: 1;
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 4px; /* wider than "current" so focus and selection read apart */
+  }
+  .media-gallery-thumb-video {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1 / 1;
+    border-radius: var(--radius-control);
+    background: var(--color-paper-4);
+    color: var(--color-paper-11);
+  }
+
+  @media (min-width: 1024px) {
+    .media-gallery-thumb {
+      flex-basis: 4.5rem;
+      width: 4.5rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .media-gallery-slide,
+    .media-gallery-play,
+    .media-gallery-arrow,
+    .media-gallery-thumb {
+      transition: none;
+    }
+  }
+}

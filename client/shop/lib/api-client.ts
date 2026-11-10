@@ -595,6 +595,10 @@ export interface ApiItem {
   price: string;
   description: string;
   imageUrl?: string;
+  /** Phase 5E E11.3: every photo in order (imageUrl is the first); null on listings from before it. */
+  imageUrls?: string[] | null;
+  /** Phase 5E E11.3: the listing's optional video. */
+  videoUrl?: string | null;
   displayPrice?: number;
   serviceFee?: number;
   savedCount?: number;

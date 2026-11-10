@@ -28,6 +28,7 @@ import FormLayoutHarness from "./components/form-layout";
 import WalletBalanceHarness from "./components/wallet-balance";
 import TopUpFormHarness from "./components/top-up-form";
 import ChatThreadHarness from "./components/chat-thread";
+import MediaGalleryHarness from "./components/media-gallery";
 import CashoutFormHarness from "./components/cashout-form";
 import ReceiptSummaryHarness from "./components/receipt-summary";
 import OrderTimelineHarness from "./components/order-timeline";
@@ -224,6 +225,11 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Listing chat (Phase 5E E7.2)",
     reference: "design/references/components/chat-thread/",
     component: ChatThreadHarness,
+  },
+  "components/media-gallery": {
+    title: "Listing photos and video (Phase 5E E11.3)",
+    reference: "design/references/components/media-gallery/",
+    component: MediaGalleryHarness,
   },
   "components/cashout-form": {
     title: "Cash-out form",
