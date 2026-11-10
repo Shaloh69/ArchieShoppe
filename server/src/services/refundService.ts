@@ -3,8 +3,8 @@ import { REASON_KINDS, listEvidence } from './refundEvidenceService';
 import { RefundStatus, OrderStatus } from '@prisma/client';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
-import { creditWallet } from './walletService';
-import { completeOrder } from './orderService';
+import { creditWallet, creditWalletInTx } from './walletService';
+import { completeOrder, saleSplit, settleSaleInTx } from './orderService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { withoutPersonalCode } from '../utils/personalCode';
 import { withoutSellerCode } from '../utils/sellerCode';
@@ -43,8 +43,10 @@ export async function requestRefund(buyerId: string, data: z.infer<typeof reques
 
   const { policy, buyerRefundPct, sellerFeePct } = determineRefundPolicy(order);
   const orderAmount = order.amount.toNumber();
-  const buyerRefundAmount = orderAmount * buyerRefundPct;
-  const sellerFeeAmount = orderAmount * sellerFeePct;
+  // Rounded to the centavo here and the seller's share is what is left (2026-11-11): two separately rounded shares could add up
+  // to a centavo more or less than the buyer paid.
+  const buyerRefundAmount = Math.round(orderAmount * buyerRefundPct * 100) / 100;
+  const sellerFeeAmount = sellerFeePct > 0 ? Math.round((orderAmount - buyerRefundAmount) * 100) / 100 : 0;
 
   // The order is claimed (HELD → REFUND_REQUESTED) in the same transaction as the refund row,
   // so an admin completing it at the same moment cannot also pay the seller (fixed
@@ -108,61 +110,66 @@ export async function processRefund(
       : 'PARTIAL_APPROVED'
     : 'DENIED';
 
-  // Claim the refund with a conditional update (fixed 2026-10-31): it used to be read, then
-  // updated unconditionally, so two concurrent decisions both passed the check above and
-  // approve+approve credited the buyer twice (the cashout queue had the same bug, fixed in
-  // docs/decisions/manual-payments.md).
-  const claimed = await prisma.refund.updateMany({
-    where: { id: refundId, status: { in: ['REQUESTED', 'PROCESSING'] } },
-    data: {
-      status: newStatus as RefundStatus,
-      adminNotes,
-      classificationResult: (classificationResult as object) ?? undefined,
-      processedAt: new Date(),
-    },
+  // The item is back in its locker only once the buyer returned it at the kiosk (REQUESTED -> PROCESSING).
+  const returned = refund.status === 'PROCESSING';
+  const split = approved ? null : await saleSplit(refund.order);
+
+  // ONE transaction (2026-11-11, the money-returns audit): the decision, the money, the order, the item and the order's timeline
+  // commit together. They were separate writes, so a failure part-way left a refund APPROVED with the buyer never credited.
+  await prisma.$transaction(async (tx) => {
+    // Claim the refund with a conditional update (fixed 2026-10-31): two concurrent decisions both used to pass the status
+    // check, and approve+approve credited the buyer twice.
+    const claimed = await tx.refund.updateMany({
+      where: { id: refundId, status: { in: ['REQUESTED', 'PROCESSING'] } },
+      data: {
+        status: newStatus as RefundStatus,
+        adminNotes,
+        classificationResult: (classificationResult as object) ?? undefined,
+        processedAt: new Date(),
+      },
+    });
+    if (claimed.count === 0) throw Object.assign(new Error('Refund already processed'), { status: 400 });
+
+    const buyerAmount = refund.buyerRefundAmount.toNumber();
+    const sellerAmount = refund.sellerFeeAmount.toNumber();
+    await tx.orderEvent.create({
+      data: {
+        orderId: refund.orderId,
+        event: `REFUND_${newStatus}`,
+        actor: adminId,
+        metadata: { refundId, returned, ...(approved ? { toBuyer: buyerAmount, toSeller: sellerAmount } : {}) },
+      },
+    });
+
+    if (approved) {
+      if (buyerAmount > 0)
+        await creditWalletInTx(tx, refund.buyerId, buyerAmount, newStatus === 'APPROVED' ? 'REFUND' : 'PARTIAL_REFUND', refundId, `Refund for order ${refund.orderId}`);
+      if (sellerAmount > 0)
+        await creditWalletInTx(tx, refund.sellerId, sellerAmount, 'SELLER_PAYOUT', refundId, `Partial seller share: order ${refund.orderId}`);
+      await tx.order.update({
+        where: { id: refund.orderId },
+        data: { status: (refund.policy === 'FULL' ? 'REFUNDED' : 'PARTIAL_REFUND') as OrderStatus },
+      });
+      // Back on sale only when the item is really back in its locker (2026-11-11): approved before the return, the item put a
+      // listing on sale that the buyer still held. Phase 5E E5: a stocked listing gets the order's units back.
+      const stocked = refund.order.item.stock !== null && refund.order.item.stock !== undefined;
+      if (returned) {
+        await tx.item.update({
+          where: { id: refund.order.itemId },
+          data: { status: 'ACTIVE', ...(stocked ? { stock: { increment: refund.order.quantity ?? 1 } } : {}) },
+        });
+      } else if (!stocked) {
+        await tx.item.update({
+          where: { id: refund.order.itemId },
+          data: { status: 'REMOVED', removedReason: 'Refunded without being returned', removedAt: new Date(), removedById: adminId },
+        });
+      }
+    } else {
+      // Denied: the sale stands and settles exactly as a completed order does, in this same transaction
+      // (docs/decisions/refund-deny-settles-sale.md).
+      await settleSaleInTx(tx, refund.order, adminId, ['REFUND_REQUESTED'], { event: 'ORDER_COMPLETED', description: (t) => `Sale: ${t}` }, split!);
+    }
   });
-  if (claimed.count === 0) {
-    throw Object.assign(new Error('Refund already processed'), { status: 400 });
-  }
-
-  if (approved && refund.buyerRefundAmount.toNumber() > 0) {
-    await creditWallet(
-      refund.buyerId,
-      refund.buyerRefundAmount.toNumber(),
-      newStatus === 'APPROVED' ? 'REFUND' : 'PARTIAL_REFUND',
-      refundId,
-      `Refund for order ${refund.orderId}`,
-    );
-  }
-
-  if (approved && refund.sellerFeeAmount.toNumber() > 0) {
-    await creditWallet(
-      refund.sellerId,
-      refund.sellerFeeAmount.toNumber(),
-      'SELLER_PAYOUT',
-      refundId,
-      `Partial seller share: order ${refund.orderId}`,
-    );
-  }
-
-  if (approved) {
-    await prisma.order.update({
-      where: { id: refund.orderId },
-      data: { status: (refund.policy === 'FULL' ? 'REFUNDED' : 'PARTIAL_REFUND') as OrderStatus },
-    });
-    // Phase 5E E5: a stocked listing gets the order's units back (the item is back in its locker); a single item goes back on sale.
-    const units = refund.order.item.stock !== null && refund.order.item.stock !== undefined ? refund.order.quantity ?? 1 : 0;
-    await prisma.item.update({
-      where: { id: refund.order.itemId },
-      data: { status: 'ACTIVE', ...(units ? { stock: { increment: units } } : {}) },
-    });
-  } else {
-    // Denied: the sale stands, so it settles exactly as a completed order does: item SOLD, the
-    // seller paid, the commission recorded (fixed 2026-10-31). It used to set the order
-    // COMPLETED and nothing else: the item stayed PENDING and the seller was never paid, since
-    // the hold release only looks at HELD orders. docs/decisions/refund-deny-settles-sale.md.
-    await completeOrder(refund.orderId, adminId, ['REFUND_REQUESTED']);
-  }
 
   await createAuditLog('ORDER', adminId, refundId, `REFUND_${newStatus}`, { approved, adminNotes });
   broadcastToAdmins({ type: 'REFUND_UPDATE', refundId, status: newStatus });

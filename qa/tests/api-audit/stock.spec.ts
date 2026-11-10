@@ -107,8 +107,11 @@ test('settlement per order (seller paid price x quantity), SOLD only when all se
   expect(Number(payoutA.amount)).toBeCloseTo(300, 2);
   expect((await itemRow(item.id)).status).toBe('PENDING');
 
-  // The other is refunded (approved): its unit comes back and the listing is on sale again.
+  // The other is refunded: the buyer returns the unit at the kiosk, then the approval puts it back on sale. (Since 2026-11-11
+  // a refund approved before the return leaves the count alone: the unit is still with the buyer. money-returns.spec.ts.)
   const refund = await world.requestRefund(buyer, ob.id);
+  const code = (await db().order.findUniqueOrThrow({ where: { id: ob.id } })).personalCode;
+  expect((await api.post('/api/orders/kiosk-return', { data: { code } })).status()).toBe(200);
   expect((await api.post(`/api/refunds/${refund.id}/process`, { headers: admin, data: { approved: true } })).status()).toBe(200);
   expect(await itemRow(item.id)).toMatchObject({ stock: 1, status: 'ACTIVE' });
 

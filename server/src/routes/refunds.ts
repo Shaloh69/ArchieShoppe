@@ -88,6 +88,14 @@ router.post('/:id/process', authenticate, adminOnly, async (req: AuthRequest, re
       body: approved ? `₱${Number(refund.buyerRefundAmount).toFixed(2)} was returned to your wallet.`
         : (refund.adminNotes ? `Reason: ${refund.adminNotes}` : 'Your wallet was not changed.'),
       href: `/orders/${refund.orderId}` });
+    // 2026-11-11 (money-returns audit): the seller is told too; until now only the buyer heard the decision.
+    const toSeller = Number(refund.sellerFeeAmount);
+    await notify({ userId: refund.sellerId, kind: 'REFUND_DECIDED',
+      title: approved ? 'A refund on your sale was approved' : 'A refund on your sale was denied: the sale stands',
+      body: approved
+        ? (toSeller > 0 ? `You keep ₱${toSeller.toFixed(2)} of it; the rest went back to the buyer.` : 'The buyer got their money back; nothing was paid out to you.')
+        : 'The sale is complete and your payout was added to your wallet.',
+      href: '/listings' });
   }
   res.json({ refund });
 });

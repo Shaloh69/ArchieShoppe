@@ -45,6 +45,23 @@ export async function creditWallet(
 type WalletTx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
 
 /**
+ * A credit inside a caller's transaction (2026-11-11, the money-returns audit): a sale's settlement and a refund decision credit
+ * wallets as part of ONE transaction with the status change that justifies them, so a failure cannot leave an order COMPLETED with
+ * the seller unpaid, or a refund APPROVED with the buyer uncredited (both were separate writes before).
+ */
+export async function creditWalletInTx(
+  tx: WalletTx,
+  userId: string,
+  amount: number,
+  type: 'TOP_UP' | 'REFUND' | 'PARTIAL_REFUND' | 'RELEASE' | 'SELLER_PAYOUT',
+  referenceId?: string,
+  description?: string,
+) {
+  await tx.user.update({ where: { id: userId }, data: { walletBalance: { increment: amount } } });
+  await tx.walletTransaction.create({ data: { userId, type, amount, referenceId, description } });
+}
+
+/**
  * The debit itself, run against a caller-supplied transaction so it can commit or roll back
  * TOGETHER with whatever else the caller is doing. createItem needs this: the slot-rental
  * charge and the listing it pays for must succeed or fail as one unit, otherwise a seller can be

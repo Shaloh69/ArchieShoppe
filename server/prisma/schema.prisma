@@ -552,6 +552,12 @@ enum NotificationKind {
   CHAT_MESSAGE
   LISTING_REVIEWED
   VERIFICATION_DECIDED
+  // 2026-11-11 (Phase 5E E11.19 / E11.14, docs/decisions/money-returns-audit.md): a buyer cancelled before pickup; a penalty
+  // issued to you or decided (paid / waived); the outcome of a stock shortfall you reported.
+  ORDER_CANCELLED
+  PENALTY_ISSUED
+  PENALTY_DECIDED
+  STOCK_REPORT_DECIDED
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by

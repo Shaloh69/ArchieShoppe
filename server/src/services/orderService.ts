@@ -3,7 +3,7 @@ import { OrderStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { generatePersonalCode } from '../utils/codeGenerator';
 import { createAuditLog } from '../utils/audit';
-import { debitWalletInTx, creditWallet } from './walletService';
+import { debitWalletInTx, creditWallet, creditWalletInTx } from './walletService';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
 import { priceWithFee } from '../utils/money';
@@ -103,16 +103,7 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
         throw Object.assign(new Error('Someone else just bought this item'), { status: 409 });
       }
     }
-    // Buyer pays base price + 5% service fee
-    await debitWalletInTx(
-      tx,
-      buyerId,
-      totalAmount,
-      'PURCHASE',
-      undefined,
-      `Purchase: ${quantity > 1 ? `${quantity} x ` : ''}${item.title} (incl. ₱${serviceFee} service fee)`,
-    );
-    return tx.order.create({
+    const created = await tx.order.create({
       data: {
         itemId: item.id,
         buyerId,
@@ -130,6 +121,18 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
         seller: { select: { id: true, fullName: true } },
       },
     });
+    // Buyer pays base price + 5% service fee. After the order exists so the ledger row points at it (2026-11-11, money-returns
+    // audit: the PURCHASE row was the one debit with no referenceId); still the same transaction, so a refused debit (not enough
+    // in the wallet) rolls the order and the claimed item back.
+    await debitWalletInTx(
+      tx,
+      buyerId,
+      totalAmount,
+      'PURCHASE',
+      created.id,
+      `Purchase: ${quantity > 1 ? `${quantity} x ` : ''}${item.title} (incl. ₱${serviceFee} service fee)`,
+    );
+    return created;
   });
 
   await prisma.orderEvent.create({
@@ -161,7 +164,7 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
  * completion), so an admin changing the fee between a purchase and its pickup paid the seller
  * a different price than the one they listed (docs/decisions/sale-payout-at-purchase-price.md).
  */
-async function saleSplit(order: { id: string; amount: Prisma.Decimal; item: { price: Prisma.Decimal } }) {
+export async function saleSplit(order: { id: string; amount: Prisma.Decimal; item: { price: Prisma.Decimal } }) {
   const total = order.amount.toNumber();
   const created = await prisma.orderEvent.findFirst({
     where: { orderId: order.id, event: 'ORDER_CREATED' },
@@ -173,6 +176,45 @@ async function saleSplit(order: { id: string; amount: Prisma.Decimal; item: { pr
   const platformCommission = Math.round((total - sellerPayout) * 100) / 100;
   return { sellerPayout, platformCommission };
 }
+
+type Tx = Parameters<Parameters<typeof prisma.$transaction>[0]>[0];
+type SettleBy = { event: string; description: (title: string) => string; source?: string };
+
+/**
+ * The settlement itself, inside a caller's transaction (2026-11-11): claim the order (conditional, so it settles once), mark the
+ * item SOLD when nothing is left, pay the seller, record the commission and the order's event. completeOrder runs it alone; a
+ * denied refund runs it in the same transaction as the refund's decision (refundService.processRefund).
+ */
+export async function settleSaleInTx(
+  tx: Tx,
+  order: { id: string; itemId: string; sellerId: string; item: { title: string; stock: number | null } },
+  actorId: string,
+  from: OrderStatus[],
+  settledBy: SettleBy,
+  split: { sellerPayout: number; platformCommission: number },
+) {
+  const orderId = order.id;
+  const claimed = await tx.order.updateMany({ where: { id: orderId, status: { in: from } }, data: { status: 'COMPLETED' } });
+  if (claimed.count === 0) throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
+
+  // Phase 5E E5: a stocked listing is SOLD only once nothing is left and no other order on it is still open.
+  const stocked = order.item.stock !== null && order.item.stock !== undefined;
+  const others = stocked
+    ? await tx.order.count({ where: { itemId: order.itemId, id: { not: orderId }, status: { in: ['HELD', 'REFUND_REQUESTED'] } } })
+    : 0;
+  const left = stocked ? (await tx.item.findUnique({ where: { id: order.itemId }, select: { stock: true } }))?.stock ?? 0 : 0;
+  if (others === 0 && left === 0) await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
+
+  // 2026-11-11 (money-returns audit): the payout, the commission row and the order's event commit WITH the claim. They were
+  // separate writes after it, so a failure in between left the order COMPLETED and the seller never paid (nothing retries a
+  // COMPLETED order).
+  await creditWalletInTx(tx, order.sellerId, split.sellerPayout, 'SELLER_PAYOUT', orderId, settledBy.description(order.item.title));
+  await tx.walletTransaction.create({
+    data: { userId: order.sellerId, type: 'COMMISSION', amount: split.platformCommission, referenceId: orderId, description: 'Platform commission' },
+  });
+  await tx.orderEvent.create({ data: { orderId, event: settledBy.event, actor: actorId } });
+}
+
 
 /**
  * Settles a sale: order COMPLETED, item SOLD, the seller paid and the commission recorded.
@@ -200,46 +242,8 @@ export async function completeOrder(
   if (!from.includes(order.status))
     throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
 
-  const { sellerPayout, platformCommission } = await saleSplit(order);
-
-  await prisma.$transaction(async (tx) => {
-    const claimed = await tx.order.updateMany({
-      where: { id: orderId, status: { in: from } },
-      data: { status: 'COMPLETED' },
-    });
-    if (claimed.count === 0) {
-      throw Object.assign(new Error('Order cannot be completed'), { status: 400 });
-    }
-    // Phase 5E E5: a stocked listing is SOLD only once nothing is left and no other order on it is still open.
-    const others = order.item.stock === null || order.item.stock === undefined
-      ? 0
-      : await tx.order.count({ where: { itemId: order.itemId, id: { not: orderId }, status: { in: ['HELD', 'REFUND_REQUESTED'] } } });
-    const left = order.item.stock === null || order.item.stock === undefined ? 0 : (await tx.item.findUnique({ where: { id: order.itemId }, select: { stock: true } }))?.stock ?? 0;
-    if (others === 0 && left === 0) {
-      await tx.item.update({ where: { id: order.itemId }, data: { status: 'SOLD' } });
-    }
-  });
-
-  await creditWallet(
-    order.sellerId,
-    sellerPayout,
-    'SELLER_PAYOUT',
-    orderId,
-    settledBy.description(order.item.title),
-  );
-  await prisma.walletTransaction.create({
-    data: {
-      userId: order.sellerId,
-      type: 'COMMISSION',
-      amount: platformCommission,
-      referenceId: orderId,
-      description: 'Platform commission',
-    },
-  });
-
-  await prisma.orderEvent.create({
-    data: { orderId, event: settledBy.event, actor: actorId },
-  });
+  const split = await saleSplit(order);
+  await prisma.$transaction((tx) => settleSaleInTx(tx, order, actorId, from, settledBy, split));
 
   await createAuditLog('ORDER', actorId, orderId, 'ORDER_COMPLETED', null);
   broadcastToAdmins({
@@ -257,6 +261,42 @@ export async function completeOrder(
       seller: { select: { id: true, fullName: true } },
     },
   });
+}
+
+/**
+ * Phase 5E E11.19 (owner 2026-11-11: "buyer cancel should be free and return money also"). The buyer cancels an order waiting for
+ * pickup, as long as its locker was never opened for them: everything they paid comes back to their wallet (one REFUND ledger
+ * row), the unit goes back on sale, the order is CANCELLED with its own timeline event, all in one transaction. The pickup code
+ * stops working (verifyPersonalCode matches HELD only). Once the locker was opened for the buyer, the refund process applies.
+ * docs/decisions/money-returns-audit.md.
+ */
+export async function cancelByBuyer(orderId: string, buyerId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { item: true } });
+  if (!order) throw Object.assign(new Error('Order not found'), { status: 404 });
+  if (order.buyerId !== buyerId) throw Object.assign(new Error('Access denied'), { status: 403 });
+  if (order.status !== 'HELD') throw Object.assign(new Error('Only an order waiting for pickup can be cancelled'), { status: 409 });
+  const amount = order.amount.toNumber();
+
+  await prisma.$transaction(async (tx) => {
+    const opened = await tx.lockerOpening.count({ where: { orderId, role: 'BUYER', delivered: true } });
+    if (opened > 0) {
+      throw Object.assign(new Error('The locker was already opened for this order: ask for a refund instead'), { status: 409 });
+    }
+    // Conditional claim: a pickup, an admin completion or the hold release landing at the same moment wins, and nothing moves.
+    const claimed = await tx.order.updateMany({ where: { id: orderId, status: 'HELD' }, data: { status: 'CANCELLED' } });
+    if (claimed.count === 0) throw Object.assign(new Error('Only an order waiting for pickup can be cancelled'), { status: 409 });
+    await creditWalletInTx(tx, buyerId, amount, 'REFUND', orderId, `Cancelled before pickup: ${order.item.title}`);
+    const stocked = order.item.stock !== null && order.item.stock !== undefined;
+    await tx.item.updateMany({
+      where: { id: order.itemId, status: { in: ['PENDING', 'ACTIVE'] } },
+      data: { status: 'ACTIVE', ...(stocked ? { stock: { increment: order.quantity ?? 1 } } : {}) },
+    });
+    await tx.orderEvent.create({ data: { orderId, event: 'ORDER_CANCELLED', actor: buyerId, metadata: { refunded: amount, by: 'BUYER' } } });
+  });
+
+  await createAuditLog('ORDER', buyerId, orderId, 'ORDER_CANCELLED', { refunded: amount, itemId: order.itemId });
+  broadcastToAdmins({ type: 'ORDER_UPDATE', orderId, status: 'CANCELLED' });
+  return { order: withoutPersonalCode(await prisma.order.findUniqueOrThrow({ where: { id: orderId } })), refunded: amount, item: order.item, sellerId: order.sellerId };
 }
 
 export async function getOrdersByBuyer(buyerId: string, page = 1, limit = 20) {
@@ -325,10 +365,39 @@ export async function getOrderById(orderId: string, userId: string) {
   return userId === order.sellerId ? withoutPersonalCode(order) : { ...order, item: withoutSellerCode(order.item) };
 }
 
-export async function getAllOrders(page = 1, limit = 20, status?: string) {
-  const where = status ? { status: status as OrderStatus } : {};
+export interface AdminOrderFilters {
+  status?: OrderStatus;
+  /** Phase 5E E11.7a (additive): matches the buyer's or seller's name or email, the item's title, or the order id. */
+  q?: string;
+  /** Orders created on or after `from` and before `to` (the API rounds nothing: the client sends day bounds). */
+  from?: Date;
+  to?: Date;
+}
+
+/**
+ * Admin order list. Phase 5E E11.7a (admin /orders) added the search and date filters and `counts` (every status under the
+ * same search and dates, so the page's status filter can show how many each holds); the response keeps every field it had.
+ */
+export async function getAllOrders(page = 1, limit = 20, filters: AdminOrderFilters = {}) {
+  const q = filters.q?.trim();
+  const base: Prisma.OrderWhereInput = {
+    ...(filters.from || filters.to ? { createdAt: { ...(filters.from ? { gte: filters.from } : {}), ...(filters.to ? { lt: filters.to } : {}) } } : {}),
+    ...(q
+      ? {
+          OR: [
+            { id: { endsWith: q } },
+            { item: { title: { contains: q } } },
+            { buyer: { fullName: { contains: q } } },
+            { buyer: { email: { contains: q } } },
+            { seller: { fullName: { contains: q } } },
+            { seller: { email: { contains: q } } },
+          ],
+        }
+      : {}),
+  };
+  const where: Prisma.OrderWhereInput = filters.status ? { ...base, status: filters.status } : base;
   const skip = (page - 1) * limit;
-  const [total, orders] = await Promise.all([
+  const [total, orders, grouped] = await Promise.all([
     prisma.order.count({ where }),
     prisma.order.findMany({
       where,
@@ -341,8 +410,11 @@ export async function getAllOrders(page = 1, limit = 20, status?: string) {
         seller: { select: { id: true, fullName: true, email: true } },
       },
     }),
+    prisma.order.groupBy({ by: ['status'], where: base, _count: { _all: true } }),
   ]);
-  return { total, page, limit, orders };
+  const counts = Object.fromEntries(Object.values(OrderStatus).map((st) => [st, 0])) as Record<OrderStatus, number>;
+  for (const g of grouped) counts[g.status] = g._count._all;
+  return { total, page, limit, orders, counts };
 }
 
 /**

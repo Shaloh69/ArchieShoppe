@@ -1,4 +1,5 @@
 import { Router, Response } from 'express';
+import { OrderStatus } from '@prisma/client';
 import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
@@ -92,11 +93,44 @@ router.get('/my/sales', authenticate, async (req: AuthRequest, res: Response) =>
   res.json(result);
 });
 
+// Phase 5E E11.7a (admin /orders): q, from, to and `counts` added; status checked (an unknown one reached Prisma and failed
+// with a 500), page and limit clamped (limit at most 100). Every field the response had, it still has.
 router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
-  const page = Number(req.query.page) || 1;
-  const limit = Number(req.query.limit) || 20;
-  const status = req.query.status as string | undefined;
-  const result = await orderService.getAllOrders(page, limit, status);
+  const page = Math.max(1, Math.floor(Number(req.query.page)) || 1);
+  const limit = Math.min(100, Math.max(1, Math.floor(Number(req.query.limit)) || 20));
+  const str = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
+  const status = str(req.query.status);
+  if (status && !(Object.values(OrderStatus) as string[]).includes(status)) {
+    res.status(400).json({ message: `status must be one of ${Object.values(OrderStatus).join(', ')}` });
+    return;
+  }
+  const q = str(req.query.q);
+  if (q && q.length > 100) {
+    res.status(400).json({ message: 'q is at most 100 characters' });
+    return;
+  }
+  const date = (name: 'from' | 'to') => {
+    const raw = str(req.query[name]);
+    if (!raw) return { ok: true as const, value: undefined };
+    const d = new Date(raw);
+    return Number.isNaN(d.getTime()) ? { ok: false as const } : { ok: true as const, value: d };
+  };
+  const from = date('from');
+  const to = date('to');
+  if (!from.ok || !to.ok) {
+    res.status(400).json({ message: 'from and to must be dates (YYYY-MM-DD or ISO)' });
+    return;
+  }
+  if (from.value && to.value && from.value >= to.value) {
+    res.status(400).json({ message: 'from must be before to' });
+    return;
+  }
+  const result = await orderService.getAllOrders(page, limit, {
+    status: status as OrderStatus | undefined,
+    q,
+    from: from.value,
+    to: to.value,
+  });
   res.json(result);
 });
 
@@ -120,6 +154,14 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
   await notify({ userId: order.sellerId, kind: 'ORDER_SOLD', title: 'Your item sold',
     body: `${title} was bought and is waiting in its locker for pickup.`, href: `/orders/${order.id}` });
   res.status(201).json({ order });
+});
+
+// Phase 5E E11.19: the buyer cancels before pickup, free, everything paid back (orderService.cancelByBuyer).
+router.post('/:id/cancel', authenticate, async (req: AuthRequest, res: Response) => {
+  const result = await orderService.cancelByBuyer(req.params.id, req.user!.userId);
+  await notify({ userId: result.sellerId, kind: 'ORDER_CANCELLED', title: 'A buyer cancelled before pickup',
+    body: `${result.item.title} is back on sale in its locker. Nothing was paid out for this order.`, href: '/listings' });
+  res.json({ order: result.order, refunded: result.refunded });
 });
 
 router.post('/:id/complete', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

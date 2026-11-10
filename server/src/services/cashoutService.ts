@@ -27,26 +27,27 @@ export async function requestCashout(
         { status: exists ? 400 : 404 },
       );
     }
-    const [cashout] = await Promise.all([
-      tx.cashoutRequest.create({
-        data: {
-          userId,
-          amount: data.amount,
-          method: data.method,
-          accountNumber: data.accountNumber,
-          accountName: data.accountName,
-          status: CashoutStatus.PENDING,
-        },
-      }),
-      tx.walletTransaction.create({
-        data: {
-          userId,
-          type: 'CASHOUT',
-          amount: data.amount,
-          description: `Cashout request via ${data.method} to ${data.accountNumber}`,
-        },
-      }),
-    ]);
+    const cashout = await tx.cashoutRequest.create({
+      data: {
+        userId,
+        amount: data.amount,
+        method: data.method,
+        accountNumber: data.accountNumber,
+        accountName: data.accountName,
+        status: CashoutStatus.PENDING,
+      },
+    });
+    // referenceId = the request (2026-11-11, money-returns audit): the debit was the one ledger row with no link to what it
+    // paid for, while its CASHOUT_RETURN on a denial was linked.
+    await tx.walletTransaction.create({
+      data: {
+        userId,
+        type: 'CASHOUT',
+        amount: data.amount,
+        referenceId: cashout.id,
+        description: `Cashout request via ${data.method} to ${data.accountNumber}`,
+      },
+    });
     return cashout;
   });
 
