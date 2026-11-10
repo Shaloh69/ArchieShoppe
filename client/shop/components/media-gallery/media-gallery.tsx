@@ -176,7 +176,9 @@ export function MediaGallery({ photos, videoUrl, title, category, autoAdvanceMs 
             data-current={i === current ? "" : undefined}
           >
             {s.kind === "photo" ? (
-              <ItemPhoto src={s.src} title={count > 1 ? `${title}, photo ${i + 1}` : title} category={category} ratio="item" loading={i === 0 ? "eager" : "lazy"} className="size-full" />
+              // Eager, not lazy: the gallery shuffles to the next slide on its own, so it must already be there (and a lazy slide
+              // stacked out of view never loads at all).
+              <ItemPhoto src={s.src} title={count > 1 ? `${title}, photo ${i + 1}` : title} category={category} ratio="item" loading="eager" className="size-full" />
             ) : (
               <div className="media-gallery-video rounded-card bg-paper-3" data-video-state={video}>
                 <video
