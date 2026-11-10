@@ -1,0 +1,41 @@
+/* Reference: design/references/pages/admin-listing-id/
+
+   The listing review's own grid; everything else (the header, the sticky decision panel, the amounts, the decided note, the
+   history title) is the Return review's (refund-review.css), so the two admin review pages read as one family. Phone: the photos,
+   the decision, what the seller says, the drop-off photo, the seller, the history. From 1024px: the decision panel sticky at the
+   right beside all of it. */
+
+.listing-review-grid {
+  display: grid;
+  gap: var(--spacing-sp-6);
+  margin-top: var(--spacing-sp-6);
+  grid-template-areas: "media" "panel" "about" "dropoff" "seller" "history";
+}
+.listing-review-media { grid-area: media; min-width: 0; max-width: 32rem; }
+.listing-review-grid > .review-panel { grid-area: panel; }
+.listing-review-about { grid-area: about; min-width: 0; display: grid; gap: var(--spacing-sp-3); }
+.listing-review-dropoff { grid-area: dropoff; min-width: 0; display: grid; gap: var(--spacing-sp-3); }
+.listing-review-seller { grid-area: seller; min-width: 0; display: grid; gap: var(--spacing-sp-3); }
+.listing-review-history { grid-area: history; min-width: 0; }
+
+@media (min-width: 1024px) {
+  .listing-review-grid {
+    grid-template-columns: minmax(0, 1fr) 21rem;
+    grid-template-areas: "media panel" "about panel" "dropoff panel" "seller panel" "history panel";
+    grid-template-rows: auto auto auto auto 1fr;
+  }
+  .listing-review-grid > .review-panel { position: sticky; top: var(--spacing-sp-5); align-self: start; }
+}
+
+.listing-review-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: var(--spacing-sp-3) var(--spacing-sp-5);
+  margin: 0;
+}
+.listing-review-facts dt { font-size: var(--type-body-sm-size, 0.875rem); color: var(--color-paper-11); }
+.listing-review-facts dd { margin: 0; color: var(--color-paper-12); font-weight: 600; }
+.listing-review-wrap { overflow-wrap: anywhere; }
+.listing-review-dd { text-align: right; }
+.listing-review-desc { margin: 0; color: var(--color-paper-12); white-space: pre-line; }
+.listing-review-print { max-width: 24rem; }

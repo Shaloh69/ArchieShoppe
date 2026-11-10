@@ -3,6 +3,7 @@ import type { ComponentType } from "react";
 import EventTimelineHarness from "./components/event-timeline";
 import PhotoCompareHarness from "./components/photo-compare";
 import RefundReviewHarness from "./pages/admin-refund-id";
+import ListingReviewHarness from "./pages/admin-listing-id";
 
 /**
  * Phase 5D §5D.1: the admin harness, one entry per element, component or theming item
@@ -26,6 +27,11 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "Event timeline",
     reference: "design/references/components/event-timeline/",
     component: EventTimelineHarness,
+  },
+  "pages/admin-listing-id": {
+    title: "Listing review (page view on frozen data)",
+    reference: "design/references/pages/admin-listing-id/",
+    component: ListingReviewHarness,
   },
   "pages/admin-refund-id": {
     title: "Return review (page view on frozen data)",

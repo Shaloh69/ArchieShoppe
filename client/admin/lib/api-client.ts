@@ -209,6 +209,16 @@ export const itemsApi = {
   remove: (id: string) =>
     apiFetch<{ item: ApiItem }>(`/api/items/${id}`, { method: "DELETE" }),
 
+  /** Phase 5E E11.4: everything to approve or reject a listing (GET /api/items/admin/:id/review, admin). */
+  review: (id: string) => apiFetch<ListingReview>(`/api/items/admin/${id}/review`),
+
+  /** Phase 5E E11.4: reject (remove) with a reason the seller reads; DRAFT or ACTIVE only. */
+  reject: (id: string, reason: string) =>
+    apiFetch<{ item: { id: string; status: string; removedReason: string | null; removedAt: string | null } }>(`/api/items/admin/${id}/reject`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
+
   adminAll: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return apiFetch<{ total: number; items: ApiItem[] }>(
@@ -1005,6 +1015,33 @@ export interface ApiItem {
   subscriptionEndsAt?: string;
   createdAt: string;
   updatedAt: string;
+}
+
+/** Phase 5E E11.4: GET /api/items/admin/:id/review (docs/decisions/listing-review.md). Never carries a locker code. */
+export interface ListingReview {
+  item: ApiItem & {
+    imageUrls: string[];
+    videoUrl: string | null;
+    stock: number | null;
+    savedCount: number;
+    removedReason: string | null;
+    removedAt: string | null;
+    orders: { id: string; status: string; quantity: number | null; createdAt: string }[];
+  };
+  seller: {
+    id: string;
+    fullName: string;
+    email: string;
+    createdAt: string;
+    isVerified: boolean;
+    deactivatedAt: string | null;
+    rating: number | null;
+    reviewCount: number;
+    listings: Record<string, number>;
+    openPenalties: number;
+  };
+  dropOff: { id: string; url: string | null; createdAt: string; classification: unknown } | null;
+  history: { action: string; at: string; actorId: string; metadata: unknown }[];
 }
 
 export interface ApiOrder {
