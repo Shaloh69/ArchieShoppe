@@ -78,6 +78,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | connection-banner | Offline banner | `components/connection-banner/` | [x] | [x] | [x] | [x] |
 | seller-banner | Become-a-seller prompt | `components/seller-banner/` | [x] | [x] | [x] | [x] |
 | chat-thread | Listing chat: the conversation (bubbles, day breaks, removed/reported states), the composer with the code warning, the conversation list row with its unread count (Phase 5E E7.2; /api/chat, /ws/chat) | `components/chat-thread/` | [x] | [x] | [x] | [x] |
+| media-gallery | A listing's photos (at least 3) and optional video as one gallery: main slide, counter + arrows, thumbnail rail, video slide with play, auto-advance (Phase 5E E11.3; item page, kiosk item screen) | `components/media-gallery/` | [x] | [ ] | [ ] | [ ] |
 
 ## template / sprites
 

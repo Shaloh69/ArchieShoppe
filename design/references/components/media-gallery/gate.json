@@ -1,0 +1,5 @@
+{
+  "target": "/harness/components/media-gallery",
+  "waitFor": "[data-harness-ready]",
+  "compareAt": { "ref-01": "390x844", "ref-02": "1440x900", "ref-03": "1440x900" }
+}
