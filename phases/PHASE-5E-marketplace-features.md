@@ -229,7 +229,9 @@ Order = what the owner named first, then money and trust, then whole missing pag
 - [x] **E11.4 Admin listing review with evidence + reject with a reason** (DONE 2026-11-10 session 16: API 81cd758, listing-review.spec 3/3; pages/admin-listing-id, pages/shop-listings, components/notification-item PASS 9/9; admin suite 248/248) (INDEX admin listing-id): admin approves today from a table
       row with no photo, description or condition. NEW /listings/[id]: photos/video, description, condition, price, the seller,
       the drop-off capture and its comparison; approve; reject/remove with a reason the seller sees (new endpoint).
-- [ ] **E11.5 Account verification with evidence** (from EngiRent: ID photo + staff queue): today "Verify account" has nothing to
+- [~] **E11.5 Account verification with evidence** (session 17: API cb8809c, verification.spec 5/5; UI 781ff40: shop /profile card,
+      NEW admin /verification "Student IDs", overview tile; works 8/8 + 2/2; gates pages/shop-profile + pages/admin-verification
+      running; deploy owed) (from EngiRent: ID photo + staff queue): today "Verify account" has nothing to
       look at. The student uploads a student-ID photo on their profile; admin /users shows it in Verification; verify or refuse
       with a reason the student sees.
 - [x] **E11.6 Penalty evidence** (DONE 2026-11-10: penalty-evidence.spec 1/1, works 3/3; admin-penalties, shop-penalties PASS 9/9): penalties carry orderId / itemId / openingId but neither admin /penalties nor shop My penalties
@@ -241,6 +243,20 @@ Order = what the owner named first, then money and trust, then whole missing pag
 - [ ] **E11.7 Admin** /orders + /orders/[id] (every order, filters, events, complete), /users/[id] (covered by the /users panel:
       close the INDEX row or add a full page), /lockers/[slotId] (covered by the /lockers panel: same), /alerts (attendant calls
       from the kiosk, new table + endpoints + WS), /analytics/sales, /commissions, /refunds, /payouts (endpoints exist, no client).
+      **Plan (session 17, measured):** existing API: `GET /api/orders/admin/all`, `GET /api/orders/:id`, `POST /api/orders/:id/complete`
+      (admin), `GET /api/reports/{sales,commissions,refunds,payouts}` (admin, no client). Order, each a NEW admin page from the
+      template (rule 2a), API test first for anything new, works + baselines 390/768/1440 + gate:
+      E11.7a /orders (list: status/date filters, search by buyer/seller/item, the existing endpoint; read its query params first).
+      FIRST: `GET /api/orders/admin/all` (orderService.getAllOrders) uses `include` with no `select`, so every order scalar, the
+      buyer's `personalCode` included, reaches the admin client; qa/tests/api-audit/personal-code-exposure.spec.ts does not cover
+      it. It is an existing contract (CLAUDE.md §2: no field removed) and admins can already unlock any locker, so it is no escalation;
+      but the new pages must never show it: the works spec asserts the code is nowhere in the rendered /orders and /orders/[id];
+      E11.7b /orders/[id] (buyer, seller, item, slot, hold end, money lines, refund link, complete) with a NEW additive
+      `GET /api/orders/admin/:id/detail` that adds the order's audit events as a timeline (never the pickup code: assert it);
+      E11.7c-f /analytics/sales, /commissions, /refunds, /payouts on the existing endpoints (shadcn Charts = Recharts only, CLAUDE.md
+      §2; load the dataviz skill before the first chart); E11.7g /alerts with E11.13's kiosk "call an attendant" (new table
+      `attendant_calls` + POST from the kiosk with its device secret + admin list/resolve + a WS push), built with E11.13 so it can be
+      proven end to end; E11.7h close the INDEX rows /users/[id] and /lockers/[slotId] as covered by the gated panels (record why).
 - [ ] **E11.8 Shop** /saved (wishlist), /history/[id] (order detail + timeline + pickup code), /refunds/[id] (refund tracker with the
       evidence), /listings/[id] (own listing: code, slot, plan expiry, edit, withdraw), /seller/[id] (profile + reviews),
       /notifications (full page; preferences, mark all read: from EngiRent), /auth/forgot + /auth/reset (password reset, new

@@ -59,8 +59,10 @@ const env = Object.fromEntries(
 const dbUrl = new URL(env.DATABASE_URL);
 dbUrl.hostname = hostName === 'server' ? '127.0.0.1' : SERVER_TAILNET;
 
-// 1. Ship the working tree.
-const synced = devSync(hostName === 'server' ? ['server'] : ['server', 'kiosk']);
+// 1. Ship the working tree. DEV_SYNC_SERVER=0 (on-kiosk only) leaves the server's checkout alone: a gate running there must not
+// have its files changed under it (a hot reload breaks its steps). Use it only when the server code has not changed since.
+const skipServer = hostName === 'kiosk' && process.env.DEV_SYNC_SERVER === '0';
+const synced = devSync(hostName === 'server' ? ['server'] : skipServer ? ['kiosk'] : ['server', 'kiosk']);
 
 // 2. Run it there. PowerShell single quotes: a ' inside an argument is doubled.
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
@@ -77,8 +79,8 @@ const vars: Record<string, string> = {
   PLAYWRIGHT_BROWSERS_PATH: host.browsers,
   npm_config_cache: host.npmCache,
   DEV_REMOTE: '',
-  GATE_SUITE_WORKERS: host.workers,
-  GATE_STABLE_WORKERS: host.workers,
+  GATE_SUITE_WORKERS: process.env.GATE_SUITE_WORKERS ?? host.workers,
+  GATE_STABLE_WORKERS: process.env.GATE_STABLE_WORKERS ?? host.workers,
   // qa/scripts/gate-batch.ts: other dev apps stopped while a shared suite runs, started again for the per-item steps.
   DEV_APP_CTL: host.appCtl,
   // qa/scripts/_reset.ts: restart the app between gate steps when it has grown (the watchdog's cap never fires mid-run).

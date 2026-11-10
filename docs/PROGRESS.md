@@ -4005,6 +4005,30 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   FOR THE OWNER (low, not changed): locker recordings, refund evidence and listing photos are served at /media by unguessable
 >   names (capability URLs), not behind a login; E11.5 keeps student-ID photos out of /media entirely.
 >   NEXT: E11.5 (docs/decisions/account-verification.md: API test first), then Batch B (E11.7 onward).
+> 0m. **SESSION 17 (2026-11-10, from ~19:50).** (1) OWNER RULE 000 DONE (`2de1d53`): nothing dev on this PC. Measured: server 24 GB /
+>   12 threads keeps dev MySQL, API, shop, admin; kiosk PC (12 GB, i3-4150, 8.8 GB free, LIVE kiosk) gets the dev kiosk (task
+>   UniThriftDevKiosk, 127.0.0.1:31013, below-normal priority, own watchdog 2.5 GB / 3 GB floor) and every kiosk test run, using
+>   the server's API + MySQL over the LAN (4 ms). `npm run on-kiosk -- <cmd>` (new), `npm run dev:server -- start kiosk` (kiosk PC),
+>   `status` shows both PCs. Node 24.13.0 installed there (SHA-256 checked MSI). Its ssh shell is cmd.exe (git transport fails):
+>   dev-sync uses git bundles over scp in 24 MB chunks, retried, SHA-256 checked (first full bundle 358 MB in 556 s, two chunk
+>   retries). `tunneled`/`LOCAL_APPS` retired; playwright.config.ts refuses without UNITHRIFT_TEST_HOST (on-server/on-kiosk set it)
+>   and starts no webServer unless PW_WEB_SERVERS names one. bridge-e2e: on the SERVER with venv E:/UniThrift/venv-bridge, never
+>   on the kiosk PC (the live bridge holds the per-machine mutex). `DEV_SYNC_SERVER=0 npm run on-kiosk -- ...` skips the server
+>   sync (use while a server gate runs). Decision record: docs/decisions/dev-servers-on-server.md "The kiosk PC". STILL TO PROVE:
+>   kiosk PC install finishing (npm ci, prisma generate, Chromium, tasks), then `npm run dev:server -- start kiosk` and the kiosk
+>   visual suite there (pixel parity with the baselines) before calling it done.
+>   (2) E11.5 API DONE (`cb8809c`): migration 20261110180000_verification_requests (dev applied, migrate diff empty), /api/verification
+>   (photo under PRIVATE_MEDIA_DIR = sibling of MEDIA_DIR "private-media", live E:/UniThrift/private-media, never /media; type
+>   sniffed; 8 MB; one pending; decide exactly once; account deletion purges rows + files). verification.spec 5/5 + deletion/
+>   notifications/users 30/30 on the server. E11.5 UI (`781ff40`): shop /profile verification card (works 8/8), NEW admin
+>   /verification "Student IDs" (works 2/2), overview "Waiting on you" sixth tile (additive `verifications` on /api/reports/queue,
+>   report-queue.spec green). Baselines written on the server and read (diff boxes measured vs HEAD).
+>   GATES RUNNING (server, background, scratchpad gate17a.log): `gate:batch pages/shop-profile pages/admin-verification`.
+>   LESSONS: (a) never put backticks/template literals inside `node -e "..."` in Bash (the shell ran them twice this session);
+>   (b) a `|` in an on-server argument is re-read by cmd.exe through npx.cmd: run separate greps; (c) Windows PowerShell 5.1 with
+>   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
+>   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
+>   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
