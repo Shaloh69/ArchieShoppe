@@ -106,4 +106,48 @@ test.describe('orders', () => {
     await ready(page);
     await expect(page.locator(`[data-order="${order.id}"] [data-order-return]`)).toHaveCount(0);
   });
+
+  // Phase 5E E11.19 (owner 2026-11-11: "buyer cancel should be free and return money also").
+  test('Cancel order: Keep it changes nothing; confirmed, every peso back, the order Cancelled, the code gone', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works history cancel', price: 120 });
+    await world.fund(buyer, 300);
+    const start = await world.balance(buyer);
+    const order = await world.buy(buyer, item.id);
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-order="${order.id}"]`);
+
+    await card.locator('[data-order-cancel]').click();
+    const dialog = page.locator('[data-order-cancel-dialog]');
+    await expect(dialog).toContainText(`${Number(order.amount).toFixed(2)}`);
+    await dialog.getByRole('button', { name: 'Keep it' }).click();
+    await expect(dialog).toBeHidden();
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('HELD');
+
+    await card.locator('[data-order-cancel]').click();
+    await dialog.getByRole('button', { name: 'Cancel the order' }).click();
+    await expect(card).toHaveAttribute('data-status', 'CANCELLED', { timeout: 30_000 });
+    await expect(card.locator('[data-code-text]')).toHaveCount(0);
+    await expect(card.locator('[data-order-cancel]')).toHaveCount(0);
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('CANCELLED');
+    expect(await world.balance(buyer)).toBeCloseTo(start, 2);
+  });
+
+  test('Cancel order is refused once the locker was opened: the dialog says so and nothing moves', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works history opened', price: 120 });
+    await world.fund(buyer, 300);
+    const order = await world.buy(buyer, item.id);
+    await db().lockerOpening.create({ data: { slotId: item.slotId, role: 'BUYER', userId: buyer.id, orderId: order.id, itemId: item.id, delivered: true } });
+    const held = await world.balance(buyer);
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator(`[data-order="${order.id}"] [data-order-cancel]`).click();
+    const dialog = page.locator('[data-order-cancel-dialog]');
+    await dialog.getByRole('button', { name: 'Cancel the order' }).click();
+    await expect(dialog).toContainText(/ask for a refund/i);
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('HELD');
+    expect(await world.balance(buyer)).toBeCloseTo(held, 2);
+  });
 });

@@ -298,6 +298,9 @@ export const ordersApi = {
 
   getById: (id: string) => apiFetch<{ order: ApiOrder }>(`/api/orders/${id}`),
 
+  /** Phase 5E E11.19: cancel before the locker was opened for you; free, everything paid comes back to the wallet. */
+  cancel: (id: string) => apiFetch<{ order: ApiOrder; refunded: number }>(`/api/orders/${id}/cancel`, { method: "POST" }),
+
   // Phase 5E E5: `quantity` only for a stocked listing (omitted = one, as before).
   create: (itemId: string, quantity?: number) =>
     apiFetch<{ order: ApiOrder }>("/api/orders", {
@@ -533,7 +536,11 @@ export type ApiNotificationKind =
   | "ORDER_PLACED" | "ORDER_SOLD" | "ORDER_COMPLETED" | "REFUND_REQUESTED"
   | "REFUND_DECIDED" | "TOPUP_DECIDED" | "CASHOUT_DECIDED" | "REVIEW_RECEIVED"
   /** Phase 5E E11.4: an admin rejected (removed) the seller's listing; the body is the reason. */
-  | "LISTING_REVIEWED";
+  | "LISTING_REVIEWED"
+  /** Sent by the API already (E6, E7, E11.5) but missing from this type until 2026-11-11. */
+  | "PAYMENT_DECIDED" | "CHAT_MESSAGE" | "VERIFICATION_DECIDED"
+  /** 2026-11-11: a buyer cancelled before pickup (E11.19); a penalty issued or decided, a stock report's outcome (E11.14). */
+  | "ORDER_CANCELLED" | "PENALTY_ISSUED" | "PENALTY_DECIDED" | "STOCK_REPORT_DECIDED";
 
 export interface ApiNotification {
   id: string;

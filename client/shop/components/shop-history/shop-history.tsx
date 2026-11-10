@@ -5,16 +5,18 @@
 //
 // Orders: Purchases and Sales as tabs (the URL's ?tab=), each order a card with its status in the viewer's words, what was paid
 // or earned, the pickup ticket (purchases that are held) and the actions its status allows: request a refund, rate the seller.
+// Phase 5E E11.19 (owner 2026-11-11): cancel an order waiting for pickup, free, the money back (components/modal ConfirmDialog).
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
-import { ButtonLink } from "@/components/button/button";
+import { Button, ButtonLink } from "@/components/button/button";
 import { CodeTicket, formatDeadline, orderTicket } from "@/components/code-display/code-display";
 import { Icon } from "@/components/icon/icon";
 import { ItemPhoto } from "@/components/imagery/item-photo";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
+import { ConfirmDialog } from "@/components/modal/modal";
 import { LiveWriteReview } from "@/components/review-card/review-card";
 import { ListSkeleton } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
@@ -160,7 +162,8 @@ function RefundWhy({ order, buying }: { order: ApiOrder; buying: boolean }) {
   );
 }
 
-function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
+function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onChanged: () => void }) {
+  const [cancelling, setCancelling] = useState(false);
   const buying = tab === "purchases";
   const ticket = buying ? orderTicket(order) : null;
   const item = order.item;
@@ -204,6 +207,11 @@ function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
                 Request a refund
               </ButtonLink>
             )}
+            {canRefund && (
+              <Button size="sm" variant="ghost" onClick={() => setCancelling(true)} data-order-cancel="">
+                Cancel order
+              </Button>
+            )}
             {canReview && (
               <details className="order-review" data-order-review="">
                 <summary className="type-body-sm font-semibold">Rate the seller</summary>
@@ -216,6 +224,25 @@ function OrderCard({ order, tab }: { order: ApiOrder; tab: Tab }) {
           <Link href={`/item/${item.id}`} className="type-body-sm order-link">
             View the listing
           </Link>
+        )}
+        {canRefund && (
+          <ConfirmDialog
+            open={cancelling}
+            onClose={() => setCancelling(false)}
+            title="Cancel this order?"
+            confirmLabel="Cancel the order"
+            cancelLabel="Keep it"
+            tone="danger"
+            data-order-cancel-dialog=""
+            onConfirm={async () => {
+              await ordersApi.cancel(order.id);
+              setCancelling(false);
+              onChanged();
+            }}
+          >
+            {formatPeso(Number(order.amount))} goes back to your wallet right away, and the pickup code stops working. This is free
+            while you have not opened the locker; after that, ask for a refund instead.
+          </ConfirmDialog>
         )}
       </div>
     </li>
@@ -278,7 +305,7 @@ export function ShopHistory() {
               {state.kind === "ready" && state.orders.length > 0 && (
                 <ul className="orders-list" data-orders-count={state.orders.length}>
                   {state.orders.map((o) => (
-                    <OrderCard key={o.id} order={o} tab={tab as Tab} />
+                    <OrderCard key={o.id} order={o} tab={tab as Tab} onChanged={retry} />
                   ))}
                 </ul>
               )}

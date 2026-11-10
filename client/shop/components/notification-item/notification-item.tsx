@@ -41,6 +41,14 @@ const GLYPH: Record<ApiNotificationKind, PhosphorIcon> = {
   REVIEW_RECEIVED: Star,
   // Phase 5E E11.4: an admin's decision on the seller's listing (the reason is the body).
   LISTING_REVIEWED: ClipboardText,
+  // 2026-11-11: every kind the API sends has a glyph from this set (E11.14 may give them their own, through theming/iconography).
+  PAYMENT_DECIDED: Coins,
+  CHAT_MESSAGE: Package,
+  VERIFICATION_DECIDED: ClipboardText,
+  ORDER_CANCELLED: ArrowCounterClockwise,
+  PENALTY_ISSUED: Coins,
+  PENALTY_DECIDED: Coins,
+  STOCK_REPORT_DECIDED: ClipboardText,
 };
 
 /** "just now", "5 min ago", "3 h ago", "2 d ago", then a date. */
