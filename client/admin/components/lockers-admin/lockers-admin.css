@@ -60,6 +60,7 @@
 .lk-card-item { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lk-test { font-size: var(--type-caption-size); line-height: var(--type-caption-lh, 1.4); color: var(--color-paper-11); }
 .lk-test-bad { color: var(--color-critical-11); font-weight: 600; }
+.lk-test-warn { color: var(--color-caution-11); font-weight: 600; }
 .lk-card[data-has-thumb="true"] { grid-template-columns: 3.5rem minmax(0, 1fr) 4.5rem; }
 .lk-thumb {
   width: 4.5rem;
@@ -96,6 +97,9 @@
   font-size: var(--type-body-sm-size);
   color: var(--color-paper-11);
 }
+.lk-health-tile[data-missing="true"] { box-shadow: var(--shadow-raised), inset 3px 0 0 var(--color-caution-9); }
+.lk-notice { display: flex; align-items: flex-start; gap: var(--spacing-sp-2); margin: 0; font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); color: var(--color-caution-11); font-weight: 600; }
+.lk-notice-missing, .lk-notice-absent { color: var(--color-critical-11); }
 .lk-error { display: flex; align-items: center; gap: var(--spacing-sp-2); font-size: var(--type-body-sm-size); color: var(--color-critical-11); font-weight: 600; }
 .lk-events { display: grid; gap: var(--spacing-sp-2); margin: 0; padding: 0; list-style: none; font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); }
 .lk-events li { display: grid; gap: 2px; }

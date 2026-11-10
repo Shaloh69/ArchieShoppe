@@ -2,7 +2,7 @@ import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { slotCameraIndex } from '../utils/slotCamera';
 import { CameraCaptureError, requestCameraCapture } from '../ws/cameraRequests';
-import { cameraServerHealth } from '../ws/wsState';
+import { cameraServerHealth, CameraServerHealth } from '../ws/wsState';
 
 /**
  * Admin camera test (Phase 5E E8.2, owner 2026-11-10: "add a button to test the Cameras"). One frame from a locker's USB camera
@@ -53,11 +53,38 @@ export async function testSlotCamera(slotId: string, actorId: string, overrideIn
   }
 }
 
+type LastTest = { at: string; ok: boolean; cameraIndex: number | null; ms: number | null; reason: string | null; message: string | null; by: string };
+
+/**
+ * 2026-11-11 (owner: re-verify cameras that moved; docs/decisions/camera-identity-by-usb-path.md). What the admin sees for a
+ * locker's camera:
+ * - `unknown`: the camera service is offline;
+ * - `missing`: the camera service has not seen this camera number for two scans (unplugged, or moved and not matched);
+ * - `absent`: no camera with this number at all (e.g. camera 7 with six plugged in);
+ * - `moved`: the camera changed USB port after this locker's last successful test of it: test it again;
+ * - `ok`.
+ */
+export type CameraState = 'ok' | 'moved' | 'missing' | 'absent' | 'unknown';
+
+export function slotCameraState(cameraIndex: number, lastTest: LastTest | null, health: Pick<CameraServerHealth, 'connected' | 'cameras' | 'missing'>): CameraState {
+  if (!health.connected) return 'unknown';
+  if (health.missing.some((m) => m.index === cameraIndex)) return 'missing';
+  const cam = health.cameras.find((c) => c.index === cameraIndex);
+  if (!cam) return 'absent';
+  if (cam.movedAt) {
+    const moved = Date.parse(cam.movedAt);
+    const testedAfter = lastTest?.ok && lastTest.cameraIndex === cameraIndex && Date.parse(lastTest.at) >= moved;
+    if (Number.isFinite(moved) && !testedAfter) return 'moved';
+  }
+  return 'ok';
+}
+
 export interface SlotCameraStatus {
   slotId: string;
   cameraIndex: number;
   assigned: boolean;
-  lastTest: { at: string; ok: boolean; cameraIndex: number | null; ms: number | null; reason: string | null; message: string | null; by: string } | null;
+  lastTest: LastTest | null;
+  cameraState: CameraState;
 }
 
 /** The camera service's state and, per locker, its camera and last test (from the audit rows). */
@@ -74,24 +101,28 @@ export async function cameraStatus() {
     online: cameraServerHealth.connected,
     lastSeen: cameraServerHealth.lastSeen ? new Date(cameraServerHealth.lastSeen).toISOString() : null,
     cameras: cameraServerHealth.cameras,
+    missing: cameraServerHealth.missing,
     slots: slots.map<SlotCameraStatus>((s) => {
       const t = last.get(s.slotId);
       const m = (t?.metadata ?? {}) as Record<string, unknown>;
+      const cameraIndex = slotCameraIndex(s.slotId, s.cameraIndex);
+      const lastTest: LastTest | null = t
+        ? {
+            at: t.createdAt.toISOString(),
+            ok: m.ok === true,
+            cameraIndex: typeof m.cameraIndex === 'number' ? m.cameraIndex : null,
+            ms: typeof m.ms === 'number' ? m.ms : null,
+            reason: typeof m.reason === 'string' ? m.reason : null,
+            message: typeof m.message === 'string' ? m.message : null,
+            by: t.actor,
+          }
+        : null;
       return {
         slotId: s.slotId,
-        cameraIndex: slotCameraIndex(s.slotId, s.cameraIndex),
+        cameraIndex,
         assigned: s.cameraIndex !== null,
-        lastTest: t
-          ? {
-              at: t.createdAt.toISOString(),
-              ok: m.ok === true,
-              cameraIndex: typeof m.cameraIndex === 'number' ? m.cameraIndex : null,
-              ms: typeof m.ms === 'number' ? m.ms : null,
-              reason: typeof m.reason === 'string' ? m.reason : null,
-              message: typeof m.message === 'string' ? m.message : null,
-              by: t.actor,
-            }
-          : null,
+        lastTest,
+        cameraState: slotCameraState(cameraIndex, lastTest, cameraServerHealth),
       };
     }),
   };

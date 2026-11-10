@@ -40,6 +40,7 @@ export function registerAdmin(ws: TaggedWebSocket): void {
       online: cameraServerHealth.connected,
       lastSeen: cameraServerHealth.lastSeen,
       cameras: cameraServerHealth.cameras,
+      missing: cameraServerHealth.missing,
     }),
   );
 }

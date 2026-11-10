@@ -18,14 +18,14 @@ const IMAGE_B64 = '/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAP///////////////////////////
 
 type Answer = 'image' | 'error';
 
-async function fakeCamera(answer: Answer) {
+async function fakeCamera(answer: Answer, connected?: Record<string, unknown>) {
   const ws = new WebSocket(`${WS_BASE}/ws/camera?key=${CAMERA_KEY}`);
   const requests: { requestId: string; slotId: string; cameraIndex: number }[] = [];
   await new Promise<void>((resolve, reject) => {
     ws.once('open', () => resolve());
     ws.once('error', reject);
   });
-  ws.send(JSON.stringify({ type: 'CAMERA_CONNECTED', cameras: [0, 1, 2, 3, 4, 5].map((index) => ({ index, name: `fake ${index}` })) }));
+  ws.send(JSON.stringify(connected ?? { type: 'CAMERA_CONNECTED', cameras: [0, 1, 2, 3, 4, 5].map((index) => ({ index, name: `fake ${index}` })) }));
   ws.on('message', (raw) => {
     const msg = JSON.parse(raw.toString());
     if (msg.type !== 'CAPTURE_SLOT') return;
@@ -74,7 +74,9 @@ test('camera server offline: 503 reason offline, the failed attempt is audited, 
 
   const status = await (await api.get('/api/lockers/camera-status', { headers: admin })).json();
   expect(status.online).toBe(false);
+  expect(status.missing).toEqual([]);
   expect(status.slots.find((s: any) => s.slotId === 'S-03').lastTest).toMatchObject({ ok: false, reason: 'offline' });
+  expect(status.slots.every((s: any) => s.cameraState === 'unknown')).toBe(true);
 });
 
 test('with the camera: the frame comes back as a JPEG data URL from the default camera (S-0n -> n-1), no capture row, audited', async ({ api, world }) => {
@@ -158,5 +160,74 @@ test('the camera fails or does not answer: 503 with reason camera, audited with 
     expect(rows.at(-1)!.metadata).toMatchObject({ ok: false, reason: 'camera' });
   } finally {
     await cam.close();
+  }
+});
+
+test('cameras known by USB port (2026-11-11): a moved camera is "moved" until a successful test of it, a missing one "missing", junk dropped', async ({ api, world }) => {
+  const admin = await world.asAdmin();
+  const saved = await db().lockerSlot.findMany({ where: { slotId: { in: ['S-01', 'S-02', 'S-05', 'S-06'] } }, select: { slotId: true, cameraIndex: true } });
+  // Defaults: S-01 -> 0 (moved), S-02 -> 1 (ok), S-05 -> 4 (missing), S-06 -> 9 assigned (no such camera).
+  await db().lockerSlot.updateMany({ where: { slotId: { in: ['S-01', 'S-02', 'S-05'] } }, data: { cameraIndex: null } });
+  await db().lockerSlot.update({ where: { slotId: 'S-06' }, data: { cameraIndex: 9 } });
+  const movedAt = new Date(Date.now() - 60_000).toISOString();
+  const key = (n: number) => `usb#vid_32e6&pid_9211&mi_00#7&${n}&0&0000`;
+  const cam = await fakeCamera('image', {
+    type: 'CAMERA_CONNECTED',
+    cameras: [
+      { index: 0, name: 'icspring camera', key: key(0), movedAt },
+      { index: 1, name: 'icspring camera', key: key(1), movedAt: null, evil: '<script>' },
+      { index: 2, name: 'x'.repeat(5000), key: key(2), movedAt: null },
+      { index: 3, name: 'icspring camera', key: key(3), movedAt: null },
+      { index: 5, name: 'icspring camera', key: key(5), movedAt: null },
+      { index: 1.5, name: 'not a camera number' },
+      { index: -1, name: 'negative' },
+      'junk',
+    ],
+    missing: [{ index: 4, name: 'USB 2.0 HD 720P PC Camera', key: key(4), since: movedAt }, { index: 'x', key: 'k' }, { index: 6 }],
+  });
+  try {
+    const status = await (await api.get('/api/lockers/camera-status', { headers: admin })).json();
+    expect(status.online).toBe(true);
+    expect(status.cameras.map((c: any) => c.index)).toEqual([0, 1, 2, 3, 5]);
+    expect(status.cameras[1]).toEqual({ index: 1, name: 'icspring camera', key: key(1), movedAt: null });
+    expect(status.cameras[2].name).toHaveLength(200);
+    expect(status.missing).toEqual([{ index: 4, name: 'USB 2.0 HD 720P PC Camera', key: key(4), since: movedAt }]);
+    const state = (slotId: string, st: any) => st.slots.find((s: any) => s.slotId === slotId).cameraState;
+    expect(state('S-01', status)).toBe('moved');
+    expect(state('S-02', status)).toBe('ok');
+    expect(state('S-05', status)).toBe('missing');
+    expect(state('S-06', status)).toBe('absent');
+
+    // A successful test of that camera from this locker clears "moved" (a failed one does not: the next test).
+    const ok = await api.post('/api/lockers/S-01/camera-test', { headers: admin });
+    expect(ok.status(), await ok.text()).toBe(200);
+    const after = await (await api.get('/api/lockers/camera-status', { headers: admin })).json();
+    expect(state('S-01', after)).toBe('ok');
+    expect(after.slots.find((s: any) => s.slotId === 'S-01').lastTest).toMatchObject({ ok: true, cameraIndex: 0 });
+  } finally {
+    await cam.close();
+    for (const s of saved) await db().lockerSlot.update({ where: { slotId: s.slotId }, data: { cameraIndex: s.cameraIndex } });
+  }
+  // Disconnected: the lists are cleared, every state unknown.
+  const gone = await (await api.get('/api/lockers/camera-status', { headers: admin })).json();
+  expect(gone).toMatchObject({ online: false, cameras: [], missing: [] });
+});
+
+test('a test that fails after a camera moved keeps it "moved"', async ({ api, world }) => {
+  const admin = await world.asAdmin();
+  const saved = await db().lockerSlot.findUniqueOrThrow({ where: { slotId: 'S-03' } });
+  await db().lockerSlot.update({ where: { slotId: 'S-03' }, data: { cameraIndex: null } });
+  const cam = await fakeCamera('error', {
+    type: 'CAMERA_CONNECTED',
+    cameras: [0, 1, 2, 3, 4, 5].map((index) => ({ index, name: 'cam', key: `usb#k${index}`, movedAt: index === 2 ? new Date().toISOString() : null })),
+    missing: [],
+  });
+  try {
+    expect((await api.post('/api/lockers/S-03/camera-test', { headers: admin })).status()).toBe(503);
+    const status = await (await api.get('/api/lockers/camera-status', { headers: admin })).json();
+    expect(status.slots.find((s: any) => s.slotId === 'S-03').cameraState).toBe('moved');
+  } finally {
+    await cam.close();
+    await db().lockerSlot.update({ where: { slotId: 'S-03' }, data: { cameraIndex: saved.cameraIndex } });
   }
 });

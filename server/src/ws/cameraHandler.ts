@@ -1,5 +1,5 @@
 import { IncomingMessage } from 'http';
-import { TaggedWebSocket, cameraConnection, setCameraConnection, cameraServerHealth, CameraInfo } from './wsState';
+import { TaggedWebSocket, cameraConnection, setCameraConnection, cameraServerHealth, CameraInfo, MissingCamera } from './wsState';
 import { broadcastToAdmins } from './broadcaster';
 import { env } from '../config/env';
 import { saveMedia } from '../utils/storage';
@@ -14,8 +14,44 @@ interface CameraMessage {
   slotId?: string;
   imageData?: string; // base64-encoded JPEG
   error?: string;
-  cameras?: CameraInfo[];
+  cameras?: unknown;
+  missing?: unknown;
   openingId?: string;
+}
+
+/**
+ * CAMERA_CONNECTED's lists, checked field by field (2026-11-11: the camera server now adds `key`, `movedAt` and a `missing`
+ * list; docs/decisions/camera-identity-by-usb-path.md). The sender holds the camera key, but its lists reach every admin's
+ * screen, so only the expected fields of the expected types are kept, strings capped.
+ */
+const str = (v: unknown, max = 200) => (typeof v === 'string' ? v.slice(0, max) : null);
+const camIndex = (v: unknown) => (typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= 99 ? v : null);
+
+export function parseCameras(raw: unknown): CameraInfo[] {
+  if (!Array.isArray(raw)) return [];
+  const out: CameraInfo[] = [];
+  for (const c of raw.slice(0, 20)) {
+    const index = camIndex(c?.index);
+    if (index === null) continue;
+    const cam: CameraInfo = { index, name: str(c.name) ?? `Camera ${index}` };
+    const key = str(c.key, 300);
+    if (key) cam.key = key;
+    if (key) cam.movedAt = str(c.movedAt, 40);
+    out.push(cam);
+  }
+  return out;
+}
+
+export function parseMissing(raw: unknown): MissingCamera[] {
+  if (!Array.isArray(raw)) return [];
+  const out: MissingCamera[] = [];
+  for (const c of raw.slice(0, 20)) {
+    const index = camIndex(c?.index);
+    const key = str(c?.key, 300);
+    if (index === null || !key) continue;
+    out.push({ index, name: str(c.name) ?? `Camera ${index}`, key, since: str(c.since, 40) });
+  }
+  return out;
 }
 
 export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage): void {
@@ -48,6 +84,7 @@ export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage
     online: true,
     lastSeen: cameraServerHealth.lastSeen,
     cameras: cameraServerHealth.cameras,
+    missing: cameraServerHealth.missing,
   });
 
   ws.on('pong', () => {
@@ -74,6 +111,7 @@ export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage
     failPendingCameraCaptures();
     cameraServerHealth.connected = false;
     cameraServerHealth.cameras = [];
+    cameraServerHealth.missing = [];
     console.log('[ws/camera] Camera server disconnected');
 
     broadcastToAdmins({
@@ -81,6 +119,7 @@ export function handleCameraConnection(ws: TaggedWebSocket, req: IncomingMessage
       online: false,
       lastSeen: cameraServerHealth.lastSeen,
       cameras: [],
+      missing: [],
     });
   });
 }
@@ -89,7 +128,8 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
   switch (msg.type) {
     case 'CAMERA_CONNECTED': {
       if (msg.cameras) {
-        cameraServerHealth.cameras = msg.cameras;
+        cameraServerHealth.cameras = parseCameras(msg.cameras);
+        cameraServerHealth.missing = parseMissing(msg.missing);
         cameraServerHealth.lastSeen = Date.now();
       }
       broadcastToAdmins({
@@ -97,8 +137,12 @@ async function handleCameraMessage(msg: CameraMessage): Promise<void> {
         online: true,
         lastSeen: cameraServerHealth.lastSeen,
         cameras: cameraServerHealth.cameras,
+        missing: cameraServerHealth.missing,
       });
-      console.log(`[ws/camera] Detected cameras: ${JSON.stringify(cameraServerHealth.cameras)}`);
+      console.log(
+        `[ws/camera] Detected cameras: ${cameraServerHealth.cameras.map((c) => c.index).join(',') || 'none'}` +
+          (cameraServerHealth.missing.length ? `; missing: ${cameraServerHealth.missing.map((c) => c.index).join(',')}` : ''),
+      );
       break;
     }
 

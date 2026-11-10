@@ -122,6 +122,23 @@ test('lockers: a camera chosen in settings', { tag: '@pages/admin-lockers' }, as
   await shot(page, 'admin-lockers-settings-choice');
 });
 
+// 2026-11-11 (owner: re-verify cameras that moved; docs/decisions/camera-identity-by-usb-path.md): camera 1 changed USB port
+// after S-02's last test, camera 4 is missing.
+const CAMERAS_MOVED = {
+  ...CAMERAS_ONLINE,
+  cameras: [0, 1, 2, 3, 5].map((index) => ({ index, name: 'icspring camera', key: `usb#vid_32e6&pid_9211&mi_00#7&${index}&0&0000`, movedAt: index === 1 ? AT(20) : null })),
+  missing: [{ index: 4, name: 'USB 2.0 HD 720P PC Camera', key: 'usb#vid_0c45&pid_6388&mi_00#7&98f1776&0&0000', since: AT(15) }],
+  slots: CAMERAS_ONLINE.slots.map((s) => ({ ...s, cameraState: s.cameraIndex === 1 ? 'moved' : s.cameraIndex === 4 ? 'missing' : 'ok' })),
+};
+
+for (const [name, slot] of [['camera-moved', 'S-02'], ['camera-missing', 'S-05']] as const) {
+  test(`lockers: ${name}`, { tag: '@pages/admin-lockers' }, async ({ page }) => {
+    await open(page, `?slot=${slot}`, { cameras: CAMERAS_MOVED });
+    await page.locator('[data-locker-camera-notice]').waitFor();
+    await shot(page, `admin-lockers-${name}`);
+  });
+}
+
 test('lockers: emergency unlock confirm', { tag: '@pages/admin-lockers' }, async ({ page }) => {
   await open(page, '?slot=S-04');
   await page.locator('[data-locker-unlock]').click();

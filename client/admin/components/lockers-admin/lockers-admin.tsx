@@ -58,6 +58,26 @@ function lastTestLine(t: ApiCameraStatus["slots"][number]["lastTest"] | undefine
   return t.ok ? { text: `Tested ${formatWhen(t.at)}`, tone: "ok" as const } : { text: `Test failed ${formatWhen(t.at)}`, tone: "bad" as const };
 }
 
+/**
+ * 2026-11-11 (owner: re-verify cameras that moved; docs/decisions/camera-identity-by-usb-path.md): a camera that changed USB
+ * port, or went missing, says so on its locker before the last test line.
+ */
+function cardLine(cam: ApiCameraStatus["slots"][number] | undefined) {
+  if (cam?.cameraState === "missing") return { text: "Camera missing", tone: "bad" as const };
+  if (cam?.cameraState === "moved") return { text: "Camera moved: test it", tone: "warn" as const };
+  if (cam?.cameraState === "absent") return { text: `No camera ${cam.cameraIndex}`, tone: "bad" as const };
+  return lastTestLine(cam?.lastTest);
+}
+
+function cameraNotice(cam: ApiCameraStatus["slots"][number] | undefined) {
+  if (!cam) return null;
+  if (cam.cameraState === "missing")
+    return `Camera ${cam.cameraIndex} is missing: unplugged, or moved to another USB port. Plug it back in, or test the other cameras below to find it.`;
+  if (cam.cameraState === "moved") return `Camera ${cam.cameraIndex} was moved to another USB port. Test it to check it still watches this locker.`;
+  if (cam.cameraState === "absent") return `The kiosk PC has no camera ${cam.cameraIndex}. Pick another camera below.`;
+  return null;
+}
+
 function Health({ data, boardOnline }: { data: Data; boardOnline: boolean | null }) {
   const f = data.report?.fleet;
   const cams = data.cameras;
@@ -70,12 +90,16 @@ function Health({ data, boardOnline }: { data: Data; boardOnline: boolean | null
           <span className="subs-muted">{boardOnline === null ? "Waiting for its heartbeat…" : boardOnline ? "Online: locks answer" : "Offline: locks will not move"}</span>
         </span>
       </li>
-      <li className="lk-health-tile" data-health="cameras" data-online={cams ? String(cams.online) : "unknown"}>
-        <Icon name={cams?.online ? "photographed" : "warning"} size="md" />
+      <li className="lk-health-tile" data-health="cameras" data-online={cams ? String(cams.online) : "unknown"} data-missing={cams?.missing?.length ? "true" : undefined}>
+        <Icon name={cams?.online && !cams.missing?.length ? "photographed" : "warning"} size="md" />
         <span>
           <strong>Camera service</strong>
           <span className="subs-muted">
-            {!cams ? "Not known" : cams.online ? `Online: ${cams.cameras.length} camera${cams.cameras.length === 1 ? "" : "s"} found` : "Offline: no tests, photos or recordings"}
+            {!cams
+              ? "Not known"
+              : cams.online
+                ? `Online: ${cams.cameras.length} camera${cams.cameras.length === 1 ? "" : "s"} found${cams.missing?.length ? ` · ${cams.missing.length} missing` : ""}`
+                : "Offline: no tests, photos or recordings"}
           </span>
         </span>
       </li>
@@ -99,7 +123,7 @@ function Health({ data, boardOnline }: { data: Data; boardOnline: boolean | null
 function LockerCard({ slot, data, selected, frame, onPick }: { slot: ApiLockerSlot; data: Data; selected: boolean; frame?: string; onPick: () => void }) {
   const cam = data.cameras?.slots.find((s) => s.slotId === slot.slotId);
   const usage = data.report?.slots.find((r) => r.slotId === slot.slotId);
-  const line = lastTestLine(cam?.lastTest);
+  const line = cardLine(cam);
   return (
     <li>
       <button type="button" className="lk-card" aria-pressed={selected} onClick={onPick} data-locker-card={slot.slotId} data-has-thumb={frame ? "true" : "false"}>
@@ -118,7 +142,11 @@ function LockerCard({ slot, data, selected, frame, onPick }: { slot: ApiLockerSl
             {cam && !cam.assigned ? " (default)" : ""}
             {usage ? ` · ${usage.utilizationPercent}% used` : ""}
           </span>
-          <span className={`lk-test lk-test-${line.tone}`} data-locker-last-test={cam?.lastTest ? (cam.lastTest.ok ? "ok" : "failed") : "never"}>
+          <span
+            className={`lk-test lk-test-${line.tone}`}
+            data-locker-last-test={cam?.lastTest ? (cam.lastTest.ok ? "ok" : "failed") : "never"}
+            data-locker-camera-state={cam?.cameraState ?? "unknown"}
+          >
             {line.text}
           </span>
         </span>
@@ -231,6 +259,11 @@ function Panel({
             <span className="tnum">{test?.kind === "done" ? seconds(test.result.ms) : cam?.assigned ? "assigned" : "default"}</span>
           </figcaption>
         </figure>
+        {cameraNotice(cam) && test?.kind !== "done" && (
+          <p className={`lk-notice lk-notice-${cam?.cameraState}`} data-locker-camera-notice={cam?.cameraState}>
+            <Icon name="warning" size="sm" /> {cameraNotice(cam)}
+          </p>
+        )}
         {test?.kind === "failed" && (
           <p className="lk-error" role="alert" data-locker-test-error="">
             <Icon name="error" size="sm" /> {test.message}

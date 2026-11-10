@@ -49,16 +49,30 @@ export const espHealth: EspHealth = {
 export interface CameraInfo {
   index: number;
   name: string;
+  /** 2026-11-11, additive: the camera's USB device key on the kiosk PC (camera_server/camera_map.py). Absent from older camera servers. */
+  key?: string;
+  /** When this camera number last moved to another USB port (ISO); the admin re-tests it after. */
+  movedAt?: string | null;
+}
+
+/** 2026-11-11, additive: a camera number the camera server knows but has not seen for two scans in a row. */
+export interface MissingCamera {
+  index: number;
+  name: string;
+  key: string;
+  since: string | null;
 }
 
 export interface CameraServerHealth {
   connected: boolean;
   lastSeen: number;
   cameras: CameraInfo[];
+  missing: MissingCamera[];
 }
 
 export const cameraServerHealth: CameraServerHealth = {
   connected: false,
   lastSeen: 0,
   cameras: [],
+  missing: [],
 };

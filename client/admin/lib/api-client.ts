@@ -335,11 +335,16 @@ export interface ApiCameraLastTest {
   by: string;
 }
 
+/** 2026-11-11: cameras are known by USB port on the kiosk PC; see server/src/services/cameraTestService.ts slotCameraState. */
+export type ApiCameraState = "ok" | "moved" | "missing" | "absent" | "unknown";
+
 export interface ApiCameraStatus {
   online: boolean;
   lastSeen: string | null;
-  cameras: { index: number; name: string }[];
-  slots: { slotId: string; cameraIndex: number; assigned: boolean; lastTest: ApiCameraLastTest | null }[];
+  cameras: { index: number; name: string; key?: string; movedAt?: string | null }[];
+  /** Additive 2026-11-11; absent from an API before it. */
+  missing?: { index: number; name: string; key: string; since: string | null }[];
+  slots: { slotId: string; cameraIndex: number; assigned: boolean; lastTest: ApiCameraLastTest | null; cameraState?: ApiCameraState }[];
 }
 
 export interface ApiCameraTest {
