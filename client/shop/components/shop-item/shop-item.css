@@ -28,9 +28,9 @@
     flex-direction: column;
     gap: var(--spacing-sp-4);
   }
+  /* The gallery (components/media-gallery) clips its own stage; the column must not clip its controls' focus rings. */
   .item-photo {
-    overflow: hidden;
-    border-radius: var(--radius-card);
+    min-width: 0;
   }
   .item-head {
     display: flex;

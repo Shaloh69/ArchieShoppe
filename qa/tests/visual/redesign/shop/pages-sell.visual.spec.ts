@@ -1,11 +1,18 @@
 import type { Page } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { loginAs } from '../../_visual-helpers';
+import { listingPhotos } from '../../../_listing-media';
 import { shot, test, withState, type PageState, accountLoaded } from '../_redesign';
 
 /**
  * pages/shop-sell (Phase 5D): signed out, buyer gate, details, field errors, plan, review, created, plans error and loading,
  * at every shop viewport with the reduced-motion twin, from frozen API responses. Reference: design/references/pages/shop-home/
+ * Phase 5E E11.3: the details step with photos and a video chosen (generated swatches and the fixture clip: the same pixels
+ * every run).
  */
+
+const CLIP = readFileSync(resolve(__dirname, '../../../../fixtures/media/turning-item.webm'));
 
 const SELL = process.env.SELL_PATH ?? '/harness/pages/shop-sell';
 /** Step changes scroll the window; a full-page capture would draw the sticky nav at that offset, over the content. */
@@ -87,9 +94,23 @@ async function toPlan(page: any, lockers: object[] = []) {
   await page.getByLabel('Title').fill('Desk lamp with clamp');
   await page.getByLabel('Description').fill('Works fine, a little scuffed.');
   await page.getByLabel('Price').fill('450');
+  await page.locator('[data-sell-photo-input]').setInputFiles(listingPhotos(3));
   await page.locator('[data-sell-next]').click();
   await page.locator('[data-sell-form="plan"]').waitFor();
 }
+
+test('sell photos and video chosen', { tag: '@pages/shop-sell' }, async ({ page }) => {
+  await asSeller(page);
+  await page.locator(ready('ready')).waitFor({ timeout: 30_000 });
+  await page.locator('[data-sell-photo-input]').setInputFiles(listingPhotos(4));
+  await page.locator('[data-sell-video-input]').setInputFiles({ name: 'turning-item.webm', mimeType: 'video/webm', buffer: CLIP });
+  const preview = page.locator('[data-sell-video-preview]');
+  await preview.evaluate(
+    (v: HTMLVideoElement) => new Promise<void>((done) => (v.readyState >= 2 ? done() : v.addEventListener('loadeddata', () => done(), { once: true }))),
+  );
+  await page.locator('[data-sell-photo-tile="3"] img').evaluate((img: HTMLImageElement) => img.decode());
+  await snap(page, 'shop-sell-photos');
+});
 
 test('sell plan', { tag: '@pages/shop-sell' }, async ({ page }) => {
   await toPlan(page);

@@ -7,6 +7,7 @@
 // costs against the seller's real wallet balance, and the last step is the drop-off ticket for the new listing.
 // Phase 5E E2.3 (docs/decisions/locker-subscriptions.md): a seller who already rents a locker picks it in the locker step
 // (no charge; a locker holding a listing replaces it), or rents a new one as before. ?locker=<id> preselects one (My lockers).
+// Phase 5E E11.3 (docs/decisions/listing-photos-video.md): at least 3 photos (up to 8, the first is the cover) and an optional video.
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -26,6 +27,7 @@ import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, lockersApi, subscriptionsApi, usersApi, type ApiItem, type ApiLockerPlan, type ApiSubscription } from "@/lib/api-client";
 import { categories, conditions } from "@/lib/unithrift-mocks";
 
+import { MIN_PHOTOS, SellPhotos, SellVideo } from "./sell-media";
 import "./shop-sell.css";
 
 const STEPS = [
@@ -41,12 +43,14 @@ interface Draft {
   price: string;
   category: string;
   condition: string;
-  image: File | null;
+  /** Phase 5E E11.3: the listing's photos in order (the first is the cover), at least MIN_PHOTOS. */
+  photos: File[];
+  video: File | null;
   /** Phase 5E E5: identical units in the locker ("1" = a single item). */
   stock: string;
 }
 
-const EMPTY: Draft = { title: "", description: "", price: "", stock: "1", category: categories[0], condition: conditions[0].value, image: null };
+const EMPTY: Draft = { title: "", description: "", price: "", stock: "1", category: categories[0], condition: conditions[0].value, photos: [], video: null };
 
 function checkDetails(d: Draft): FormErrorItem[] {
   const errors: FormErrorItem[] = [];
@@ -61,6 +65,9 @@ function checkDetails(d: Draft): FormErrorItem[] {
   else if (p > 100000) errors.push({ name: "price", message: "The price can be at most ₱100,000." });
   const n = Number(d.stock);
   if (!Number.isInteger(n) || n < 1 || n > 999) errors.push({ name: "stock", message: "Enter how many, from 1 to 999." });
+  if (d.photos.length < MIN_PHOTOS) {
+    errors.push({ name: "photos", message: `Add at least ${MIN_PHOTOS} photos of the item (${d.photos.length} added).` });
+  }
   return errors;
 }
 
@@ -111,15 +118,7 @@ export function ShopSell() {
   const [refusal, setRefusal] = useState("");
   const [busy, setBusy] = useState(false);
   const [created, setCreated] = useState<ApiItem | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
   const [upgrading, setUpgrading] = useState(false);
-
-  useEffect(() => {
-    if (!draft.image) return setPreview(null);
-    const url = URL.createObjectURL(draft.image);
-    setPreview(url);
-    return () => URL.revokeObjectURL(url);
-  }, [draft.image]);
 
   const mine = useMyLockers(!!user && user.role !== "BUYER");
   const myLockers = mine.subs ?? [];
@@ -171,7 +170,8 @@ export function ShopSell() {
           ...(chosen ? { lockerSubscriptionId: chosen.id, ...(occupant ? { replaceItemId: occupant.id } : {}) } : { subscriptionPlanId: plan!.id }),
         }),
       );
-      if (draft.image) form.append("image", draft.image);
+      for (const photo of draft.photos) form.append("images", photo);
+      if (draft.video) form.append("video", draft.video);
       const { item } = await itemsApi.create(form);
       setCreated(item);
       setStep(3);
@@ -197,7 +197,16 @@ export function ShopSell() {
         fail(list);
         setRefusal("The listing was not created and nothing was charged. Fix the fields marked below.");
       } else {
-        setRefusal((e as Error).message || "The listing was not created.");
+        // The photo and video checks answer with a plain message (listingMediaService): put it on the field it is about.
+        const message = (e as Error).message || "";
+        const on = /photo/i.test(message) ? "photos" : /video/i.test(message) ? "video" : null;
+        if (on) {
+          setStep(0);
+          fail([{ name: on, message }]);
+          setRefusal("The listing was not created and nothing was charged.");
+        } else {
+          setRefusal(message || "The listing was not created.");
+        }
       }
     } finally {
       setBusy(false);
@@ -300,29 +309,26 @@ export function ShopSell() {
                       <Select label="Condition" name="condition" value={draft.condition} onChange={(e) => set("condition", e.target.value)} options={conditions.map((c) => ({ value: c.value, label: c.label }))} />
                     </FormField>
                     <FormField>
-                      <label className="sell-photo" data-sell-photo={draft.image ? "chosen" : "none"}>
-                        <span className="type-body font-semibold">Photo <span className="text-paper-11 font-normal">(optional)</span></span>
-                        <span className="type-body-sm text-paper-11">Your camera also photographs the item at the locker. A photo of your own helps it sell.</span>
-                        <input
-                          type="file"
-                          name="photo"
-                          accept="image/*"
-                          onChange={(e) => {
-                            const f = e.target.files?.[0] ?? null;
-                            if (f && !f.type.startsWith("image/")) return fail([{ name: "photo", message: "Choose a photo file (JPG or PNG)." }]);
-                            set("image", f);
-                          }}
-                        />
-                        {errorOf("photo") && (
-                          <span role="alert" className="type-body-sm text-critical-11">
-                            {errorOf("photo")}
-                          </span>
-                        )}
-                        {preview && (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={preview} alt="Your photo" className="sell-photo-preview" />
-                        )}
-                      </label>
+                      <SellPhotos
+                        photos={draft.photos}
+                        onChange={(photos) => {
+                          set("photos", photos);
+                          setErrors((list) => list.filter((x) => x.name !== "photos"));
+                        }}
+                        error={errorOf("photos")}
+                        onRefuse={(message) => fail([{ name: "photos", message }])}
+                      />
+                    </FormField>
+                    <FormField>
+                      <SellVideo
+                        video={draft.video}
+                        onChange={(video) => {
+                          set("video", video);
+                          setErrors((list) => list.filter((x) => x.name !== "video"));
+                        }}
+                        error={errorOf("video")}
+                        onRefuse={(message) => fail([{ name: "video", message }])}
+                      />
                     </FormField>
                   </FormSection>
                 )}
@@ -389,6 +395,12 @@ export function ShopSell() {
                         <dt>Item</dt>
                         <dd>{draft.title}</dd>
                       </div>
+                      <div data-sell-review-media={`${draft.photos.length}${draft.video ? "+video" : ""}`}>
+                        <dt>Photos</dt>
+                        <dd>
+                          {draft.photos.length} photos{draft.video ? " and a video" : ""}
+                        </dd>
+                      </div>
                       <div>
                         <dt>Your price</dt>
                         <dd className="tnum">{formatPeso(Number(draft.price))}{Number(draft.stock) > 1 ? " each" : ""}</dd>
@@ -425,6 +437,12 @@ export function ShopSell() {
                       <div>
                         <dt>Item</dt>
                         <dd>{draft.title}</dd>
+                      </div>
+                      <div data-sell-review-media={`${draft.photos.length}${draft.video ? "+video" : ""}`}>
+                        <dt>Photos</dt>
+                        <dd>
+                          {draft.photos.length} photos{draft.video ? " and a video" : ""}
+                        </dd>
                       </div>
                       <div>
                         <dt>Your price</dt>

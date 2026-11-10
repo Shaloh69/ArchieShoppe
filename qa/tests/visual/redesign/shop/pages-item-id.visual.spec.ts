@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loginAs } from '../../_visual-helpers';
-import { shot, test, withState, type PageState } from '../_redesign';
+import { shot, shotTop, test, withState, type PageState } from '../_redesign';
 
 /**
  * pages/shop-item-id (Phase 5D): populated (signed out), signed in, loading, error, not found, no reviews, more-in-category,
@@ -70,4 +70,24 @@ test('item stocked with the quantity picker', { tag: '@pages/shop-item-id' }, as
   await page.locator('[data-item-qty-more]').click();
   await page.locator('[data-item-qty="2"]').waitFor();
   await shot(page, 'shop-item-stocked-buy', { fullPage: false });
+});
+
+// Phase 5E E11.3: a listing with three photos and a video, shown as the gallery (counter, arrows, thumbnail rail; the video's
+// thumbnail last). Photos are the harness imagery set, so the pixels are the same every run.
+test('item gallery with photos and a video', { tag: '@pages/shop-item-id' }, async ({ page }) => {
+  const dir = join(__dirname, '..', '..', '..', '..', 'fixtures', 'visual', 'redesign', 'shop', 'pages-item-id');
+  const body = JSON.parse(readFileSync(join(dir, 'item.populated.json'), 'utf8'));
+  const item = body.item ?? body;
+  item.imageUrls = ['/harness/imagery/calculator-9x16.jpg', '/harness/imagery/sneaker-4x3.jpg', '/harness/imagery/mug-white-1x1.jpg'];
+  item.imageUrl = item.imageUrls[0];
+  item.videoUrl = '/harness/imagery/turning-item.webm';
+  await withState(page, 'shop/pages/item-id', 'populated', { [`/api/reviews?sellerId=${SELLER}`]: 'reviews', '/api/config/platform-fee': 'fee', '/api/items?category=Tech&limit=5': 'more' });
+  await page.route((u) => u.pathname === `/api/items/${ID}`, (r) => r.fulfill({ json: body }));
+  await page.goto(ITEM, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-item-gallery] [data-gallery-slides="4"]').waitFor({ timeout: 30_000 });
+  await page.locator('[data-item-gallery] [data-photo-state="loading"]').first().waitFor({ state: 'detached', timeout: 20_000 }).catch(() => {});
+  await page.locator('[data-item-gallery] [data-gallery-thumb="1"]').click();
+  await page.locator('[data-item-gallery] [data-gallery-slide="1"] [data-photo-state="loaded"]').waitFor({ timeout: 20_000 });
+  await page.mouse.move(0, 0);
+  await shotTop(page, 'shop-item-gallery'); // pressing the thumbnail scrolled the window: back to the top first
 });

@@ -19,20 +19,162 @@
     flex-direction: column;
     gap: var(--spacing-sp-1);
   }
-  .sell-photo {
+  /* Phase 5E E11.3: the photos (3 to 8) and the optional video. The dashed paper box is the template's file box (top-up proof,
+     refund evidence); the chosen photos sit in it as 1:1 thumbs (theming/imagery) with the cover marked. */
+  .sell-media {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-sp-2);
+    min-width: 0;
+    margin: 0;
     padding: var(--spacing-sp-4);
     border: 1px dashed var(--color-paper-8);
     border-radius: var(--radius-card);
     background: var(--color-paper-1);
   }
-  .sell-photo-preview {
-    width: 8rem;
-    aspect-ratio: 3 / 4;
+  .sell-media legend {
+    float: left; /* keeps the legend inside the dashed box like the other labels */
+    width: 100%;
+    padding: 0;
+  }
+  .sell-media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+    gap: var(--spacing-sp-3);
+    margin: var(--spacing-sp-2) 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sell-media-tile {
+    position: relative;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    border-radius: var(--radius-control);
+    background: var(--color-paper-3);
+  }
+  .sell-media-img {
+    width: 100%;
+    height: 100%;
     object-fit: cover;
-    border-radius: var(--radius-card);
+  }
+  .sell-media-cover {
+    position: absolute;
+    top: var(--spacing-sp-1);
+    left: var(--spacing-sp-1);
+    padding: 0.125rem 0.5rem;
+    border-radius: 9999px;
+    background: var(--color-paper-12);
+    color: var(--color-paper-1);
+    font-weight: 600;
+  }
+  .sell-media-actions {
+    position: absolute;
+    inset: auto var(--spacing-sp-1) var(--spacing-sp-1);
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-sp-1);
+  }
+  .sell-media-btn {
+    min-height: 1.75rem;
+    padding: 0.25rem 0.5rem;
+    border: 0;
+    border-radius: 9999px;
+    background: var(--color-paper-1);
+    color: var(--color-paper-12);
+    font-weight: 600;
+    box-shadow: 0 0 0 1px var(--color-paper-6);
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out-soft);
+  }
+  .sell-media-btn:hover {
+    background: var(--color-paper-3);
+  }
+  .sell-media-btn:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .sell-media-btn--icon {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    padding: 0;
+  }
+  .sell-media-actions .sell-media-btn:first-child:not(.sell-media-btn--icon) {
+    margin-right: auto;
+  }
+  .sell-media-add {
+    background: transparent;
+  }
+  .sell-media-add-label {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-sp-1);
+    height: 100%;
+    padding: var(--spacing-sp-2);
+    border: 1px dashed var(--color-paper-9);
+    border-radius: var(--radius-control);
+    background: var(--color-paper-2);
+    color: var(--color-paper-12);
+    text-align: center;
+    cursor: pointer;
+    transition: background-color var(--duration-fast) var(--ease-out-soft);
+  }
+  .sell-media-add-label:hover {
+    background: var(--color-paper-3);
+  }
+  .sell-media-add-label:has(input:focus-visible) {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+  }
+  .sell-media-video {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--spacing-sp-3);
+  }
+  .sell-media-video-el {
+    width: 10rem;
+    aspect-ratio: 3 / 4;
+    border-radius: var(--radius-control);
+    background: var(--color-paper-12);
+    object-fit: contain;
+  }
+  .sell-media-video-meta {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-2);
+    min-width: 0;
+  }
+  .sell-media-video-meta > span {
+    overflow-wrap: anywhere;
+  }
+  /* The browser's file control in the template's secondary-button look, as on the top-up proof (top-up-form.css). */
+  .sell-media-video-pick input[type="file"] {
+    font: inherit;
+    font-size: var(--type-body-sm-size, 0.875rem);
+    color: var(--color-paper-11);
+  }
+  .sell-media-video-pick input[type="file"]::file-selector-button {
+    margin-inline-end: var(--spacing-sp-3);
+    padding: 0.5rem 0.875rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-paper-3);
+    color: var(--color-paper-12);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .sell-media-video-pick input[type="file"]::file-selector-button:hover {
+    background: var(--color-paper-4);
+  }
+  .sell-media-video-pick input[type="file"]:focus-visible {
+    outline: 2px solid var(--color-paper-12);
+    outline-offset: 2px;
+    border-radius: var(--radius-control);
   }
   .sell-review {
     display: grid;

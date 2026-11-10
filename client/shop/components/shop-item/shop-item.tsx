@@ -1,7 +1,7 @@
 "use client";
 
 // Reference: design/references/pages/shop-item-id/ (reuses the shop-home pair, owner 2026-11-05) and the gated template items
-// components/item-card, price, modal, review-card, rating, avatar, state-block, loading/skeletons.
+// components/item-card, price, modal, review-card, rating, avatar, state-block, loading/skeletons, media-gallery (E11.3).
 //
 // Item detail: one story column instead of a photo + buy-box split: the photo, the title and price, the pickup plan with the
 // buyer's real balance, what the item is, who sells it and what buyers say, more in the same category, and a buy bar that is
@@ -14,8 +14,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Avatar } from "@/components/avatar/avatar";
 import { Button, ButtonLink } from "@/components/button/button";
 import { Icon } from "@/components/icon/icon";
-import { ItemPhoto } from "@/components/imagery/item-photo";
 import { ItemCard, SaveButton, conditionWord, useSave } from "@/components/item-card/item-card";
+import { MediaGallery, photosOfItem } from "@/components/media-gallery/media-gallery";
 import { ConfirmDialog } from "@/components/modal/modal";
 import { SiteNav } from "@/components/nav/nav";
 import { PriceBreakdown, PriceTag, formatPeso, partsOf } from "@/components/price/price";
@@ -248,8 +248,9 @@ function Detail({
   return (
     <>
       <article className="item-hero" data-item-id={item.id}>
-        <div className="item-photo">
-          <ItemPhoto src={item.imageUrl ?? null} title={item.title} category={item.category} ratio="item" />
+        {/* Phase 5E E11.3: every photo and the optional video, in one gallery the buyer shuffles through. */}
+        <div className="item-photo" data-item-gallery="">
+          <MediaGallery photos={photosOfItem(item)} videoUrl={item.videoUrl} title={item.title} category={item.category} />
         </div>
         <div className="item-head">
           <p className="type-body-sm text-paper-11 item-kicker">
