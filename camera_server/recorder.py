@@ -10,6 +10,10 @@ Phase 5E E4.2 (docs/decisions/locker-openings-and-recordings.md): record a locke
 - WebM (VP8) at 640x480, 10 fps: small, and plays in the admin's browser (an MJPEG AVI does not; measured 2026-11-08: this
   OpenCV build writes VP80/VP90 WebM, not H.264).
 - Everything that touches OpenCV or the clock is injected, so test_recorder.py runs without cameras.
+- Recordings yield to captures (2026-11-11, docs/decisions/camera-identity-by-usb-path.md). Measured on the kiosk PC: with
+  five cameras streaming, the sixth cannot capture at all (no USB bandwidth left), and a capture is evidence (a drop-off or
+  return photo, an admin test). `paused(fn)` makes every recording release its camera, runs fn, and lets them reopen and go
+  on writing the same clip: a gap of a second or two in the recordings instead of a missing photo.
 """
 
 from __future__ import annotations
@@ -44,6 +48,8 @@ class Recording:
     error: Optional[str] = None
     seconds: float = 0.0
     thread: Optional[threading.Thread] = None
+    released: threading.Event = field(default_factory=threading.Event)  # set while it has let go of its camera for a pause
+    pauses: int = 0
 
 
 class Recorder:
@@ -64,6 +70,8 @@ class Recorder:
         self._lock = threading.Lock()
         self._by_camera: dict[int, Recording] = {}
         self._by_opening: dict[str, Recording] = {}
+        self._pause_lock = threading.Lock()  # one pause at a time
+        self._paused = threading.Event()
 
     # ── public ────────────────────────────────────────────────────────────────
 
@@ -105,6 +113,24 @@ class Recorder:
         with self._lock:
             return camera_index in self._by_camera
 
+    def paused(self, fn: Callable[[], object], timeout: float = 3.0):
+        """Run fn() while every recording has released its camera (each waits up to `timeout` s to let go), then resume them."""
+        with self._pause_lock:
+            with self._lock:
+                recs = list(self._by_camera.values())
+            self._paused.set()
+            try:
+                for rec in recs:
+                    if not rec.released.wait(timeout):
+                        logger.warning("Recording %s did not release camera %d in time", rec.opening_id, rec.camera_index)
+                return fn()
+            finally:
+                self._paused.clear()
+
+    def any_recording(self) -> bool:
+        with self._lock:
+            return bool(self._by_camera)
+
     def latest_jpeg(self, camera_index: int, quality: int = 85) -> Optional[str]:
         """The recording camera's last frame as base64 JPEG (a capture during a recording), or None."""
         with self._lock:
@@ -125,6 +151,15 @@ class Recorder:
 
     # ── the recording thread ──────────────────────────────────────────────────
 
+    @staticmethod
+    def _configure(cap) -> None:
+        cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
+        cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
+        cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
+
+    def _paused_wait(self) -> None:
+        time.sleep(0.05)  # real time, not the injected clock: a pause lasts as long as a real capture
+
     def _run(self, rec: Recording, on_started, on_done) -> None:
         cap = writer = None
         began = self._clock()
@@ -133,9 +168,7 @@ class Recorder:
             if cap is None:
                 rec.error = f"Camera {rec.camera_index} could not be opened"
                 return
-            cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
-            cap.set(cv2.CAP_PROP_FRAME_WIDTH, WIDTH)
-            cap.set(cv2.CAP_PROP_FRAME_HEIGHT, HEIGHT)
+            self._configure(cap)
             writer = self._writer_factory(rec.path, cv2.VideoWriter_fourcc(*"VP80"), FPS, (WIDTH, HEIGHT))
             began = self._clock()
             rec.started = True
@@ -145,6 +178,22 @@ class Recorder:
             while not rec.stop.is_set():
                 if self._clock() - began >= rec.max_seconds:
                     break
+                if self._paused.is_set():
+                    cap.release()
+                    cap = None
+                    rec.released.set()
+                    while self._paused.is_set() and not rec.stop.is_set():
+                        self._paused_wait()
+                    rec.released.clear()
+                    rec.pauses += 1
+                    if rec.stop.is_set():
+                        break
+                    cap = self._open_camera(rec.camera_index)
+                    if cap is None:
+                        rec.error = f"Camera {rec.camera_index} could not be reopened after a pause"
+                        break
+                    self._configure(cap)
+                    continue
                 tick = self._clock()
                 ok, frame = cap.read()
                 if not ok or frame is None:

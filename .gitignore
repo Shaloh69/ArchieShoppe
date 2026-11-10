@@ -153,3 +153,7 @@ playwright-report/
 server/uploads/
 # Private documents (student-ID photos, E11.5): never commit, never serve statically
 server/private-media/
+
+# camera_server runtime state on the kiosk PC (which USB port is which camera number), never in git
+camera_server/camera_map.json
+camera_server/camera_map.json.*

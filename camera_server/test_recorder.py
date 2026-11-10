@@ -150,6 +150,79 @@ class RecorderTests(unittest.TestCase):
         self.assertIn("stopped sending frames", done2[0].error)
 
 
+class PauseTests(unittest.TestCase):
+    """2026-11-11: with five cameras streaming the sixth cannot capture (USB bandwidth); recordings let go for a capture."""
+
+    def setUp(self):
+        import tempfile
+
+        self.tmp = tempfile.mkdtemp()
+
+    def _frames(self, r, n, timeout=5):
+        end = time.time() + timeout
+        while r.frames < n and time.time() < end:
+            time.sleep(0.005)
+        self.assertGreaterEqual(r.frames, n)
+
+    def test_recordings_release_their_cameras_for_a_capture_then_go_on_in_the_same_clip(self):
+        opened = []
+
+        def open_camera(idx):
+            cap = FakeCap()
+            opened.append((idx, cap))
+            return cap
+
+        rec = make(open_camera, self.tmp)
+        done = []
+        a = rec.start("op-a", 0, max_seconds=600, on_done=done.append)
+        b = rec.start("op-b", 1, max_seconds=600, on_done=done.append)
+        self._frames(a, 3)
+        self._frames(b, 3)
+
+        def capture():
+            # Every camera that was recording is released while the capture runs.
+            return [(idx, cap.released) for idx, cap in opened]
+
+        seen = rec.paused(capture)
+        self.assertEqual(sorted(seen), [(0, True), (1, True)])
+        before = (a.frames, b.frames)
+        self._frames(a, before[0] + 3)
+        self._frames(b, before[1] + 3)
+        self.assertEqual((a.pauses, b.pauses), (1, 1))
+        self.assertEqual(sorted(idx for idx, _ in opened), [0, 0, 1, 1])  # reopened once each
+        self.assertEqual(len(FakeWriter.instances), 2)  # one clip per recording, kept across the pause
+        rec.stop("op-a")
+        rec.stop("op-b")
+        end = time.time() + 5
+        while len(done) < 2 and time.time() < end:
+            time.sleep(0.01)
+        self.assertEqual(sorted(r.opening_id for r in done), ["op-a", "op-b"])
+        self.assertTrue(all(r.error is None for r in done))
+
+    def test_a_camera_that_will_not_reopen_ends_its_recording_with_the_frames_it_has(self):
+        calls = []
+
+        def open_camera(idx):
+            calls.append(idx)
+            return FakeCap() if len(calls) == 1 else None
+
+        rec = make(open_camera, self.tmp)
+        done = []
+        r = rec.start("op-c", 2, max_seconds=600, on_done=done.append)
+        self._frames(r, 3)
+        self.assertEqual(rec.paused(lambda: "photo"), "photo")
+        end = time.time() + 5
+        while not done and time.time() < end:
+            time.sleep(0.01)
+        self.assertIn("could not be reopened", done[0].error)
+        self.assertGreater(done[0].frames, 0)  # still uploaded by main.py (frames > 0)
+
+    def test_paused_with_nothing_recording_just_runs(self):
+        rec = make(lambda idx: FakeCap(), self.tmp)
+        self.assertEqual(rec.paused(lambda: 42), 42)
+        self.assertFalse(rec.any_recording())
+
+
 class HelperTests(unittest.TestCase):
     def test_http_base(self):
         self.assertEqual(rmod.http_base("ws://localhost:3001"), "http://localhost:3001")

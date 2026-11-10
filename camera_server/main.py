@@ -12,6 +12,15 @@ Flow:
      and sends it back as CAPTURE_RESULT.
   6. Reconnects automatically if the WebSocket drops (Render free-tier sleeps).
 
+Changed 2026-11-11 (live: "The locker camera service is offline" for 13 minutes after an API restart;
+docs/decisions/camera-identity-by-usb-path.md):
+  - WebSocket ping/pong is on (PING_INTERVAL / PING_TIMEOUT). With ping_interval=None and a HEARTBEAT loop that only
+    sends, a half-open socket (the API restarted, a Wi-Fi blip) went unnoticed until Windows gave up on it (WinError 121
+    after ~13 min). Now a missing pong closes it within PING_INTERVAL + PING_TIMEOUT and the reconnect loop takes over.
+  - Cameras are known by USB port (camera_manager.py, camera_map.py). The list is re-read on every connect, before every
+    capture, after a failed one, and every CAMERA_RESCAN_SECONDS while idle (never while recording); when it changes, a
+    new CAMERA_CONNECTED goes out, with the additive `missing` list, so admin /lockers can show a moved or missing camera.
+
 Run via:  start.bat  (or  python main.py  directly)
 """
 
@@ -28,7 +37,9 @@ from websockets.exceptions import ConnectionClosed, WebSocketException
 import os
 
 from camera_manager import CameraManager
-from config import get_ws_url, RECONNECT_DELAY, HEARTBEAT_INTERVAL, WS_URL, CAMERA_WS_SECRET
+from config import (
+    get_ws_url, RECONNECT_DELAY, HEARTBEAT_INTERVAL, WS_URL, CAMERA_WS_SECRET, PING_INTERVAL, PING_TIMEOUT, CAMERA_RESCAN_SECONDS,
+)
 from recorder import MAX_SECONDS, Recorder, http_base, upload_clip
 
 # ── Logging ────────────────────────────────────────────────────────────────────
@@ -45,6 +56,7 @@ recorder: Recorder | None = None
 # The live socket, for reports from recording threads (the session may have reconnected since the recording began).
 current_ws = None
 _shutdown = asyncio.Event()
+CLOSE_TIMEOUT = 5
 
 
 # ── Message handlers ──────────────────────────────────────────────────────────
@@ -107,7 +119,14 @@ async def handle_capture(ws, msg: dict) -> None:
 
     # Off the event loop: a capture opens the camera and reads warm-up frames (~1 s), which
     # would otherwise stall the heartbeat.
+    before = cameras_message()
     image_data = await asyncio.to_thread(camera_manager.capture, camera_index) if camera_manager else None
+    if image_data is None and camera_manager and recorder and recorder.any_recording():
+        # No USB bandwidth left while other cameras record (measured 2026-11-11): they let go for this capture, then resume.
+        logger.info("Capture of camera %d failed while recording: pausing the recordings for it", camera_index)
+        image_data = await asyncio.to_thread(recorder.paused, lambda: camera_manager.capture(camera_index))
+    if camera_manager and cameras_message() != before:  # the capture's own rescan found a moved, missing or new camera
+        await send_cameras(ws)
 
     if image_data is None:
         logger.warning("Capture failed for camera %d", camera_index)
@@ -115,7 +134,7 @@ async def handle_capture(ws, msg: dict) -> None:
             "type": "CAPTURE_ERROR",
             "requestId": request_id,
             "slotId": slot_id,
-            "error": f"Camera {camera_index} not available or frame read failed",
+            "error": capture_error_text(camera_index),
         }))
         return
 
@@ -170,6 +189,26 @@ async def handle_record(ws, msg: dict) -> None:
 
 # ── WebSocket session ─────────────────────────────────────────────────────────
 
+def cameras_message() -> dict:
+    """CAMERA_CONNECTED: `cameras` keeps its meaning (the cameras found now); `missing` is additive (2026-11-11)."""
+    cameras, missing = camera_manager.report() if camera_manager else ([], [])
+    return {"type": "CAMERA_CONNECTED", "cameras": cameras, "missing": missing}
+
+
+async def send_cameras(ws) -> None:
+    await ws.send(json.dumps(cameras_message()))
+
+
+def capture_error_text(camera_index: int) -> str:
+    """What the admin's Test camera shows: a missing or unknown camera says so, instead of a generic read failure."""
+    cameras, missing = camera_manager.report() if camera_manager else ([], [])
+    if any(m["index"] == camera_index for m in missing):
+        return f"Camera {camera_index} is missing: unplugged, or moved to another USB port"
+    if not any(c["index"] == camera_index for c in cameras):
+        return f"There is no camera {camera_index} on the kiosk PC ({len(cameras)} found)"
+    return f"Camera {camera_index} gave no picture: in use by the kiosk screen, or not working"
+
+
 async def run_session() -> None:
     """Single WebSocket session — exits on close; caller reconnects."""
     url = get_ws_url()
@@ -177,9 +216,10 @@ async def run_session() -> None:
 
     async with websockets.connect(
         url,
-        ping_interval=None,   # we manage heartbeats manually
+        ping_interval=PING_INTERVAL,  # a missing pong closes a half-open socket (the API's `ws` answers pings itself)
+        ping_timeout=PING_TIMEOUT,
         open_timeout=20,
-        close_timeout=10,
+        close_timeout=CLOSE_TIMEOUT,  # on a dead link the close frame never comes: worst case PING_INTERVAL + PING_TIMEOUT + this
     ) as ws:
         logger.info("Connected to server")
         global current_ws
@@ -193,10 +233,7 @@ async def run_session() -> None:
         _sessions += 1
 
         # Announce detected cameras
-        await ws.send(json.dumps({
-            "type": "CAMERA_CONNECTED",
-            "cameras": camera_manager.get_camera_list() if camera_manager else [],
-        }))
+        await send_cameras(ws)
 
         # Run message loop + heartbeat concurrently
         async def recv_loop():
@@ -208,12 +245,21 @@ async def run_session() -> None:
                 await asyncio.sleep(HEARTBEAT_INTERVAL)
                 await ws.send(json.dumps({"type": "HEARTBEAT"}))
 
+        async def rescan_loop():
+            # Idle rescan: listing devices opens no camera, but never during a recording all the same.
+            while True:
+                await asyncio.sleep(CAMERA_RESCAN_SECONDS)
+                if camera_manager and not (recorder and recorder.any_recording()):
+                    if await asyncio.to_thread(camera_manager.rescan, False):
+                        await send_cameras(ws)
+
         recv_task = asyncio.create_task(recv_loop())
         hb_task = asyncio.create_task(heartbeat_loop())
+        rescan_task = asyncio.create_task(rescan_loop())
         shutdown_task = asyncio.create_task(_shutdown.wait())
 
         done, pending = await asyncio.wait(
-            [recv_task, hb_task, shutdown_task],
+            [recv_task, hb_task, rescan_task, shutdown_task],
             return_when=asyncio.FIRST_COMPLETED,
         )
 

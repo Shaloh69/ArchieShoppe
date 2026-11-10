@@ -61,7 +61,8 @@ class World:
 
 
 def manager(world):
-    return cm.CameraManager(video_capture=world.capture, sleep=lambda _s: None)
+    # The legacy probe by index (devices cannot be listed): what these tests pinned on 2026-11-08.
+    return cm.CameraManager(video_capture=world.capture, sleep=lambda _s: None, enumerate_devices=lambda: None, map_path=None)
 
 
 class Detection(unittest.TestCase):
@@ -121,7 +122,7 @@ class Capture(unittest.TestCase):
             seen.append(cap)
             return cap
 
-        m = cm.CameraManager(video_capture=capture, sleep=lambda _s: None)
+        m = cm.CameraManager(video_capture=capture, sleep=lambda _s: None, enumerate_devices=lambda: None, map_path=None)
         m.capture(0)
         self.assertEqual(seen[-1].props.get(cv2.CAP_PROP_FOURCC), cv2.VideoWriter_fourcc(*"MJPG"))
 
