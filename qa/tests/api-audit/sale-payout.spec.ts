@@ -91,7 +91,7 @@ test('fee lowered, then the hold expires: the cron pays the listed price and rec
     expect(Number(order.amount)).toBe(270);
     await setFee(api, admin, 0); // before the fix: 270 / 1.00 = 270 to the seller, the fee given away
 
-    await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000) } });
+    await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000), pickedUpAt: new Date(Date.now() - 25 * 3_600_000) } });
     expect(await releaseHoldsOnce()).toBeGreaterThanOrEqual(1);
 
     const row = await db().order.findUnique({ where: { id: order.id }, include: { item: true, events: true } });
@@ -117,7 +117,7 @@ test('the cron and an admin settle the same expired hold at once: the seller is 
   const item = await world.listItem(seller, { title: 'Payout race', price: 120 });
   await world.fund(buyer, 200);
   const order = await world.buy(buyer, item.id);
-  await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000) } });
+  await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000), pickedUpAt: new Date(Date.now() - 25 * 3_600_000) } });
 
   const [cron, ...completes] = await Promise.all([
     releaseHoldsOnce(),

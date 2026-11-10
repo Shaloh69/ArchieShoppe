@@ -20,9 +20,11 @@ export const requestRefundSchema = z.object({
   reasonKind: z.enum(REASON_KINDS).optional(),
 });
 
-function determineRefundPolicy(order: { holdEndsAt: Date; createdAt: Date }) {
+// Phase 5E E11.15: clocked from the pickup (pickedUpAt) when there was one; an order not picked up yet is clocked from the purchase
+// (the buyer can cancel it for free instead, E11.19).
+function determineRefundPolicy(order: { holdEndsAt: Date; createdAt: Date; pickedUpAt?: Date | null }) {
   const now = Date.now();
-  const created = order.createdAt.getTime();
+  const created = (order.pickedUpAt ?? order.createdAt).getTime();
   const hoursElapsed = (now - created) / (1000 * 60 * 60);
 
   if (hoursElapsed < 12) return { policy: 'FULL' as const, buyerRefundPct: 1.0, sellerFeePct: 0.0 };

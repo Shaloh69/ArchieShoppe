@@ -297,6 +297,9 @@ model Item {
   removedReason        String?    @db.VarChar(500)
   removedAt            DateTime?
   removedById          String?
+  // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): its rental ended with the item still in the locker; the locker
+  // stays reserved for the seller to collect. Null = not waiting for collection.
+  awaitingCollectionSince DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
@@ -323,7 +326,11 @@ model Order {
   status       OrderStatus @default(HELD)
   slotId       String
   personalCode String      @unique
+  // When this hold ends. Phase 5E E11.15 (docs/decisions/pickup-clock-and-collection.md): the pickup deadline (purchase + 48 h)
+  // until pickedUpAt is set, then the end of the inspection window (pickedUpAt + 24 h).
   holdEndsAt   DateTime
+  // Phase 5E E11.15: the first BUYER locker opening for this order whose unlock was delivered. Null = not collected yet.
+  pickedUpAt   DateTime?
   // Phase 5E E5: units bought in this order; null = one. amount stays the total paid.
   quantity     Int?
   createdAt    DateTime    @default(now())
@@ -555,6 +562,9 @@ enum NotificationKind {
   // 2026-11-11 (Phase 5E E11.19 / E11.14, docs/decisions/money-returns-audit.md): a buyer cancelled before pickup; a penalty
   // issued to you or decided (paid / waived); the outcome of a stock shortfall you reported.
   ORDER_CANCELLED
+  // Phase 5E E11.15 / E11.22: a purchase waiting at its locker (24 h and 2 h before the deadline); a listing's rental ending.
+  PICKUP_REMINDER
+  RENTAL_ENDING
   PENALTY_ISSUED
   PENALTY_DECIDED
   STOCK_REPORT_DECIDED

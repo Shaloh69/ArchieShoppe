@@ -27,6 +27,7 @@ function withReturnDeadline<T extends { refund?: { requestedAt: Date } | null }>
   };
 }
 import { withoutPersonalCode } from '../utils/personalCode';
+import { notify } from './notificationService';
 import { withoutSellerCode } from '../utils/sellerCode';
 import { assertNotOnHold } from './penaltyService';
 import { deactivatedError } from './accountStatusService';
@@ -37,7 +38,13 @@ export const createOrderSchema = z.object({
   quantity: z.number().int().min(1).max(99).optional(),
 });
 
-const HOLD_HOURS = 24;
+// Phase 5E E11.15 (docs/decisions/pickup-clock-and-collection.md): a purchase waits 48 h at its locker; once picked up, the buyer
+// has 24 h to report a problem before the sale completes and the seller is paid.
+export const PICKUP_WINDOW_HOURS = 48;
+export const INSPECTION_HOURS = 24;
+const HOUR = 60 * 60 * 1000;
+/** Openings that mean the buyer opened the locker for this order: the kiosk code (BUYER) or the ESP keypad (KEYPAD). */
+const PICKUP_ROLES = ['BUYER', 'KEYPAD'] as const;
 
 export async function createOrder(buyerId: string, data: z.infer<typeof createOrderSchema>) {
   // Phase 5E E3: an account on hold cannot buy (docs/decisions/penalties-and-manual-payments.md).
@@ -66,7 +73,7 @@ export async function createOrder(buyerId: string, data: z.infer<typeof createOr
   const basePrice = round2(unit.basePrice * quantity);
   const serviceFee = round2(unit.serviceFee * quantity);
   const totalAmount = round2(unit.totalAmount * quantity);
-  const holdEndsAt = new Date(Date.now() + HOLD_HOURS * 60 * 60 * 1000);
+  const holdEndsAt = new Date(Date.now() + PICKUP_WINDOW_HOURS * HOUR);
 
   let personalCode: string;
   let attempts = 0;
@@ -271,32 +278,111 @@ export async function completeOrder(
  * docs/decisions/money-returns-audit.md.
  */
 export async function cancelByBuyer(orderId: string, buyerId: string) {
-  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { item: true } });
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { buyerId: true, status: true } });
   if (!order) throw Object.assign(new Error('Order not found'), { status: 404 });
   if (order.buyerId !== buyerId) throw Object.assign(new Error('Access denied'), { status: 403 });
   if (order.status !== 'HELD') throw Object.assign(new Error('Only an order waiting for pickup can be cancelled'), { status: 409 });
+  return cancelHeldOrder(orderId, buyerId, 'BUYER');
+}
+
+/**
+ * Cancels a HELD order that was never picked up and pays the buyer back in full, in one transaction: the buyer's own cancel
+ * (E11.19) and the pickup deadline passing (E11.15, by SYSTEM, reason NOT_COLLECTED). Refused once the locker was opened for the
+ * buyer (a BUYER or KEYPAD opening that was delivered).
+ */
+async function cancelHeldOrder(orderId: string, actor: string, by: 'BUYER' | 'SYSTEM') {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, include: { item: true } });
+  if (!order) throw Object.assign(new Error('Order not found'), { status: 404 });
   const amount = order.amount.toNumber();
+  const reason = by === 'BUYER' ? 'BUYER_CANCELLED' : 'NOT_COLLECTED';
 
   await prisma.$transaction(async (tx) => {
-    const opened = await tx.lockerOpening.count({ where: { orderId, role: 'BUYER', delivered: true } });
+    const opened = await tx.lockerOpening.count({ where: { orderId, role: { in: [...PICKUP_ROLES] }, delivered: true } });
     if (opened > 0) {
       throw Object.assign(new Error('The locker was already opened for this order: ask for a refund instead'), { status: 409 });
     }
     // Conditional claim: a pickup, an admin completion or the hold release landing at the same moment wins, and nothing moves.
-    const claimed = await tx.order.updateMany({ where: { id: orderId, status: 'HELD' }, data: { status: 'CANCELLED' } });
+    const claimed = await tx.order.updateMany({ where: { id: orderId, status: 'HELD', pickedUpAt: null }, data: { status: 'CANCELLED' } });
     if (claimed.count === 0) throw Object.assign(new Error('Only an order waiting for pickup can be cancelled'), { status: 409 });
-    await creditWalletInTx(tx, buyerId, amount, 'REFUND', orderId, `Cancelled before pickup: ${order.item.title}`);
+    const why = by === 'BUYER' ? 'Cancelled before pickup' : 'Not picked up in time';
+    await creditWalletInTx(tx, order.buyerId, amount, 'REFUND', orderId, `${why}: ${order.item.title}`);
     const stocked = order.item.stock !== null && order.item.stock !== undefined;
     await tx.item.updateMany({
       where: { id: order.itemId, status: { in: ['PENDING', 'ACTIVE'] } },
       data: { status: 'ACTIVE', ...(stocked ? { stock: { increment: order.quantity ?? 1 } } : {}) },
     });
-    await tx.orderEvent.create({ data: { orderId, event: 'ORDER_CANCELLED', actor: buyerId, metadata: { refunded: amount, by: 'BUYER' } } });
+    await tx.orderEvent.create({ data: { orderId, event: 'ORDER_CANCELLED', actor, metadata: { refunded: amount, by, reason } } });
   });
 
-  await createAuditLog('ORDER', buyerId, orderId, 'ORDER_CANCELLED', { refunded: amount, itemId: order.itemId });
+  await createAuditLog('ORDER', actor, orderId, 'ORDER_CANCELLED', { refunded: amount, itemId: order.itemId, by, reason });
   broadcastToAdmins({ type: 'ORDER_UPDATE', orderId, status: 'CANCELLED' });
-  return { order: withoutPersonalCode(await prisma.order.findUniqueOrThrow({ where: { id: orderId } })), refunded: amount, item: order.item, sellerId: order.sellerId };
+  return {
+    order: withoutPersonalCode(await prisma.order.findUniqueOrThrow({ where: { id: orderId } })),
+    refunded: amount,
+    item: order.item,
+    sellerId: order.sellerId,
+    buyerId: order.buyerId,
+  };
+}
+
+/**
+ * Phase 5E E11.15: the first delivered pickup opening. The order counts as picked up from now, and its hold ends at the end of the
+ * inspection window (pickedUpAt + 24 h) instead of the pickup deadline. Once only (conditional update). True when this call
+ * recorded it.
+ */
+export async function markPickedUp(orderId: string, at: Date = new Date()) {
+  const done = await prisma.order.updateMany({
+    where: { id: orderId, status: 'HELD', pickedUpAt: null },
+    data: { pickedUpAt: at, holdEndsAt: new Date(at.getTime() + INSPECTION_HOURS * HOUR) },
+  });
+  if (done.count === 0) return false;
+  await prisma.orderEvent.create({ data: { orderId, event: 'PICKED_UP', actor: 'KIOSK' } });
+  return true;
+}
+
+/** Phase 5E E11.15: the buyer says all is well ("All good"): the sale completes now instead of at the end of the window. */
+export async function confirmByBuyer(orderId: string, buyerId: string) {
+  const order = await prisma.order.findUnique({ where: { id: orderId }, select: { buyerId: true, status: true, pickedUpAt: true } });
+  if (!order) throw Object.assign(new Error('Order not found'), { status: 404 });
+  if (order.buyerId !== buyerId) throw Object.assign(new Error('Access denied'), { status: 403 });
+  if (order.status !== 'HELD' || !order.pickedUpAt) {
+    throw Object.assign(new Error('Only an order you have picked up and not yet settled can be confirmed'), { status: 409 });
+  }
+  return completeOrder(orderId, buyerId, ['HELD'], { event: 'BUYER_CONFIRMED', description: (t) => `Sale: ${t}` });
+}
+
+/**
+ * Phase 5E E11.15: one reminder each, 24 h and 2 h before the pickup deadline, for a purchase still waiting at its locker
+ * (deduplicated by the order's PICKUP_REMINDER_24H / _2H event). Returns how many were sent.
+ */
+export async function sendPickupReminders(now: Date = new Date()) {
+  let sent = 0;
+  const windows: [number, string][] = [[24, 'PICKUP_REMINDER_24H'], [2, 'PICKUP_REMINDER_2H']];
+  for (const [hours, event] of windows) {
+    const due = await prisma.order.findMany({
+      where: {
+        status: 'HELD',
+        pickedUpAt: null,
+        holdEndsAt: { gt: now, lte: new Date(now.getTime() + hours * HOUR) },
+        events: { none: { event } },
+      },
+      include: { item: { select: { title: true } } },
+    });
+    for (const o of due) {
+      // The event first: a second pass finds it and does not remind twice.
+      await prisma.orderEvent.create({ data: { orderId: o.id, event, actor: 'SYSTEM' } });
+      const by = o.holdEndsAt.toLocaleString('en-PH', { timeZone: 'Asia/Manila', weekday: 'short', hour: 'numeric', minute: '2-digit' });
+      await notify({
+        userId: o.buyerId,
+        kind: 'PICKUP_REMINDER',
+        title: hours === 24 ? 'Your order is waiting at its locker' : 'Last call: pick up your order',
+        body: `${o.item.title} is in locker ${o.slotId}. Pick it up by ${by}, or the order is cancelled and refunded.`,
+        href: '/history',
+      });
+      sent++;
+    }
+  }
+  return sent;
 }
 
 export async function getOrdersByBuyer(buyerId: string, page = 1, limit = 20) {
@@ -462,25 +548,34 @@ export async function releaseExpiredHolds() {
     where: { status: 'HELD', holdEndsAt: { lt: now } },
     include: { item: true },
   });
-
   // Each expired hold settles through completeOrder (fixed 2026-10-31): it used to update the
   // order unconditionally (an admin completing it at the same moment paid the seller twice),
   // paid from the fee rate of the moment, and wrote no COMMISSION row, so /money's books
   // check lost every auto-released sale's commission. A hold someone else settled first is
   // skipped, not counted.
+  // Phase 5E E11.15: only a PICKED-UP order completes (its inspection window ended). One never picked up by its deadline is
+  // cancelled and the buyer paid back in full, like a locker parcel returned to its sender.
   let released = 0;
   for (const order of expired) {
     try {
-      await completeOrder(order.id, 'SYSTEM', ['HELD'], {
-        event: 'HOLD_EXPIRED_AUTO_COMPLETE',
-        description: (title) => `Auto-release: ${title}`,
-        source: 'CRON',
-      });
+      if (order.pickedUpAt) {
+        await completeOrder(order.id, 'SYSTEM', ['HELD'], {
+          event: 'HOLD_EXPIRED_AUTO_COMPLETE',
+          description: (title) => `Auto-release: ${title}`,
+          source: 'CRON',
+        });
+      } else {
+        const r = await cancelHeldOrder(order.id, 'SYSTEM', 'SYSTEM');
+        await notify({ userId: r.buyerId, kind: 'ORDER_CANCELLED', title: 'Your order was cancelled: not picked up in time',
+          body: `₱${r.refunded.toFixed(2)} for ${r.item.title} is back in your wallet.`, href: '/history' });
+        await notify({ userId: r.sellerId, kind: 'ORDER_CANCELLED', title: 'A buyer did not pick up',
+          body: `${r.item.title} is back on sale in its locker. Nothing was paid out for this order.`, href: '/listings' });
+      }
       released++;
     } catch (err) {
-      if ((err as { status?: number }).status !== 400) throw err;
+      const status = (err as { status?: number }).status;
+      if (status !== 400 && status !== 409) throw err;
     }
   }
-
   return released;
 }

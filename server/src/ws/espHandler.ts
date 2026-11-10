@@ -1,3 +1,4 @@
+import { markPickedUp } from '../services/orderService';
 import { TaggedWebSocket, espConnections, espHealth } from './wsState';
 import { recordOpening } from '../services/openingService';
 import { prisma } from '../config/db';
@@ -77,6 +78,7 @@ export async function handleEspMessage(ws: TaggedWebSocket, msg: EspMessage): Pr
       if (order) {
         ws.send(JSON.stringify({ type: 'UNLOCK_SLOT', slotId }));
         await recordOpening({ slotId, role: 'KEYPAD', userId: order.buyerId, orderId: order.id, itemId: order.itemId, delivered: true });
+        await markPickedUp(order.id); // Phase 5E E11.15
         await prisma.lockerEvent.create({
           data: {
             slotId,

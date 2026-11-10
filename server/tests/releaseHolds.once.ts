@@ -13,14 +13,16 @@ import dotenv from 'dotenv';
 dotenv.config({ path: path.resolve(__dirname, '../.env') });
 
 import { prisma } from '../src/config/db';
-import { releaseExpiredHolds } from '../src/services/orderService';
+import { releaseExpiredHolds, sendPickupReminders } from '../src/services/orderService';
 
 const LOCAL_DB_HOSTS = ['localhost', '127.0.0.1', 'host.docker.internal', 'mysql'];
 
 (async () => {
   const host = new URL(process.env.DATABASE_URL ?? 'mysql://none').hostname;
   if (!LOCAL_DB_HOSTS.includes(host)) throw new Error(`refusing a non-local database (${host}): CLAUDE.md §2`);
+  const reminded = await sendPickupReminders();
   const released = await releaseExpiredHolds();
+  console.log(`reminded=${reminded}`);
   console.log(`released=${released}`);
   await prisma.$disconnect();
 })().catch(async (err) => {

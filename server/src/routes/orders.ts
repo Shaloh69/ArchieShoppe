@@ -35,6 +35,8 @@ router.post('/verify-personal-code', async (req, res: Response) => {
       itemId: order.itemId,
       delivered: unlocked,
     });
+    // Phase 5E E11.15: the first delivered pickup starts the inspection window (holdEndsAt = now + 24 h).
+    if (unlocked && order.status === 'HELD') await orderService.markPickedUp(order.id);
   }
   // Additive (2026-11-08): on a return, what the buyer gets back, so the kiosk /return screen can say it.
   const refund =
@@ -162,6 +164,12 @@ router.post('/:id/cancel', authenticate, async (req: AuthRequest, res: Response)
   await notify({ userId: result.sellerId, kind: 'ORDER_CANCELLED', title: 'A buyer cancelled before pickup',
     body: `${result.item.title} is back on sale in its locker. Nothing was paid out for this order.`, href: '/listings' });
   res.json({ order: result.order, refunded: result.refunded });
+});
+
+// Phase 5E E11.15: the buyer confirms all is well after the pickup; the sale completes now.
+router.post('/:id/confirm', authenticate, async (req: AuthRequest, res: Response) => {
+  const order = await orderService.confirmByBuyer(req.params.id, req.user!.userId);
+  res.json({ order });
 });
 
 router.post('/:id/complete', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

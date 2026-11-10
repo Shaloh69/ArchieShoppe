@@ -120,7 +120,9 @@ async function main(): Promise<void> {
       status: 'HELD',
       slotId,
       personalCode: `IT${Date.now().toString(36).toUpperCase().slice(-4)}`,
-      // Fast-forward: the hold expired an hour ago.
+      // Fast-forward: picked up 25 h ago, so its inspection window ended an hour ago (Phase 5E E11.15: only a picked-up order
+      // completes at the end of its hold; one never picked up is cancelled and refunded, qa/tests/api-audit/pickup-clock.spec.ts).
+      pickedUpAt: new Date(Date.now() - 25 * 3600_000),
       holdEndsAt: new Date(Date.now() - 3600_000),
     },
   });
