@@ -32,6 +32,7 @@ export function MarketplaceQueue() {
     { label: "GCash proofs", value: q.proofs, href: "/payment-proofs", sub: "Waiting to be checked" },
     { label: "Stock reports", value: q.stockReports, href: "/stock", sub: "Shortfalls to resolve" },
     { label: "Chat reports", value: q.chatReports, href: "/chat-moderation", sub: "Messages to review" },
+    { label: "Student IDs", value: q.verifications, href: "/verification", sub: "Waiting to be checked" },
   ];
 
   return (
@@ -39,7 +40,7 @@ export function MarketplaceQueue() {
       <h2 id="queue-title" className="text-sm font-semibold uppercase tracking-wide text-text-3">
         Waiting on you
       </h2>
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-5">
+      <div className="grid gap-4 md:grid-cols-3 xl:grid-cols-6">
         {tiles.map((t) => (
           <NextLink key={t.href} href={t.href} className="block rounded-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" data-queue={t.href.slice(1)}>
             <Card className="h-full border border-border-subtle bg-surface-bg-2 shadow-sm transition-shadow hover:shadow-md">

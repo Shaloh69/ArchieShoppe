@@ -62,4 +62,29 @@
     display: flex;
     justify-content: flex-start;
   }
+  /* Phase 5E E11.5: student verification. The same raised card as .profile-seller; its state shows as the status pill's tone on a
+     left edge (the template's tones, no new colours). */
+  .profile-verify {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-5);
+    border-radius: var(--radius-card);
+    border-inline-start: 4px solid var(--verify-edge, var(--color-paper-6));
+  }
+  .profile-verify[data-tone="positive"] { --verify-edge: var(--color-positive-9); }
+  .profile-verify[data-tone="caution"] { --verify-edge: var(--color-caution-9); }
+  .profile-verify[data-tone="critical"] { --verify-edge: var(--color-critical-9); }
+  .profile-verify-problem {
+    margin: 0;
+    color: var(--color-critical-11);
+  }
+  .profile-verify-reason {
+    margin: 0;
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-control, 0.5rem);
+    background: var(--color-critical-3);
+    color: var(--color-critical-11);
+  }
 }

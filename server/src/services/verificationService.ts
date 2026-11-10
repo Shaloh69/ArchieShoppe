@@ -193,7 +193,7 @@ export async function decide(requestId: string, adminId: string, input: z.infer<
     kind: 'VERIFICATION_DECIDED',
     title: input.approved ? 'Your account is verified' : 'We could not verify your account',
     body: input.approved
-      ? 'An admin checked your student ID. Buyers now see your account as verified.'
+      ? 'An admin checked your student ID. Your account is now a verified student account.'
       : `${input.reason} You can send a new photo from your profile.`,
     href: '/profile',
   });

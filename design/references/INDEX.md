@@ -124,7 +124,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | listings | /listings | `pages/shop-listings/` | [x] | [x] | [x] | [x] |
 | history | /history | `pages/shop-history/` | [x] | [x] | [x] | [x] |
 | wallet | /wallet | `pages/shop-wallet/` | [x] | [x] | [x] | [x] |
-| profile | /profile | `pages/shop-profile/` | [x] | [x] | [x] | [x] |
+| profile | /profile (E11.5: student verification card added; re-gate owed) | `pages/shop-profile/` | [x] | [x] | [x] | [ ] |
 | refunds-new | /refunds/new | `pages/shop-refunds-new/` | [x] | [x] | [x] | [x] |
 | error | error boundary | `pages/shop-error/` | [x] | [x] | [x] | [x] |
 | not-found | 404 | `pages/shop-not-found/` | [x] | [x] | [x] | [x] |
@@ -260,6 +260,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | stock | NEW /stock: stock shortfall reports with the openings since the last count; resolve, charge (Phase 5E E5.4; /api/stock/reports) | `pages/admin-stock/` | [x] | [x] | [x] | [x] |
 | payment-proofs | NEW /payment-proofs: GCash proofs for top-ups and penalties (accept once, reject with a reason, duplicate references flagged) and the platform's GCash QR (Phase 5E E6.3; /api/payments) | `pages/admin-payment-proofs/` | [x] | [x] | [x] | [x] |
 | chat-moderation | NEW /chat-moderation: reported chat messages (open/done), the thread around one, hide, dismiss, mute/unmute the sender (Phase 5E E7.3; /api/chat/admin/*) | `pages/admin-chat-moderation/` | [x] | [x] | [x] | [x] |
+| verification | NEW /verification "Student IDs": student-ID photos (private) to approve or refuse with a reason the student reads (Phase 5E E11.5; /api/verification) | `pages/admin-verification/` | [x] | [x] | [ ] | [ ] |
 
 # kiosk (its own items, and every kiosk page)
 

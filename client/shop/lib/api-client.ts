@@ -931,3 +931,37 @@ export const chatApi = {
   block: (userId: string) => apiFetch<unknown>("/api/chat/blocks", { method: "POST", body: JSON.stringify({ userId }) }),
   unblock: (userId: string) => apiFetch<unknown>(`/api/chat/blocks/${userId}`, { method: "DELETE" }),
 };
+
+// ─── Account verification (Phase 5E E11.5, docs/decisions/account-verification.md) ─────────────────────────────────────────────
+
+/**
+ * A private file (the student-ID photo): fetched with the access token, which an <img src> cannot send, and refreshed once on a
+ * 401. The caller shows it through URL.createObjectURL and revokes it when done.
+ */
+export async function fetchPrivateBlob(path: string): Promise<Blob> {
+  const go = () =>
+    fetchWithTimeout(`${BASE}${path}`, { headers: _accessToken ? { Authorization: `Bearer ${_accessToken}` } : {}, credentials: "include" }, DEFAULT_TIMEOUT_MS);
+  let res = await go();
+  if (res.status === 401 && (await silentRefresh())) res = await go();
+  if (!res.ok) throw Object.assign(new Error(res.status === 404 ? "The photo is no longer stored" : "The photo did not load"), { status: res.status });
+  return res.blob();
+}
+
+export type VerificationStatus = "PENDING" | "APPROVED" | "REFUSED";
+
+export interface VerificationRequestView {
+  id: string;
+  status: VerificationStatus;
+  /** The admin's, when refused. */
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  /** /api/verification/<id>/photo: private, fetch it with fetchPrivateBlob. */
+  photoUrl: string;
+}
+
+export const verificationApi = {
+  mine: () => apiFetch<{ isVerified: boolean; request: VerificationRequestView | null }>("/api/verification/mine"),
+  /** multipart `photo` */
+  submit: (form: FormData) => apiFetch<{ request: VerificationRequestView }>("/api/verification", { method: "POST", body: form }),
+};

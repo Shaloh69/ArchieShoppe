@@ -1,0 +1,19 @@
+{
+  "app": "admin",
+  "target": "/verification?status=APPROVED",
+  "waitFor": "[data-verification=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-payment-proofs",
+    "pages/admin-stock",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

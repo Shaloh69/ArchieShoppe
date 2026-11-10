@@ -84,4 +84,39 @@ test.describe('profile', () => {
     await page.goto(PROFILE, { waitUntil: 'load', timeout: 60_000 });
     await ready(page, 'signed-out');
   });
+
+  // Phase 5E E11.5 (docs/decisions/account-verification.md): the student-ID card, through the real API, DB and an admin's decision.
+  test('verification: send a photo, read the refusal, send again, then verified', async ({ page, api, buyer, world }) => {
+    const admin = await world.asAdmin();
+    await loginUI(page, buyer);
+    await page.goto(PROFILE, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-profile-verify]')).toHaveAttribute('data-profile-verify', 'none');
+    // A file that is not a photo is refused on the page, with nothing sent.
+    await page.locator('[data-profile-verify-input]').setInputFiles({ name: 'id.pdf', mimeType: 'application/pdf', buffer: Buffer.from('%PDF-1.4') });
+    await expect(page.locator('[data-profile-verify-problem]')).toContainText('Not a photo we can read');
+    expect(await db().verificationRequest.count({ where: { userId: buyer.id } })).toBe(0);
+
+    await page.locator('[data-profile-verify-input]').setInputFiles({ name: 'id.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('[data-profile-verify]')).toHaveAttribute('data-profile-verify', 'pending', { timeout: 20_000 });
+    const first = await db().verificationRequest.findFirstOrThrow({ where: { userId: buyer.id } });
+    expect(first.status).toBe('PENDING');
+
+    const reason = 'The photo is cut off: send the whole card.';
+    expect((await api.post(`/api/verification/admin/${first.id}/decide`, { headers: admin, data: { approved: false, reason } })).status()).toBe(200);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('[data-profile-verify]')).toHaveAttribute('data-profile-verify', 'refused');
+    await expect(page.locator('[data-profile-verify-reason]')).toHaveText(reason);
+
+    await page.locator('[data-profile-verify-input]').setInputFiles({ name: 'id2.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('[data-profile-verify]')).toHaveAttribute('data-profile-verify', 'pending', { timeout: 20_000 });
+    const second = await db().verificationRequest.findFirstOrThrow({ where: { userId: buyer.id, status: 'PENDING' } });
+    expect((await api.post(`/api/verification/admin/${second.id}/decide`, { headers: admin, data: { approved: true } })).status()).toBe(200);
+    await page.reload();
+    await ready(page);
+    await expect(page.locator('[data-profile-verify]')).toHaveAttribute('data-profile-verify', 'verified');
+    await expect(page.locator('[data-profile-verify-send]')).toHaveCount(0);
+    expect((await db().user.findUnique({ where: { id: buyer.id } })).isVerified).toBe(true);
+  });
 });

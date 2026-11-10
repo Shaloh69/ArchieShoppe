@@ -4,7 +4,7 @@
 // components/avatar, form-layout, text-field, modal, status-pill, state-block, loading/skeletons.
 //
 // Profile: who you are (photo, name, email, role, member since), the shop in your numbers (wallet, orders, listings), one form for
-// your name, photo and password, the seller switch for buyer accounts, and log out. Every change is read back from the API.
+// your name, photo and password, the student-ID verification (E11.5, verify-section.tsx), the seller switch for buyer accounts, and log out. Every change is read back from the API.
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -22,6 +22,8 @@ import { PasswordField, TextField } from "@/components/text-field/text-field";
 import { showToast } from "@/components/toast/toast";
 import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, ordersApi, usersApi } from "@/lib/api-client";
+
+import { VerifySection, useVerification } from "./verify-section";
 
 import "./shop-profile.css";
 
@@ -53,6 +55,7 @@ export function ShopProfile() {
   const { user, loading, refreshUser, logout } = useAuth();
   const router = useRouter();
   const counts = useCounts(!!user, user?.role !== "BUYER");
+  const verify = useVerification(!!user);
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FormErrorItem[]>([]);
@@ -67,7 +70,8 @@ export function ShopProfile() {
     if (user) setName(user.fullName);
   }, [user?.id, user?.fullName]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const gate = loading ? "loading" : user ? "ready" : "signed-out";
+  // Ready once the student verification (E11.5) has answered too: it is part of the page, not a late arrival.
+  const gate = loading ? "loading" : user ? (verify.state.kind === "loading" ? "loading" : "ready") : "signed-out";
 
   const save = async () => {
     setRefusal("");
@@ -131,7 +135,7 @@ export function ShopProfile() {
     <div className="profile" data-profile-ready={gate}>
       <SiteNav />
       <main className="profile-main" id="main">
-        {gate === "loading" && (
+        {loading && (
           <SkeletonGroup label="Loading your profile" className="profile-skeleton">
             <Bone w="100%" h="7rem" />
             <Bone w="100%" h="5rem" />
@@ -179,6 +183,8 @@ export function ShopProfile() {
                 </Link>
               )}
             </section>
+
+            <VerifySection verify={verify} />
 
             <FormLayout
               onSubmit={(e) => {

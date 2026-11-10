@@ -17,7 +17,15 @@ test('the counts follow the real rows', async ({ api, buyer, seller, world }) =>
   const admin = await world.asAdmin();
   const read = async () => (await (await api.get('/api/reports/queue', { headers: admin })).json()).queue;
   const before = await read();
-  expect(Object.keys(before).sort()).toEqual(['chatReports', 'penaltiesOwed', 'penaltiesOwedAmount', 'proofs', 'returns', 'stockReports']);
+  expect(Object.keys(before).sort()).toEqual(['chatReports', 'penaltiesOwed', 'penaltiesOwedAmount', 'proofs', 'returns', 'stockReports', 'verifications']);
+
+  // E11.5: a student-ID photo waiting adds one; deciding it takes it away.
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  const sent = await api.post('/api/verification', { headers: buyer.headers, multipart: { photo: { name: 'id.png', mimeType: 'image/png', buffer: png } } });
+  expect(sent.status(), await sent.text()).toBe(201);
+  expect((await read()).verifications).toBe(before.verifications + 1);
+  expect((await api.post(`/api/verification/admin/${(await sent.json()).request.id}/decide`, { headers: admin, data: { approved: true } })).status()).toBe(200);
+  expect((await read()).verifications).toBe(before.verifications);
 
   // A chat report adds one; dismissing it takes it away.
   const item = await world.listItem(seller, { title: 'Queue fixture lamp' });

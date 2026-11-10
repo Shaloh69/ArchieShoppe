@@ -940,7 +940,7 @@ export const reportsApi = {
 
   /** Phase 5E E8.1: what waits on an admin across the marketplace pages (GET /api/reports/queue). */
   queue: () =>
-    apiFetch<{ queue: { returns: number; penaltiesOwed: number; penaltiesOwedAmount: number; proofs: number; stockReports: number; chatReports: number } }>(
+    apiFetch<{ queue: { returns: number; penaltiesOwed: number; penaltiesOwedAmount: number; proofs: number; stockReports: number; chatReports: number; verifications: number } }>(
       "/api/reports/queue",
     ),
 
@@ -1295,4 +1295,55 @@ export const chatAdminApi = {
   mute: (userId: string, hours: number) =>
     apiFetch<{ chatMutedUntil: string }>(`/api/chat/admin/users/${userId}/mute`, { method: "POST", body: JSON.stringify({ hours }) }),
   unmute: (userId: string) => apiFetch<unknown>(`/api/chat/admin/users/${userId}/unmute`, { method: "POST" }),
+};
+
+// ─── Student-ID verification (Phase 5E E11.5, docs/decisions/account-verification.md) ──────────────────────────────────────────
+
+/**
+ * A private file (a student-ID photo): fetched with the access token, which an <img src> cannot send, refreshed once on a 401.
+ * The caller shows it through URL.createObjectURL and revokes it when done.
+ */
+export async function fetchPrivateBlob(path: string): Promise<Blob> {
+  const go = () =>
+    fetchWithTimeout(`${BASE}${path}`, { headers: _accessToken ? { Authorization: `Bearer ${_accessToken}` } : {}, credentials: "include" }, DEFAULT_TIMEOUT_MS);
+  let res = await go();
+  if (res.status === 401 && (await silentRefresh())) res = await go();
+  if (!res.ok) throw Object.assign(new Error(res.status === 404 ? "The photo is no longer stored" : "The photo did not load"), { status: res.status });
+  return res.blob();
+}
+
+export type VerificationStatus = "PENDING" | "APPROVED" | "REFUSED";
+
+export interface VerificationRequestRow {
+  id: string;
+  status: VerificationStatus;
+  reason: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  /** /api/verification/<id>/photo: private, fetch it with fetchPrivateBlob. */
+  photoUrl: string;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: string;
+    isVerified: boolean;
+    createdAt: string;
+    deactivated: boolean;
+    listings: number;
+    orders: number;
+  };
+}
+
+export const verificationApi = {
+  queue: (params: { status: VerificationStatus; limit?: number }) =>
+    apiFetch<{ total: number; page: number; requests: VerificationRequestRow[] }>(
+      `/api/verification/admin?${new URLSearchParams({ status: params.status, limit: String(params.limit ?? 50) })}`,
+    ),
+  decide: (id: string, body: { approved: true } | { approved: false; reason: string }) =>
+    apiFetch<{ request: Omit<VerificationRequestRow, "user" | "decidedBy"> }>(`/api/verification/admin/${id}/decide`, {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
 };

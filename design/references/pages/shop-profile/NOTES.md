@@ -38,6 +38,15 @@ field errors (summary with links); API refusal in the form; photo uploading; con
 account; a new name is saved (DB row) and shown; a short password is refused with nothing sent and a valid one changes the real
 login; a photo upload sets `avatarUrl`; a buyer becomes a seller (role in the DB) and the offer goes away; Log out ends the session.
 
+**Phase 5E E11.5 (2026-11-10), the student verification card** (`components/shop-profile/verify-section.tsx`,
+docs/decisions/account-verification.md): a raised card in this page's own look (as "Sell your own things"), between the numbers and
+the form, its state shown by the template's status tones on a 4px left edge: not sent ("Send a photo of your ID"), waiting
+(caution), refused (critical: the admin's reason quoted, "Send a new photo"), verified (positive, with the date). The page's
+`data-profile-ready` now also waits for `GET /api/verification/mine`. Copy never claims buyers see a badge (they do not). Works 8th
+test: a non-image is refused on the page with nothing sent; a PNG makes a PENDING row; an admin's refusal shows its reason; sent
+again and approved, the card says verified and `isVerified` is true. Visual: the buyer/seller captures now show the verified card
+(frozen), plus `shop-profile-verify-{none,pending,refused}`.
+
 ## Rebuilt, not restyled (CLAUDE.md §1.2)
 
 - Before: `review/before-390x844.png`, `before-768x1024.png`, `before-1440x900.png`.

@@ -19,12 +19,14 @@ router.use(analyticsRoutes);
  * overview's queue row and the sidebar: returns to decide, penalties owed, GCash proofs to check, stock shortfalls, chat reports.
  */
 router.get('/queue', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
-  const [returns, owed, proofs, stock, chat] = await Promise.all([
+  const [returns, owed, proofs, stock, chat, verifications] = await Promise.all([
     prisma.refund.count({ where: { status: { in: ['REQUESTED', 'PROCESSING'] } } }),
     prisma.penalty.aggregate({ where: { status: 'OPEN' }, _count: true, _sum: { amount: true } }),
     prisma.paymentProof.count({ where: { status: 'SUBMITTED' } }),
     prisma.stockCount.count({ where: { status: 'OPEN' } }),
     prisma.chatMessage.count({ where: { reportedAt: { not: null }, reportDismissedAt: null, hiddenAt: null } }),
+    // E11.5 (additive field): student-ID photos waiting, as the /verification queue counts them.
+    prisma.verificationRequest.count({ where: { status: 'PENDING', user: { deletedAt: null } } }),
   ]);
   res.json({
     queue: {
@@ -34,6 +36,7 @@ router.get('/queue', authenticate, adminOnly, async (_req: AuthRequest, res: Res
       proofs,
       stockReports: stock,
       chatReports: chat,
+      verifications,
     },
   });
 });

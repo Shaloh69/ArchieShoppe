@@ -64,6 +64,10 @@ test.describe('shop — buyer routes', () => {
     // The rebuilt profile (pages/shop-profile), with a frozen wallet and the frozen purchase count.
     await frozenWallet(page);
     await withState(page, 'shop/pages/profile', 'populated', { '/api/orders/my/purchases?limit=1': 'purchases' });
+    // E11.5: the verification card, frozen as verified (the demo buyer is seeded verified).
+    await page.route((u: URL) => u.pathname === '/api/verification/mine', (r) =>
+      r.fulfill({ json: { isVerified: true, request: { id: 'vr-frozen', status: 'APPROVED', reason: null, createdAt: '2026-11-03T02:00:00.000Z', decidedAt: '2026-11-04T03:00:00.000Z', photoUrl: '/api/verification/vr-frozen/photo' } } }),
+    );
     await expectRouteScreenshot(page, '/profile', 'shop-profile.png');
   });
 });
