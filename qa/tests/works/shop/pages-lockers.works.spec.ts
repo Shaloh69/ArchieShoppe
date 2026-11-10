@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { db, expect, loginUI, test } from '../_works';
+import { withPhotos } from '../../_listing-media';
 
 /**
  * pages/shop-lockers works check (design/references/pages/shop-lockers/NOTES.md), Phase 5E E2.3, against the real local API and
@@ -63,7 +64,7 @@ test('rent, renew and end a locker; the money and rows are the API\'s', async ({
   // A live listing in it: End is disabled and says why.
   const made = await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title: 'Lockers works listing', category: 'Books', condition: 'GOOD', price: 80, description: 'Listed in a rented locker by the lockers works spec.', lockerSubscriptionId: sub.id }) },
+    multipart: withPhotos({ data: JSON.stringify({ title: 'Lockers works listing', category: 'Books', condition: 'GOOD', price: 80, description: 'Listed in a rented locker by the lockers works spec.', lockerSubscriptionId: sub.id }) }),
   });
   expect(made.status(), await made.text()).toBe(201);
   const item = (await made.json()).item;

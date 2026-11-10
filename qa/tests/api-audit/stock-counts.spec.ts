@@ -1,4 +1,5 @@
 import { db, expect, test } from '../works/_works';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Phase 5E E5.2 stock counts, restock and shortfall reports (docs/decisions/locker-stock.md), against the real API and DB.
@@ -19,7 +20,7 @@ async function stocked(api: any, world: any, seller: any, stock: number, price =
   await world.fund(seller, Number(plan.price));
   const res = await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title: `Counted packs x${stock}`, category: 'Tech', condition: 'NEW', price, description: 'Identical packs counted at the locker.', subscriptionPlanId: plan.id, stock }) },
+    multipart: withPhotos({ data: JSON.stringify({ title: `Counted packs x${stock}`, category: 'Tech', condition: 'NEW', price, description: 'Identical packs counted at the locker.', subscriptionPlanId: plan.id, stock }) }),
   });
   const item = (await res.json()).item;
   await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });

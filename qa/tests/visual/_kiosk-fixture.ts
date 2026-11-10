@@ -1,4 +1,5 @@
 /**
+import { appendPhotos } from '../_listing-media';
  * Real, disposable fixtures for the kiosk's deep multi-step screens
  * (/buy/browse, /buy/item/[id], /buy/confirm, /buy/success, /sell/slot, /sell/place) —
  * these can't be reached by a bare `page.goto`, the kiosk only gets there via a real
@@ -137,6 +138,7 @@ export async function createKioskBuyFixture(): Promise<KioskBuyFixture> {
       subscriptionPlanId: plan.id,
     }),
   );
+  appendPhotos(form); // Phase 5E E11.3: a listing needs at least 3 photos
   const itemRes = await fetch(`${API_URL}/api/items`, { method: 'POST', headers: seller.auth, body: form });
   const itemBody = await itemRes.json();
   if (!itemBody.item) {
@@ -186,6 +188,7 @@ export async function createKioskSellFixture(): Promise<KioskSellFixture> {
       subscriptionPlanId: plan.id,
     }),
   );
+  appendPhotos(form); // Phase 5E E11.3: a listing needs at least 3 photos
   const itemRes = await fetch(`${API_URL}/api/items`, { method: 'POST', headers: seller.auth, body: form });
   const itemBody = await itemRes.json();
   if (!itemBody.item) {

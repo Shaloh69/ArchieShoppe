@@ -3,7 +3,24 @@
 Owner request, 2026-11-07: "Also change Photos, also add a video in the Main View of the Listings. They will shuffle through the
 images. Images should be mandatory, at least 3. Video is only optional."
 
-Status: PLANNED, not started. First item of the next session (see docs/PROGRESS.md, Session 8 line).
+Status: API BUILT AND TESTED 2026-11-10 (session 16); shop sell form, gallery, item page and kiosk item screen in progress.
+
+## As built (2026-11-10)
+
+- Migration `20261110160000_listing_media`: `items.imageUrls JSON NULL`, `items.videoUrl VARCHAR(191) NULL`; backfill
+  `imageUrls = [imageUrl]`. `imageUrl` stays and is always the first photo, so every older reader (admin, receipts, cards) works.
+- `POST /api/items` (server/src/services/listingMediaService.ts): repeated `images` fields (the legacy single `image` counts as the
+  first photo), optional `video`. Checked in this order, so a refusal stores no file and charges nothing: role (403), fields (400
+  with fieldErrors, unchanged), photos: fewer than 3 = 400 "Add at least 3 photos of the item (N added)", more than 8 = 400, a
+  non-photo = 400 "Listing photos must be jpg, png or webp", a photo over MAX_FILE_SIZE_MB = 400, a video not mp4/webm/mov = 400,
+  a video over 50 MB = 413 (multer's limit). Then the service (hold, slot, debit) exactly as before.
+- GET responses carry `imageUrls` and `videoUrl` (additive).
+- Tests: `qa/tests/api-audit/listing-media.spec.ts` (5 cases: 0/2/1-legacy refused with nothing charged or stored; 3 photos in
+  order and served back byte for byte; 8 photos + a video served as video/mp4; 9 / a PDF / a wrong video type / an 11 MB photo
+  refused with nothing charged; 401 / 403). Every test that lists an item now goes through `qa/tests/_listing-media.ts`
+  (`withPhotos`, `appendPhotos`: three generated PNG swatches). Full API audit: all pass (388 tunneled; item-edit,
+  lockers-camera-test and stock 14/14 on the server: tunneled runs from the dev PC see the server's clock about a second behind,
+  which trips `createdAt >= since` audit lookups; run audit-row specs with `npm run on-server`).
 
 ## What exists today (measured 2026-11-07)
 

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appendPhotos } from './_listing-media';
 
 /**
  * Real browser, real clicks, real API — the kiosk `/sell/*` flow, including the camera
@@ -94,6 +95,7 @@ test('kiosk /sell: real seller code on the alphanumeric keypad, real unlock, rea
       subscriptionPlanId: cheapest.id,
     }),
   );
+  appendPhotos(itemForm); // Phase 5E E11.3: a listing needs at least 3 photos
   const itemRes = await fetch(`${API_URL}/api/items`, { method: 'POST', headers: sellerAuth, body: itemForm });
   const { item } = await itemRes.json();
   cleanupItemId = item.id;

@@ -7,6 +7,7 @@ import {
   cheapestPlan,
   fundWallet,
 } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * POST /api/lockers/:slotId/kiosk-capture — new endpoint (Phase 2, 2026-09-25), built
@@ -43,7 +44,7 @@ test.describe('API audit — lockers/:slotId/kiosk-capture (unauthenticated kios
 
     const created = await request.post(`${API_URL}/api/items`, {
       headers: sellerHeaders,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'kiosk-capture audit item',
           description: 'Created by lockers-kiosk-capture.spec.ts.',
@@ -52,7 +53,7 @@ test.describe('API audit — lockers/:slotId/kiosk-capture (unauthenticated kios
           condition: 'GOOD',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     expect(created.status()).toBe(201);
     const { item } = await created.json();
@@ -97,7 +98,7 @@ test.describe('API audit — lockers/:slotId/kiosk-capture (unauthenticated kios
 
     const created = await request.post(`${API_URL}/api/items`, {
       headers: sellerHeaders,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'kiosk-capture return audit item',
           description: 'Created by lockers-kiosk-capture.spec.ts.',
@@ -106,7 +107,7 @@ test.describe('API audit — lockers/:slotId/kiosk-capture (unauthenticated kios
           condition: 'FAIR',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     const { item } = await created.json();
     createdItemIds.push(item.id);

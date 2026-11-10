@@ -1,4 +1,5 @@
 import { db, expect, register, test } from '../works/_works';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Phase 5E E2 locker subscriptions (docs/decisions/locker-subscriptions.md), against the real API and DB.
@@ -25,16 +26,17 @@ async function plan(api: any) {
 }
 
 /** The listing form as the shop posts it: multipart with the fields in `data`. */
-const listingForm = (title: string, extra: Record<string, string> = {}) => ({
-  data: JSON.stringify({
-    title,
-    category: 'Books',
-    condition: 'GOOD',
-    price: 120,
-    description: 'A works fixture listing for the subscriptions test.',
-    ...extra,
-  }),
-});
+const listingForm = (title: string, extra: Record<string, string> = {}) =>
+  withPhotos({
+    data: JSON.stringify({
+      title,
+      category: 'Books',
+      condition: 'GOOD',
+      price: 120,
+      description: 'A works fixture listing for the subscriptions test.',
+      ...extra,
+    }),
+  });
 
 const debits = (userId: string) => db().walletTransaction.count({ where: { userId, type: 'SLOT_RENTAL' } });
 

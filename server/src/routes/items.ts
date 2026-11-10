@@ -3,7 +3,7 @@ import * as stockService from '../services/stockService';
 import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
-import { upload, saveItemImage } from '../utils/upload';
+import { listingUpload, checkListingFiles, saveListingMedia } from '../services/listingMediaService';
 import * as itemService from '../services/itemService';
 import * as itemEdit from '../services/itemEditService';
 import * as lockerService from '../services/lockerService';
@@ -122,7 +122,12 @@ router.get('/:id', async (req: Request, res: Response) => {
   res.json({ item });
 });
 
-router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, res: Response) => {
+/**
+ * POST /api/items: create a listing. Multipart: `data` (JSON), photos as repeated `images` (the old single `image` counts as the
+ * first), optional `video`. Phase 5E E11.3, owner-directed contract change (2026-11-07): at least 3 photos, up to 8, else 400.
+ * Checked in this order so a refusal never stores a file or charges the wallet: role, fields, photos, then the service.
+ */
+router.post('/', authenticate, listingUpload, async (req: AuthRequest, res: Response) => {
   if (req.user!.role !== 'SELLER' && req.user!.role !== 'ADMIN') {
     res.status(403).json({ message: 'Only sellers can list items' });
     return;
@@ -137,12 +142,9 @@ router.post('/', authenticate, upload.single('image'), async (req: AuthRequest, 
     return;
   }
 
-  let imageUrl: string | undefined;
-  if (req.file) {
-    imageUrl = await saveItemImage(req.file);
-  }
-
-  const item = await itemService.createItem(req.user!.userId, parsed.data, imageUrl);
+  const checked = checkListingFiles(req.files as Record<string, Express.Multer.File[]> | undefined);
+  const media = await saveListingMedia(checked);
+  const item = await itemService.createItem(req.user!.userId, parsed.data, media);
   res.status(201).json({ item });
 });
 

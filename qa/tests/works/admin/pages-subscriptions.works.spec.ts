@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { db, expect, loginUI, test } from '../_works';
+import { withPhotos } from '../../_listing-media';
 
 /**
  * pages/admin-subscriptions works check (design/references/pages/admin-subscriptions/NOTES.md), Phase 5E E2.4, against the real
@@ -49,7 +50,7 @@ test('a rental is listed and scoped to its user; extend adds free days; end foll
   // A live listing in it: End is disabled.
   const made = await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title: 'Admin subscriptions works listing', category: 'Books', condition: 'GOOD', price: 80, description: 'Listed in a rented locker by the admin subscriptions works spec.', lockerSubscriptionId: sub.id }) },
+    multipart: withPhotos({ data: JSON.stringify({ title: 'Admin subscriptions works listing', category: 'Books', condition: 'GOOD', price: 80, description: 'Listed in a rented locker by the admin subscriptions works spec.', lockerSubscriptionId: sub.id }) }),
   });
   expect(made.status(), await made.text()).toBe(201);
   const item = (await made.json()).item;

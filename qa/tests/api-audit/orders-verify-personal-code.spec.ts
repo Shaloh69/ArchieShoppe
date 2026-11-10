@@ -7,6 +7,7 @@ import {
   cheapestPlan,
   fundWallet,
 } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * POST /api/orders/verify-personal-code — new endpoint (Phase 2, 2026-09-25), built for
@@ -46,7 +47,7 @@ test.describe('API audit — orders/verify-personal-code (kiosk pickup/return un
 
     const created = await request.post(`${API_URL}/api/items`, {
       headers: sellerHeaders,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'verify-personal-code audit item',
           description: 'Created by orders-verify-personal-code.spec.ts.',
@@ -55,7 +56,7 @@ test.describe('API audit — orders/verify-personal-code (kiosk pickup/return un
           condition: 'GOOD',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     expect(created.status()).toBe(201);
     const { item } = await created.json();

@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appendPhotos } from './_listing-media';
 
 /**
  * Real browser, real API — kiosk `/return`'s direct code-entry path, written after this
@@ -100,6 +101,7 @@ test('kiosk /return: a refund-pending code routes through the real unlock state,
       subscriptionPlanId: cheapest.id,
     }),
   );
+  appendPhotos(itemForm); // Phase 5E E11.3: a listing needs at least 3 photos
   const itemRes = await fetch(`${API_URL}/api/items`, { method: 'POST', headers: sellerAuth, body: itemForm });
   const { item } = await itemRes.json();
   await apiJson(`/api/items/${item.id}/activate`, { method: 'PATCH', headers: adminAuth });

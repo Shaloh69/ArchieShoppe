@@ -10,6 +10,16 @@ import { generatePersonalCode } from '../utils/codeGenerator';
 import { getPlatformFeeRate } from './configService';
 import { priceWithFee } from '../utils/money';
 import { deactivatedError } from './accountStatusService';
+import type { ListingMedia } from './listingMediaService';
+
+/** Phase 5E E11.3: the item columns for a listing's photos and video; imageUrl stays the first photo so every older reader works. */
+function mediaColumns(media: ListingMedia) {
+  return {
+    imageUrl: media.imageUrls[0] ?? null,
+    imageUrls: media.imageUrls.length ? media.imageUrls : Prisma.JsonNull,
+    videoUrl: media.videoUrl,
+  };
+}
 
 export function withDisplayPrice<T extends { price: { toNumber(): number } }>(
   item: T,
@@ -202,11 +212,11 @@ export async function getItemById(itemId: string, userId?: string) {
 export async function createItem(
   sellerId: string,
   data: z.infer<typeof createItemSchema>,
-  imageUrl?: string,
+  media: ListingMedia = { imageUrls: [], videoUrl: null },
 ) {
   // Phase 5E E3: an account on hold cannot list.
   await assertNotOnHold(sellerId);
-  if (data.lockerSubscriptionId) return createInMyLocker(sellerId, data, imageUrl);
+  if (data.lockerSubscriptionId) return createInMyLocker(sellerId, data, media);
 
   const plan = await prisma.lockerSubscriptionPlan.findUnique({
     where: { id: data.subscriptionPlanId! },
@@ -279,7 +289,7 @@ export async function createItem(
               condition: data.condition,
               price: data.price,
               description: data.description,
-              imageUrl,
+              ...mediaColumns(media),
               sellerCode: sellerCode!,
               sellerId,
               status: 'DRAFT',
@@ -336,7 +346,7 @@ export async function createItem(
  * in `replaceItemId`, and it leaves the locker (a SOLD one stays SOLD, anything else is REMOVED) unless it is PENDING (an open
  * order: refused). Two listings racing for one locker: Item.slotId is unique, the second gets 409 and is never moved elsewhere.
  */
-async function createInMyLocker(sellerId: string, data: z.infer<typeof createItemSchema>, imageUrl?: string) {
+async function createInMyLocker(sellerId: string, data: z.infer<typeof createItemSchema>, media: ListingMedia) {
   const err = (status: number, message: string) => Object.assign(new Error(message), { status });
   const sub = await prisma.lockerSubscription.findUnique({ where: { id: data.lockerSubscriptionId! } });
   if (!sub) throw err(404, 'Locker rental not found');
@@ -377,7 +387,7 @@ async function createInMyLocker(sellerId: string, data: z.infer<typeof createIte
           condition: data.condition,
           price: data.price,
           description: data.description,
-          imageUrl,
+          ...mediaColumns(media),
           sellerCode,
           sellerId,
           status: 'DRAFT',

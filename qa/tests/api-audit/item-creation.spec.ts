@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API_URL, authHeaders, registerThrowawaySeller, cheapestPlan, fundWallet } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * POST /items happy path — deliberately not covered by the generic table-driven audit
@@ -53,7 +54,7 @@ test.describe('API audit — item creation (the real contract, not the client)',
 
     const res = await request.post(`${API_URL}/api/items`, {
       headers,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'API audit test item',
           description: 'Created by item-creation.spec.ts to pin the real contract.',
@@ -62,7 +63,7 @@ test.describe('API audit — item creation (the real contract, not the client)',
           condition: 'LIKE_NEW', // the real enum value, NOT a display label
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
       failOnStatusCode: false,
     });
 
@@ -122,17 +123,20 @@ test.describe('API audit — item creation (the real contract, not the client)',
 
     const res = await request.post(`${API_URL}/api/items`, {
       headers,
-      multipart: {
-        data: JSON.stringify({
-          title: 'API audit test item with photo',
-          description: 'Created by item-creation.spec.ts to check image upload.',
-          price: 300,
-          category: 'Tech',
-          condition: 'GOOD',
-          subscriptionPlanId: plan.id,
-        }),
-        image: { name: 'test.png', mimeType: 'image/png', buffer: png },
-      },
+      multipart: withPhotos(
+        {
+          data: JSON.stringify({
+            title: 'API audit test item with photo',
+            description: 'Created by item-creation.spec.ts to check image upload.',
+            price: 300,
+            category: 'Tech',
+            condition: 'GOOD',
+            subscriptionPlanId: plan.id,
+          }),
+          image: { name: 'test.png', mimeType: 'image/png', buffer: png },
+        },
+        { photos: 2 }, // the legacy single `image` still counts as the first of the three photos
+      ),
       failOnStatusCode: false,
     });
 
@@ -212,7 +216,7 @@ test.describe('API audit — item creation (the real contract, not the client)',
 
     const created = await request.post(`${API_URL}/api/items`, {
       headers: sellerHeaders,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'Admin-approve regression item',
           description: 'Pins the admin /listings Approve action against the real API.',
@@ -221,7 +225,7 @@ test.describe('API audit — item creation (the real contract, not the client)',
           condition: 'GOOD',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     expect(created.status()).toBe(201);
     const { item } = await created.json();

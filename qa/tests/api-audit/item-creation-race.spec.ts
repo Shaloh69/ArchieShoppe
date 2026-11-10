@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API_URL, authHeaders, registerThrowawaySeller, cheapestPlan, fundWallet } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Two sellers listing at the same moment.
@@ -55,7 +56,7 @@ test.describe('API audit — concurrent listings never charge a seller without g
       sellers.map((s, i) =>
         request.post(`${API_URL}/api/items`, {
           headers: s.headers,
-          multipart: {
+          multipart: withPhotos({
             data: JSON.stringify({
               title: `Concurrent listing ${i}`,
               description: 'Created by item-creation-race.spec.ts to check concurrent slot assignment.',
@@ -64,7 +65,7 @@ test.describe('API audit — concurrent listings never charge a seller without g
               condition: 'GOOD',
               subscriptionPlanId: plan.id,
             }),
-          },
+          }),
           failOnStatusCode: false,
         }),
       ),

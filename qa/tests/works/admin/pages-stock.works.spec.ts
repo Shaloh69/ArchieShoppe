@@ -1,4 +1,5 @@
 import { db, expect, loginUI, test } from '../_works';
+import { withPhotos } from '../../_listing-media';
 
 /**
  * pages/admin-stock works check (design/references/pages/admin-stock/NOTES.md), Phase 5E E5.4, against the real local API and
@@ -16,7 +17,7 @@ test('a real shortfall: listed with its openings, resolved with a penalty to the
   await world.fund(seller, Number(plan.price));
   const item = (await (await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title: 'Admin stock works packs', category: 'Tech', condition: 'NEW', price: 60, description: 'Packs counted short for the admin stock spec.', subscriptionPlanId: plan.id, stock: 4 }) },
+    multipart: withPhotos({ data: JSON.stringify({ title: 'Admin stock works packs', category: 'Tech', condition: 'NEW', price: 60, description: 'Packs counted short for the admin stock spec.', subscriptionPlanId: plan.id, stock: 4 }) }),
   })).json()).item;
   await api.patch(`/api/items/${item.id}/activate`, { headers: await world.asAdmin() });
   await world.fund(buyer, 500);

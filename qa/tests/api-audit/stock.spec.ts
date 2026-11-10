@@ -1,4 +1,5 @@
 import { db, expect, test } from '../works/_works';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Phase 5E E5.1 stock (docs/decisions/locker-stock.md), against the real API and DB.
@@ -19,7 +20,7 @@ async function stockListing(api: any, world: any, seller: any, stock: number, pr
   await world.fund(seller, Number(plan.price));
   const res = await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title: `Resistor pack x${stock}`, category: 'Tech', condition: 'NEW', price, description: 'Five identical resistor packs in one locker.', subscriptionPlanId: plan.id, stock }) },
+    multipart: withPhotos({ data: JSON.stringify({ title: `Resistor pack x${stock}`, category: 'Tech', condition: 'NEW', price, description: 'Five identical resistor packs in one locker.', subscriptionPlanId: plan.id, stock }) }),
   });
   expect(res.status(), await res.text()).toBe(201);
   const item = (await res.json()).item;
@@ -34,7 +35,7 @@ test('validation: stock 1..999; quantity 1..99, more than one unit only from a s
   for (const stock of [0, 1000, 2.5]) {
     const res = await api.post('/api/items', {
       headers: seller.headers,
-      multipart: { data: JSON.stringify({ title: 'Bad stock', category: 'Tech', condition: 'NEW', price: 10, description: 'Refused for its stock value.', subscriptionPlanId: plans[0].id, stock }) },
+      multipart: withPhotos({ data: JSON.stringify({ title: 'Bad stock', category: 'Tech', condition: 'NEW', price: 10, description: 'Refused for its stock value.', subscriptionPlanId: plans[0].id, stock }) }),
     });
     expect(res.status(), String(stock)).toBe(400);
   }

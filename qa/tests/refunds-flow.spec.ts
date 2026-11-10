@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { appendPhotos } from './_listing-media';
 
 /**
  * shop /refunds/new — previously unbuilt (Phase 2 §2.1). Real browser: a real HELD order
@@ -129,6 +130,7 @@ test('shop /refunds/new: real HELD order, real policy preview, real submission',
       subscriptionPlanId: cheapest.id,
     }),
   );
+  appendPhotos(itemForm); // Phase 5E E11.3: a listing needs at least 3 photos
   const itemRes = await fetch(`${API_URL}/api/items`, { method: 'POST', headers: sellerAuth, body: itemForm });
   const { item } = await itemRes.json();
   await apiJson(`/api/items/${item.id}/activate`, { method: 'PATCH', headers: adminAuth });

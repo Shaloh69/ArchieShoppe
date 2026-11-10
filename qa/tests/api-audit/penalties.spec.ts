@@ -1,4 +1,5 @@
 import { db, expect, test } from '../works/_works';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Phase 5E E3.2 penalties (docs/decisions/penalties-and-manual-payments.md), against the real API and DB.
@@ -93,7 +94,7 @@ test('wrong item returned twice in 90 days: the repeat fee and a hold; a held ac
   expect(buy.status()).toBe(403);
   expect((await buy.json()).message).toMatch(/on hold/i);
   await db().user.update({ where: { id: buyer.id }, data: { role: 'SELLER' } });
-  const list = await api.post('/api/items', { headers: buyer.headers, multipart: { data: JSON.stringify({ title: 'Held seller listing', category: 'Books', condition: 'GOOD', price: 50, description: 'Should be refused while on hold.', subscriptionPlanId: 'x' }) } });
+  const list = await api.post('/api/items', { headers: buyer.headers, multipart: withPhotos({ data: JSON.stringify({ title: 'Held seller listing', category: 'Books', condition: 'GOOD', price: 50, description: 'Should be refused while on hold.', subscriptionPlanId: 'x' }) }) });
   expect(list.status()).toBe(403);
   expect((await api.post('/api/subscriptions', { headers: buyer.headers, data: { planId: 'x' } })).status()).toBe(403);
 

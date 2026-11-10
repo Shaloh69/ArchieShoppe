@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { db, expect, loginUI, test } from '../_works';
+import { withPhotos } from '../../_listing-media';
 
 /**
  * pages/shop-sell works check, against the real local API and DB (design/references/pages/shop-sell/NOTES.md).
@@ -236,7 +237,7 @@ async function stockedListing(api: any, world: any, seller: any, stock: number, 
   await world.fund(seller, Number(plan.price));
   const res = await api.post('/api/items', {
     headers: seller.headers,
-    multipart: { data: JSON.stringify({ title, category: 'Tech', condition: 'NEW', price, description: 'Identical units in one locker (works spec).', subscriptionPlanId: plan.id, stock }) },
+    multipart: withPhotos({ data: JSON.stringify({ title, category: 'Tech', condition: 'NEW', price, description: 'Identical units in one locker (works spec).', subscriptionPlanId: plan.id, stock }) }),
   });
   expect(res.status(), await res.text()).toBe(201);
   const item = (await res.json()).item;

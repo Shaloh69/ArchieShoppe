@@ -1,5 +1,6 @@
 import { test, expect, type APIRequestContext } from '@playwright/test';
 import { API_URL, authHeaders, registerThrowawaySeller, registerThrowawayBuyer, cheapestPlan, fundWallet } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Several buyers tapping "Confirm" on the same item at the same moment.
@@ -55,7 +56,7 @@ test.describe('API audit — concurrent purchases of one item', () => {
     await fundWallet(request, seller, plan.price);
     const created = await request.post(`${API_URL}/api/items`, {
       headers: seller,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: 'Race item',
           description: 'Created by order-purchase-race.spec.ts.',
@@ -64,7 +65,7 @@ test.describe('API audit — concurrent purchases of one item', () => {
           condition: 'GOOD',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     expect(created.status(), 'listing created (needs a free locker slot)').toBe(201);
     itemId = (await created.json()).item.id;

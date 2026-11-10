@@ -2,6 +2,7 @@ import { createRequire } from 'node:module';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Phase 5D §5D.1: the "works" half of the gate (CLAUDE.md §1.2, owner 2026-10-30: "Do tests
@@ -161,7 +162,7 @@ export function makeWorld(api: APIRequestContext) {
       const created = await json(
         await api.post('/api/items', {
           headers: seller.headers,
-          multipart: {
+          multipart: withPhotos({
             data: JSON.stringify({
               title: opts.title ?? 'Works fixture item',
               description: 'Created by a Phase 5D works spec; deleted at teardown.',
@@ -171,7 +172,7 @@ export function makeWorld(api: APIRequestContext) {
               subscriptionPlanId: plan.id,
             }),
             ...(opts.image ? { image: opts.image } : {}),
-          },
+          }),
         }),
         'create item (needs a free locker slot)',
         201,

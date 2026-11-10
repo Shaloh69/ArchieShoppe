@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { API_URL, authHeaders, registerThrowawayBuyer, registerThrowawaySeller, cheapestPlan, fundWallet } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * Security fix, 2026-10-26 (server/src/utils/sellerCode.ts). An ACTIVE item's sellerCode
@@ -27,7 +28,7 @@ test.describe('API audit — an ACTIVE item never exposes its sellerCode', () =>
 
     const created = await request.post(`${API_URL}/api/items`, {
       headers: seller,
-      multipart: {
+      multipart: withPhotos({
         data: JSON.stringify({
           title: `Seller code exposure check ${Date.now()}`,
           description: 'Created by seller-code-exposure.spec.ts.',
@@ -36,7 +37,7 @@ test.describe('API audit — an ACTIVE item never exposes its sellerCode', () =>
           condition: 'GOOD',
           subscriptionPlanId: plan.id,
         }),
-      },
+      }),
     });
     expect(created.status(), await created.text()).toBe(201);
     const { item } = await created.json();

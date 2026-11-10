@@ -8,6 +8,7 @@ import {
   cheapestPlan,
   fundWallet,
 } from './_helpers';
+import { withPhotos } from '../_listing-media';
 
 /**
  * POST /api/lockers/:slotId/kiosk-capture/locker-camera (added 2026-11-08, additive). The kiosk's drop-off and return photo,
@@ -70,7 +71,7 @@ async function activeItem(request: APIRequestContext, title: string) {
   await fundWallet(request, sellerHeaders, plan.price);
   const created = await request.post(`${API_URL}/api/items`, {
     headers: sellerHeaders,
-    multipart: {
+    multipart: withPhotos({
       data: JSON.stringify({
         title,
         description: 'Created by lockers-kiosk-capture-locker-camera.spec.ts.',
@@ -79,7 +80,7 @@ async function activeItem(request: APIRequestContext, title: string) {
         condition: 'GOOD',
         subscriptionPlanId: plan.id,
       }),
-    },
+    }),
   });
   expect(created.status(), await created.text()).toBe(201);
   const { item } = await created.json();
