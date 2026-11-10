@@ -65,7 +65,7 @@ foreach ($x in $list) {
   '{0,-6} {1,-18} task={2,-8} port {3} {4,-10} {5}' -f $x[0], $x[1], $task, $x[2], $(if ($c) { 'LISTENING' } else { '-' }), $mem
 }
 'free RAM: ' + $free + ' MB'
-if (Test-Path E:\UniThrift\logs\dev-watchdog.log) { 'watchdog (last 3):'; Get-Content E:\UniThrift\logs\dev-watchdog.log -Tail 3 }
+if (Test-Path E:/UniThrift/logs/dev-watchdog.log) { 'watchdog (last 3):'; Get-Content E:/UniThrift/logs/dev-watchdog.log -Tail 3 }
 `;
 
 function onServer(ts: Target[]): number {
@@ -86,7 +86,7 @@ function onServer(ts: Target[]): number {
 // ── the kiosk PC: only the kiosk app ───────────────────────────────────────────
 function onKiosk(ts: Target[]): number {
   if (!ts.length) return 0;
-  const script = 'C:\UniThrift\dev\infra\kiosk\dev\dev-app.ps1';
+  const script = 'C:/UniThrift/dev/infra/kiosk/dev/dev-app.ps1';
   const call = (a: string) => `& powershell -NoProfile -ExecutionPolicy Bypass -File ${script} ${a} kiosk`;
   if (cmd === 'status') console.log(`── kiosk PC (${HOSTS.kiosk.ssh})`);
   const steps = cmd === 'restart' ? [call('stop'), call('start')] : [call(cmd)];
