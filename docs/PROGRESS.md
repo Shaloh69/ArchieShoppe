@@ -3985,6 +3985,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   NEXT: deploy E11.3 + E11.4 (backup first; migrations 20261110160000_listing_media, 20261110170000_listing_review), then E11.5
 >   (draft in the session-16 scratchpad, copied into docs/decisions/account-verification.md: private student-ID photo storage
 >   outside /media, served only to the owner or an admin).
+> 0l. **DEPLOYED 2026-11-10 16:10: 18a85bf -> 4fd7fe0** (E11.3 + E11.4). Live DB backup first: unithrift_2026-11-10_1601.sql
+>   (1,000,452 bytes, 31 CREATE TABLE, task result 0, mirrored to D:/UniThrift-Backups). Bundle 18a85bf..HEAD (19.3 MB), deploy.ps1
+>   -Branch redesign/phase-5d-full-redesign: 2 migrations applied (listing_media, listing_review), "Database schema is up to date",
+>   all four tasks Running; verified on the server: health 200, new routes 401 without auth, `imageUrls` in live responses, shop
+>   / /browse /sell /listings, an item page, the kiosk item screen and admin /listings/[id] all 200. Pre-deploy API audit 401/401
+>   (395 on the server + bridge-e2e 6/6 from this PC).
+>   LESSONS: (1) bridge-e2e cannot run ON the server: its default Python has no pyserial (the bridge exits at once); run it
+>   tunneled from this PC; (2) live ports: shop 31000 (its /api proxies to the API), API 31001, admin 31002, kiosk 31003.
+>   FOR THE OWNER (low, not changed): locker recordings, refund evidence and listing photos are served at /media by unguessable
+>   names (capability URLs), not behind a login; E11.5 keeps student-ID photos out of /media entirely.
+>   NEXT: E11.5 (docs/decisions/account-verification.md: API test first), then Batch B (E11.7 onward).
 > 0g. **SESSION 14 END (2026-11-10 ~01:45).** DONE: admin suite 190/190 + /overview rebaselined after reading; admin-chat-moderation
 >   PASS 9/9 (E7.3, E8.1 [x]); **E9.1 [x]**: API 363/363, works shop 350/kiosk 90/admin 27, visual shop 674/admin 191/kiosk 82, tsc,
 >   builds; live DB backup unithrift_2026-11-10_0123.sql; **DEPLOYED 13206698 -> 960a2192**, 8 migrations applied, live verified.
