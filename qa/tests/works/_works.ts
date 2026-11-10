@@ -1,5 +1,5 @@
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test as base, expect, type APIRequestContext, type Page } from '@playwright/test';
 import { withPhotos } from '../_listing-media';
@@ -75,6 +75,13 @@ export async function purgeUsers(ids: string[]) {
     // A throwaway an admin "deleted" in a test (E8.3) carries the erased address deleted-<its id>@deleted.invalid.
     const erased = u.email === `deleted-${u.id}@deleted.invalid`;
     if (u.role === 'ADMIN' || !(/^works-/.test(u.email) || erased)) throw new Error(`refusing to purge ${u.email}: not a works throwaway`);
+  }
+  // Student-ID photos (E11.5) are files in the API's private folder; their rows cascade with the user, the files would not. On the
+  // server PC the API runs from this same checkout (dev default server/private-media), so they are removed here; elsewhere not seen.
+  const privateDir = resolve(__dirname, '../../../server/private-media');
+  for (const v of await p.verificationRequest.findMany({ where: { userId: { in: ids } }, select: { photoPath: true } })) {
+    const file = resolve(privateDir, v.photoPath);
+    if (file.startsWith(privateDir) && existsSync(file)) rmSync(file, { force: true });
   }
   const items = await p.item.findMany({ where: { sellerId: { in: ids } }, select: { id: true, slotId: true } });
   const itemIds = items.map((i: any) => i.id);

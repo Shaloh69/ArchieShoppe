@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
 import { end as endSubscription } from './subscriptionService';
+import { purgeForUser as purgeVerifications } from './verificationService';
 
 /**
  * Admin deactivation and reactivation of an account, each with a reason (Phase 5E E8.3; owner 2026-11-10: "add a deactivate
@@ -121,6 +122,9 @@ export async function deleteAccount(userId: string, adminId: string, rawReason: 
     prisma.accountStatusChange.count({ where: { adminId: userId } }),
   ]);
   const hasHistory = history.some((n) => n > 0);
+
+  // Either way the student-ID photos (personal data, E11.5) and their requests go, files included: they are not money history.
+  await purgeVerifications(userId);
 
   if (!hasHistory) {
     await prisma.user.delete({ where: { id: userId } });

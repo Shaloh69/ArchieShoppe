@@ -157,6 +157,9 @@ model User {
   deletedAt               DateTime?
   statusChanges           AccountStatusChange[] @relation("StatusChangeUser")
   statusChangesMade       AccountStatusChange[] @relation("StatusChangeAdmin")
+  // Phase 5E E11.5 (docs/decisions/account-verification.md): student-ID verification requests, and the ones an admin decided.
+  verificationRequests    VerificationRequest[] @relation("VerificationUser")
+  verificationsDecided    VerificationRequest[] @relation("VerificationDecider")
 
   @@map("users")
 }
@@ -548,6 +551,7 @@ enum NotificationKind {
   PAYMENT_DECIDED
   CHAT_MESSAGE
   LISTING_REVIEWED
+  VERIFICATION_DECIDED
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by
@@ -821,4 +825,32 @@ model ChatBlock {
 
   @@unique([blockerId, blockedId])
   @@map("chat_blocks")
+}
+
+// Phase 5E E11.5 (owner 2026-11-10, docs/decisions/account-verification.md): a student asks to be verified with a student-ID
+// photo; an admin approves (users.isVerified = true) or refuses with a reason the student reads. One PENDING request per user at a
+// time (enforced by the service). photoPath is a path under PRIVATE_MEDIA_DIR, never a URL: the photo is personal data and is
+// served only through GET /api/verification/:id/photo to its owner or an admin.
+enum VerificationStatus {
+  PENDING
+  APPROVED
+  REFUSED
+}
+
+model VerificationRequest {
+  id          String             @id @default(cuid())
+  userId      String
+  user        User               @relation("VerificationUser", fields: [userId], references: [id], onDelete: Cascade)
+  photoPath   String             @db.VarChar(255)
+  mimeType    String             @db.VarChar(50)
+  status      VerificationStatus @default(PENDING)
+  reason      String?            @db.VarChar(500)
+  createdAt   DateTime           @default(now())
+  decidedAt   DateTime?
+  decidedById String?
+  decidedBy   User?              @relation("VerificationDecider", fields: [decidedById], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@index([userId])
+  @@map("verification_requests")
 }

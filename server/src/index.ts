@@ -35,6 +35,7 @@ import reviewRoutes from './routes/reviews';
 import cashoutRoutes from './routes/cashouts';
 import kioskAdSlideRoutes from './routes/kioskAdSlides';
 import notificationRoutes from './routes/notifications';
+import verificationRoutes from './routes/verification';
 
 const app = express();
 
@@ -195,6 +196,7 @@ app.use('/api/reviews', reviewRoutes);
 app.use('/api/cashouts', cashoutRoutes);
 app.use('/api/kiosk-ad-slides', kioskAdSlideRoutes);
 app.use('/api/notifications', notificationRoutes);
+app.use('/api/verification', verificationRoutes);
 
 // Uploaded images (utils/storage.ts, STORAGE_DRIVER=local). Deliberately outside /api so the
 // per-IP API rate limiter does not count every thumbnail on a page. The file names are

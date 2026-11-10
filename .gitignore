@@ -151,3 +151,5 @@ playwright-report/
 
 # Uploaded media when STORAGE_DRIVER=local (server/src/utils/storage.ts) -- user photos, never commit
 server/uploads/
+# Private documents (student-ID photos, E11.5): never commit, never serve statically
+server/private-media/

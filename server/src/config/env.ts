@@ -38,6 +38,10 @@ const envSchema = z.object({
   // at was torn down, so it is only here so switching back is one variable, not a rewrite.
   STORAGE_DRIVER: z.enum(['local', 'supabase']).default('local'),
   MEDIA_DIR: z.string().default(path.resolve(__dirname, '../../uploads')),
+  // Phase 5E E11.5 (docs/decisions/account-verification.md): personal documents (student-ID photos). NEVER under MEDIA_DIR,
+  // which express.static serves to anyone with the URL; these are read only by the API and streamed to their owner or an admin.
+  // Unset: a sibling of MEDIA_DIR named private-media (live: E:/UniThrift/private-media; dev: server/private-media).
+  PRIVATE_MEDIA_DIR: z.string().optional(),
   // Supabase Storage (only read when STORAGE_DRIVER=supabase)
   SUPABASE_URL: z.string().url().default('https://placeholder.supabase.co'),
   SUPABASE_SERVICE_KEY: z.string().default('placeholder'),
