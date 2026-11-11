@@ -23,6 +23,8 @@ No separate references.
 - `components/review-card`: the review form / review shown on a finished order.
 - `components/state-block`: the empty, error and not-found states.
 - `loading/skeletons`: the skeleton while the first data loads.
+- `components/modal` (ConfirmDialog): Cancel order (E11.19) and All good (E11.15) ask first.
+- `elements/button`: primary for All good, secondary Request a refund, ghost Cancel order.
 
 ## What we deliberately do not take
 

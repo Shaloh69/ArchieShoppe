@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { Prisma, ItemStatus } from '@prisma/client';
 import { prisma } from '../config/db';
+import { droppedOff } from './collectionService';
 import { assertNotOnHold } from './penaltyService';
 import { withoutSellerCode } from '../utils/sellerCode';
 import { debitWalletInTx } from './walletService';
@@ -425,11 +426,12 @@ async function createInMyLocker(sellerId: string, data: z.infer<typeof createIte
 /**
  * Validate a seller's kiosk code and return the item + slot info.
  * The caller (route handler) is responsible for triggering the slot unlock via WebSocket.
- * Only works for ACTIVE items — admin must have approved the listing first.
+ * Only works for ACTIVE items — admin must have approved the listing first — and (Phase 5E E11.22) for a listing whose rental
+ * ended with the item still inside, awaiting collection: the code opens it so the seller can take the item back.
  */
 export async function verifySellerCode(code: string) {
   const item = await prisma.item.findFirst({
-    where: { sellerCode: code, status: 'ACTIVE' },
+    where: { sellerCode: code, OR: [{ status: 'ACTIVE' }, { awaitingCollectionSince: { not: null }, slotId: { not: null } }] },
     include: {
       seller: { select: { id: true, fullName: true, deactivatedAt: true } },
       slot: { select: { slotId: true, status: true } },
@@ -480,7 +482,13 @@ export async function removeItem(itemId: string, actorId: string, isAdmin: boole
     throw Object.assign(new Error('Cannot remove item with pending order'), { status: 400 });
 
   const updated = await prisma.$transaction(async (tx) => {
-    const removed = await tx.item.update({ where: { id: itemId }, data: { status: 'REMOVED', slotId: null } });
+    // Phase 5E E11.22: a listing that was dropped off keeps its locker, awaiting collection (the item is still inside; the seller's
+    // code opens it to take it back), so the locker is never offered to another seller with it inside. Otherwise it leaves, as before.
+    const inside = !!item.slotId && item.status === 'ACTIVE' && (await droppedOff(tx, itemId));
+    const removed = await tx.item.update({
+      where: { id: itemId },
+      data: inside ? { status: 'REMOVED', awaitingCollectionSince: new Date() } : { status: 'REMOVED', slotId: null },
+    });
     // Phase 5E E2: a locker rented together with this listing (the old one-step flow) is released with it, exactly as removing
     // a listing always freed its locker. A locker rented on its own, or reused, stays the seller's.
     if (item.lockerSubscriptionId) {

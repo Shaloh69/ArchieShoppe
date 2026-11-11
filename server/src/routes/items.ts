@@ -1,5 +1,6 @@
 import { Router, Response, Request } from 'express';
 import * as stockService from '../services/stockService';
+import { collectedBySeller } from '../services/collectionService';
 import { recordOpening } from '../services/openingService';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
@@ -40,7 +41,11 @@ router.post('/verify-seller-code', async (req, res: Response) => {
     // Phase 5E E4: every opening is recorded (and filmed when a camera is there); never blocks the unlock.
     await recordOpening({ slotId: item.slotId!, role: 'SELLER', userId: item.sellerId, itemId: item.id, delivered: unlocked });
   }
-  res.json({ item, unlocked });
+  // Phase 5E E11.22 (additive): `collect` says this opening is to take the item back (its rental ended); `collected` that the door
+  // really opened and the locker was freed for the next seller.
+  const collect = !!item.awaitingCollectionSince;
+  const collected = collect && unlocked ? await collectedBySeller({ id: item.id, slotId: item.slotId!, sellerId: item.sellerId, title: item.title }) : false;
+  res.json({ item, unlocked, collect, collected });
 });
 
 // Phase 5E E5.2 (docs/decisions/locker-stock.md): the seller's stock tools for a stocked listing.

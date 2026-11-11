@@ -5,6 +5,7 @@ import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { debitWalletInTx } from './walletService';
 import { assertNotOnHold } from './penaltyService';
+import { droppedOff, endListingRental, notifyAwaiting } from './collectionService';
 
 /**
  * Locker subscriptions (Phase 5E E2, docs/decisions/locker-subscriptions.md): a locker rented by a user for a plan's duration,
@@ -121,6 +122,17 @@ async function setEnd(tx: Prisma.TransactionClient, id: string, endsAt: Date) {
   await tx.item.updateMany({ where: { lockerSubscriptionId: id, slotId: { not: null } }, data: { subscriptionEndsAt: endsAt } });
 }
 
+/**
+ * Phase 5E E11.22: a renewed (or admin-extended) rental puts the listing that was waiting in it to be collected back on sale, in
+ * the same locker (it never left it).
+ */
+async function backOnSale(tx: Prisma.TransactionClient, id: string) {
+  await tx.item.updateMany({
+    where: { lockerSubscriptionId: id, slotId: { not: null }, awaitingCollectionSince: { not: null }, status: 'REMOVED' },
+    data: { status: 'ACTIVE', awaitingCollectionSince: null },
+  });
+}
+
 /** Charges the plan again and extends from max(endsAt, now). An EXPIRED one returns to ACTIVE if its locker is still free. */
 export async function renew(id: string, userId: string) {
   const sub = await owned(id, userId);
@@ -137,6 +149,7 @@ export async function renew(id: string, userId: string) {
       });
       if (claimed.count === 0) throw err(409, 'This subscription was ended');
       await setEnd(tx, id, endsAt);
+      await backOnSale(tx, id);
       return tx.lockerSubscription.findUniqueOrThrow({ where: { id }, include: withLocker });
     });
     await createAuditLog('LOCKER', userId, sub.slotId, 'SUBSCRIPTION_RENEWED', { subscriptionId: id, endsAt });
@@ -158,7 +171,8 @@ export async function end(id: string, actorId: string, isAdmin = false) {
   if (live > 0) throw err(409, 'Take the listing in this locker off sale first');
   const ended = await prisma.$transaction(async (tx) => {
     await tx.lockerSubscription.updateMany({ where: { id, status: { not: 'ENDED' } }, data: { status: 'ENDED', endedAt: new Date(), activeSlotId: null } });
-    await tx.item.updateMany({ where: { lockerSubscriptionId: id, slotId: { not: null } }, data: { slotId: null } });
+    // E11.22: a listing still waiting to be collected keeps the locker it is physically in.
+    await tx.item.updateMany({ where: { lockerSubscriptionId: id, slotId: { not: null }, awaitingCollectionSince: null }, data: { slotId: null } });
     return tx.lockerSubscription.findUniqueOrThrow({ where: { id }, include: withLocker });
   });
   await createAuditLog('LOCKER', actorId, sub.slotId, 'SUBSCRIPTION_ENDED', { subscriptionId: id, byAdmin: isAdmin });
@@ -176,6 +190,7 @@ export async function extend(id: string, adminId: string, days: number) {
     const updated = await prisma.$transaction(async (tx) => {
       await tx.lockerSubscription.update({ where: { id }, data: { endsAt, status: 'ACTIVE', activeSlotId: sub.slotId } });
       await setEnd(tx, id, endsAt);
+      await backOnSale(tx, id);
       return tx.lockerSubscription.findUniqueOrThrow({ where: { id }, include: withLocker });
     });
     await createAuditLog('ADMIN', adminId, sub.slotId, 'SUBSCRIPTION_EXTENDED', { subscriptionId: id, days });
@@ -209,32 +224,53 @@ export async function adminList(filter: { userId?: string; slotId?: string; stat
 
 /**
  * Expiry (hourly cron and POST /admin/expire-overdue): ACTIVE past endsAt → EXPIRED with the locker released; DRAFT/ACTIVE
- * listings in it come off sale (REMOVED) and every listing leaves the locker, which goes EMPTY. A conditional claim per row.
+ * listings in it come off sale (REMOVED). Phase 5E E11.22: a listing that was dropped off keeps the locker, awaiting collection
+ * (collectionService.endListingRental), so the locker is never offered to another seller with the item inside; every other
+ * listing leaves the locker, which goes EMPTY when nothing is left in it. A conditional claim per row.
  */
 export async function expireOverdue(now = new Date()) {
   const due = await prisma.lockerSubscription.findMany({ where: { status: 'ACTIVE', endsAt: { lt: now } }, select: { id: true, slotId: true, userId: true } });
   const subscriptionIds: string[] = [];
+  const awaitingItemIds: string[] = [];
   for (const s of due) {
     const done = await prisma.$transaction(async (tx) => {
       const claimed = await tx.lockerSubscription.updateMany({ where: { id: s.id, status: 'ACTIVE' }, data: { status: 'EXPIRED', activeSlotId: null } });
-      if (claimed.count === 0) return false;
-      await tx.item.updateMany({ where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { in: ['DRAFT', 'ACTIVE'] } }, data: { status: 'REMOVED' } });
+      if (claimed.count === 0) return null;
+      const listed = await tx.item.findMany({
+        where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { in: ['DRAFT', 'ACTIVE'] } },
+        select: { id: true, slotId: true, status: true, sellerId: true, title: true },
+      });
+      const awaiting: typeof listed = [];
+      for (const item of listed) {
+        if ((await endListingRental(tx, { id: item.id, slotId: item.slotId!, status: item.status }, now)) === 'AWAITING') awaiting.push(item);
+      }
       // PENDING (an open order) and a listing with a return under way keep the locker until that settles (the returning buyer
-      // opens order.slotId, which must still be theirs to open); releaseStrandedSlots frees it afterwards. Everything else leaves.
+      // opens order.slotId, which must still be theirs to open); releaseStrandedSlots frees it afterwards. A listing awaiting
+      // collection keeps it until the seller collects it or an admin clears it. Everything else leaves.
       await tx.item.updateMany({
-        where: { lockerSubscriptionId: s.id, slotId: { not: null }, status: { not: 'PENDING' }, orders: { none: { status: { in: OPEN_ORDER } } } },
+        where: {
+          lockerSubscriptionId: s.id,
+          slotId: { not: null },
+          status: { not: 'PENDING' },
+          awaitingCollectionSince: null,
+          orders: { none: { status: { in: OPEN_ORDER } } },
+        },
         data: { slotId: null },
       });
       const stillHeld = await tx.item.count({ where: { lockerSubscriptionId: s.id, slotId: { not: null } } });
       if (!stillHeld) await tx.lockerSlot.updateMany({ where: { slotId: s.slotId }, data: { status: 'EMPTY' } });
-      return true;
+      return awaiting;
     });
     if (!done) continue;
     subscriptionIds.push(s.id);
     await createAuditLog('LOCKER', 'SYSTEM', s.slotId, 'SUBSCRIPTION_EXPIRED', { subscriptionId: s.id });
     broadcastToAdmins({ type: 'SUBSCRIPTION_UPDATE', subscriptionId: s.id, status: 'EXPIRED' });
+    for (const item of done) {
+      awaitingItemIds.push(item.id);
+      await notifyAwaiting({ ...item, slotId: item.slotId! }, now);
+    }
   }
-  return { subscriptionIds };
+  return { subscriptionIds, awaitingItemIds };
 }
 
 /**
@@ -251,21 +287,36 @@ export async function releaseStrandedSlots(now = new Date()) {
     where: {
       slotId: { not: null },
       status: { not: 'PENDING' },
+      // Phase 5E E11.22: the item is still inside; it leaves when collected or cleared (collectionService).
+      awaitingCollectionSince: null,
       orders: { none: { status: { in: OPEN_ORDER } } },
       OR: [
         { lockerSubscription: { status: { in: ['EXPIRED', 'ENDED'] } } },
         { lockerSubscriptionId: null, subscriptionEndsAt: { lt: now } },
       ],
     },
-    select: { id: true, slotId: true, status: true, title: true },
+    select: { id: true, slotId: true, status: true, title: true, sellerId: true },
   });
   const releasedItemIds: string[] = [];
   for (const item of stranded) {
     const slotId = item.slotId!;
+    // Phase 5E E11.22: a listing still on sale whose rental is over, with its item dropped off, stays in the locker awaiting
+    // collection instead of being released with the item inside (found by collection.spec: this ran before the legacy sweep).
+    const kept =
+      item.status === 'ACTIVE' &&
+      (await prisma.$transaction(async (tx) => {
+        if (!(await droppedOff(tx, item.id))) return false;
+        const r = await tx.item.updateMany({ where: { id: item.id, slotId, status: 'ACTIVE' }, data: { status: 'REMOVED', awaitingCollectionSince: now } });
+        return r.count > 0;
+      }));
+    if (kept) {
+      await notifyAwaiting({ id: item.id, sellerId: item.sellerId, title: item.title, slotId }, now);
+      continue;
+    }
     const done = await prisma.$transaction(async (tx) => {
       // Conditional on the row as read: a listing that changed since (sold, given an order, moved) is left for the next run.
       const moved = await tx.item.updateMany({
-        where: { id: item.id, slotId, status: item.status, orders: { none: { status: { in: OPEN_ORDER } } } },
+        where: { id: item.id, slotId, status: item.status, awaitingCollectionSince: null, orders: { none: { status: { in: OPEN_ORDER } } } },
         data: { slotId: null, ...(item.status === 'DRAFT' || item.status === 'ACTIVE' ? { status: 'REMOVED' as const } : {}) },
       });
       if (moved.count === 0) return false;

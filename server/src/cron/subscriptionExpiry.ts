@@ -1,22 +1,25 @@
 import cron from 'node-cron';
-import { prisma } from '../config/db';
-import { createAuditLog } from '../utils/audit';
-import { broadcastToAdmins } from '../ws/broadcaster';
+import { expireLegacyListings, sendRentalReminders } from '../services/collectionService';
 import { expireOverdue, releaseStrandedSlots } from '../services/subscriptionService';
 import { expireRecordings } from '../services/openingService';
 
 /**
- * Every hour: find items whose locker subscription has expired and the item
- * hasn't sold (status still DRAFT or ACTIVE).  Mark them REMOVED and free the slot.
- * The seller already paid upfront — no refund is issued for the rental fee.
+ * Every hour: locker subscriptions past their end, stranded lockers, recordings past retention, legacy listings past their end,
+ * and rental reminders. A listing whose rental ends with the item inside keeps its locker, awaiting collection (Phase 5E E11.22).
+ * The seller already paid upfront: no refund is issued for the rental fee.
  */
 export function startSubscriptionExpiryCron(): void {
   cron.schedule('0 * * * *', async () => {
     // Phase 5E E2: locker subscriptions past their end (docs/decisions/locker-subscriptions.md); the item sweep below stays for
     // any listing without a subscription.
     try {
-      const { subscriptionIds } = await expireOverdue();
-      if (subscriptionIds.length) console.log(`[cron] Expired ${subscriptionIds.length} locker subscription(s)`);
+      const { subscriptionIds, awaitingItemIds } = await expireOverdue();
+      if (subscriptionIds.length) console.log(`[cron] Expired ${subscriptionIds.length} locker subscription(s), ${awaitingItemIds.length} item(s) awaiting collection`);
+      // The legacy sweep before the stranded release, so a pre-subscription listing with its item inside is kept (E11.22).
+      const legacy = await expireLegacyListings();
+      if (legacy.awaitingItemIds.length || legacy.removedItemIds.length) {
+        console.log(`[cron] Legacy listings past their end: ${legacy.removedItemIds.length} removed, ${legacy.awaitingItemIds.length} awaiting collection`);
+      }
       const { releasedItemIds } = await releaseStrandedSlots();
       if (releasedItemIds.length) console.log(`[cron] Released ${releasedItemIds.length} stranded locker(s)`);
     } catch (err) {
@@ -29,46 +32,12 @@ export function startSubscriptionExpiryCron(): void {
     } catch (err) {
       console.error('[cron] recording retention error:', err);
     }
+    // Phase 5E E11.22: renters are reminded 3 days and 1 day before a rental ends.
     try {
-      const expired = await prisma.item.findMany({
-        where: {
-          subscriptionEndsAt: { lt: new Date() },
-          status: { in: ['DRAFT', 'ACTIVE'] },
-        },
-        select: { id: true, slotId: true, sellerId: true, title: true },
-      });
-
-      if (expired.length === 0) return;
-
-      for (const item of expired) {
-        await prisma.item.update({
-          where: { id: item.id },
-          data: { status: 'REMOVED', slotId: null },
-        });
-
-        if (item.slotId) {
-          await prisma.lockerSlot.update({
-            where: { slotId: item.slotId },
-            data: { status: 'EMPTY' },
-          });
-        }
-
-        await createAuditLog('ORDER', 'SYSTEM', item.id, 'SUBSCRIPTION_EXPIRED', {
-          slotId: item.slotId,
-          title: item.title,
-        });
-
-        broadcastToAdmins({
-          type: 'ITEM_UPDATE',
-          itemId: item.id,
-          status: 'REMOVED',
-          reason: 'SUBSCRIPTION_EXPIRED',
-        });
-      }
-
-      console.log(`[cron] Expired ${expired.length} locker subscription(s)`);
+      const reminded = await sendRentalReminders();
+      if (reminded) console.log(`[cron] Sent ${reminded} rental reminder(s)`);
     } catch (err) {
-      console.error('[cron] subscriptionExpiry error:', err);
+      console.error('[cron] rental reminder error:', err);
     }
   });
 

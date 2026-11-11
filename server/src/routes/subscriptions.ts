@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as subs from '../services/subscriptionService';
+import * as collection from '../services/collectionService';
 
 /**
  * /api/subscriptions (Phase 5E E2, additive; docs/decisions/locker-subscriptions.md): the lockers a user rents, independent of
@@ -23,9 +24,27 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
 
 router.post('/admin/expire-overdue', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
   // releasedItemIds (additive, E9 follow-up): listings that left a locker nothing entitled them to any more.
+  // awaitingItemIds (additive, E11.22): listings whose rental ended with the item inside, now awaiting collection; legacy (additive,
+  // E11.22): the hourly cron's sweep of listings without a subscription, run here too so the endpoint does what the cron does.
   const expired = await subs.expireOverdue();
+  const legacy = await collection.expireLegacyListings();
   const { releasedItemIds } = await subs.releaseStrandedSlots();
-  res.json({ ...expired, releasedItemIds });
+  res.json({ ...expired, awaitingItemIds: [...expired.awaitingItemIds, ...legacy.awaitingItemIds], releasedItemIds, legacy });
+});
+
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): listings waiting to be collected after their rental ended, and
+// the admin's "clear to the counter" once the seller's COLLECT_DAYS are up (an opening with a reason).
+router.get('/admin/awaiting-collection', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
+  res.json({ items: await collection.awaitingCollection(), collectDays: collection.COLLECT_DAYS });
+});
+
+router.post('/admin/collection/:itemId/clear', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const reason = typeof req.body?.reason === 'string' ? req.body.reason.trim() : '';
+  if (reason.length < 5 || reason.length > 500) {
+    res.status(400).json({ message: 'reason is required (5 to 500 characters)' });
+    return;
+  }
+  res.json(await collection.clearToCounter(req.params.itemId, req.user!.userId, reason));
 });
 
 router.post('/admin/:id/extend', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

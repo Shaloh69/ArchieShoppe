@@ -1,10 +1,9 @@
 import type { Page } from '@playwright/test';
-import WebSocket from 'ws';
 import { execFile } from 'node:child_process';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { espSecret } from '../../api-audit/_helpers';
-import { API_URL, db, expect, loginUI, test } from '../_works';
+import { fakeBoard } from '../../_fake-board';
+import { db, expect, loginUI, test } from '../_works';
 
 /**
  * pages/shop-history works check, against the real local API and DB (design/references/pages/shop-history/NOTES.md).
@@ -36,29 +35,6 @@ async function releaseOnce(): Promise<number> {
     shell: process.platform === 'win32',
   });
   return Number(/released=(\d+)/.exec(stdout)?.[1]);
-}
-
-/** A pretend locker board on /ws/esp under the slot's real device id, so the API's unlock is DELIVERED (a real pickup). */
-async function fakeBoard(slotId: string) {
-  const slot = await db().lockerSlot.findUniqueOrThrow({ where: { slotId }, select: { kioskDevice: { select: { deviceId: true } } } });
-  const deviceId = slot.kioskDevice?.deviceId ?? 'Kiosk-1';
-  const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/ws/esp?deviceId=${encodeURIComponent(deviceId)}`, {
-    headers: { Authorization: `Bearer ${espSecret()}` },
-  });
-  await new Promise<void>((resolve, reject) => {
-    ws.once('open', () => resolve());
-    ws.once('error', reject);
-  });
-  await new Promise((r) => setTimeout(r, 300));
-  return {
-    close: async () => {
-      if (ws.readyState === WebSocket.CLOSED) return;
-      await new Promise<void>((r) => {
-        ws.once('close', () => r());
-        ws.close();
-      });
-    },
-  };
 }
 
 test.describe('orders', () => {

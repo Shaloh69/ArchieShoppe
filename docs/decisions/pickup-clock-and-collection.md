@@ -68,3 +68,32 @@ stops, the item is back on sale, REPEAT_NO_SHOW counted; a picked-up order compl
 (race with "All good" and an admin "complete"); refund policy from pickedUpAt; reminders once each; a rental ending with the item
 inside keeps the locker, the seller's code opens it to collect, UNCOLLECTED_ITEM accrues to the cap, never-dropped-off frees the
 locker and charges NO_DROP_OFF.
+
+## Built (session 19, 2026-11-11)
+
+**E11.15** API `5fda4db` (session 18); shop /history `21ecc6b`: "Pick up by", then a "Picked up" pill, "Report a problem by" and All
+good; the seller sees the day the payout lands.
+
+**E11.22** `server/src/services/collectionService.ts`:
+- *Dropped off* = a delivered SELLER opening for the listing, or a PLACEMENT capture (`droppedOff`).
+- At the end of a rental (`expireOverdue`, and the legacy sweep `expireLegacyListings` for listings without a subscription, which
+  the hourly cron used to run inline): a dropped-off ACTIVE listing goes REMOVED with `awaitingCollectionSince = now` and **keeps
+  `items.slotId`**, so `freeSlot` (which skips any locker holding a listing) never offers it; the seller is told (RENTAL_ENDING). A
+  listing never dropped off leaves as before. `releaseStrandedSlots` and `end()` skip a listing awaiting collection.
+- The seller's code (`POST /api/items/verify-seller-code`) also matches a listing awaiting collection; the response gains
+  `collect` and `collected` (additive). Only a DELIVERED opening collects: the listing leaves the locker, which goes EMPTY unless
+  the seller still rents it (audit COLLECTED_BY_SELLER). Never while an order still needs the locker.
+- A renewal (or an admin extension) puts a listing awaiting collection under that subscription back on sale in the same locker.
+- **Also found and fixed in the same pass:** a seller removing a dropped-off listing (`DELETE /api/items/:id`) freed the locker
+  with the item inside, the same physical bug; it now keeps the locker awaiting collection. Not dropped off: unchanged.
+- Reminders 3 days and 1 day before an ACTIVE rental ends, once each (deduplicated by a RENTAL_REMINDER_3D / _1D audit row on
+  the subscription); RENTAL_ENDING, href /lockers.
+- Admin: `GET /api/subscriptions/admin/awaiting-collection` (oldest first, `clearableAt`, `clearable`, `collectDays`) and
+  `POST /api/subscriptions/admin/collection/:itemId/clear` `{ reason }` (5-500 chars): 409 before 7 days or while an order needs
+  the locker, 404 when not awaiting; unlocks the door (an ADMIN opening for the listing, filmed like every opening), frees the
+  locker, audits COLLECTION_CLEARED with the reason, tells the seller. `POST /admin/expire-overdue` also runs the legacy sweep
+  and returns `awaitingItemIds` and `legacy` (additive).
+- No migration: `items.awaitingCollectionSince` and RENTAL_ENDING came with 20261111030000.
+- UNCOLLECTED_ITEM accrual (₱10/day, cap ₱100) is E11.21, built on `awaitingCollectionSince`.
+
+Tests: `qa/tests/api-audit/collection.spec.ts` (runs the hourly jobs through `server/tests/rentalExpiry.once.ts`).
