@@ -73,3 +73,21 @@ visual: purchases and sales "returning" at 390/768/1440; the earlier baselines u
 Each refunded order card carries the reason (and its kind) to the buyer who wrote it and the seller it is about, and the admin's
 decision note once decided ("not returned in time" keeps its own return line). Quiet record text under the return line, a paper
 rule at the left, no tone. Fixture refunds gained reasons (real refunds carry them since the backfill); baselines re-taken.
+
+## Phase 5E E11.15 (2026-11-11, session 19): the order clock runs from the pickup
+
+docs/decisions/pickup-clock-and-collection.md. A notice line on the order card says where the clock stands, for both sides, from
+the API's `holdEndsAt` and `pickedUpAt`: waiting ("Pick up by Sat 7 Nov, 10:00 AM. If it is not collected by then, the order is
+cancelled and ₱979.00 comes back to your wallet." / "The buyer has until … to pick it up"), picked up ("Picked up …. Report a
+problem by …; after that the sale completes and the seller is paid." / "The buyer can report a problem until …"), and not collected
+(the buyer reads the cancellation and the refund; the seller's money line reads "Not picked up in time … back on sale"). After the
+pickup, Cancel order goes (the API refuses it then) and **All good** (POST /api/orders/:id/confirm) sits beside Request a refund,
+behind the template's ConfirmDialog ("Is everything all right?", naming the seller who gets paid). The seller's money line names
+the day the payout lands. The pill reads "Picked up" (status-pill's `statusMeta` case for the shop-only PICKED_UP word, outside
+STATUS_MAP so the gated element harness is unchanged); the pickup code folds closed after the pickup; the "ready at a locker"
+banner counts only orders not yet picked up. Built only from the template (CLAUDE.md §1 rule 2a): the page's own notice line
+(palette notice 3/11, as the E1.4 return line), `theming/iconography` glyphs hold / success / cancelled so it is never colour alone,
+`elements/button` primary + ghost, `components/modal` ConfirmDialog. Works: a real pickup through the kiosk code with a board on
+/ws/esp, then All good (Not yet changes nothing; confirmed, COMPLETED, BUYER_CONFIRMED once, seller paid ₱100 once, a second
+confirm 409), and a real hold-release pass for "not collected" (10/10). Visual: purchases picked-up, the All good dialog and sales
+picked-up at 390/768/1440 + reduced motion (18 new); waiting and cancel-confirm re-taken with the "Pick up by" line (12), all read.

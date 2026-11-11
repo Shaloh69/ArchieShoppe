@@ -9,7 +9,9 @@
     "elements/code-display",
     "components/review-card",
     "components/state-block",
-    "loading/skeletons"
+    "loading/skeletons",
+    "components/modal",
+    "elements/button"
   ],
   "compareAt": {
     "ref-01": "1440x900",

@@ -95,7 +95,7 @@ for (const name of ['purchases', 'sales'] as const) {
 
 /**
  * Phase 5E E11.19 (owner 2026-11-11: cancel before pickup, free): a purchase waiting at its locker, with Cancel order beside Request
- * a refund, and the confirmation. The frozen purchases have none waiting, so the first one is turned into one (FROZEN_NOW is
+ * a refund, and the confirmation; since E11.15 it also says "Pick up by" its deadline. The frozen purchases have none waiting, so the first one is turned into one (FROZEN_NOW is
  * 2026-11-06 12:00 Manila; its hold runs to the next day).
  */
 function waiting() {
@@ -124,5 +124,45 @@ for (const [name, open] of [['waiting', false], ['cancel-confirm', true]] as con
       await page.locator('[data-order-cancel-dialog]').getByRole('button', { name: 'Cancel the order' }).waitFor();
     }
     await shot(page, `shop-history-purchases-${name}`);
+  });
+}
+
+/**
+ * Phase 5E E11.15 (docs/decisions/pickup-clock-and-collection.md): after the pickup, "Report a problem by" the end of the 24 h
+ * window with All good beside Request a refund (no Cancel), the All good confirmation, and the seller's side of the same order
+ * ("reaches your wallet by"). The first frozen order of each list is turned into one picked up an hour before FROZEN_NOW.
+ */
+function pickedUp(name: 'purchases' | 'sales') {
+  const body = JSON.parse(readFileSync(join(FIXTURES, `${name}.populated.json`), 'utf8'));
+  const [a] = body.orders;
+  a.status = 'HELD';
+  a.refund = null;
+  a.review = null;
+  if (name === 'purchases') a.personalCode = 'K7Q2M9';
+  a.createdAt = '2026-11-06T01:00:00.000Z';
+  a.pickedUpAt = '2026-11-06T03:00:00.000Z';
+  a.holdEndsAt = '2026-11-07T03:00:00.000Z';
+  return body;
+}
+
+for (const [name, list, open] of [
+  ['purchases-picked-up', 'purchases', false],
+  ['purchases-confirm', 'purchases', true],
+  ['sales-picked-up', 'sales', false],
+] as const) {
+  test(`orders ${name}`, { tag: '@pages/shop-history' }, async ({ page }) => {
+    await loginAs(page, list === 'purchases' ? 'history' : 'sales');
+    await frozenMe(page);
+    const api = `/api/orders/my/${list}?limit=50`;
+    const body = pickedUp(list);
+    await page.route((u: URL) => u.pathname + u.search === api, (route: any) => route.fulfill({ json: body }));
+    await page.goto(list === 'sales' ? `${HISTORY}?tab=sales` : HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await page.locator('[data-orders-ready="ready"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-order-clock="inspect"]').waitFor();
+    if (open) {
+      await page.locator('[data-order-confirm]').click();
+      await page.locator('[data-order-confirm-dialog]').getByRole('button', { name: 'Yes, complete the sale' }).waitFor();
+    }
+    await shot(page, `shop-history-${name}`);
   });
 }

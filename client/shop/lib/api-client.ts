@@ -301,6 +301,9 @@ export const ordersApi = {
   /** Phase 5E E11.19: cancel before the locker was opened for you; free, everything paid comes back to the wallet. */
   cancel: (id: string) => apiFetch<{ order: ApiOrder; refunded: number }>(`/api/orders/${id}/cancel`, { method: "POST" }),
 
+  /** Phase 5E E11.15: "All good" after the pickup; the sale completes now and the seller is paid. */
+  confirm: (id: string) => apiFetch<{ order: ApiOrder }>(`/api/orders/${id}/confirm`, { method: "POST" }),
+
   // Phase 5E E5: `quantity` only for a stocked listing (omitted = one, as before).
   create: (itemId: string, quantity?: number) =>
     apiFetch<{ order: ApiOrder }>("/api/orders", {
@@ -540,7 +543,9 @@ export type ApiNotificationKind =
   /** Sent by the API already (E6, E7, E11.5) but missing from this type until 2026-11-11. */
   | "PAYMENT_DECIDED" | "CHAT_MESSAGE" | "VERIFICATION_DECIDED"
   /** 2026-11-11: a buyer cancelled before pickup (E11.19); a penalty issued or decided, a stock report's outcome (E11.14). */
-  | "ORDER_CANCELLED" | "PENALTY_ISSUED" | "PENALTY_DECIDED" | "STOCK_REPORT_DECIDED";
+  | "ORDER_CANCELLED" | "PENALTY_ISSUED" | "PENALTY_DECIDED" | "STOCK_REPORT_DECIDED"
+  /** Phase 5E E11.15 / E11.22: a purchase still waiting at its locker (24 h and 2 h before the deadline); a rental ending. */
+  | "PICKUP_REMINDER" | "RENTAL_ENDING";
 
 export interface ApiNotification {
   id: string;
@@ -672,6 +677,9 @@ export interface ApiOrder {
   /** The buyer's pickup code: in the buyer's (and admins') responses only, never the seller's (2026-11-01). */
   personalCode?: string;
   holdEndsAt: string;
+  /** Phase 5E E11.15: the first delivered buyer opening; null until then. holdEndsAt is the pickup deadline before it, the end of
+   *  the 24 h inspection window after it. */
+  pickedUpAt?: string | null;
   createdAt: string;
   refund?: ApiRefund;
   review?: ApiReview;

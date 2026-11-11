@@ -16,7 +16,9 @@ import {
   CheckCircle,
   ClipboardText,
   Coins,
+  Hourglass,
   Package,
+  Prohibit,
   Star,
   Tag,
   Wallet,
@@ -45,7 +47,11 @@ const GLYPH: Record<ApiNotificationKind, PhosphorIcon> = {
   PAYMENT_DECIDED: Coins,
   CHAT_MESSAGE: Package,
   VERIFICATION_DECIDED: ClipboardText,
-  ORDER_CANCELLED: ArrowCounterClockwise,
+  // Session 19 (E11.15 / E11.19 / E11.22): the shop's own status glyphs, so a notification reads like the status pill beside it:
+  // cancelled is the status-pill's Prohibit, a deadline is the hold Hourglass (components/icon/map.ts).
+  ORDER_CANCELLED: Prohibit,
+  PICKUP_REMINDER: Hourglass,
+  RENTAL_ENDING: Hourglass,
   PENALTY_ISSUED: Coins,
   PENALTY_DECIDED: Coins,
   STOCK_REPORT_DECIDED: ClipboardText,

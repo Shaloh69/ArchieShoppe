@@ -6,6 +6,9 @@
 // Orders: Purchases and Sales as tabs (the URL's ?tab=), each order a card with its status in the viewer's words, what was paid
 // or earned, the pickup ticket (purchases that are held) and the actions its status allows: request a refund, rate the seller.
 // Phase 5E E11.19 (owner 2026-11-11): cancel an order waiting for pickup, free, the money back (components/modal ConfirmDialog).
+// Phase 5E E11.15 (docs/decisions/pickup-clock-and-collection.md): the order clock runs from the pickup. Before it, "pick up by" the
+// 48 h deadline (not collected: cancelled and paid back); after it, "report a problem by" the end of the 24 h window and "All good"
+// (POST /api/orders/:id/confirm) to complete the sale early. The seller's side says when the payout lands.
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -65,6 +68,13 @@ export function sellerPayout(order: ApiOrder): string | null {
   return Number.isFinite(price) && price > 0 ? price.toFixed(2) : null;
 }
 
+/** How an order was cancelled (E11.19 by the buyer, E11.15 not picked up in time), from its ORDER_CANCELLED event. */
+export function cancelReason(order: ApiOrder): "BUYER_CANCELLED" | "NOT_COLLECTED" | null {
+  const ev = order.events?.find((e) => e.event === "ORDER_CANCELLED");
+  const reason = (ev?.metadata as { reason?: unknown } | null | undefined)?.reason;
+  return reason === "NOT_COLLECTED" || reason === "BUYER_CANCELLED" ? reason : null;
+}
+
 /** The seller's money line, in the words of where the sale stands. Refunds name no amount: the split is the admin's decision. */
 function SaleLine({ order }: { order: ApiOrder }) {
   const payout = sellerPayout(order);
@@ -73,15 +83,67 @@ function SaleLine({ order }: { order: ApiOrder }) {
     case "COMPLETED":
       return amount ? <>{amount} <span className="text-paper-11">paid to your wallet</span></> : <span className="text-paper-11">Paid to your wallet</span>;
     case "CANCELLED":
-      return <span className="text-paper-11">Cancelled before pickup: nothing was paid out</span>;
+      return cancelReason(order) === "NOT_COLLECTED" ? (
+        <span className="text-paper-11">Not picked up in time: nothing was paid out, and it is back on sale</span>
+      ) : (
+        <span className="text-paper-11">Cancelled before pickup: nothing was paid out</span>
+      );
     case "REFUNDED":
     case "PARTIAL_REFUND":
       return <span className="text-paper-11">The buyer returned it for a refund</span>;
     case "REFUND_REQUESTED":
       return <span className="text-paper-11">The buyer asked for a refund: an admin decides</span>;
     default:
+      if (order.status === "HELD" && order.pickedUpAt) {
+        const by = formatDeadline(order.holdEndsAt);
+        return amount ? (
+          <>
+            {amount} <span className="text-paper-11">reaches your wallet {by}, unless the buyer reports a problem</span>
+          </>
+        ) : (
+          <span className="text-paper-11">Paid to your wallet {by}, unless the buyer reports a problem</span>
+        );
+      }
       return amount ? <>{amount} <span className="text-paper-11">is yours when the buyer collects it</span></> : <span className="text-paper-11">Yours when the buyer collects it</span>;
   }
+}
+
+/**
+ * Where the order clock stands (E11.15), for both sides: waiting for the pickup until the 48 h deadline, or picked up with the
+ * 24 h window to report a problem. holdEndsAt is the API's deadline in both cases. A refund in progress has its own return line.
+ */
+export function clockLine(order: ApiOrder, buying: boolean): { key: "pickup" | "inspect" | "not-collected"; text: string } | null {
+  if (order.status === "CANCELLED" && cancelReason(order) === "NOT_COLLECTED") {
+    return buying ? { key: "not-collected", text: `Not picked up by the deadline, so the order was cancelled and ${formatPeso(Number(order.amount))} went back to your wallet.` } : null;
+  }
+  if (order.status !== "HELD" || order.refund || !order.holdEndsAt) return null;
+  const by = formatDeadline(order.holdEndsAt);
+  if (!order.pickedUpAt) {
+    return {
+      key: "pickup",
+      text: buying
+        ? `Pick up by ${by}. If it is not collected by then, the order is cancelled and ${formatPeso(Number(order.amount))} comes back to your wallet.`
+        : `The buyer has until ${by} to pick it up. If they do not, the order is cancelled and it goes back on sale.`,
+    };
+  }
+  const when = formatDeadline(order.pickedUpAt);
+  return {
+    key: "inspect",
+    text: buying
+      ? `Picked up ${when}. Report a problem by ${by}; after that the sale completes and the seller is paid.`
+      : `Picked up ${when}. The buyer can report a problem until ${by}.`,
+  };
+}
+
+function ClockLine({ order, buying }: { order: ApiOrder; buying: boolean }) {
+  const line = clockLine(order, buying);
+  if (!line) return null;
+  return (
+    <p className="order-return type-body-sm" data-tone="notice" data-order-clock={line.key}>
+      <Icon name={line.key === "inspect" ? "success" : line.key === "pickup" ? "hold" : "cancelled"} size="xs" />
+      <span>{line.text}</span>
+    </p>
+  );
 }
 
 /**
@@ -164,11 +226,16 @@ function RefundWhy({ order, buying }: { order: ApiOrder; buying: boolean }) {
 
 function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onChanged: () => void }) {
   const [cancelling, setCancelling] = useState(false);
+  const [confirming, setConfirming] = useState(false);
   const buying = tab === "purchases";
   const ticket = buying ? orderTicket(order) : null;
   const item = order.item;
   const other = buying ? order.seller : order.buyer;
+  const pickedUp = !!order.pickedUpAt;
   const canRefund = buying && order.status === "HELD" && !order.refund;
+  // E11.19: free while the locker was not opened for the buyer (the API refuses after a pickup). E11.15: "All good" after it.
+  const canCancel = canRefund && !pickedUp;
+  const canConfirm = canRefund && pickedUp;
   const canReview = buying && order.status === "COMPLETED" && !order.review;
   return (
     <li className="order surface-raised" data-order={order.id} data-status={order.status}>
@@ -178,7 +245,7 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
       <div className="order-text">
         <div className="order-top">
           <h3 className="type-body font-semibold">{item?.title ?? "Item"}</h3>
-          <StatusPill kind="order" status={order.status} viewer={buying ? "buyer" : "seller"} size="sm" data-order-status={order.status} />
+          <StatusPill kind="order" status={order.status === "HELD" && pickedUp ? "PICKED_UP" : order.status} viewer={buying ? "buyer" : "seller"} size="sm" data-order-status={order.status} />
         </div>
         <p className="type-body-sm text-paper-11">
           {buying ? "Bought from" : "Sold to"} {other?.fullName ?? "a student"} · {day(order.createdAt)}
@@ -192,10 +259,11 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
             <SaleLine order={order} />
           )}
         </p>
+        <ClockLine order={order} buying={buying} />
         <ReturnLine order={order} buying={buying} />
         <RefundWhy order={order} buying={buying} />
         {ticket && order.status !== "COMPLETED" && (
-          <details className="order-code" open={order.status === "HELD"}>
+          <details className="order-code" open={order.status === "HELD" && !pickedUp}>
             <summary className="type-body-sm font-semibold">{order.status === "HELD" ? "Pickup code" : "Return code"}</summary>
             <CodeTicket {...ticket} size="md" />
           </details>
@@ -207,9 +275,14 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
                 Request a refund
               </ButtonLink>
             )}
-            {canRefund && (
+            {canCancel && (
               <Button size="sm" variant="ghost" onClick={() => setCancelling(true)} data-order-cancel="">
                 Cancel order
+              </Button>
+            )}
+            {canConfirm && (
+              <Button size="sm" variant="primary" onClick={() => setConfirming(true)} data-order-confirm="">
+                All good
               </Button>
             )}
             {canReview && (
@@ -225,7 +298,25 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
             View the listing
           </Link>
         )}
-        {canRefund && (
+        {canConfirm && (
+          <ConfirmDialog
+            open={confirming}
+            onClose={() => setConfirming(false)}
+            title="Is everything all right?"
+            confirmLabel="Yes, complete the sale"
+            cancelLabel="Not yet"
+            data-order-confirm-dialog=""
+            onConfirm={async () => {
+              await ordersApi.confirm(order.id);
+              setConfirming(false);
+              onChanged();
+            }}
+          >
+            The sale completes now and {other?.fullName ?? "the seller"} is paid. You will not be able to ask for a refund on this
+            order after this. You can rate the seller next.
+          </ConfirmDialog>
+        )}
+        {canCancel && (
           <ConfirmDialog
             open={cancelling}
             onClose={() => setCancelling(false)}
@@ -255,7 +346,7 @@ export function ShopHistory() {
   const [tab, setTab] = useUrlParam("tab", TABS, "purchases");
   const { state, retry } = useOrders(tab as Tab, signedIn);
 
-  const held = useMemo(() => (state.kind === "ready" && tab === "purchases" ? state.orders.filter((o) => o.status === "HELD").length : 0), [state, tab]);
+  const held = useMemo(() => (state.kind === "ready" && tab === "purchases" ? state.orders.filter((o) => o.status === "HELD" && !o.pickedUpAt).length : 0), [state, tab]);
   const gate = authLoading ? "loading" : !user ? "signed-out" : state.kind;
 
   return (

@@ -1,17 +1,65 @@
 import type { Page } from '@playwright/test';
-import { db, expect, loginUI, test } from '../_works';
+import WebSocket from 'ws';
+import { execFile } from 'node:child_process';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { espSecret } from '../../api-audit/_helpers';
+import { API_URL, db, expect, loginUI, test } from '../_works';
 
 /**
  * pages/shop-history works check, against the real local API and DB (design/references/pages/shop-history/NOTES.md).
  * 1 signed out: the log-in gate; 2 a buyer with no orders sees the empty state; 3 a purchase is listed with its status and its pickup
  * code equal to the API's, and Request a refund goes to the refund form for that order; 4 the seller sees the same order under
- * Sales and the buyer's pickup code is nowhere on the page; 5 the tab is the URL.
+ * Sales and the buyer's pickup code is nowhere on the page; 5 the tab is the URL; E1.4 returns; E11.19 cancel; E11.15 the order
+ * clock (pick up by, a real pickup, report a problem by, All good, not collected).
  */
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
 const HISTORY = process.env.HISTORY_PATH ?? '/harness/pages/shop-history';
 const ready = (page: Page, state = 'ready') => expect(page.locator('[data-orders-ready]')).toHaveAttribute('data-orders-ready', state, { timeout: 30_000 });
+
+/** The shop's deadline words (code-display formatDeadline), for an API time. */
+function deadline(at: Date | string): string {
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+      .formatToParts(new Date(at))
+      .map((x) => [x.type, x.value]),
+  );
+  return `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toUpperCase()}`;
+}
+
+/** One pass of the API's hold release (the 5-minute cron), as pickup-clock.spec runs it. Returns how many orders it settled. */
+async function releaseOnce(): Promise<number> {
+  const { stdout } = await promisify(execFile)('npx', ['ts-node', '--transpile-only', 'tests/releaseHolds.once.ts'], {
+    cwd: path.resolve(__dirname, '../../../../server'),
+    shell: process.platform === 'win32',
+  });
+  return Number(/released=(\d+)/.exec(stdout)?.[1]);
+}
+
+/** A pretend locker board on /ws/esp under the slot's real device id, so the API's unlock is DELIVERED (a real pickup). */
+async function fakeBoard(slotId: string) {
+  const slot = await db().lockerSlot.findUniqueOrThrow({ where: { slotId }, select: { kioskDevice: { select: { deviceId: true } } } });
+  const deviceId = slot.kioskDevice?.deviceId ?? 'Kiosk-1';
+  const ws = new WebSocket(`${API_URL.replace(/^http/, 'ws')}/ws/esp?deviceId=${encodeURIComponent(deviceId)}`, {
+    headers: { Authorization: `Bearer ${espSecret()}` },
+  });
+  await new Promise<void>((resolve, reject) => {
+    ws.once('open', () => resolve());
+    ws.once('error', reject);
+  });
+  await new Promise((r) => setTimeout(r, 300));
+  return {
+    close: async () => {
+      if (ws.readyState === WebSocket.CLOSED) return;
+      await new Promise<void>((r) => {
+        ws.once('close', () => r());
+        ws.close();
+      });
+    },
+  };
+}
 
 test.describe('orders', () => {
   test('signed out shows the log-in gate', async ({ page }) => {
@@ -150,5 +198,100 @@ test.describe('orders', () => {
     await expect(dialog).toContainText(/ask for a refund/i);
     expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('HELD');
     expect(await world.balance(buyer)).toBeCloseTo(held, 2);
+  });
+  // Phase 5E E11.15 (docs/decisions/pickup-clock-and-collection.md): the order clock runs from the pickup.
+  test('E11.15: pick up by the 48 h deadline; after a real pickup, report a problem by the window end, no Cancel, All good completes and pays the seller once', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works history pickup', price: 100 });
+    await world.fund(buyer, 300);
+    const order = await world.buy(buyer, item.id);
+    const fresh = await db().order.findUniqueOrThrow({ where: { id: order.id } });
+
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-order="${order.id}"]`);
+    await expect(card.locator('[data-order-clock]')).toHaveAttribute('data-order-clock', 'pickup');
+    await expect(card.locator('[data-order-clock]')).toContainText(`Pick up by ${deadline(fresh.holdEndsAt)}`);
+    await expect(card.locator('[data-order-confirm]')).toHaveCount(0);
+
+    // A real pickup: the kiosk code with a board connected, so the unlock is delivered (pickup-clock.spec proves the API side).
+    const board = await fakeBoard(item.slotId);
+    try {
+      const res = await api.post('/api/orders/verify-personal-code', { data: { code: fresh.personalCode, open: true } });
+      expect((await res.json()).unlocked).toBe(true);
+    } finally {
+      await board.close();
+    }
+    const picked = await db().order.findUniqueOrThrow({ where: { id: order.id } });
+    expect(picked.pickedUpAt).not.toBeNull();
+
+    await page.reload();
+    await ready(page);
+    await expect(card.locator('[data-order-clock]')).toHaveAttribute('data-order-clock', 'inspect');
+    await expect(card.locator('[data-order-status]')).toHaveText(/Picked up/);
+    await expect(card.locator('[data-order-clock]')).toContainText(`Report a problem by ${deadline(picked.holdEndsAt)}`);
+    await expect(card.locator('[data-order-cancel]')).toHaveCount(0);
+    await expect(card.locator('[data-order-refund]')).toBeVisible();
+    expect(await card.locator('details.order-code').evaluate((d) => (d as HTMLDetailsElement).open)).toBe(false);
+
+    // The seller sees when the payout lands.
+    const seen = await page.context().browser()!.newContext();
+    const sellerPage = await seen.newPage();
+    try {
+      await loginUI(sellerPage, seller);
+      await sellerPage.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+      await ready(sellerPage);
+      const sale = sellerPage.locator(`[data-order="${order.id}"]`);
+      await expect(sale.locator('[data-order-money]')).toContainText(`reaches your wallet ${deadline(picked.holdEndsAt)}`);
+      await expect(sale.locator('[data-order-clock]')).toContainText(`The buyer can report a problem until ${deadline(picked.holdEndsAt)}`);
+    } finally {
+      await seen.close();
+    }
+
+    // All good: Not yet changes nothing; confirmed, the sale completes and the seller is paid once.
+    const sellerBefore = await world.balance(seller);
+    await card.locator('[data-order-confirm]').click();
+    const dialog = page.locator('[data-order-confirm-dialog]');
+    await dialog.getByRole('button', { name: 'Not yet' }).click();
+    await expect(dialog).toBeHidden();
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('HELD');
+
+    await card.locator('[data-order-confirm]').click();
+    await dialog.getByRole('button', { name: 'Yes, complete the sale' }).click();
+    await expect(card).toHaveAttribute('data-status', 'COMPLETED', { timeout: 30_000 });
+    await expect(card.locator('[data-order-review]')).toBeVisible();
+    await expect(card.locator('[data-order-confirm]')).toHaveCount(0);
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('COMPLETED');
+    const evs = (await db().orderEvent.findMany({ where: { orderId: order.id } })).map((e: any) => e.event as string);
+    expect(evs.filter((e: string) => e === 'BUYER_CONFIRMED')).toHaveLength(1);
+    expect(await world.balance(seller)).toBeCloseTo(sellerBefore + 100, 2);
+    // A second confirm (a stale tab) is refused and pays nothing more.
+    expect((await api.post(`/api/orders/${order.id}/confirm`, { headers: buyer.headers })).status()).toBe(409);
+    expect(await world.balance(seller)).toBeCloseTo(sellerBefore + 100, 2);
+  });
+
+  test('E11.15: not picked up by the deadline: the buyer reads it was cancelled and paid back, the seller that it is back on sale', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works history uncollected', price: 90 });
+    await world.fund(buyer, 300);
+    const start = await world.balance(buyer);
+    const order = await world.buy(buyer, item.id);
+    await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000) } });
+    expect(await releaseOnce()).toBeGreaterThanOrEqual(1);
+    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('CANCELLED');
+    expect(await world.balance(buyer)).toBeCloseTo(start, 2);
+
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-order="${order.id}"]`);
+    await expect(card).toHaveAttribute('data-status', 'CANCELLED');
+    await expect(card.locator('[data-order-clock]')).toHaveAttribute('data-order-clock', 'not-collected');
+    await expect(card.locator('[data-order-clock]')).toContainText(`${Number(order.amount).toFixed(2)} went back to your wallet`);
+
+    await page.context().clearCookies();
+    await loginUI(page, seller);
+    await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator(`[data-order="${order.id}"] [data-order-money]`)).toContainText('Not picked up in time');
   });
 });
