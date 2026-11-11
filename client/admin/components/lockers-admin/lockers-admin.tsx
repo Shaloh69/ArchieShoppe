@@ -16,15 +16,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/button/button";
 import { formatWhen } from "@/components/event-timeline/event-timeline";
 import { Icon } from "@/components/icon/icon";
-import { ConfirmDialog } from "@/components/modal/modal";
+import { ConfirmDialog, FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
 import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { SegmentedControl } from "@/components/tabs/tabs";
+import { TextArea } from "@/components/text-field/text-field";
 import { useAdminWs } from "@/hooks/use-ws";
 import {
   lockersApi,
   reportsApi,
+  subscriptionsApi,
+  type AwaitingCollection,
   type ApiCameraStatus,
   type ApiCameraTest,
   type ApiLockerEvent,
@@ -37,7 +40,7 @@ import "../subscriptions-admin/subscriptions-admin.css";
 import "../openings-admin/openings-admin.css";
 import "./lockers-admin.css";
 
-type Data = { slots: ApiLockerSlot[]; report: ApiLockerReport | null; cameras: ApiCameraStatus | null };
+type Data = { slots: ApiLockerSlot[]; report: ApiLockerReport | null; cameras: ApiCameraStatus | null; awaiting: AwaitingCollection[] | null };
 type State = { kind: "loading" } | { kind: "failed"; error: unknown } | { kind: "ready"; data: Data };
 type Test = { kind: "running"; cameraIndex?: number } | { kind: "done"; result: ApiCameraTest } | { kind: "failed"; message: string; cameraIndex?: number };
 
@@ -168,6 +171,7 @@ function Panel({
   onAssign,
   onStatus,
   onUnlock,
+  onClear,
 }: {
   slot: ApiLockerSlot;
   data: Data;
@@ -177,6 +181,7 @@ function Panel({
   onAssign: (cameraIndex: number | null) => Promise<void>;
   onStatus: (status: "LOCKED" | "OUT_OF_SERVICE" | "EMPTY", label: string, command?: "LOCK_SLOT") => Promise<void>;
   onUnlock: () => void;
+  onClear: (item: AwaitingCollection) => void;
 }) {
   const cam = data.cameras?.slots.find((s) => s.slotId === slot.slotId);
   const usage = data.report?.slots.find((r) => r.slotId === slot.slotId);
@@ -204,6 +209,8 @@ function Panel({
     }
   };
   const outOfService = slot.status === "OUT_OF_SERVICE";
+  // Phase 5E E11.22: the item in this locker whose rental ended (off sale, still inside), if any.
+  const waiting = data.awaiting?.find((a) => a.slotId === slot.slotId);
 
   return (
     <section className="lk-panel" aria-labelledby="lk-panel-title" data-locker-panel={slot.slotId}>
@@ -240,6 +247,26 @@ function Panel({
           )}
         </dl>
       </section>
+
+      {waiting && (
+        <section className="lk-section" aria-labelledby="lk-collect" data-locker-collect={waiting.clearable ? "clearable" : "waiting"}>
+          <h3 id="lk-collect" className="lk-h3">
+            Waiting to be collected
+          </h3>
+          <p className="lk-notice" data-locker-collect-note="">
+            <Icon name="hold" size="sm" /> The rental for {waiting.title} ended {formatWhen(waiting.awaitingCollectionSince)}, with it inside.{" "}
+            {waiting.clearable
+              ? `${waiting.seller.fullName} did not collect it in time: it can go to the counter.`
+              : `${waiting.seller.fullName} can collect it with their seller code until ${formatWhen(waiting.clearableAt)}.`}
+          </p>
+          <div className="subs-actions">
+            <Button size="sm" variant="danger" icon="locker-open" disabled={!waiting.clearable} onClick={() => onClear(waiting)} data-locker-clear="">
+              Clear to the counter
+            </Button>
+            {!waiting.clearable && <span className="subs-muted">Possible from {formatWhen(waiting.clearableAt)}</span>}
+          </div>
+        </section>
+      )}
 
       <section className="lk-section" aria-labelledby="lk-camera" data-locker-camera="">
         <h3 id="lk-camera" className="lk-h3">
@@ -375,15 +402,17 @@ export function LockersAdmin() {
   const [tests, setTests] = useState<Record<string, Test>>({});
   const [unlocking, setUnlocking] = useState<string | null>(null);
   const [testingAll, setTestingAll] = useState(false);
+  const [clearing, setClearing] = useState<AwaitingCollection | null>(null);
 
   const load = useCallback(async () => {
     try {
-      const [live, report, cameras] = await Promise.all([
+      const [live, report, cameras, awaiting] = await Promise.all([
         lockersApi.all(),
         reportsApi.lockers(30).catch(() => null),
         lockersApi.cameraStatus().catch(() => null),
+        subscriptionsApi.awaitingCollection().then((r) => r.items, () => null),
       ]);
-      setState({ kind: "ready", data: { slots: live.slots, report, cameras } });
+      setState({ kind: "ready", data: { slots: live.slots, report, cameras, awaiting } });
     } catch (error) {
       setState({ kind: "failed", error });
     }
@@ -510,6 +539,7 @@ export function LockersAdmin() {
                 onAssign={(i) => assign(selected.slotId, i)}
                 onStatus={(status, label, command) => setStatus(selected.slotId, status, label, command)}
                 onUnlock={() => setUnlocking(selected.slotId)}
+                onClear={setClearing}
               />
             ) : (
               <div className="lk-panel lk-panel-hint" data-locker-panel="none">
@@ -538,6 +568,36 @@ export function LockersAdmin() {
         The door releases for 5 seconds, then locks again. Whatever is inside can be taken: use this only when a person is at the locker.
         The opening is recorded under your name, and filmed when the camera service is online.
       </ConfirmDialog>
+
+      <FormDialog
+        open={!!clearing}
+        onClose={() => setClearing(null)}
+        title={`Clear locker ${clearing?.slotId ?? ""} to the counter?`}
+        description={
+          clearing
+            ? `The door opens for 5 seconds so ${clearing.title} can be taken to the counter. ${clearing.seller.fullName} is told, the locker is free again, and the opening is recorded under your name with your reason.`
+            : undefined
+        }
+        submitLabel="Open and clear"
+        data-locker-clear-dialog=""
+        onSubmit={async (form) => {
+          if (!clearing) return;
+          const reason = String(new FormData(form).get("reason") ?? "").trim();
+          if (reason.length < 5) throw new FormError({ reason: "Say why (at least 5 characters)." });
+          try {
+            await subscriptionsApi.clearToCounter(clearing.id, reason);
+          } catch (e) {
+            throw new Error(modalErrorMessage(e));
+          }
+          notifySuccess({ title: `Locker ${clearing.slotId} cleared`, description: `${clearing.title} goes to the counter.` });
+          setClearing(null);
+          await load();
+        }}
+      >
+        {({ fieldErrors, busy }) => (
+          <TextArea label="Why" name="reason" rows={2} maxChars={500} disabled={busy} error={fieldErrors.reason} defaultValue="Not collected within 7 days of the rental ending." data-locker-clear-reason="" />
+        )}
+      </FormDialog>
     </article>
   );
 }

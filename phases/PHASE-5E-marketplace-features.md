@@ -285,7 +285,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       reported a shortfall is never told the outcome. Add NotificationKind `PENALTY_ISSUED`, `PENALTY_DECIDED` (waived/paid),
       `STOCK_REPORT_DECIDED` (seller: "resolved, N unit(s) charged to the person who opened it" or "resolved, nobody charged",
       never who) through the existing notify(); shop notification-item glyphs; additive migration (enum values).
-- [~] **E11.15 Pickup-based order clock** (API DONE 2026-11-11 `5fda4db`: pickup-clock.spec 5/5, API audit 423/423; owed: shop UI "report a problem by" + "All good", deploy) (CRITICAL, money; decision record first, owner sets the hours). Measured: a pickup never
+- [~] **E11.15 Pickup-based order clock** (API DONE 2026-11-11 `5fda4db`: pickup-clock.spec 5/5, API audit 423/423; shop /history UI `21ecc6b` session 19: "Pick up by", "Picked up" pill, "Report a problem by", All good; works 10/10, 30 baselines read; owed: pages/shop-history re-gate, deploy) (CRITICAL, money; decision record first, owner sets the hours). Measured: a pickup never
       changes the order; `releaseExpiredHolds` completes EVERY HELD order 24 h after PURCHASE and pays the seller; refunds are allowed
       only while HELD, so a buyer who picks up at hour 23 has 1 hour to inspect; a buyer who never came has paid, the code stops
       working (verifyPersonalCode matches only HELD/REFUND_REQUESTED) and the item sits in a locker marked SOLD. How others do it:
@@ -320,7 +320,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       off within 48 h: hourly job, the listing comes off sale, ₱20), `UNCOLLECTED_ITEM` (₱10/day capped ₱100 while a seller's item
       stays in a locker whose rental ended: daily job, needs E11.22's "awaiting collection" state to know), `REPEAT_NO_SHOW` (3 not
       collected in 30 days: restriction until review; needs E11.15's pickedUpAt). Each with its notification (E11.14), API-tested.
-- [ ] **E11.22 A rental that ends with the item still inside** (physical, CRITICAL): the hourly job sets an unsold listing REMOVED and
+- [~] **E11.22 A rental that ends with the item still inside** (session 19: built, collectionService.ts + admin /lockers "Clear to the counter" + shop My listings "Collect it" + kiosk seller code collects; also fixed: a seller removing a dropped-off listing freed the locker with the item inside; record in docs/decisions/pickup-clock-and-collection.md "Built"; owed: collection.spec + works runs, re-gates shop-listings / admin-lockers / kiosk-sell-code, deploy) (physical, CRITICAL): the hourly job sets an unsold listing REMOVED and
       the locker **EMPTY** with the seller's item still in it, so the next seller can be given an occupied locker and the first
       seller's code no longer opens it. How consignment shops do it: a fixed pickup window after the term (5 to 14 days, often
       counted from the notice), then the item is donated or becomes the shop's, sometimes with a storage fee. Build: reminders 3

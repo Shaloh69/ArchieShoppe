@@ -59,3 +59,11 @@ No hardware is driven here: the check never opens the locker (that is /sell/slot
 Verdict (2026-11-07, `review/before-after-1080x1920.png` and the five baselines read): the old screen decorated the task; the new
 one is the task: type, see what you typed and what it found. It deliberately differs from a generic PIN pad in a full A to Z
 keypad without I and O, since a seller code is letters and numbers.
+
+## Phase 5E E11.22 (2026-11-11, session 19): the code collects an item left in the locker
+
+docs/decisions/pickup-clock-and-collection.md. When the API answers `collect: true` (the listing's rental ended with the item
+inside), the found line reads "Collect <item> from locker S-04" with "Your locker rental ended, so it is off sale. Next, go to the
+locker, press Open and take it out.", and /sell/slot opens as a collection ("Collect", "Take your item out and close the door.",
+Continue goes home instead of to the drop-off photo). Same components (code-entry found line, the unlock screen); words only.
+Works: a real drop-off and expiry, the code typed on the keypad, Open with a board connected frees the locker in the DB.

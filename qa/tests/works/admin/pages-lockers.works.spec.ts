@@ -1,5 +1,6 @@
 import WebSocket from 'ws';
 import { API_URL, db, expect, expectFocusOrder, loginUI, test } from '../_works';
+import { withBoard } from '../../_fake-board';
 
 /**
  * pages/admin-lockers works check (design/references/pages/admin-lockers/NOTES.md), Phase 5E E8.2, against the real API and DB
@@ -164,4 +165,53 @@ test('keyboard: the cards, then the panel controls in reading order', async ({ p
 test('without an admin session the page is not reachable', async ({ page }) => {
   await page.goto('/lockers', { waitUntil: 'load', timeout: 60_000 });
   await page.waitForURL((u) => u.pathname.startsWith('/auth/login'), { timeout: 30_000 });
+});
+
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): a rental that ended with the item inside, from the admin's side.
+test('E11.22: a locker waiting to be collected: Clear is disabled while the seller has days, then clears to the counter with a reason', async ({ page, api, seller, world }) => {
+  const item = await world.listItem(seller, { title: 'Admin works: left in the locker', price: 80 });
+  const row = await db().item.findUniqueOrThrow({ where: { id: item.id } });
+  const slotId = row.slotId!;
+  await withBoard(slotId, async () => {
+    expect((await api.post('/api/items/verify-seller-code', { data: { code: row.sellerCode, open: true } })).status()).toBe(200);
+  });
+  await db().lockerSubscription.update({ where: { id: row.lockerSubscriptionId! }, data: { endsAt: new Date(Date.now() - 60_000) } });
+  expect((await (await api.post('/api/subscriptions/admin/expire-overdue', { headers: await world.asAdmin() })).json()).awaitingItemIds).toContain(item.id);
+
+  // The seller still has days: the section says until when, and Clear is disabled.
+  await openLockers(page, `?slot=${slotId}`);
+  const panel = page.locator(`[data-locker-panel="${slotId}"]`);
+  await expect(panel.locator('[data-locker-collect]')).toHaveAttribute('data-locker-collect', 'waiting');
+  await expect(panel.locator('[data-locker-collect-note]')).toContainText("Works Seller can collect it with their seller code until");
+  await expect(panel.locator('[data-locker-clear]')).toBeDisabled();
+
+  // Past the 7 days: clearable.
+  await db().item.update({ where: { id: item.id }, data: { awaitingCollectionSince: new Date(Date.now() - 8 * 86_400_000) } });
+  await page.reload({ waitUntil: 'load' });
+  await expect(panel.locator('[data-locker-collect]')).toHaveAttribute('data-locker-collect', 'clearable');
+  const since = new Date(Date.now() - 1000);
+
+  // Cancel changes nothing; an empty reason is refused in the dialog; a reason clears it.
+  await panel.locator('[data-locker-clear]').click();
+  const dialog = page.locator('[data-locker-clear-dialog]');
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog.getByRole('button', { name: 'Open and clear' })).toBeHidden();
+  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).slotId).toBe(slotId);
+
+  await panel.locator('[data-locker-clear]').click();
+  await dialog.locator('textarea[name="reason"]').fill('');
+  await dialog.getByRole('button', { name: 'Open and clear' }).click();
+  await expect(dialog).toContainText('Say why');
+  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).slotId).toBe(slotId);
+
+  await dialog.locator('textarea[name="reason"]').fill('Not collected within 7 days, taken to the counter');
+  await dialog.getByRole('button', { name: 'Open and clear' }).click();
+  await expect(dialog.getByRole('button', { name: 'Open and clear' })).toBeHidden({ timeout: 30_000 });
+  await expect(panel.locator('[data-locker-collect]')).toHaveCount(0);
+  expect(await db().item.findUniqueOrThrow({ where: { id: item.id } })).toMatchObject({ slotId: null, awaitingCollectionSince: null });
+  expect((await db().lockerSlot.findUniqueOrThrow({ where: { slotId } })).status).toBe('EMPTY');
+  expect(await db().lockerOpening.count({ where: { itemId: item.id, role: 'ADMIN', unlockedAt: { gte: since } } })).toBe(1);
+  const audit = await db().auditLog.findFirstOrThrow({ where: { entity: slotId, action: 'COLLECTION_CLEARED' }, orderBy: { createdAt: 'desc' } });
+  expect((audit.metadata as { reason?: string }).reason).toBe('Not collected within 7 days, taken to the counter');
+  expect(await db().notification.count({ where: { userId: seller.id, kind: 'RENTAL_ENDING', title: 'Your item was taken to the counter' } })).toBe(1);
 });

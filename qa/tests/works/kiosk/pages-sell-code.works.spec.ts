@@ -1,5 +1,6 @@
 import { test, expect, db } from '../_works';
 import type { Page } from '@playwright/test';
+import { withBoard } from '../../_fake-board';
 
 /**
  * pages/kiosk-sell-code (Phase 5D): the seller-code screen on the real /sell/code route, against the local API and DB.
@@ -103,4 +104,34 @@ test('/sell redirects to /sell/code', async ({ page }) => {
   await page.goto('/sell', { waitUntil: 'load' });
   await page.waitForURL('**/sell/code', { timeout: 20_000 });
   await page.locator('[data-code-entry="typing"]').waitFor({ timeout: 30_000 });
+});
+
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): the rental ended with the item inside; the same code collects it.
+test('a listing whose rental ended with the item inside: the screen says collect, /sell/slot is a collection, Open frees the locker', async ({ page, api, seller, world }) => {
+  const item = await world.listItem(seller, { title: `Works collect ${Date.now()}`, price: 80 });
+  const row = await db().item.findUnique({ where: { id: item.id }, select: { sellerCode: true, slotId: true, lockerSubscriptionId: true } });
+  await withBoard(row.slotId, async () => {
+    expect((await api.post('/api/items/verify-seller-code', { data: { code: row.sellerCode, open: true } })).status()).toBe(200);
+  });
+  await db().lockerSubscription.update({ where: { id: row.lockerSubscriptionId }, data: { endsAt: new Date(Date.now() - 60_000) } });
+  expect((await (await api.post('/api/subscriptions/admin/expire-overdue', { headers: await world.asAdmin() })).json()).awaitingItemIds).toContain(item.id);
+
+  await open(page);
+  await tap(page, row.sellerCode);
+  await page.locator('[data-ce-check]').click();
+  await expect(page.locator('[data-ce-found]')).toContainText(`Collect Works collect`);
+  await expect(page.locator('[data-ce-found]')).toContainText(`from locker ${row.slotId}`);
+  await page.waitForURL('**/sell/slot**', { timeout: 15_000 });
+  expect(new URL(page.url()).searchParams.get('collect')).toBe('1');
+  await expect(page.getByText(`is in slot #${row.slotId}.`)).toBeVisible();
+  // Only looked so far: still waiting to be collected.
+  expect((await db().item.findUnique({ where: { id: item.id }, select: { slotId: true } })).slotId).toBe(row.slotId);
+
+  // Open with a board connected: the door opens and the locker is freed.
+  await withBoard(row.slotId, async () => {
+    await page.getByRole('button', { name: /Open locker/i }).click();
+    await expect(page.getByText(/Take your item out and close the door\./)).toBeVisible({ timeout: 15_000 });
+    await expect.poll(async () => (await db().item.findUnique({ where: { id: item.id }, select: { slotId: true } })).slotId, { timeout: 15_000 }).toBeNull();
+  });
+  expect((await db().lockerSlot.findUnique({ where: { slotId: row.slotId }, select: { status: true } })).status).toBe('EMPTY');
 });

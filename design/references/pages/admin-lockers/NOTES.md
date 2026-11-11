@@ -53,6 +53,7 @@ another, each card shows its frame).
   `components/modal` (ConfirmDialog, danger tone), `elements/button` (danger variant only for the emergency unlock),
   `components/state-block`, `loading/skeletons`, `theming/palette`, `theming/typography`, `theming/spacing-radius-shadow`,
   `theming/iconography` (locker, locker-open, photographed, success, warning, error).
+- `elements/text-input` (TextArea, in components/modal's FormDialog): the reason for clearing a locker to the counter (E11.22).
 
 ## What we deliberately do not take
 
@@ -90,3 +91,16 @@ against pages/admin-openings, pages/admin-subscriptions and components/photo-com
 - Before/after: the old layout (stat strip + six same cards + four equal buttons in a drawer) does not survive; new content:
   camera service state, each locker's camera and last test, the live test frame, camera assignment, recent events, the board state.
 - Admin's shell is unchanged; in full-page captures its fixed top bar repeats where the page was scrolled to (every admin page).
+
+## Phase 5E E11.22 (2026-11-11, session 19): waiting to be collected, clear to the counter
+
+docs/decisions/pickup-clock-and-collection.md. A locker whose listing's rental ended with the item inside gets a "Waiting to be
+collected" section in its panel (GET /api/subscriptions/admin/awaiting-collection): when the rental ended, who can collect it with
+their seller code and until when. After the 7 days, "Clear to the counter" (the panel's danger button style, as the emergency
+unlock) opens a FormDialog asking why (TextArea, prefilled "Not collected within 7 days of the rental ending.") and calls POST
+/api/subscriptions/admin/collection/:itemId/clear: the door opens (an ADMIN opening for the listing), the locker is freed, the
+seller told. Before the 7 days the button is disabled with the day it becomes possible. Composed from the page's own section,
+notice (`lk-notice`, caution) and the template's components/modal FormDialog + elements/text-input (admin's existing look kept).
+Works: a real drop-off and expiry, the disabled state, Cancel, an empty reason refused, then cleared with the DB, opening, audit
+reason and notification checked. Visual: collect-waiting, collect-clearable, collect-dialog at 390/768/1440 + reduced motion; the
+endpoint is frozen (empty) in every other shot.

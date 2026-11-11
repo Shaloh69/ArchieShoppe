@@ -6,6 +6,8 @@
 // /sell/code: the seller code. A seller whose listing an admin approved types the 6-character code from My Listings; the check only
 // looks (open: false), the locker opens on the next screen when they press Open locker. An accepted code shows the item, its locker
 // and how long the locker is theirs; a refused one says why in words (a new listing works only once an admin approves it).
+// Phase 5E E11.22: when the listing's rental ended with the item inside, the same code opens the locker to collect it, and the
+// screen says so (no drop-off, no photo).
 
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
@@ -38,6 +40,14 @@ export function SellCodeScreen() {
     const { item } = res;
     const days = item.subscriptionPlan?.durationDays;
     const params = new URLSearchParams({ code, slot: item.slotId ?? "", item: item.title, itemId: item.id });
+    if (res.collect) {
+      params.set("collect", "1");
+      return {
+        title: `Collect ${item.title} from locker ${item.slotId}`,
+        detail: "Your locker rental ended, so it is off sale. Next, go to the locker, press Open and take it out.",
+        next: () => router.push(`/sell/slot?${params.toString()}`),
+      };
+    }
     return {
       title: `${item.title} goes in locker ${item.slotId}`,
       detail: days ? `The locker is yours for ${days} days. Next, go to it and press Open.` : "Next, go to the locker and press Open.",

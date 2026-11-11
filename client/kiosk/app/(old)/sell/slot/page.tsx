@@ -14,6 +14,8 @@ function KioskSellSlotContent() {
   const slot = searchParams.get("slot") ?? "N/A";
   const code = searchParams.get("code") ?? "";
   const item = searchParams.get("item") ?? "Item";
+  // Phase 5E E11.22: the rental ended with the item inside; this opening is to take it back (no drop-off photo after).
+  const collect = searchParams.get("collect") === "1";
 
   // The code was already checked on /sell/code (without opening anything). Each press of
   // "Open locker" checks it again with open: true, which sends the 5 s unlock; that call
@@ -24,7 +26,9 @@ function KioskSellSlotContent() {
       if (res.unlocked) {
         notifySuccess({
           title: `Slot ${slot} unlocked`,
-          description: "Pull the door open within 5 seconds, then place your item inside.",
+          description: collect
+            ? "Pull the door open within 5 seconds, then take your item out."
+            : "Pull the door open within 5 seconds, then place your item inside.",
         });
       } else {
         notifyError({
@@ -37,25 +41,29 @@ function KioskSellSlotContent() {
       notifyError({ title: "Couldn't open the locker", description: (e as Error).message });
       return false;
     }
-  }, [code, slot]);
+  }, [code, slot, collect]);
 
   return (
     <KioskUnlockScreen
-      eyebrow="Drop off"
+      eyebrow={collect ? "Collect" : "Drop off"}
       sendOpen={sendOpen}
       slot={slot}
-      slotLine={`Your slot is #${slot}, for ${item}.`}
+      slotLine={collect ? `Your ${item} is in slot #${slot}.` : `Your slot is #${slot}, for ${item}.`}
       steps={SELL_STEPS}
-      whatToDo="Place your item inside and close the door."
+      whatToDo={collect ? "Take your item out and close the door." : "Place your item inside and close the door."}
       onCancel={() => {
         notifyInfo({
-          title: "Drop-off cancelled",
-          description: "Nothing was changed. Your listing and seller code still work.",
+          title: collect ? "Collection cancelled" : "Drop-off cancelled",
+          description: collect
+            ? "Nothing was changed. Your item stays in the locker and your seller code still opens it."
+            : "Nothing was changed. Your listing and seller code still work.",
         });
         router.push("/welcome");
       }}
       onContinue={() =>
-        router.push(`/sell/place?slot=${slot}&item=${encodeURIComponent(item)}&code=${code}`)
+        collect
+          ? router.push("/welcome")
+          : router.push(`/sell/place?slot=${slot}&item=${encodeURIComponent(item)}&code=${code}`)
       }
     />
   );

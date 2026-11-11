@@ -45,6 +45,10 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
+- Session 19 (in progress): **pages/shop-history OWED** (E11.15 UI): its gate at 21ecc6b passed steps 2-9 (works, 3 stable runs,
+  suite with 2 workers, typecheck, build) and failed only step 1: "What we take" did not name the newly reused components/modal and
+  elements/button (fixed in 95c7d36). Re-gate on the server with GATE_SUITE_WORKERS=2. Also to gate after E11.22's UI:
+  pages/shop-listings (server), pages/admin-lockers and pages/kiosk-sell-code (kiosk PC).
 - Session 18: none owed. pages/admin-lockers, pages/shop-history, pages/admin-orders all PASS 9/9 (earlier failures were the
   server watchdog, WIP leaking into the sync, a NOTES wording, and an implicit any in a new qa spec; all fixed and re-gated).
 
@@ -4071,6 +4075,21 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0p. **SESSION 19 (2026-11-11, from ~07:00).** (1) **E11.15 shop UI** `21ecc6b`: /history purchase cards say "Pick up by <48 h
+>   deadline>" (not collected: cancelled, paid back), then after a pickup a "Picked up" pill (status-pill `statusMeta` PICKED_UP, outside
+>   STATUS_MAP so the element harness is unchanged), "Report a problem by <holdEndsAt>", All good (POST /confirm, ConfirmDialog), no
+>   Cancel; the seller sees the day the payout lands; "not collected" cancellations say so to both. Notification glyphs:
+>   ORDER_CANCELLED Prohibit, PICKUP_REMINDER/RENTAL_ENDING Hourglass. Works 10/10 (a REAL pickup via a fake board on /ws/esp, a
+>   real hold-release pass); 30 baselines read. Gate: steps 2-9 PASS, step 1 FAIL on NOTES naming (fixed): OWED.
+>   (2) **E11.22 API** `95c7d36` (collectionService.ts; record "Built" in docs/decisions/pickup-clock-and-collection.md): a dropped-off
+>   listing keeps its locker at the end of its rental (awaitingCollectionSince), seller code collects (additive collect/collected),
+>   renew puts it back on sale, admin clear after 7 days with a reason, reminders 3 d / 1 d. FOUND: the seller's own removal and the
+>   stranded release (pre-subscription listings) both freed a locker with the item inside: fixed. collection.spec 8/8, subscriptions +
+>   stranded 22/22. Shared helper qa/tests/_fake-board.ts.
+>   (3) E11.22 UI written, not yet run: shop /listings "Collect it" pill + collect line + "Collection code" open; admin /lockers
+>   "Waiting to be collected" + "Clear to the counter" (FormDialog, reason); kiosk /sell/code + /sell/slot say collect (no drop-off
+>   photo after). Works tests added to pages-listings, admin pages-lockers, kiosk pages-sell-code; visual: listings awaiting
+>   collection, admin collect-waiting/-clearable/-dialog (the awaiting endpoint frozen empty in every other admin shot).
 > 0o. **SESSION 18 (2026-11-11, from ~00:35).** (1) **LIVE CAMERA FIX DEPLOYED AND PROVEN.** Causes (docs/decisions/
 >   camera-identity-by-usb-path.md): half-open WS (ping off); DSHOW and MSMF number the cameras differently (DSHOW 0-5 = MSMF
 >   2,3,4,0,1,5) so the fallback opened another camera; every unlock records up to 10 min through DirectShow (YUY2), which blocks

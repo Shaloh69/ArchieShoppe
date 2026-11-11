@@ -17,7 +17,8 @@
     "theming/typography",
     "theming/spacing-radius-shadow",
     "theming/imagery",
-    "theming/iconography"
+    "theming/iconography",
+    "elements/text-input"
   ],
   "fixtures": []
 }

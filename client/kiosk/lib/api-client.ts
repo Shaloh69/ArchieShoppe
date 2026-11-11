@@ -191,7 +191,9 @@ export const itemsApi = {
   // `open: false` checks the code without opening the locker; the "Open locker" button
   // calls it again with `open: true` (5 s per press, 2026-10-29).
   verifySellerCode: (code: string, open = true) =>
-    apiFetch<{ item: ApiItem; unlocked: boolean }>(
+    // collect / collected (additive, Phase 5E E11.22): the rental ended with the item inside, so this opening is to take it back;
+    // collected once the door really opened and the locker was freed.
+    apiFetch<{ item: ApiItem; unlocked: boolean; collect?: boolean; collected?: boolean }>(
       "/api/items/verify-seller-code",
       {
         method: "POST",

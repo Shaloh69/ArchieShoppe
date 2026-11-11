@@ -465,7 +465,25 @@ export const subscriptionsApi = {
   extend: (id: string, days: number) =>
     apiFetch<{ subscription: AdminSubscription }>(`/api/subscriptions/admin/${id}/extend`, { method: "POST", body: JSON.stringify({ days }) }),
   end: (id: string) => apiFetch<{ subscription: AdminSubscription }>(`/api/subscriptions/admin/${id}/end`, { method: "POST" }),
+  /** Phase 5E E11.22: listings whose rental ended with the item inside, oldest first. */
+  awaitingCollection: () => apiFetch<{ items: AwaitingCollection[]; collectDays: number }>("/api/subscriptions/admin/awaiting-collection"),
+  /** Phase 5E E11.22: after the seller's days are up, open the locker and take the item to the counter (409 before). */
+  clearToCounter: (itemId: string, reason: string) =>
+    apiFetch<{ itemId: string; slotId: string; unlocked: boolean }>(`/api/subscriptions/admin/collection/${itemId}/clear`, {
+      method: "POST",
+      body: JSON.stringify({ reason }),
+    }),
 };
+
+export interface AwaitingCollection {
+  id: string;
+  title: string;
+  slotId: string;
+  awaitingCollectionSince: string;
+  clearableAt: string;
+  clearable: boolean;
+  seller: { id: string; fullName: string };
+}
 
 export interface AdminSubscription {
   id: string;

@@ -65,6 +65,12 @@ const skipServer = hostName === 'kiosk' && process.env.DEV_SYNC_SERVER === '0';
 // The commit THIS host has checked out (the kiosk keeps its earlier one when the tree is unchanged): the result's parent.
 const synced = devSync(hostName === 'server' ? ['server'] : skipServer ? ['kiosk'] : ['server', 'kiosk'])[hostName]!;
 
+/** One value from the server dev API's E:/UniThrift/dev/server/.env ('' when absent). */
+function serverDevSecret(key: string): string {
+  const out = runPsOut(HOSTS.server, `(Select-String -Path 'E:/UniThrift/dev/server/.env' -Pattern '^${key}=' | Select-Object -First 1).Line`);
+  return out.trim().replace(new RegExp(`^${key}=`), '').trim();
+}
+
 // 2. Run it there. PowerShell single quotes: a ' inside an argument is doubled.
 const q = (s: string) => `'${s.replace(/'/g, "''")}'`;
 const onServer = hostName === 'server';
@@ -90,6 +96,10 @@ const vars: Record<string, string> = {
   // bridge-e2e (api-audit) runs the real bridge, which needs pyserial + websocket-client: a dev-only venv on the server's E:.
   // NEVER on the kiosk PC: the bridge holds a one-per-machine named mutex, which the LIVE bridge there owns.
   ...(onServer ? { PYTHON: 'E:\\UniThrift\\venv-bridge\\Scripts\\python.exe' } : {}),
+  // A spec that plays a locker board on the SERVER's dev API (qa/tests/_fake-board.ts) needs that API's ESP_WS_SECRET; on the server
+  // espSecret() reads it from server/.env, the kiosk PC's checkout has none. Passed like the dev DATABASE_URL above: in the run
+  // script's environment (on the kiosk PC that script is a temp file, cleared by the next run after an hour), never in the repo.
+  ...(onServer ? {} : { ESP_WS_SECRET: serverDevSecret('ESP_WS_SECRET') }),
 };
 const exe = (c: string) => (c === 'npm' || c === 'npx' ? `& 'C:\\Program Files\\nodejs\\${c}.cmd'` : `& ${q(c)}`);
 const lines = [
@@ -107,6 +117,8 @@ const lines = [
         "$h = (Get-FileHash server/prisma/schema.prisma).Hash; $stamp = 'C:/UniThrift/tmp/prisma-schema.hash'",
         "if (-not (Test-Path $stamp) -or (Get-Content $stamp) -ne $h) { & 'C:/Program Files/nodejs/npx.cmd' --prefix server prisma generate --schema server/prisma/schema.prisma 2>&1 | Select-Object -Last 1; if ($LASTEXITCODE -eq 0) { Set-Content $stamp $h } }",
       ]),
+  // Dead pooled DB connections in the dev API after an idle gap failed the first tests of a run (session 19): warm it first.
+  "& 'C:\\Program Files\\nodejs\\node.exe' qa/scripts/warm-api.mjs $env:API_URL",
   `${exe(cmd[0])} ${cmd.slice(1).map(q).join(' ')}`,
   'exit $LASTEXITCODE',
 ];

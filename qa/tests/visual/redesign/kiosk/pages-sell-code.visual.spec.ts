@@ -73,3 +73,15 @@ test('sell-code accepted', { tag: '@pages/kiosk-sell-code' }, async ({ page }) =
   await page.locator('[data-ce-found]').waitFor();
   await shot(page, 'kiosk-sell-code-accepted');
 });
+
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): the rental ended with the item inside; the code collects it.
+test('sell-code collect', { tag: '@pages/kiosk-sell-code' }, async ({ page }) => {
+  await page.route(verify, (r) =>
+    r.fulfill({ json: { ...ITEM, item: { ...ITEM.item, status: 'REMOVED', awaitingCollectionSince: '2026-11-05T04:00:00.000Z' }, collect: true, collected: false } }),
+  );
+  await open(page);
+  await typeCode(page, 'K7Q2MX');
+  await page.locator('[data-ce-check]').click();
+  await page.locator('[data-ce-found]').waitFor();
+  await shot(page, 'kiosk-sell-code-collect');
+});

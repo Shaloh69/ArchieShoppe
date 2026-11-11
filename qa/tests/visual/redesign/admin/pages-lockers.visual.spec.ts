@@ -56,10 +56,10 @@ const EVENTS = [
   { id: 'e-4', slotId: 'S-04', eventType: 'STATUS_LOCKED', source: 'ADMIN', createdAt: AT(1500) },
 ];
 
-type Opts = { held?: boolean; failed?: boolean; cameras?: object; board?: boolean; test?: 'ok' | 'offline' };
+type Opts = { held?: boolean; failed?: boolean; cameras?: object; board?: boolean; test?: 'ok' | 'offline'; awaiting?: object[] };
 
 async function open(page: Page, query: string, opts: Opts = {}) {
-  const { held, failed, cameras = CAMERAS_ONLINE, board = true, test = 'ok' } = opts;
+  const { held, failed, cameras = CAMERAS_ONLINE, board = true, test = 'ok', awaiting = [] } = opts;
   await page.routeWebSocket(/\/ws\/admin/, (ws) => {
     ws.onMessage(() => {});
     ws.send(JSON.stringify({ type: 'ESP_HEALTH', connected: board, deviceId: 'Kiosk-1', lastSeen: FROZEN_NOW.getTime(), heartbeatCount: 40, rssi: null, uptime: null, freeHeap: null, slots: [] }));
@@ -70,6 +70,7 @@ async function open(page: Page, query: string, opts: Opts = {}) {
     return r.fulfill({ json: { slots: SLOTS } });
   });
   await page.route((u) => u.pathname === '/api/reports/lockers', (r) => r.fulfill({ json: REPORT }));
+  await page.route((u) => u.pathname === '/api/subscriptions/admin/awaiting-collection', (r) => r.fulfill({ json: { items: awaiting, collectDays: 7 } }));
   await page.route((u) => u.pathname === '/api/lockers/camera-status', (r) => r.fulfill({ json: cameras }));
   await page.route((u) => /^\/api\/lockers\/S-0\d\/events$/.test(u.pathname), (r) =>
     r.fulfill({ json: { events: r.request().url().includes('S-04') ? EVENTS : [] } }),
@@ -145,3 +146,26 @@ test('lockers: emergency unlock confirm', { tag: '@pages/admin-lockers' }, async
   await page.locator('[data-locker-unlock-dialog]').getByRole('button', { name: 'Unlock it' }).waitFor();
   await shot(page, 'admin-lockers-unlock-confirm', { fullPage: false });
 });
+
+/**
+ * Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): S-04's rental ended with the desk lamp inside. Waiting (the seller
+ * still has days, Clear disabled), past the 7 days (clearable), and the clear dialog with its reason.
+ */
+const AWAITING = (clearable: boolean) => [
+  {
+    id: 'i-4', title: 'Desk lamp with clamp', slotId: 'S-04', seller: { id: 'u-9', fullName: 'Nico L.' },
+    awaitingCollectionSince: AT(clearable ? 8 * 1440 : 1440), clearableAt: AT(clearable ? 1440 : -6 * 1440), clearable,
+  },
+];
+
+for (const [name, clearable, dialog] of [['collect-waiting', false, false], ['collect-clearable', true, false], ['collect-dialog', true, true]] as const) {
+  test(`lockers: ${name}`, { tag: '@pages/admin-lockers' }, async ({ page }) => {
+    await open(page, '?slot=S-04', { awaiting: AWAITING(clearable) });
+    await page.locator(`[data-locker-collect="${clearable ? 'clearable' : 'waiting'}"]`).waitFor();
+    if (dialog) {
+      await page.locator('[data-locker-clear]').click();
+      await page.locator('[data-locker-clear-dialog]').getByRole('button', { name: 'Open and clear' }).waitFor();
+    }
+    await shot(page, `admin-lockers-${name}`);
+  });
+}
