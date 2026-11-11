@@ -43,3 +43,16 @@ export async function withBoard<T>(slotId: string, fn: (board: { unlocks: string
     await board.close();
   }
 }
+
+/**
+ * Test cleanup (Phase 5E E11.22): DELETE /api/items/:id keeps a dropped-off or photographed listing in its locker, awaiting
+ * collection, because the item is physically inside. A spec's throwaway listing has nothing inside, so after its DELETE this takes
+ * it out of the locker in the dev DB and frees the locker unless someone still rents it.
+ */
+export async function releaseTestListing(itemId: string) {
+  const item = await db().item.findUnique({ where: { id: itemId }, select: { slotId: true, awaitingCollectionSince: true } });
+  if (!item?.slotId || !item.awaitingCollectionSince) return;
+  await db().item.update({ where: { id: itemId }, data: { slotId: null, awaitingCollectionSince: null } });
+  const rented = await db().lockerSubscription.count({ where: { activeSlotId: item.slotId } });
+  if (!rented) await db().lockerSlot.update({ where: { slotId: item.slotId }, data: { status: 'EMPTY' } });
+}

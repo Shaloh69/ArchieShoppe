@@ -1,3 +1,4 @@
+import { releaseTestListing } from '../_fake-board';
 import { test, expect } from '@playwright/test';
 import {
   API_URL,
@@ -34,6 +35,7 @@ test.describe('API audit — lockers/:slotId/kiosk-capture (unauthenticated kios
     while (createdItemIds.length) {
       const id = createdItemIds.pop()!;
       await request.delete(`${API_URL}/api/items/${id}`, { headers: admin, failOnStatusCode: false });
+      await releaseTestListing(id); // E11.22: a photographed listing stays in its locker after DELETE
     }
   });
 
