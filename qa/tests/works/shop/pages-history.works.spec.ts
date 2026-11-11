@@ -252,8 +252,9 @@ test.describe('orders', () => {
     const start = await world.balance(buyer);
     const order = await world.buy(buyer, item.id);
     await db().order.update({ where: { id: order.id }, data: { holdEndsAt: new Date(Date.now() - 60_000) } });
-    expect(await releaseOnce()).toBeGreaterThanOrEqual(1);
-    expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('CANCELLED');
+    // One pass of the hold release; the dev API's own 5-minute pass may settle it first, which is just as real.
+    await releaseOnce();
+    await expect.poll(async () => (await db().order.findUniqueOrThrow({ where: { id: order.id } })).status, { timeout: 30_000 }).toBe('CANCELLED');
     expect(await world.balance(buyer)).toBeCloseTo(start, 2);
 
     await loginUI(page, buyer);

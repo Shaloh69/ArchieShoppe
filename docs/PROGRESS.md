@@ -4090,6 +4090,18 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   "Waiting to be collected" + "Clear to the counter" (FormDialog, reason); kiosk /sell/code + /sell/slot say collect (no drop-off
 >   photo after). Works tests added to pages-listings, admin pages-lockers, kiosk pages-sell-code; visual: listings awaiting
 >   collection, admin collect-waiting/-clearable/-dialog (the awaiting endpoint frozen empty in every other admin shot).
+>   (4) Runs: works shop listings 10/10 + history 10/10 (server), admin lockers 6/6 + kiosk sell-code 6/6 (kiosk PC); 32 new
+>   baselines read (shop 6, admin 18, kiosk 2 + their twins), nothing existing moved; full API audit 431/431 (417 in the run, 10
+>   environment faults pass on rerun, 4 skipped pass in their files). Commits 726329cf, deab0fa6.
+>   (5) FOUND (environment, measured): the dev MySQL (Docker `unithrift-mysql-dev`) drops idle pooled connections; the first tests
+>   after an idle gap fail ("Server has closed the connection", 5 s interactive transactions). Seen 2026-11-10 too. Fixes:
+>   qa/scripts/warm-api.mjs before every on-server/on-kiosk run; on-kiosk passes the server dev API's ESP_WS_SECRET (fake board
+>   401 otherwise). One ERR_NO_BUFFER_SPACE page load in a gate's stable run (sockets fine when measured: 858, 551 TIME_WAIT).
+>   (6) FOUND (code): releaseExpiredHolds aborted the whole batch on any error but 400/409 (a dropped connection on one order left
+>   every later expired hold for the next pass): now logged and the pass goes on. Two api-audit kiosk-capture specs leaked lockers
+>   after E11.22 (DELETE keeps a photographed listing): qa/tests/_fake-board.ts releaseTestListing().
+>   (7) Gate pages/shop-history at deab0fa6: steps 1-4, 7-9 PASS; 5 FAIL (the "not collected" test raced the dev API's own 5-min
+>   pass and a transaction expired; test now polls the outcome) and 6 FAIL (one ERR_NO_BUFFER_SPACE). OWED, re-gate after the queue.
 > 0o. **SESSION 18 (2026-11-11, from ~00:35).** (1) **LIVE CAMERA FIX DEPLOYED AND PROVEN.** Causes (docs/decisions/
 >   camera-identity-by-usb-path.md): half-open WS (ping off); DSHOW and MSMF number the cameras differently (DSHOW 0-5 = MSMF
 >   2,3,4,0,1,5) so the fallback opened another camera; every unlock records up to 10 min through DirectShow (YUY2), which blocks

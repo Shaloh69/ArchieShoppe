@@ -574,7 +574,10 @@ export async function releaseExpiredHolds() {
       released++;
     } catch (err) {
       const status = (err as { status?: number }).status;
-      if (status !== 400 && status !== 409) throw err;
+      // 400/409: someone else settled it first (an admin, the buyer, another pass): skipped. Anything else (a dropped DB
+      // connection, an expired transaction) is logged and the pass goes on with the other orders; this one is retried on the
+      // next pass, since its conditional claim never committed (session 19: one such error used to abort the whole batch).
+      if (status !== 400 && status !== 409) console.error(`[cron] hold release: order ${order.id} not settled this pass`, err);
     }
   }
   return released;
