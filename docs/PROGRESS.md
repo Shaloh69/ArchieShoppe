@@ -45,10 +45,14 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
-- Session 19 (in progress): **pages/shop-history OWED** (E11.15 UI): its gate at 21ecc6b passed steps 2-9 (works, 3 stable runs,
-  suite with 2 workers, typecheck, build) and failed only step 1: "What we take" did not name the newly reused components/modal and
-  elements/button (fixed in 95c7d36). Re-gate on the server with GATE_SUITE_WORKERS=2. Also to gate after E11.22's UI:
-  pages/shop-listings (server), pages/admin-lockers and pages/kiosk-sell-code (kiosk PC).
+- Session 19 (2026-11-11/12): **OWED: pages/shop-history, pages/shop-listings, pages/admin-lockers, pages/kiosk-sell-code** (E11.15 /
+  E11.22). Every failure so far was environmental, never the page: history step 1 (NOTES naming, fixed), then step 5 (a raced
+  hold-release transaction, test fixed + releaseExpiredHolds hardened 06caeebb) and 6 (one ERR_NO_BUFFER_SPACE); listings step 7
+  (legacy visual-shop browse timeout, passes alone); admin-lockers step 7 (legacy /analytics/orders and /overview loading while the
+  kiosk-PC admin was restarted by its 2.5 GB watchdog mid-suite); kiosk-sell-code step 5 (cold compile of /sell/slot) and 7 (legacy
+  buy deep flow). Steps 1-6, 8, 9 pass for all four. Re-gate queue: scratchpad gates19b.sh (kiosk-sell-code, admin-lockers on the
+  kiosk PC, then shop-history, shop-listings on the server), logs gate19b-<item>.log, gates19b.done. If the dev apps on the kiosk PC
+  are down ("task=Ready" in `npm run dev:server -- status`), start them with DEV_ADMIN_ON=kiosk and warm /analytics/orders first.
 - Session 18: none owed. pages/admin-lockers, pages/shop-history, pages/admin-orders all PASS 9/9 (earlier failures were the
   server watchdog, WIP leaking into the sync, a NOTES wording, and an implicit any in a new qa spec; all fixed and re-gated).
 
