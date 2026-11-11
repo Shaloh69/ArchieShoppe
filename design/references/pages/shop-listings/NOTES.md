@@ -87,3 +87,15 @@ A removed listing an admin rejected says why, in the same "Reason:" line style t
 its own glyph). New state captured: listings not approved (the Removed tab). Works: `pages-listings.works.spec.ts` (an admin rejects
 through the real API; the seller's row shows the reason; no Edit on it).
 
+
+## Phase 5E E11.22 (2026-11-11, session 19): a rental that ended with the item inside
+
+docs/decisions/pickup-clock-and-collection.md. A listing whose locker rental ended with the item still inside (API
+`awaitingCollectionSince`) reads "Collect it" in its pill (status-pill's `statusMeta` case, outside STATUS_MAP so the gated element
+harness is unchanged) and carries the page's caution note ("Your locker rental ended with it inside, so it is off sale. Collect it
+from locker S-04 at the kiosk with your code by <the API time + 7 days>; after that an admin may take it to the counter. Or renew
+the locker to put it back on sale.", linking /lockers). Its code ticket is shown open as the "Collection code" (code-display),
+since the code opens the locker to take it back. Built only from the page's own pieces and the template (CLAUDE.md §1 rule 2a):
+the E5.3 report note's caution 3/11, elements/status-pill, elements/code-display. Works: a real drop-off and a real collect through
+the seller code with a board on /ws/esp, the rental ended through the admin expiry endpoint. Visual: "listings awaiting
+collection" (Removed tab) at 390/768/1440 + reduced motion.

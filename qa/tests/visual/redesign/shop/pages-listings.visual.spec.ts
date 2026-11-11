@@ -96,3 +96,24 @@ test('listings not approved', { tag: '@pages/shop-listings' }, async ({ page }) 
   await page.locator('[data-listing-why]').waitFor({ timeout: 30_000 });
   await shot(page, 'shop-listings-not-approved');
 });
+
+/**
+ * Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): a listing whose locker rental ended with the item inside, on the
+ * Removed tab: the "Collect it" pill, the collect line with the day to collect it by, the collection code open. The first ACTIVE
+ * frozen listing is turned into one (ended a day before FROZEN_NOW, 2026-11-06 12:00 Manila).
+ */
+test('listings awaiting collection', { tag: '@pages/shop-listings' }, async ({ page }) => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const dir = join(__dirname, '..', '..', '..', '..', 'fixtures', 'visual', 'redesign', 'shop', 'pages-listings');
+  const body = JSON.parse(readFileSync(join(dir, 'listings.populated.json'), 'utf8'));
+  const waiting = body.items.find((i: { status: string }) => i.status === 'ACTIVE');
+  waiting.status = 'REMOVED';
+  waiting.awaitingCollectionSince = '2026-11-05T04:00:00.000Z';
+  await loginAs(page, 'seller');
+  await frozenWallet(page);
+  await page.route((u) => u.pathname === '/api/items/my/listings', (r) => r.fulfill({ json: body }));
+  await page.goto(`${LISTINGS}${LISTINGS.includes('?') ? '&' : '?'}status=REMOVED`, { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-listing-collect]').waitFor({ timeout: 30_000 });
+  await shot(page, 'shop-listings-awaiting-collection');
+});

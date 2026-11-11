@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test';
 import { db, expect, loginUI, test } from '../_works';
 import { withPhotos } from '../../_listing-media';
+import { withBoard } from '../../_fake-board';
 
 /**
  * pages/shop-listings works check, against the real local API and DB (design/references/pages/shop-listings/NOTES.md).
@@ -180,4 +181,47 @@ test('E11.4: a listing an admin did not approve shows the admin\'s reason', asyn
   await expect(row.locator('[data-listing-why]')).toHaveText(`Not approved: ${reason}`);
   // A removed listing cannot be edited.
   await expect(row.locator('[data-listing-edit]')).toHaveCount(0);
+});
+
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): a rental that ends with the item inside.
+test('E11.22: a rental ending with the item inside: the collect line with the API date, the code opens the locker, a real collect clears it', async ({ page, api, seller, world }) => {
+  const item = await world.listItem(seller, { title: 'Works listing to collect', price: 80 });
+  const row = await db().item.findUniqueOrThrow({ where: { id: item.id } });
+  // A real drop-off: the seller's code at the kiosk with a board connected.
+  await withBoard(row.slotId!, async () => {
+    expect((await api.post('/api/items/verify-seller-code', { data: { code: row.sellerCode, open: true } })).status()).toBe(200);
+  });
+  await db().lockerSubscription.update({ where: { id: row.lockerSubscriptionId! }, data: { endsAt: new Date(Date.now() - 60_000) } });
+  expect((await (await api.post('/api/subscriptions/admin/expire-overdue', { headers: await world.asAdmin() })).json()).awaitingItemIds).toContain(item.id);
+  const since = (await db().item.findUniqueOrThrow({ where: { id: item.id } })).awaitingCollectionSince!;
+  const by = new Date(since.getTime() + 7 * 86_400_000);
+  const p = Object.fromEntries(
+    new Intl.DateTimeFormat('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' })
+      .formatToParts(by)
+      .map((x) => [x.type, x.value]),
+  );
+  const words = `${p.weekday} ${p.day} ${p.month}, ${p.hour}:${p.minute} ${String(p.dayPeriod).toUpperCase()}`;
+
+  await loginUI(page, seller);
+  await page.goto(LISTINGS, { waitUntil: 'load', timeout: 60_000 });
+  await ready(page);
+  const card = page.locator(`[data-listing="${item.id}"]`);
+  await expect(card).toHaveAttribute('data-status', 'REMOVED');
+  await expect(card.locator('[data-listing-status]')).toHaveText(/Collect it/);
+  await expect(card.locator('[data-listing-collect]')).toContainText(`Collect it from locker ${row.slotId} at the kiosk with your code by ${words}`);
+  await expect(card.locator('[data-listing-collect] a')).toHaveAttribute('href', '/lockers');
+  await expect(card.locator('details.listing-code summary')).toHaveText('Collection code');
+  await expect(card.locator('[data-code-text]').first()).toHaveText(row.sellerCode!);
+  await expect(card.locator('[data-listing-edit]')).toHaveCount(0);
+
+  // The code really opens it to collect; afterwards the listing is out of the locker and the line is gone.
+  await withBoard(row.slotId!, async () => {
+    const res = await (await api.post('/api/items/verify-seller-code', { data: { code: row.sellerCode, open: true } })).json();
+    expect(res).toMatchObject({ collect: true, collected: true });
+  });
+  await page.reload();
+  await ready(page);
+  await expect(card.locator('[data-listing-collect]')).toHaveCount(0);
+  await expect(card.locator('[data-listing-status]')).toHaveText(/Removed/);
+  expect(await db().item.findUniqueOrThrow({ where: { id: item.id } })).toMatchObject({ slotId: null, awaitingCollectionSince: null });
 });

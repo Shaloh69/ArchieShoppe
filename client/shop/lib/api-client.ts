@@ -634,6 +634,8 @@ export interface ApiItem {
   sellerCode?: string;
   subscriptionPlan?: ApiLockerPlan;
   subscriptionEndsAt?: string;
+  /** Phase 5E E11.22: the rental ended with the item still in its locker (off sale); the seller's code opens it to collect. */
+  awaitingCollectionSince?: string | null;
   /** Phase 5E E5: units of this item in its locker (null = one). */
   stock?: number | null;
   /** Phase 5E E2: the locker rental this listing lives in. */

@@ -98,4 +98,6 @@
     background: var(--color-caution-3);
     color: var(--color-caution-11);
   }
+  /* Phase 5E E11.22: a link inside the note reads as one (underlined, as /history's "View the listing"). */
+  .listing-report a { color: inherit; font-weight: 600; text-decoration: underline; }
 }

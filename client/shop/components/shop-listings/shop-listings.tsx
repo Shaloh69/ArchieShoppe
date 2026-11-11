@@ -5,12 +5,14 @@
 //
 // My listings: the seller's items by status in tabs with counts, each row with its photo, price, locker, plan time left and the
 // actions that status allows (make live, unlist, show the drop-off code). Counts and the live value sit above the list.
+// Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): a listing whose locker rental ended with the item inside says so,
+// with the day to collect it by, and its code opens the locker to take it back (the page's own caution note, code-display ticket).
 
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/button/button";
-import { CodeTicket, listingTicket } from "@/components/code-display/code-display";
+import { CodeTicket, formatDeadline, listingTicket } from "@/components/code-display/code-display";
 import { ItemPhoto } from "@/components/imagery/item-photo";
 import { ConfirmDialog } from "@/components/modal/modal";
 import { SiteNav } from "@/components/nav/nav";
@@ -45,6 +47,22 @@ function planLine(item: ApiItem): string | null {
   if (d < 0) return "Locker plan ended";
   if (d === 0) return "Locker plan ends today";
   return `${d} day${d === 1 ? "" : "s"} of locker time left`;
+}
+
+/** Days to collect after a rental ends (collectionService.COLLECT_DAYS, owner 2026-11-11). */
+const COLLECT_DAYS = 7;
+
+/** E11.22: by when the seller should collect an item left in a locker whose rental ended. null when it is not waiting. */
+export function collectBy(item: ApiItem): string | null {
+  if (!item.awaitingCollectionSince || !item.slotId) return null;
+  return new Date(Date.parse(item.awaitingCollectionSince) + COLLECT_DAYS * 86_400_000).toISOString();
+}
+
+/** The listing's code ticket; while it waits to be collected, the code opens its locker so the seller can take it back. */
+function ticketFor(item: ApiItem): ReturnType<typeof listingTicket> {
+  const ticket = listingTicket(item);
+  if (!ticket || !collectBy(item)) return ticket;
+  return { ...ticket, state: "live", slotId: item.slotId ?? "", note: `Opens locker ${item.slotId} at the kiosk so you can take your item out.` };
 }
 
 type Load = { kind: "loading" } | { kind: "ready"; items: ApiItem[] } | { kind: "failed"; error: unknown };
@@ -184,8 +202,9 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
   const [adding, setAdding] = useState(false);
   const canEdit = item.status === "ACTIVE" || item.status === "DRAFT";
   const canAddStock = item.status === "ACTIVE" && !!item.slotId && (item.stock === null || item.stock === undefined);
-  const ticket = listingTicket(item);
+  const ticket = ticketFor(item);
   const plan = planLine(item);
+  const by = collectBy(item);
   const canUnlist = item.status === "ACTIVE" || item.status === "DRAFT";
   return (
     <li className="listing surface-raised" data-listing={item.id} data-status={item.status}>
@@ -203,7 +222,7 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
               item.title
             )}
           </h3>
-          <StatusPill kind="item" status={item.status} viewer="seller" size="sm" data-listing-status={item.status} />
+          <StatusPill kind="item" status={by ? "AWAITING_COLLECTION" : item.status} viewer="seller" size="sm" data-listing-status={item.status} />
         </div>
         <p className="type-body-sm text-paper-11">
           {conditionWord(item.condition)} · {item.category}
@@ -218,15 +237,25 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
           </p>
         )}
         {/* Phase 5E E11.4: why an admin did not approve (removed) it, as the wallet says why a request was refused (E11.2). */}
+        {by && (
+          <p className="type-body-sm listing-report" data-listing-collect={by}>
+            Your locker rental ended with it inside, so it is off sale. Collect it from locker {item.slotId} at the kiosk with your
+            code by {formatDeadline(by)}; after that an admin may take it to the counter. Or{" "}
+            <Link href="/lockers">
+              renew the locker
+            </Link>{" "}
+            to put it back on sale.
+          </p>
+        )}
         {item.status === "REMOVED" && item.removedReason && (
           <p className="type-body-sm text-paper-11 listing-why" data-listing-why="">
             <strong className="text-paper-12">Not approved:</strong> {item.removedReason}
           </p>
         )}
         {item.stock !== null && item.stock !== undefined && <StockTools item={item} onChanged={onChanged} />}
-        {ticket && item.status !== "REMOVED" && item.status !== "SOLD" && (
-          <details className="listing-code">
-            <summary className="type-body-sm font-semibold">Drop-off code</summary>
+        {ticket && ((item.status !== "REMOVED" && item.status !== "SOLD") || by) && (
+          <details className="listing-code" open={!!by}>
+            <summary className="type-body-sm font-semibold">{by ? "Collection code" : "Drop-off code"}</summary>
             <CodeTicket {...ticket} size="md" />
           </details>
         )}
