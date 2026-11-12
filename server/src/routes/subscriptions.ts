@@ -3,6 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import * as subs from '../services/subscriptionService';
 import * as collection from '../services/collectionService';
+import { runSystemPenalties } from '../services/systemPenaltyService';
 
 /**
  * /api/subscriptions (Phase 5E E2, additive; docs/decisions/locker-subscriptions.md): the lockers a user rents, independent of
@@ -29,7 +30,9 @@ router.post('/admin/expire-overdue', authenticate, adminOnly, async (_req: AuthR
   const expired = await subs.expireOverdue();
   const legacy = await collection.expireLegacyListings();
   const { releasedItemIds } = await subs.releaseStrandedSlots();
-  res.json({ ...expired, awaitingItemIds: [...expired.awaitingItemIds, ...legacy.awaitingItemIds], releasedItemIds, legacy });
+  // penalties (additive, E11.21): the system penalties the hourly cron issues, run here too.
+  const penalties = await runSystemPenalties();
+  res.json({ ...expired, awaitingItemIds: [...expired.awaitingItemIds, ...legacy.awaitingItemIds], releasedItemIds, legacy, penalties });
 });
 
 // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): listings waiting to be collected after their rental ended, and

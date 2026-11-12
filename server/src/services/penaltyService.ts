@@ -38,6 +38,7 @@ const DEFAULTS: Record<string, number> = {
   penalty_no_drop_off_fee: 20,
   penalty_uncollected_daily: 10,
   penalty_uncollected_cap: 100,
+  penalty_no_show_limit: 3,
 };
 
 export async function configAmount(key: keyof typeof DEFAULTS | string): Promise<number> {
@@ -69,7 +70,7 @@ export async function assertNotOnHold(userId: string) {
  * Issues a penalty (an admin, or the system when issuedById is null). WRONG_ITEM_RETURN escalates: a second one within 90 days
  * costs the repeat fee and puts the account on hold (EngiRent's ruling 10). The amount is snapshotted on the row.
  */
-export async function issue(issuedById: string | null, data: z.infer<typeof issueSchema>) {
+export async function issue(issuedById: string | null, data: z.infer<typeof issueSchema>, opts: { notify?: boolean } = {}) {
   const user = await prisma.user.findUnique({ where: { id: data.userId }, select: { id: true } });
   if (!user) throw err(404, 'User not found');
 
@@ -108,7 +109,7 @@ export async function issue(issuedById: string | null, data: z.infer<typeof issu
   await createAuditLog('ADMIN', issuedById ?? 'SYSTEM', penalty.id, 'PENALTY_ISSUED', { userId: data.userId, kind: data.kind, amount, hold });
   broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: penalty.id, status: penalty.status });
   // E11.14: the person charged is told (a zero-fee kind recorded as WAIVED with no hold changed nothing for them).
-  if (amount > 0 || hold) {
+  if (opts.notify !== false && (amount > 0 || hold)) {
     await notify({
       userId: data.userId,
       kind: 'PENALTY_ISSUED',

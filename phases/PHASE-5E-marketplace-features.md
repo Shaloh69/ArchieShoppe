@@ -316,7 +316,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
 - [-] **E11.20 Seller rates the buyer** (dropped on the owner's 'your recommendation', 2026-11-11) (no-shows, rude, damaged on return): reviews are buyer-to-seller only. Optional, owner to
       confirm; if yes, a buyer reputation shown to sellers only.
 
-- [ ] **E11.21 The system penalties the record promised** (E3.1 list, never hooked): `NO_DROP_OFF` (an approved listing not dropped
+- [x] **E11.21 The system penalties the record promised** (DONE 2026-11-12: systemPenaltyService + hourly cron + `items.activatedAt` migration 20261112100000, system-penalties.spec 4/4, full API audit green; listings approved before the column are never charged) (E3.1 list, never hooked): `NO_DROP_OFF` (an approved listing not dropped
       off within 48 h: hourly job, the listing comes off sale, ₱20), `UNCOLLECTED_ITEM` (₱10/day capped ₱100 while a seller's item
       stays in a locker whose rental ended: daily job, needs E11.22's "awaiting collection" state to know), `REPEAT_NO_SHOW` (3 not
       collected in 30 days: restriction until review; needs E11.15's pickedUpAt). Each with its notification (E11.14), API-tested.

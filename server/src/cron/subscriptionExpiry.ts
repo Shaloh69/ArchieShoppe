@@ -2,6 +2,7 @@ import cron from 'node-cron';
 import { expireLegacyListings, sendRentalReminders } from '../services/collectionService';
 import { expireOverdue, releaseStrandedSlots } from '../services/subscriptionService';
 import { expireRecordings } from '../services/openingService';
+import { runSystemPenalties } from '../services/systemPenaltyService';
 
 /**
  * Every hour: locker subscriptions past their end, stranded lockers, recordings past retention, legacy listings past their end,
@@ -38,6 +39,15 @@ export function startSubscriptionExpiryCron(): void {
       if (reminded) console.log(`[cron] Sent ${reminded} rental reminder(s)`);
     } catch (err) {
       console.error('[cron] rental reminder error:', err);
+    }
+    // Phase 5E E11.21: the penalties the system issues by itself (not dropped off, uncollected items, repeat no-shows).
+    try {
+      const p = await runSystemPenalties();
+      if (p.noDropOff.length || p.uncollected || p.repeatNoShow.length) {
+        console.log(`[cron] System penalties: ${p.noDropOff.length} not dropped off, ${p.uncollected} uncollected-day fee(s), ${p.repeatNoShow.length} repeat no-show(s)`);
+      }
+    } catch (err) {
+      console.error('[cron] system penalties error:', err);
     }
   });
 

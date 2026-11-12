@@ -468,7 +468,7 @@ export async function activateItem(itemId: string, actorId: string, isAdmin = fa
   if (item.status !== 'DRAFT')
     throw Object.assign(new Error('Only DRAFT items can be activated'), { status: 400 });
 
-  const updated = await prisma.item.update({ where: { id: itemId }, data: { status: 'ACTIVE' } });
+  const updated = await prisma.item.update({ where: { id: itemId }, data: { status: 'ACTIVE', activatedAt: new Date() } });
   broadcastToAdmins({ type: 'ITEM_UPDATE', itemId, status: 'ACTIVE' });
   return updated;
 }

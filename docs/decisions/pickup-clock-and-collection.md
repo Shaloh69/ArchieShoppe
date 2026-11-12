@@ -97,3 +97,24 @@ good; the seller sees the day the payout lands.
 - UNCOLLECTED_ITEM accrual (₱10/day, cap ₱100) is E11.21, built on `awaitingCollectionSince`.
 
 Tests: `qa/tests/api-audit/collection.spec.ts` (runs the hourly jobs through `server/tests/rentalExpiry.once.ts`).
+
+## Built (session 20, 2026-11-12)
+
+**E11.14** `penaltyService.issue` tells the person charged (PENALTY_ISSUED: the amount, the reason, a hold if there is one; a
+zero-fee kind recorded as waived with no hold tells nobody), `waive` tells them (PENALTY_DECIDED), `stockService.resolve` tells the
+seller who reported (STOCK_REPORT_DECIDED: "charged to the person who opened the locker" or "nobody was charged", never who). A
+person paying their own penalty from the wallet is not told (their own action); a GCash proof accepted already told them
+(PAYMENT_DECIDED). Test: `qa/tests/api-audit/penalty-notifications.spec.ts`.
+
+**E11.21** `server/src/services/systemPenaltyService.ts`, run by the hourly cron and by `POST /api/subscriptions/admin/expire-overdue`
+(additive `penalties` in the response):
+- *NO_DROP_OFF*: an ACTIVE listing, approved 48 h or more ago, with no order and no drop-off evidence, goes REMOVED (with the reason
+  the seller reads), leaves the locker (it frees unless the seller still rents it) and the seller gets ₱20 (`penalty_no_drop_off_fee`).
+  The approval time is the new nullable `items.activatedAt` (migration `20261112100000_item_activated_at`, set by `activateItem`);
+  listings approved before it existed have none and are **never charged**, so deploying this cannot penalise live listings.
+- *UNCOLLECTED_ITEM*: ₱10 per full day since `awaitingCollectionSince`, capped at ₱100 in all, one penalty row per day (each can be
+  waived alone, and the rows already written are what stops a day being charged twice). The seller is told on the first day and at
+  the cap, not daily. Stops when the item is collected or cleared.
+- *REPEAT_NO_SHOW*: 3 (`penalty_no_show_limit`) orders cancelled "not collected" (order event reason NOT_COLLECTED) in 30 days put the
+  buyer on hold (no fee). Only no-shows after the buyer's last REPEAT_NO_SHOW count, so a lifted hold starts over.
+Test: `qa/tests/api-audit/system-penalties.spec.ts` (4/4).

@@ -300,6 +300,9 @@ model Item {
   // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): its rental ended with the item still in the locker; the locker
   // stays reserved for the seller to collect. Null = not waiting for collection.
   awaitingCollectionSince DateTime?
+  // Phase 5E E11.21: when an admin approved (activated) the listing. NO_DROP_OFF counts 48 h from here; null = approved before this
+  // column existed, which are never penalised for it.
+  activatedAt        DateTime?
   createdAt          DateTime   @default(now())
   updatedAt          DateTime   @updatedAt
 
