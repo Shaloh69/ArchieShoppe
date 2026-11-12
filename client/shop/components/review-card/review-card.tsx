@@ -10,7 +10,7 @@
 // drawn; a public card shows the reviewer's first name and last initial only, and never says "Verified".
 // Styles in review-card.css.
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar/avatar";
 import { Button } from "@/components/button/button";
@@ -52,10 +52,12 @@ export interface ReviewCardProps {
   review: ApiReview;
   now?: Date;
   className?: string;
+  /** Phase 5E E11.25: under the review, the seller's own "Reply" control (only the reviewed seller gets one). */
+  footer?: ReactNode;
   [data: `data-${string}`]: string | undefined;
 }
 
-export function ReviewCard({ review, now, className = "", ...data }: ReviewCardProps) {
+export function ReviewCard({ review, now, className = "", footer, ...data }: ReviewCardProps) {
   const name = publicName(review.reviewer?.fullName);
   const text = review.comment?.trim();
   const body = useRef<HTMLParagraphElement>(null);
@@ -97,6 +99,13 @@ export function ReviewCard({ review, now, className = "", ...data }: ReviewCardP
           Stars only, no comment.
         </p>
       )}
+      {review.sellerReply && (
+        <div className="review-card-reply" data-review-reply="">
+          <strong className="type-body-sm font-semibold">Reply from the seller</strong>
+          <p className="type-body-sm">{review.sellerReply}</p>
+        </div>
+      )}
+      {footer}
     </article>
   );
 }
@@ -167,9 +176,11 @@ export interface ReviewListProps {
   count: number;
   now?: Date;
   className?: string;
+  /** Phase 5E E11.25: a control under one review (the seller's Reply). */
+  footerFor?: (review: ApiReview) => ReactNode;
 }
 
-export function ReviewList({ reviews, avg, count, now, className = "" }: ReviewListProps) {
+export function ReviewList({ reviews, avg, count, now, className = "", footerFor }: ReviewListProps) {
   return (
     <div className={`review-list ${className}`} data-review-list={count}>
       <ReviewSummary reviews={reviews} avg={avg} count={count} />
@@ -177,7 +188,7 @@ export function ReviewList({ reviews, avg, count, now, className = "" }: ReviewL
         <ul className="review-cards" aria-label="Reviews">
           {reviews.map((r) => (
             <li key={r.id}>
-              <ReviewCard review={r} now={now} />
+              <ReviewCard review={r} now={now} footer={footerFor?.(r)} />
             </li>
           ))}
         </ul>
@@ -209,7 +220,53 @@ export function ReviewListSkeleton() {
 }
 
 /** Reads GET /api/reviews?sellerId= and draws the summary and the cards. */
+/** Phase 5E E11.25: the reviewed seller answers once, in 2 to 500 characters; the buyer is told. */
+function ReplyToReview({ review, onSent }: { review: ApiReview; onSent: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  if (!open) {
+    return (
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-review-reply-open="">
+        Reply
+      </Button>
+    );
+  }
+  return (
+    <form
+      className="review-card-reply-form"
+      data-review-reply-form=""
+      onSubmit={async (e) => {
+        e.preventDefault();
+        if (text.trim().length < 2) return setError("Write at least 2 characters.");
+        setBusy(true);
+        setError("");
+        try {
+          await reviewsApi.reply(review.id, text.trim());
+          onSent();
+        } catch (err) {
+          setError((err as Error).message || "The reply was not sent.");
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      <TextArea label="Your reply" name="reply" rows={3} maxChars={500} value={text} onChange={(e) => setText(e.target.value)} disabled={busy} error={error || undefined} data-review-reply-text="" />
+      <div className="review-card-reply-actions">
+        <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)} disabled={busy}>
+          Cancel
+        </Button>
+        <Button size="sm" type="submit" loading={busy} data-review-reply-send="">
+          Send reply
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 export function LiveReviews({ sellerId }: { sellerId: string }) {
+  const { user } = useAuth();
   const [data, setData] = useState<{ reviews: ApiReview[]; avgRating: number; totalReviews: number }>();
   const [error, setError] = useState<unknown>();
   const [retrying, setRetrying] = useState(false);
@@ -245,7 +302,15 @@ export function LiveReviews({ sellerId }: { sellerId: string }) {
     );
   }
   if (!data) return <ReviewListSkeleton />;
-  return <ReviewList reviews={data.reviews} avg={data.avgRating} count={data.totalReviews} />;
+  const mine = !!user && user.id === sellerId;
+  return (
+    <ReviewList
+      reviews={data.reviews}
+      avg={data.avgRating}
+      count={data.totalReviews}
+      footerFor={mine ? (r) => (r.sellerReply ? null : <ReplyToReview review={r} onSent={() => void load()} />) : undefined}
+    />
+  );
 }
 
 // ── Writing one ───────────────────────────────────────────────────────────────

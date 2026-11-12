@@ -274,6 +274,10 @@ export const walletApi = {
       body: JSON.stringify(body),
     }),
 
+  /** Phase 5E E11.25: withdraw a request nobody has answered. A cash-out's money returns to the wallet in one row. */
+  cancelTopUp: (id: string) => apiFetch<{ id: string; status: string }>(`/api/wallet/top-up/${id}/cancel`, { method: "POST" }),
+  cancelCashout: (id: string) => apiFetch<{ request: ApiCashoutRequest }>(`/api/wallet/cashout/${id}/cancel`, { method: "POST" }),
+
   myCashouts: (params?: Record<string, string>) => {
     const qs = params ? "?" + new URLSearchParams(params).toString() : "";
     return apiFetch<{ total: number; requests: ApiCashoutRequest[] }>(`/api/wallet/cashouts${qs}`);
@@ -366,6 +370,8 @@ export const penaltiesApi = {
   mine: () => apiFetch<MyPenalties>("/api/penalties/mine"),
   pay: (id: string) => apiFetch<{ penalty: ApiPenalty }>(`/api/penalties/${id}/pay`, { method: "POST" }),
   requestReview: () => apiFetch<MyPenalties>("/api/penalties/review-request", { method: "POST" }),
+  /** Phase 5E E11.17: your side of an open penalty, once (10 to 500 characters). */
+  dispute: (id: string, text: string) => apiFetch<{ penalty: ApiPenalty }>(`/api/penalties/${id}/dispute`, { method: "POST", body: JSON.stringify({ text }) }),
 };
 
 export interface ApiPenalty {
@@ -387,6 +393,11 @@ export interface ApiPenalty {
   paidVia?: string | null;
   /** Phase 5E E6: the latest GCash proof sent for this penalty, if any. */
   proof?: ApiPaymentProof | null;
+  /** Phase 5E E11.17: the person's dispute (once, while owed) and the admin's answer. */
+  disputeText?: string | null;
+  disputedAt?: string | null;
+  disputeDecision?: "UPHELD" | "WAIVED" | null;
+  disputeNote?: string | null;
 }
 
 export interface MyPenalties {
@@ -437,12 +448,47 @@ export const lockersApi = {
 };
 
 // ─── Refunds ──────────────────────────────────────────────────────────────────
+// ─── Report a problem (Phase 5E E11.16/E11.18): an order (either side), a listing or a person; up to 3 photos or videos ───
+export type ProblemReason = "TOOK_MORE_THAN_PAID" | "WRONG_OR_DAMAGED_ITEM" | "LOCKER_LEFT_OPEN" | "DID_NOT_SHOW" | "PROHIBITED_LISTING" | "FAKE_LISTING" | "NEVER_DROPPED_OFF" | "ABUSE" | "OTHER";
+export interface MyProblemReport {
+  id: string;
+  target: "ORDER" | "LISTING" | "USER";
+  side: "BUYER" | "SELLER" | null;
+  orderId: string | null;
+  itemId: string | null;
+  reason: ProblemReason;
+  text: string;
+  status: "OPEN" | "ACTIONED" | "DISMISSED";
+  decision: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+export const problemReportsApi = {
+  create: (body: { target: "ORDER" | "LISTING" | "USER"; orderId?: string; itemId?: string; userId?: string; reason: ProblemReason; text: string }) =>
+    apiFetch<{ report: MyProblemReport }>("/api/problem-reports", { method: "POST", body: JSON.stringify(body) }),
+  addMedia: (id: string, files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    return apiFetch<unknown>(`/api/problem-reports/${id}/media`, { method: "POST", body: form });
+  },
+  mine: (orderId?: string) => apiFetch<{ reports: MyProblemReport[] }>(`/api/problem-reports/mine${orderId ? `?orderId=${encodeURIComponent(orderId)}` : ""}`),
+};
+
 export const refundsApi = {
   request: (body: { orderId: string; reason: string; reasonKind?: RefundReasonKind }) =>
     apiFetch<{ refund: ApiRefund }>("/api/refunds", {
       method: "POST",
       body: JSON.stringify(body),
     }),
+
+  /** Phase 5E E11.23: the seller agrees or contests (a note of 10+ characters to contest), then may add up to 3 photos or videos. */
+  sellerRespond: (id: string, response: "ACCEPT" | "CONTEST", note?: string) =>
+    apiFetch<{ refund: ApiRefund }>(`/api/refunds/${id}/seller-response`, { method: "POST", body: JSON.stringify({ response, note }) }),
+  sellerEvidence: (id: string, files: File[]) => {
+    const form = new FormData();
+    for (const f of files) form.append("files", f);
+    return apiFetch<unknown>(`/api/refunds/${id}/seller-evidence`, { method: "POST", body: form });
+  },
 
   /** Phase 5E E11.1: the buyer's photos and videos (up to 3 per refund, while it is open). */
   addEvidence: (id: string, files: File[]) => {
@@ -522,6 +568,9 @@ export const wishlistApi = {
 
 // ─── Reviews ─────────────────────────────────────────────────────────────────
 export const reviewsApi = {
+  /** Phase 5E E11.25: the reviewed seller answers once. */
+  reply: (id: string, reply: string) => apiFetch<{ review: ApiReview }>(`/api/reviews/${id}/reply`, { method: "POST", body: JSON.stringify({ reply }) }),
+
   create: (body: { orderId: string; rating: number; comment?: string }) =>
     apiFetch<{ review: ApiReview }>("/api/reviews", {
       method: "POST",
@@ -662,6 +711,9 @@ export interface ApiReview {
   sellerId: string;
   rating: number;
   comment?: string;
+  /** Phase 5E E11.25: the seller's one reply (2 to 500 characters). */
+  sellerReply?: string | null;
+  sellerRepliedAt?: string | null;
   createdAt: string;
 }
 
@@ -860,6 +912,10 @@ export interface ApiRefund {
   processedAt?: string;
   /** Phase 5E E1.4: on the order lists, when the item must be back in its locker (requestedAt + the return window). */
   returnDeadline?: string;
+  /** Phase 5E E11.23: the seller's answer, once, within 48 h of the request (the admin still decides). */
+  sellerResponse?: "ACCEPT" | "CONTEST" | null;
+  sellerNote?: string | null;
+  sellerRespondedAt?: string | null;
   /** GET /api/refunds/:id includes the order with its item and events (refundService.getRefundById). */
   order?: ApiOrder;
 }

@@ -1,0 +1,20 @@
+{
+  "app": "admin",
+  "target": "/problem-reports?status=done",
+  "waitFor": "[data-problem-reports=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-stock",
+    "elements/checkbox-radio-switch",
+    "components/modal",
+    "elements/text-input",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

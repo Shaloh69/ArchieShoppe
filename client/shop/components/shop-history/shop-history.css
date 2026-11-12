@@ -46,6 +46,11 @@
     justify-content: space-between;
     gap: var(--spacing-sp-2);
   }
+  /* Phase 5E E11.23: the seller's answer to a refund request, under the buyer's reason. */
+  .order-answer {
+    display: grid;
+    gap: var(--spacing-sp-2);
+  }
   .order-code,
   .order-review {
     margin-top: var(--spacing-sp-2);

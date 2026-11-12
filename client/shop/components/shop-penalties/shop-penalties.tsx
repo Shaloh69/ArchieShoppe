@@ -14,7 +14,8 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/button/button";
 import { formatDeadline } from "@/components/code-display/code-display";
 import { Icon } from "@/components/icon/icon";
-import { ConfirmDialog } from "@/components/modal/modal";
+import { ConfirmDialog, FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
+import { TextArea } from "@/components/text-field/text-field";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
 import { ListSkeleton } from "@/components/skeleton/skeleton";
@@ -70,6 +71,7 @@ function Row({
   onChanged?: () => void;
 }) {
   const [gcash, setGcash] = useState(p.proof?.status === "REJECTED");
+  const [disputing, setDisputing] = useState(false);
   const waiting = p.status === "OPEN" && p.proof?.status === "SUBMITTED";
   return (
     <li className="locker-row surface-raised pen-row" data-penalty={p.id} data-status={p.status}>
@@ -99,6 +101,15 @@ function Row({
           {p.status === "PAID" && p.paidAt ? ` · paid ${formatDeadline(p.paidAt)}${p.paidVia === "GCASH" ? " by GCash" : p.paidVia === "WALLET" ? " from your wallet" : ""}` : ""}
           {p.status === "WAIVED" ? " · waived by an admin" : ""}
         </p>
+        {/* Phase 5E E11.17: your side, once, while it is owed; then the admin's answer in words. */}
+        {p.disputedAt && (
+          <p className="type-body-sm" data-penalty-dispute={p.disputeDecision ?? "asked"}>
+            <span className="font-semibold">
+              {p.disputeDecision === "UPHELD" ? "Your dispute was reviewed: the penalty stands" : p.disputeDecision === "WAIVED" ? "Your dispute was accepted: the penalty was waived" : "You disputed this: an admin will answer"}
+            </span>
+            {p.disputeDecision && p.disputeNote ? <> &mdash; &ldquo;{p.disputeNote}&rdquo;</> : p.disputeText ? <> &mdash; &ldquo;{p.disputeText}&rdquo;</> : null}
+          </p>
+        )}
         {waiting && (
           <p className="type-body-sm font-semibold" data-penalty-proof="sent">
             GCash proof sent (ref {p.proof?.gcashReference}). An admin is checking it.
@@ -114,9 +125,36 @@ function Row({
                 Pay by GCash
               </Button>
             )}
+            {!p.disputedAt && (
+              <Button size="sm" variant="ghost" onClick={() => setDisputing(true)} data-penalty-dispute-open="">
+                Dispute
+              </Button>
+            )}
           </div>
         )}
         {p.status === "OPEN" && !waiting && gcash && <GcashPay p={p} options={options ?? null} onSent={() => onChanged?.()} />}
+        <FormDialog
+          open={disputing}
+          onClose={() => setDisputing(false)}
+          title="Dispute this penalty"
+          description="Tell an admin your side. You can do this once; they read it beside the recording and answer you."
+          submitLabel="Send"
+          data-penalty-dispute-dialog=""
+          onSubmit={async (form) => {
+            const text = String(new FormData(form).get("text") ?? "").trim();
+            if (text.length < 10) throw new FormError({ text: "Tell us your side (at least 10 characters)." });
+            try {
+              await penaltiesApi.dispute(p.id, text);
+            } catch (e) {
+              throw new Error(modalErrorMessage(e));
+            }
+            setDisputing(false);
+            showToast({ tone: "success", title: "Dispute sent", detail: "An admin will answer you." });
+            onChanged?.();
+          }}
+        >
+          {({ fieldErrors, busy }) => <TextArea label="Your side" name="text" rows={4} maxChars={500} hint="At least 10 characters." disabled={busy} error={fieldErrors.text} data-penalty-dispute-text="" />}
+        </FormDialog>
       </div>
     </li>
   );

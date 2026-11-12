@@ -26,7 +26,9 @@ import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-
 import { StatusPill } from "@/components/status-pill/status-pill";
 import { TabPanel, Tabs, useUrlParam } from "@/components/tabs/tabs";
 import { useAuth } from "@/contexts/auth-context";
-import { REASON_KIND_WORD, ordersApi, type ApiOrder } from "@/lib/api-client";
+import { ReportLine, ReportProblem } from "@/components/report-problem/report-problem";
+import { SellerAnswer } from "@/components/seller-answer/seller-answer";
+import { REASON_KIND_WORD, ordersApi, problemReportsApi, type ApiOrder, type MyProblemReport } from "@/lib/api-client";
 
 import "./shop-history.css";
 
@@ -224,7 +226,30 @@ function RefundWhy({ order, buying }: { order: ApiOrder; buying: boolean }) {
   );
 }
 
-function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onChanged: () => void }) {
+/** The person's own reports by order (E11.16), newest first; a failed load just means no report lines. */
+function useMyReports(enabled: boolean) {
+  const [reports, setReports] = useState<Record<string, MyProblemReport>>({});
+  const [n, setN] = useState(0);
+  useEffect(() => {
+    if (!enabled) return;
+    let live = true;
+    problemReportsApi.mine().then(
+      (r) => {
+        if (!live) return;
+        const byOrder: Record<string, MyProblemReport> = {};
+        for (const rep of r.reports) if (rep.orderId && !byOrder[rep.orderId]) byOrder[rep.orderId] = rep;
+        setReports(byOrder);
+      },
+      () => {},
+    );
+    return () => {
+      live = false;
+    };
+  }, [enabled, n]);
+  return { reports, refresh: () => setN((x) => x + 1) };
+}
+
+function OrderCard({ order, tab, onChanged, report, onReported }: { order: ApiOrder; tab: Tab; onChanged: () => void; report?: MyProblemReport; onReported: () => void }) {
   const [cancelling, setCancelling] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const buying = tab === "purchases";
@@ -262,6 +287,7 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
         <ClockLine order={order} buying={buying} />
         <ReturnLine order={order} buying={buying} />
         <RefundWhy order={order} buying={buying} />
+        {!buying && <SellerAnswer order={order} onChanged={onChanged} />}
         {ticket && order.status !== "COMPLETED" && (
           <details className="order-code" open={order.status === "HELD" && !pickedUp}>
             <summary className="type-body-sm font-semibold">{order.status === "HELD" ? "Pickup code" : "Return code"}</summary>
@@ -291,6 +317,12 @@ function OrderCard({ order, tab, onChanged }: { order: ApiOrder; tab: Tab; onCha
                 <LiveWriteReview orderId={order.id} />
               </details>
             )}
+          </div>
+        )}
+        {report && <ReportLine report={report} />}
+        {order.status !== "CANCELLED" && report?.status !== "OPEN" && (
+          <div className="order-actions" data-order-report-actions="">
+            <ReportProblem kind={buying ? "buyer" : "seller"} orderId={order.id} subject={item?.title} onSent={onReported} />
           </div>
         )}
         {buying && item?.id && order.status === "HELD" && (
@@ -345,6 +377,7 @@ export function ShopHistory() {
   const signedIn = !authLoading && !!user;
   const [tab, setTab] = useUrlParam("tab", TABS, "purchases");
   const { state, retry } = useOrders(tab as Tab, signedIn);
+  const { reports, refresh: refreshReports } = useMyReports(signedIn);
 
   const held = useMemo(() => (state.kind === "ready" && tab === "purchases" ? state.orders.filter((o) => o.status === "HELD" && !o.pickedUpAt).length : 0), [state, tab]);
   const gate = authLoading ? "loading" : !user ? "signed-out" : state.kind;
@@ -396,7 +429,7 @@ export function ShopHistory() {
               {state.kind === "ready" && state.orders.length > 0 && (
                 <ul className="orders-list" data-orders-count={state.orders.length}>
                   {state.orders.map((o) => (
-                    <OrderCard key={o.id} order={o} tab={tab as Tab} onChanged={retry} />
+                    <OrderCard key={o.id} order={o} tab={tab as Tab} onChanged={retry} report={reports[o.id]} onReported={refreshReports} />
                   ))}
                 </ul>
               )}

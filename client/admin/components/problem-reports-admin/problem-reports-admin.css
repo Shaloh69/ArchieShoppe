@@ -1,0 +1,20 @@
+/* Reference: design/references/pages/admin-problem-reports/ (the rentals/openings/stock classes plus these; template tokens). */
+
+.prob-row[data-status="OPEN"] .prob-plate { background: var(--color-caution-3); box-shadow: inset 0 0 0 1px var(--color-caution-6); color: var(--color-caution-11); }
+.prob-plate-word { font-family: var(--font-title); font-weight: 700; font-size: var(--type-body-sm-size); line-height: 1.1; text-align: center; }
+.prob-state {
+  padding: 2px var(--spacing-sp-2);
+  border-radius: var(--radius-pill);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+  background: var(--color-paper-3);
+  color: var(--color-paper-11);
+}
+.prob-state[data-tone="caution"] { background: var(--color-caution-3); color: var(--color-caution-11); }
+.prob-text { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); overflow-wrap: anywhere; }
+.prob-detail { display: grid; gap: var(--spacing-sp-3); }
+.prob-detail-text { font-weight: 600; overflow-wrap: anywhere; }
+.prob-facts { display: grid; gap: var(--spacing-sp-1); margin: 0; padding: 0; list-style: none; font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); color: var(--color-paper-11); }
+.prob-media { display: flex; flex-wrap: wrap; gap: var(--spacing-sp-2); margin: 0; padding: 0; list-style: none; }
+.prob-media img, .prob-media video { width: 6rem; height: 6rem; object-fit: cover; border-radius: var(--radius-control); background: var(--color-paper-3); }
+.prob-penalty { display: grid; gap: var(--spacing-sp-3); padding: var(--spacing-sp-3); border-radius: var(--radius-control); background: var(--color-paper-2); }

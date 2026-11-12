@@ -16,6 +16,7 @@ const PAGES: [string, string][] = [
   ['Locker openings', '/openings'],
   ['Stock reports', '/stock'],
   ['Chat reports', '/chat-moderation'],
+  ['Problem reports', '/problem-reports'],
 ];
 
 test('the Marketplace group reaches every new page', async ({ page }) => {

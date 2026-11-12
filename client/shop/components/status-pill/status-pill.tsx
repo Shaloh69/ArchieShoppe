@@ -128,6 +128,8 @@ export function statusMeta(kind: StatusKind, status: string, viewer: StatusViewe
   if (kind === "order" && status === "PICKED_UP") return m("Picked up", "notice", "success");
   // Phase 5E E11.22: AWAITING_COLLECTION is the shop's word for a listing off sale whose item is still in its locker (the rental
   // ended): the seller should collect it. Same rule: outside STATUS_MAP.
+  // Phase 5E E11.25: a top-up the person withdrew before an admin approved it (status "cancelled"). Same rule: outside STATUS_MAP.
+  if (kind === "topup" && status === "cancelled") return m("Withdrawn", "neutral", "cancelled");
   if (kind === "item" && status === "AWAITING_COLLECTION") return m("Collect it", "caution", "locker");
   if (kind === "order" && status === "HELD" && viewer === "seller") return m("Awaiting pickup", "caution", "hold");
   return MAP[kind][status] ?? m(words(status), "neutral", "unknown");

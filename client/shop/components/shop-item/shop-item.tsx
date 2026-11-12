@@ -24,6 +24,7 @@ import { LiveReviews, LiveWriteReview } from "@/components/review-card/review-ca
 import { DetailSkeleton } from "@/components/skeleton/skeleton";
 import { StateBlock, reasonOf, variantOf } from "@/components/state-block/state-block";
 import { showToast } from "@/components/toast/toast";
+import { ReportProblem } from "@/components/report-problem/report-problem";
 import { useAuth } from "@/contexts/auth-context";
 import { chatApi, configApi, itemsApi, ordersApi, reviewsApi, type ApiItem } from "@/lib/api-client";
 
@@ -323,6 +324,11 @@ function Detail({
             </div>
             {!own && <MessageSeller itemId={item.id} signedIn={!!user} back={back} />}
           </div>
+          {!own && user && (
+            <div className="item-report" data-item-report="">
+              <ReportProblem kind="listing" itemId={item.id} subject={item.title} label="Report this listing" />
+            </div>
+          )}
           <LiveReviews sellerId={item.seller.id} />
           {reviewable && (
             <div className="item-review-write" data-item-review-write="">

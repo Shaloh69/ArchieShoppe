@@ -128,6 +128,25 @@
     }
   }
 
+  /* Phase 5E E11.25: the seller's reply under a review, and the form to write it. */
+  .review-card-reply {
+    display: grid;
+    gap: var(--spacing-sp-1);
+    margin-top: var(--spacing-sp-3);
+    padding: var(--spacing-sp-3);
+    border-radius: var(--radius-control);
+    background: var(--color-paper-2);
+  }
+  .review-card-reply-form {
+    display: grid;
+    gap: var(--spacing-sp-2);
+    margin-top: var(--spacing-sp-3);
+  }
+  .review-card-reply-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-sp-2);
+  }
   .review-card-text {
     display: -webkit-box;
     -webkit-box-orient: vertical;

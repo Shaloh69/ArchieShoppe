@@ -44,7 +44,7 @@ const STATUS = [
   { value: "ALL", label: "All" },
 ];
 
-function Row({ p, onWaive }: { p: AdminPenalty; onWaive: (p: AdminPenalty) => void }) {
+function Row({ p, onWaive, onUphold }: { p: AdminPenalty; onWaive: (p: AdminPenalty) => void; onUphold: (p: AdminPenalty) => void }) {
   return (
     <li className="subs-row pen-row" data-penalty={p.id} data-status={p.status}>
       <div className="subs-plate pen-amount" aria-hidden>
@@ -93,8 +93,20 @@ function Row({ p, onWaive }: { p: AdminPenalty; onWaive: (p: AdminPenalty) => vo
           {p.status === "PAID" && p.paidAt ? ` · paid ${formatWhen(p.paidAt)}${p.paidVia ? ` (${p.paidVia === "WALLET" ? "wallet" : "GCash"})` : ""}` : ""}
           {p.status === "WAIVED" && p.waivedAt ? ` · waived ${formatWhen(p.waivedAt)}${p.waiveNote ? `: ${p.waiveNote}` : ""}` : ""}
         </p>
+        {/* Phase 5E E11.17: the person's side, beside the evidence above; answered by keeping it (a reason) or waiving. */}
+        {p.disputedAt && (
+          <p className="subs-contents" data-penalty-dispute={p.disputeDecision ?? "open"}>
+            <strong>{p.disputeDecision ? (p.disputeDecision === "UPHELD" ? "Disputed, kept" : "Disputed, waived") : "Disputed by them"}</strong>: &ldquo;{p.disputeText}&rdquo;
+            {p.disputeNote ? ` · your answer: “${p.disputeNote}”` : ""}
+          </p>
+        )}
         {p.status === "OPEN" && (
           <div className="subs-actions">
+            {p.disputedAt && !p.disputeDecision && (
+              <Button size="sm" variant="secondary" onClick={() => onUphold(p)} data-penalty-uphold="">
+                Keep it
+              </Button>
+            )}
             <Button size="sm" variant="ghost" onClick={() => onWaive(p)} data-penalty-waive="">
               Waive
             </Button>
@@ -112,6 +124,7 @@ export function PenaltiesAdmin() {
   const status = params.get("status") ?? "OPEN";
   const [state, setState] = useState<State>({ kind: "loading" });
   const [waiving, setWaiving] = useState<AdminPenalty | null>(null);
+  const [upholding, setUpholding] = useState<AdminPenalty | null>(null);
   const [lifting, setLifting] = useState<HeldUser | null>(null);
   const [issuing, setIssuing] = useState(false);
 
@@ -218,7 +231,7 @@ export function PenaltiesAdmin() {
         ) : (
           <ul className="subs-list" data-penalties-count={rows.length}>
             {rows.map((p) => (
-              <Row key={p.id} p={p} onWaive={setWaiving} />
+              <Row key={p.id} p={p} onWaive={setWaiving} onUphold={setUpholding} />
             ))}
           </ul>
         ))}
@@ -244,6 +257,29 @@ export function PenaltiesAdmin() {
         }}
       >
         {({ fieldErrors, busy }) => <TextArea label="Why" name="note" rows={2} maxChars={300} disabled={busy} error={fieldErrors.note} data-penalty-note="" />}
+      </FormDialog>
+
+      <FormDialog
+        open={!!upholding}
+        onClose={() => setUpholding(null)}
+        title="Keep this penalty"
+        description={upholding ? `${upholding.user.fullName} disputed it. They read your reason; the penalty stays owed.` : undefined}
+        submitLabel="Keep it"
+        data-penalty-uphold-dialog=""
+        onSubmit={async (form) => {
+          if (!upholding) return;
+          const note = String(new FormData(form).get("note") ?? "").trim();
+          if (note.length < 3) throw new FormError({ note: "Say why it stands." });
+          try {
+            await penaltiesApi.uphold(upholding.id, note);
+          } catch (e) {
+            throw new Error(modalErrorMessage(e));
+          }
+          setUpholding(null);
+          await load();
+        }}
+      >
+        {({ fieldErrors, busy }) => <TextArea label="Why it stands" name="note" rows={2} maxChars={500} disabled={busy} error={fieldErrors.note} data-penalty-uphold-note="" />}
       </FormDialog>
 
       <ConfirmDialog

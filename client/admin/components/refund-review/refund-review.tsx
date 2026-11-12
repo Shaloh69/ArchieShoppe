@@ -233,7 +233,8 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
  * its kind and the photos and videos they sent, in the capture print the openings page uses for its clips (theming/imagery).
  */
 function BuyerClaim({ r }: { r: RefundReview }) {
-  const evidence = r.evidence ?? [];
+  // The seller's own photos (E11.23) are shown under "What the seller says", not as the buyer's.
+  const evidence = (r.evidence ?? []).filter((e) => !e.uploadedById || e.uploadedById !== r.seller.id);
   return (
     <section className="review-claim" aria-labelledby="review-claim-h" data-buyer-claim={r.refund.reason ? "reason" : "none"}>
       <h2 id="review-claim-h" className="review-h2">
@@ -268,6 +269,49 @@ function BuyerClaim({ r }: { r: RefundReview }) {
                   <a href={mediaSrc(e.url)} target="_blank" rel="noreferrer" aria-label={`Open the buyer's photo ${i + 1} full size`}>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img className="open-video" src={mediaSrc(e.url)} alt="" data-evidence-photo="" />
+                  </a>
+                )}
+                <figcaption className="open-caption">
+                  <strong>{e.kind === "VIDEO" ? "Video" : "Photo"} {i + 1}</strong>
+                  <span>{formatWhen(e.createdAt)}</span>
+                </figcaption>
+              </figure>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+/** Phase 5E E11.23: the seller's answer to the request, with their photos; nothing is drawn until they answer. */
+function SellerClaim({ r }: { r: RefundReview }) {
+  if (!r.refund.sellerResponse) return null;
+  const evidence = (r.evidence ?? []).filter((e) => e.uploadedById === r.seller.id);
+  return (
+    <section className="review-claim" aria-labelledby="review-seller-h" data-seller-claim={r.refund.sellerResponse}>
+      <h2 id="review-seller-h" className="review-h2">
+        What the seller says
+      </h2>
+      <p className="review-claim-kind">{r.refund.sellerResponse === "ACCEPT" ? "Agrees to the refund" : "Contests the refund"}</p>
+      {r.refund.sellerNote && (
+        <blockquote className="review-claim-reason" data-seller-note="">
+          &ldquo;{r.refund.sellerNote}&rdquo;
+          <footer className="review-claim-by">{r.seller.fullName}</footer>
+        </blockquote>
+      )}
+      {evidence.length > 0 && (
+        <ul className="review-claim-evidence" data-seller-evidence={evidence.length}>
+          {evidence.map((e, i) => (
+            <li key={e.id}>
+              <figure className="open-print review-claim-print" data-evidence-kind={e.kind}>
+                {e.kind === "VIDEO" ? (
+                  // eslint-disable-next-line jsx-a11y/media-has-caption
+                  <video className="open-video" src={mediaSrc(e.url)} controls preload="metadata" />
+                ) : (
+                  <a href={mediaSrc(e.url)} target="_blank" rel="noreferrer" aria-label={`Open the seller's photo ${i + 1} full size`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="open-video" src={mediaSrc(e.url)} alt="" />
                   </a>
                 )}
                 <figcaption className="open-caption">
@@ -327,6 +371,7 @@ export function RefundReviewView({ review, onDecided }: { review: RefundReview; 
 
       <div className="review-grid">
         <BuyerClaim r={r} />
+        <SellerClaim r={r} />
         <div className="review-photos">
           <PhotoCompare
             title={r.item.title}

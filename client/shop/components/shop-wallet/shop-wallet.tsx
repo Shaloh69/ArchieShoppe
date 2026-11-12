@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/button/button";
 
 import { LiveCashoutForm } from "@/components/cashout-form/cashout-form";
+import { ConfirmDialog } from "@/components/modal/modal";
 import { SiteNav } from "@/components/nav/nav";
 import { formatPeso } from "@/components/price/price";
 import { ListSkeleton } from "@/components/skeleton/skeleton";
@@ -142,7 +143,38 @@ function TopUpProofLine({ r, onSent }: { r: ApiTopUpPayment; onSent: () => void 
   );
 }
 
-function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabled: boolean; version: number }) {
+/** Phase 5E E11.25: take back a request nobody has answered (a cash-out's money returns to the wallet). */
+function WithdrawRequest({ kind, r, onDone }: { kind: "topup" | "cashout"; r: ApiTopUpPayment | ApiCashoutRequest; onDone: () => void }) {
+  const [open, setOpen] = useState(false);
+  const waiting = kind === "topup" ? r.status === "pending" && (r as ApiTopUpPayment).paymentMethod === "manual" : r.status === "PENDING";
+  if (!waiting) return null;
+  return (
+    <>
+      <Button size="sm" variant="ghost" onClick={() => setOpen(true)} data-request-withdraw="">
+        Withdraw
+      </Button>
+      <ConfirmDialog
+        open={open}
+        onClose={() => setOpen(false)}
+        title={kind === "topup" ? "Withdraw this top-up?" : "Withdraw this cash-out?"}
+        confirmLabel="Withdraw it"
+        cancelLabel="Keep it"
+        data-request-withdraw-dialog=""
+        onConfirm={async () => {
+          await (kind === "topup" ? walletApi.cancelTopUp(r.id) : walletApi.cancelCashout(r.id));
+          setOpen(false);
+          onDone();
+        }}
+      >
+        {kind === "topup"
+          ? "The request is closed and no money is added. If you already paid by GCash, send the proof to an admin instead."
+          : `${formatPeso(Number(r.amount))} goes back to your wallet right away.`}
+      </ConfirmDialog>
+    </>
+  );
+}
+
+function Requests({ kind, enabled, version, onChanged }: { kind: "topup" | "cashout"; enabled: boolean; version: number; onChanged: () => void }) {
   const [state, retry] = useLoad<(ApiTopUpPayment | ApiCashoutRequest)[]>(
     async () => (kind === "topup" ? (await walletApi.payments({ limit: "10" })).payments : (await walletApi.myCashouts({ limit: "10" })).requests),
     enabled,
@@ -166,6 +198,7 @@ function Requests({ kind, enabled, version }: { kind: "topup" | "cashout"; enabl
             </span>
             <StatusPill kind={kind === "topup" ? "topup" : "cashout"} status={topup ? r.status : r.status} size="sm" />
             {topup && <TopUpProofLine r={r as ApiTopUpPayment} onSent={retry} />}
+            <WithdrawRequest kind={kind} r={r} onDone={() => { retry(); onChanged(); }} />
             {/* Phase 5E E11.2: why an admin refused it (a rejected proof explains itself in the proof line above). */}
             {refusalNote(r, topup) && (
               <p className="type-body-sm text-paper-11 wallet-request-why" data-request-why="">
@@ -245,14 +278,14 @@ export function ShopWallet() {
                     <div className="wallet-panel">
                       <LiveTopUpForm />
                       <h2 className="type-title-3">Your top-up requests</h2>
-                      <Requests kind="topup" enabled={signedIn} version={version} />
+                      <Requests kind="topup" enabled={signedIn} version={version} onChanged={() => wallet.reload()} />
                     </div>
                   )}
                   {tab === "cashout" && (
                     <div className="wallet-panel">
                       <LiveCashoutForm />
                       <h2 className="type-title-3">Your cash-outs</h2>
-                      <Requests kind="cashout" enabled={signedIn} version={version} />
+                      <Requests kind="cashout" enabled={signedIn} version={version} onChanged={() => wallet.reload()} />
                     </div>
                   )}
                 </TabPanel>

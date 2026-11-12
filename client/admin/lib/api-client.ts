@@ -423,6 +423,8 @@ export interface RefundEvidence {
   url: string;
   mimeType: string | null;
   createdAt: string;
+  /** Phase 5E E11.23: who uploaded it (the buyer, or the seller answering). */
+  uploadedById?: string | null;
 }
 
 export interface RefundReview {
@@ -441,8 +443,12 @@ export interface RefundReview {
     /** Phase 5E E11.1: why the buyer asked (null on refunds made before the reason was kept, with no audit row). */
     reason?: string | null;
     reasonKind?: RefundReasonKind | null;
+    /** Phase 5E E11.23: the seller's answer (ACCEPT or CONTEST), once, within 48 h. */
+    sellerResponse?: "ACCEPT" | "CONTEST" | null;
+    sellerNote?: string | null;
+    sellerRespondedAt?: string | null;
   };
-  /** Phase 5E E11.1: the buyer's photos and videos. */
+  /** Phase 5E E11.1: the buyer's photos and videos (E11.23: and the seller's, told apart by uploadedById). */
   evidence?: RefundEvidence[];
   order: { id: string; status: string; slotId: string; amount: string; createdAt: string };
   item: { id: string; title: string; imageUrl: string | null; price: string; condition: string };
@@ -511,6 +517,9 @@ export const penaltiesApi = {
   waive: (id: string, note: string) =>
     apiFetch<{ penalty: AdminPenalty }>(`/api/penalties/admin/${id}/waive`, { method: "POST", body: JSON.stringify({ note }) }),
   lift: (userId: string) => apiFetch<{ ok: boolean }>(`/api/penalties/admin/users/${userId}/lift`, { method: "POST" }),
+  /** Phase 5E E11.17: keep a penalty the person disputed, with a reason they read (waive() is the other answer). */
+  uphold: (id: string, note: string) =>
+    apiFetch<{ penalty: AdminPenalty }>(`/api/penalties/admin/${id}/uphold`, { method: "POST", body: JSON.stringify({ note }) }),
 };
 
 export interface HeldUser {
@@ -541,6 +550,11 @@ export interface AdminPenalty {
   paidVia: string | null;
   waivedAt: string | null;
   waiveNote: string | null;
+  /** Phase 5E E11.17: the person's dispute and the answer. */
+  disputeText?: string | null;
+  disputedAt?: string | null;
+  disputeDecision?: "UPHELD" | "WAIVED" | null;
+  disputeNote?: string | null;
   createdAt: string;
   user: HeldUser;
 }
@@ -602,6 +616,51 @@ export interface StockReport {
   item: { id: string; title: string; slotId: string | null; price: string; seller: { id: string; fullName: string; email: string } } | null;
   openings: { id: string; role: string; userId: string | null; unlockedAt: string; recordingStatus: string; recordingUrl: string | null; user: { id: string; fullName: string; email: string } | null }[];
 }
+
+// ─── Problem reports (Phase 5E E11.16/E11.18, admin queue) ─────
+export type ProblemTarget = "ORDER" | "LISTING" | "USER";
+export type ProblemStatus = "OPEN" | "ACTIONED" | "DISMISSED";
+export interface ProblemReportRow {
+  id: string;
+  target: ProblemTarget;
+  side: "BUYER" | "SELLER" | null;
+  reason: string;
+  text: string;
+  status: ProblemStatus;
+  orderId: string | null;
+  itemId: string | null;
+  targetUserId: string | null;
+  reporter: { id: string; fullName: string; email: string };
+  mediaCount: number;
+  decision: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+type ProblemParty = { id: string; fullName: string; email: string };
+export interface ProblemReportDetail {
+  report: Omit<ProblemReportRow, "orderId" | "itemId" | "targetUserId" | "mediaCount"> & {
+    actions: { type: string; ok: boolean; error?: string }[] | null;
+    media: { id: string; kind: "PHOTO" | "VIDEO"; url: string; mimeType: string | null }[];
+  };
+  order: { id: string; status: string; amount: string; quantity: number; slotId: string | null; pickedUpAt: string | null; holdEndsAt: string | null; buyer: ProblemParty; seller: ProblemParty; item: { id: string; title: string; status: string; imageUrl: string | null } } | null;
+  item: { id: string; title: string; status: string; imageUrl: string | null; price: string; slotId: string | null; seller: ProblemParty } | null;
+  target: (ProblemParty & { deactivatedAt: string | null }) | null;
+  openings: { id: string; slotId: string; role: string; userId: string | null; unlockedAt: string; recordingStatus: string; recordingUrl: string | null }[];
+  otherReports: number;
+  penaltiesOnTarget: number;
+}
+export type ProblemAction =
+  | { type: "PENALTY"; userId: string; kind: "ADMIN_ISSUED"; amount: number; reason: string }
+  | { type: "REFUND_BUYER" }
+  | { type: "HIDE_LISTING" }
+  | { type: "DEACTIVATE_USER"; userId: string };
+export const problemReportsApi = {
+  list: (status: "open" | "done", target?: ProblemTarget) =>
+    apiFetch<{ total: number; open: number; reports: ProblemReportRow[] }>(`/api/problem-reports?status=${status}${target ? `&target=${target}` : ""}`),
+  detail: (id: string) => apiFetch<ProblemReportDetail>(`/api/problem-reports/${id}`),
+  decide: (id: string, body: { outcome: "DISMISS" | "ACTION"; note: string; actions?: ProblemAction[] }) =>
+    apiFetch<unknown>(`/api/problem-reports/${id}/decide`, { method: "POST", body: JSON.stringify(body) }),
+};
 
 // ─── Payment proofs (Phase 5E E6, docs/decisions/gcash-qr-and-proofs.md) ─────
 export const paymentsApi = {

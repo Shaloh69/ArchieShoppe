@@ -138,6 +138,11 @@
     gap: var(--spacing-sp-1);
     min-width: 0;
   }
+  /* Phase 5E E11.18: a quiet "Report this listing" under the seller card. */
+  .item-report {
+    display: flex;
+    margin-top: calc(var(--spacing-sp-2) * -1);
+  }
   .item-review-write {
     display: flex;
     flex-direction: column;
