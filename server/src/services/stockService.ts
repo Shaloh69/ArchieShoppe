@@ -4,6 +4,7 @@ import { priceWithFee } from '../utils/money';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { getPlatformFeeRate } from './configService';
 import { configAmount, issue } from './penaltyService';
+import { notify } from './notificationService';
 
 /**
  * Phase 5E E5.2 (docs/decisions/locker-stock.md): restocking, counting what is really in the locker, and shortfall reports with
@@ -147,5 +148,13 @@ export async function resolve(countId: string, adminId: string, note: string, pe
     await prisma.stockCount.update({ where: { id: countId }, data: { penaltyId } });
   }
   await createAuditLog('ADMIN', adminId, countId, 'STOCK_REPORT_RESOLVED', { penaltyId });
+  // E11.14: the seller who reported is told the outcome, never who was charged.
+  await notify({
+    userId: report.sellerId,
+    kind: 'STOCK_REPORT_DECIDED',
+    title: 'Your stock report was resolved',
+    body: `${penaltyId ? `${report.shortfall} missing unit(s) were charged to the person who opened the locker.` : 'Nobody was charged.'} ${note}`.slice(0, 1000),
+    href: '/listings',
+  });
   return prisma.stockCount.findUniqueOrThrow({ where: { id: countId } });
 }

@@ -280,7 +280,7 @@ NOT built (E11.20 dropped: a no-show already counts through REPEAT_NO_SHOW), ema
 multiple items ... check for missing features, be concrete, follow how a user might do it and how the admin or the other users
 respond"). Each gap was found in the code (session 18), not from docs. API test first for anything new, then the pages.
 
-- [ ] **E11.14 Tell people what happened to them** (CRITICAL, small): `penaltyService.issue/waive/pay` and `stockService.resolve` only
+- [x] **E11.14 Tell people what happened to them** (DONE 2026-11-12: penaltyService.issue/waive and stockService.resolve call notify(); penalty-notifications.spec 4/4; the enum, migration and glyphs were already in) (CRITICAL, small): `penaltyService.issue/waive/pay` and `stockService.resolve` only
       `broadcastToAdmins`; the person charged gets NO notification (there is no PENALTY notification kind) and the seller who
       reported a shortfall is never told the outcome. Add NotificationKind `PENALTY_ISSUED`, `PENALTY_DECIDED` (waived/paid),
       `STOCK_REPORT_DECIDED` (seller: "resolved, N unit(s) charged to the person who opened it" or "resolved, nobody charged",

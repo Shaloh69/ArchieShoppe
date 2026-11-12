@@ -5,6 +5,7 @@ import { createAuditLog } from '../utils/audit';
 import { broadcastToAdmins } from '../ws/broadcaster';
 import { debitWalletInTx } from './walletService';
 import { attachEvidence } from './penaltyEvidenceService';
+import { notify } from './notificationService';
 
 /**
  * Penalties (Phase 5E E3, docs/decisions/penalties-and-manual-payments.md), EngiRent's model adapted to resale lockers: owed
@@ -106,6 +107,16 @@ export async function issue(issuedById: string | null, data: z.infer<typeof issu
   });
   await createAuditLog('ADMIN', issuedById ?? 'SYSTEM', penalty.id, 'PENALTY_ISSUED', { userId: data.userId, kind: data.kind, amount, hold });
   broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: penalty.id, status: penalty.status });
+  // E11.14: the person charged is told (a zero-fee kind recorded as WAIVED with no hold changed nothing for them).
+  if (amount > 0 || hold) {
+    await notify({
+      userId: data.userId,
+      kind: 'PENALTY_ISSUED',
+      title: amount > 0 ? `A penalty of ₱${amount.toFixed(2)} was issued` : 'Your account is on hold',
+      body: `${data.reason}${amount > 0 ? ` It is ₱${amount.toFixed(2)}; you can pay it from your wallet or by GCash.` : ''}${hold ? ' Your account is on hold until an admin reviews it.' : ''}`.slice(0, 1000),
+      href: '/penalties',
+    });
+  }
   return penalty;
 }
 
@@ -162,7 +173,15 @@ export async function waive(id: string, adminId: string, note: string) {
   }
   await createAuditLog('ADMIN', adminId, id, 'PENALTY_WAIVED', { note });
   broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: id, status: 'WAIVED' });
-  return prisma.penalty.findUniqueOrThrow({ where: { id } });
+  const waived = await prisma.penalty.findUniqueOrThrow({ where: { id } });
+  await notify({
+    userId: waived.userId,
+    kind: 'PENALTY_DECIDED',
+    title: 'A penalty was waived',
+    body: `You do not owe ₱${waived.amount.toNumber().toFixed(2)} any more. ${note}`.slice(0, 1000),
+    href: '/penalties',
+  });
+  return waived;
 }
 
 export async function requestReview(userId: string) {
