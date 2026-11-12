@@ -45,12 +45,8 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
-- Session 19 (2026-11-11/12): GATED: pages/kiosk-sell-code, pages/admin-lockers, pages/shop-history (PASS 9/9, 00acbf4e).
-  **OWED: pages/shop-listings** (E11.22 state; INDEX Gated [ ] until it passes): steps 1-6, 8, 9 pass; step 7 lost the dev shop when
-  the server watchdog stopped it (free RAM < 3 GB, 02:25) before the server rebooted. Re-gate log: scratchpad gate19c-shop-listings.log.
-  2026-11-12: the server rebooted 04:33; the dev MySQL container does not auto-start (`npm run dev:server -- start db api shop`, and
-  Start-ScheduledTask UniThriftDevWatchdog). Live came back by itself (tasks Running, API health 200, new tunnel hostnames in
-  E:/UniThrift/run/public-urls.txt). The KIOSK PC IS OFFLINE (no ping on Tailscale or LAN, no connection to the live API): owner.
+- Session 19 (2026-11-11/12): none owed. GATED: pages/kiosk-sell-code, pages/admin-lockers, pages/shop-history, pages/shop-listings
+  (PASS 9/9; every earlier failure was environmental: NOTES naming, a raced cron transaction, watchdog stops, cold compiles).
 - Session 18: none owed. pages/admin-lockers, pages/shop-history, pages/admin-orders all PASS 9/9 (earlier failures were the
   server watchdog, WIP leaking into the sync, a NOTES wording, and an implicit any in a new qa spec; all fixed and re-gated).
 
@@ -4077,6 +4073,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0q. **SESSION 19 END (2026-11-12).** All four E11.15/E11.22 pages GATED. Server rebooted 04:33 (live came back alone; dev MySQL
+>   container and dev watchdog had to be started). **DEPLOYED 42bbb4e -> 4ab2109f 2026-11-12 20:24**: backup first
+>   unithrift_2026-11-12_2019.sql (1,168,235 bytes, 32 CREATE TABLE, result 0); bundle 4.5 MB with the branch ref; verified: 20
+>   migrations "up to date", API health 200, /api/subscriptions/admin/awaiting-collection and .../collection/x/clear 401 without
+>   auth, shop /history /listings, admin /lockers, kiosk /sell/code 200 on loopback, both tunnels 200 (new hostnames in
+>   E:/UniThrift/run/public-urls.txt). FOR THE OWNER: (1) the kiosk PC is offline (no ping on Tailscale or LAN, nothing connected
+>   to the live API): power/network at the machine; (2) the 03:00 scheduled backup on 2026-11-12 wrote a 0-byte file (the server
+>   was failing before its reboot); the 20:19 manual run is good. NEXT: when the kiosk PC is back, a real E11.22 collect on a locker
+>   (drop off, end the rental, the seller code opens it, the locker frees); then E11.14 (notify the person charged / the reporter),
+>   E11.21 (system penalties: NO_DROP_OFF, UNCOLLECTED_ITEM on awaitingCollectionSince, REPEAT_NO_SHOW), the reports queue
+>   (E11.16/18 + E11.23), E11.17, E11.25, E11.7b /orders/[id].
 > 0p. **SESSION 19 (2026-11-11, from ~07:00).** (1) **E11.15 shop UI** `21ecc6b`: /history purchase cards say "Pick up by <48 h
 >   deadline>" (not collected: cancelled, paid back), then after a pickup a "Picked up" pill (status-pill `statusMeta` PICKED_UP, outside
 >   STATUS_MAP so the element harness is unchanged), "Report a problem by <holdEndsAt>", All good (POST /confirm, ConfirmDialog), no
