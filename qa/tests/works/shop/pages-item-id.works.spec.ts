@@ -156,7 +156,7 @@ test.describe('item detail', () => {
     await loginUI(page, buyer);
     await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
     await ready(page);
-    await page.locator('[data-item-report] [data-report-open]').click();
+    await page.locator('[data-item-report] [data-report-open="listing"]').click();
     const dialog = page.locator('[data-report-dialog="listing"]');
     await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(dialog.getByText('Choose what went wrong.')).toBeVisible();
@@ -166,6 +166,14 @@ test.describe('item detail', () => {
     await expect(dialog).toBeHidden();
     const row = await db().problemReport.findFirstOrThrow({ where: { itemId: item.id } });
     expect(row).toMatchObject({ target: 'LISTING', reporterId: buyer.id, reason: 'FAKE_LISTING', status: 'OPEN' });
+    // Report this seller (a person, not the listing): its own report, with its own reasons.
+    await page.locator('[data-item-report] [data-report-open="user"]').click();
+    const udialog = page.locator('[data-report-dialog="user"]');
+    await udialog.locator('[data-report-reason]').getByText(/Abuse or harassment/).first().click();
+    await udialog.locator('textarea[name="text"]').fill('Rude and threatening when I asked a question');
+    await udialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(udialog).toBeHidden();
+    expect(await db().problemReport.findFirstOrThrow({ where: { reporterId: buyer.id, target: 'USER' } })).toMatchObject({ targetUserId: seller.id, reason: 'ABUSE', status: 'OPEN' });
     // A second report while one waits is refused by the API.
     expect((await api.post('/api/problem-reports', { headers: buyer.headers, data: { target: 'LISTING', itemId: item.id, reason: 'OTHER', text: 'Reporting this listing a second time' } })).status()).toBe(409);
 

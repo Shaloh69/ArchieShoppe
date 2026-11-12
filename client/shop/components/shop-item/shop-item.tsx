@@ -327,6 +327,7 @@ function Detail({
           {!own && user && (
             <div className="item-report" data-item-report="">
               <ReportProblem kind="listing" itemId={item.id} subject={item.title} label="Report this listing" />
+              <ReportProblem kind="user" userId={item.seller.id} subject={item.seller.fullName} label="Report this seller" />
             </div>
           )}
           <LiveReviews sellerId={item.seller.id} />

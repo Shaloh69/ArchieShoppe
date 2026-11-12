@@ -35,7 +35,7 @@ export const REASON_WORD: Record<ProblemReason, string> = {
   OTHER: "Something else",
 };
 
-type Kind = "buyer" | "seller" | "listing";
+type Kind = "buyer" | "seller" | "listing" | "user";
 const CHOICES: Record<Kind, { value: ProblemReason; label: string; hint: string }[]> = {
   buyer: [
     { value: "WRONG_OR_DAMAGED_ITEM", label: "Wrong or damaged item", hint: "It was not as listed, or it was broken" },
@@ -46,6 +46,11 @@ const CHOICES: Record<Kind, { value: ProblemReason; label: string; hint: string 
     { value: "TOOK_MORE_THAN_PAID", label: "Took more than was paid for", hint: "The buyer took more than they bought" },
     { value: "DID_NOT_SHOW", label: "The buyer did not show", hint: "They never came for the item" },
     { value: "LOCKER_LEFT_OPEN", label: "Locker left open", hint: "The buyer left the door open" },
+    { value: "OTHER", label: "Something else", hint: "Say what happened below" },
+  ],
+  user: [
+    { value: "ABUSE", label: "Abuse or harassment", hint: "Rude, threatening or unsafe, outside a chat message" },
+    { value: "FAKE_LISTING", label: "Fake listings", hint: "They list things that are not real" },
     { value: "OTHER", label: "Something else", hint: "Say what happened below" },
   ],
   listing: [
@@ -60,13 +65,15 @@ export interface ReportProblemProps {
   kind: Kind;
   orderId?: string;
   itemId?: string;
+  /** kind "user": the person being reported. */
+  userId?: string;
   /** What the person is reporting, for the dialog's description ("Canvas tote bag"). */
   subject?: string;
   label?: string;
   onSent?: (report: MyProblemReport) => void;
 }
 
-export function ReportProblem({ kind, orderId, itemId, subject, label = "Report a problem", onSent }: ReportProblemProps) {
+export function ReportProblem({ kind, orderId, itemId, subject, userId, label = "Report a problem", onSent }: ReportProblemProps) {
   const [open, setOpen] = useState(false);
   const [files, setFiles] = useState<File[]>([]);
   const [reason, setReason] = useState<ProblemReason | "">("");
@@ -88,7 +95,7 @@ export function ReportProblem({ kind, orderId, itemId, subject, label = "Report 
       <FormDialog
         open={open}
         onClose={() => setOpen(false)}
-        title={kind === "listing" ? "Report this listing" : "Report a problem with this order"}
+        title={kind === "listing" ? "Report this listing" : kind === "user" ? "Report this person" : "Report a problem with this order"}
         description={subject ? `${subject}. An admin reads this and decides; you will be told the outcome.` : "An admin reads this and decides; you will be told the outcome."}
         submitLabel="Send report"
         data-report-dialog={kind}
@@ -102,7 +109,7 @@ export function ReportProblem({ kind, orderId, itemId, subject, label = "Report 
           if (Object.keys(errors).length) throw new FormError(errors);
           let report: MyProblemReport;
           try {
-            report = (await problemReportsApi.create({ target: kind === "listing" ? "LISTING" : "ORDER", orderId, itemId, reason: reason as ProblemReason, text })).report;
+            report = (await problemReportsApi.create({ target: kind === "listing" ? "LISTING" : kind === "user" ? "USER" : "ORDER", orderId, itemId, userId, reason: reason as ProblemReason, text })).report;
           } catch (e) {
             throw new Error(modalErrorMessage(e));
           }
