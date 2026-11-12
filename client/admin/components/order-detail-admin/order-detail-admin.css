@@ -1,0 +1,26 @@
+/* Reference: design/references/pages/admin-order-id/ (the rentals/orders classes plus these; template tokens). */
+
+.od-head { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: var(--spacing-sp-3); }
+.od-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: var(--spacing-sp-3);
+  margin: 0;
+  padding: var(--spacing-sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-1);
+  box-shadow: var(--shadow-raised);
+}
+.od-facts dt { color: var(--color-paper-11); font-size: var(--type-body-sm-size); }
+.od-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.od-people { display: grid; gap: var(--spacing-sp-1); }
+.od-block {
+  display: grid;
+  gap: var(--spacing-sp-2);
+  padding: var(--spacing-sp-4);
+  border-radius: var(--radius-card);
+  background: var(--color-paper-1);
+  box-shadow: var(--shadow-raised);
+}
+.od-h2 { font-family: var(--font-title); font-weight: 700; font-size: var(--type-title-3-size); }
+.od-list { display: grid; gap: var(--spacing-sp-1); margin: 0; padding: 0; list-style: none; }

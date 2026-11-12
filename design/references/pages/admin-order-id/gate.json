@@ -1,0 +1,20 @@
+{
+  "app": "admin",
+  "target": "/orders/o-1",
+  "waitFor": "[data-order-detail=\"ready\"]",
+  "login": "admin",
+  "reuses": [
+    "pages/admin-refund-id",
+    "pages/admin-stock",
+    "components/event-timeline",
+    "elements/status-pill",
+    "elements/button",
+    "elements/price",
+    "components/state-block",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow"
+  ],
+  "fixtures": []
+}

@@ -58,7 +58,9 @@ function Row({ o }: { o: ApiOrder }) {
       <div className="subs-text">
         <div className="subs-top">
           <p className="subs-title" data-order-item="">
-            {o.item?.title ?? "An item"}
+            <a href={`/orders/${o.id}`} className="subs-user" data-order-open="">
+              {o.item?.title ?? "An item"}
+            </a>
             {qty ? <span className="subs-muted tnum"> × {qty}</span> : null}
           </p>
           <StatusPill kind="order" status={o.status} size="sm" />

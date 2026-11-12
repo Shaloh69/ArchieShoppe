@@ -617,6 +617,31 @@ export interface StockReport {
   openings: { id: string; role: string; userId: string | null; unlockedAt: string; recordingStatus: string; recordingUrl: string | null; user: { id: string; fullName: string; email: string } | null }[];
 }
 
+// ─── One order, for an admin (Phase 5E E11.7b): never carries a pickup or seller code ─────
+export interface AdminOrderDetail {
+  order: {
+    id: string;
+    status: string;
+    amount: string;
+    quantity: number | null;
+    slotId: string;
+    holdEndsAt: string;
+    pickedUpAt: string | null;
+    createdAt: string;
+    buyer: { id: string; fullName: string; email: string };
+    seller: { id: string; fullName: string; email: string };
+    item: { id: string; title: string; price: string; imageUrl: string | null; status: string };
+    events: { id: string; event: string; actor: string; metadata: Record<string, unknown> | null; createdAt: string }[];
+    refund: { id: string; status: string; policy: string; buyerRefundAmount: string; sellerFeeAmount: string; reason: string | null; requestedAt: string; processedAt: string | null } | null;
+    review: { id: string; rating: number } | null;
+  };
+  problemReports: { id: string; side: "BUYER" | "SELLER" | null; reason: string; status: string; createdAt: string }[];
+  openings: number;
+}
+export const orderDetailApi = {
+  get: (id: string) => apiFetch<AdminOrderDetail>(`/api/orders/admin/${encodeURIComponent(id)}/detail`),
+};
+
 // ─── Problem reports (Phase 5E E11.16/E11.18, admin queue) ─────
 export type ProblemTarget = "ORDER" | "LISTING" | "USER";
 export type ProblemStatus = "OPEN" | "ACTIONED" | "DISMISSED";
