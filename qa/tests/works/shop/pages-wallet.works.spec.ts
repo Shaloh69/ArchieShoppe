@@ -142,4 +142,28 @@ test.describe('wallet', () => {
     await page.goto(`${WALLET}?tab=cashout`, { waitUntil: 'load', timeout: 60_000 });
     await expect(page.locator(`[data-request="${asked.request.id}"] [data-request-why]`)).toContainText('The GCash name does not match the account');
   });
+
+  test('E11.25: withdraw a waiting cash-out (the money returns once) and a waiting top-up', async ({ page, api, buyer, world }) => {
+    await world.fund(buyer, 400);
+    const asked = (await (await api.post('/api/wallet/cashout', { headers: buyer.headers, data: { amount: 150, method: 'GCASH', accountNumber: '09171234567', accountName: 'Works Buyer' } })).json()).request;
+    expect((await api.post('/api/wallet/top-up', { headers: buyer.headers, data: { amount: 12000 } })).status()).toBe(201);
+    const afterAsk = await world.balance(buyer);
+    await loginUI(page, buyer);
+    await page.goto(`${WALLET}?tab=cashout`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const row = page.locator(`[data-request="${asked.id}"]`);
+    await row.locator('[data-request-withdraw]').click();
+    await page.locator('[data-request-withdraw-dialog]').getByRole('button', { name: 'Withdraw it' }).click();
+    await expect(row.locator('[data-request-withdraw]')).toBeHidden();
+    expect((await db().cashoutRequest.findUniqueOrThrow({ where: { id: asked.id } })).status).toBe('DENIED');
+    expect(await world.balance(buyer)).toBeCloseTo(afterAsk + 150, 2);
+    expect(await db().walletTransaction.count({ where: { userId: buyer.id, type: 'CASHOUT_RETURN' } })).toBe(1);
+
+    await page.goto(`${WALLET}?tab=topup`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator('[data-request-withdraw]').first().click();
+    await page.locator('[data-request-withdraw-dialog]').getByRole('button', { name: 'Withdraw it' }).click();
+    await expect(page.locator('[data-request-withdraw]')).toHaveCount(0);
+    expect(await db().paymongoPayment.count({ where: { userId: buyer.id, status: 'cancelled' } })).toBe(1);
+  });
 });

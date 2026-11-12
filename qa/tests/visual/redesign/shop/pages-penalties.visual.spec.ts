@@ -89,3 +89,30 @@ test('penalties pay dialog', { tag: '@pages/shop-penalties' }, async ({ page }) 
   await page.locator('[data-penalties-pay-dialog]').waitFor();
   await shot(page, 'shop-penalties-pay-dialog', { fullPage: false });
 });
+
+// Phase 5E E11.17: Dispute beside Pay (in "owed" above), the dispute dialog with its error, the waiting line, and the admin's answer.
+const DISPUTED = [pen('p-1', 'LOCKER_LEFT_OPEN', '30.00', 'OPEN', 'Locker S-04 was left open after a pickup', { disputedAt: '2026-11-05T09:00:00.000Z', disputeText: 'I closed the door; the camera shows it shut' })];
+const UPHELD = [{ ...DISPUTED[0], disputeDecision: 'UPHELD', disputeNote: 'The recording shows it open for ten minutes' }];
+
+test('penalties dispute dialog', { tag: '@pages/shop-penalties' }, async ({ page }) => {
+  await loginAs(page, 'sales');
+  await serve(page, mine([...OWED, ...HISTORY], 30));
+  await open(page, 'ready');
+  await page.locator('[data-penalty="p-1"] [data-penalty-dispute-open]').click();
+  const dialog = page.locator('[data-penalty-dispute-dialog]');
+  await dialog.getByRole('button', { name: 'Send' }).click();
+  await dialog.getByText('Tell us your side (at least 10 characters).').waitFor();
+  await shot(page, 'shop-penalties-dispute-dialog', { fullPage: false });
+});
+
+for (const [name, rows] of [['disputed', DISPUTED], ['dispute-upheld', UPHELD]] as const) {
+  test(`penalties ${name}`, { tag: '@pages/shop-penalties' }, async ({ page }) => {
+    await loginAs(page, 'sales');
+    await serve(page, mine([...rows, ...HISTORY], 30));
+    await open(page, 'ready');
+    await page.getByText('₱1,000.00').first().waitFor();
+    await page.locator('[data-hold-banner]').waitFor();
+    await page.locator('[data-penalty-dispute]').waitFor();
+    await shot(page, `shop-penalties-${name}`);
+  });
+}

@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+await p.goto('http://localhost:3000/harness/components/media-gallery'); await p.waitForTimeout(3000);
+const btn = p.locator('[data-frame="video"] [data-gallery-play]');
+const bb = await btn.boundingBox(); console.log('box', JSON.stringify(bb));
+await p.mouse.move(bb.x + bb.width / 2, bb.y + bb.height / 2); await p.waitForTimeout(300);
+console.log(await p.evaluate(([x, y]) => document.elementsFromPoint(x, y).slice(0, 5).map(e => e.tagName + '.' + (e.className?.baseVal ?? e.className)), [bb.x + bb.width / 2, bb.y + bb.height / 2]));
+console.log('box after hover', JSON.stringify(await btn.boundingBox()));
+console.log('btn count', await btn.count(), 'video state', await p.locator('[data-frame="video"] .media-gallery').getAttribute('data-gallery-video'));
+await b.close();

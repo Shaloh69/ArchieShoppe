@@ -1,0 +1,10 @@
+import { chromium } from '@playwright/test';
+const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+p.on('console', m => console.log('page:', m.text()));
+await p.goto('http://localhost:3000/harness/components/media-gallery'); await p.waitForTimeout(3000);
+await p.evaluate(() => { for (const t of ['pointerdown','mousedown','pointerup','click']) document.addEventListener(t, e => { const b = document.querySelector('[data-frame="video"] [data-gallery-play]'); console.log(t, e.target.tagName + '.' + e.target.className, 'btn:', b ? JSON.stringify(b.getBoundingClientRect()) + ' ' + getComputedStyle(b).display + ' ' + getComputedStyle(b).visibility : 'GONE'); }, true); });
+const bb = await p.locator('[data-frame="video"] [data-gallery-play]').boundingBox();
+await p.mouse.click(bb.x + bb.width / 2, bb.y + bb.height / 2);
+await p.waitForTimeout(800);
+console.log('state', await p.locator('[data-frame="video"] .media-gallery').getAttribute('data-gallery-video'));
+await b.close();

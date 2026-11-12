@@ -166,3 +166,96 @@ for (const [name, list, open] of [
     await shot(page, `shop-history-${name}`);
   });
 }
+
+/**
+ * Phase 5E E11.16 / E11.23 (Batch D): "Report a problem" under each order (both sides), the report's own line while it waits and
+ * after the admin decided, the report dialog, and the seller's answer to a refund request (open, the contest dialog, answered).
+ * FROZEN_NOW is 2026-11-06 12:00 Manila, so a request made at 10:00 that day is inside its 48 h to answer.
+ */
+const report = (id: string, orderId: string, status: string, extra: object = {}) => ({
+  id,
+  target: 'ORDER',
+  side: 'BUYER',
+  orderId,
+  itemId: null,
+  reason: 'WRONG_OR_DAMAGED_ITEM',
+  text: 'The strap was torn when I opened the locker',
+  status,
+  decision: null,
+  decidedAt: null,
+  createdAt: '2026-11-06T02:30:00.000Z',
+  ...extra,
+});
+
+async function frozenReports(page: any, reports: object[]) {
+  await page.route((u: URL) => u.pathname === '/api/problem-reports/mine', (route: any) => route.fulfill({ json: { reports } }));
+}
+
+for (const [name, open] of [['report-lines', false], ['report-dialog', true]] as const) {
+  test(`orders purchases ${name}`, { tag: '@pages/shop-history' }, async ({ page }) => {
+    await loginAs(page, 'history');
+    await frozenMe(page);
+    const body = JSON.parse(readFileSync(join(FIXTURES, 'purchases.populated.json'), 'utf8'));
+    const [a, b] = body.orders;
+    await frozenReports(page, [report('rp-1', a.id, 'OPEN'), report('rp-2', b.id, 'DISMISSED', { decision: 'The recording shows it was fine', decidedAt: '2026-11-06T03:30:00.000Z' })]);
+    await page.route((u: URL) => u.pathname + u.search === '/api/orders/my/purchases?limit=50', (route: any) => route.fulfill({ json: body }));
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await page.locator('[data-orders-ready="ready"]').waitFor({ timeout: 30_000 });
+    await page.locator('[data-report-line="OPEN"]').waitFor();
+    if (open) {
+      await page.locator('[data-report-open]').first().click();
+      const dialog = page.locator('[data-report-dialog]');
+      await dialog.getByRole('button', { name: 'Send report' }).click();
+      await dialog.getByText('Choose what went wrong.').waitFor();
+      await shot(page, 'shop-history-purchases-report-dialog', { fullPage: false });
+      return;
+    }
+    await shot(page, 'shop-history-purchases-report-lines');
+  });
+}
+
+function sellerQuestion(answered: boolean) {
+  const body = JSON.parse(readFileSync(join(FIXTURES, 'sales.populated.json'), 'utf8'));
+  const [a] = body.orders;
+  a.status = 'REFUND_REQUESTED';
+  a.review = null;
+  a.refund = {
+    ...(a.refund ?? {}),
+    id: `frame-refund-${a.id}`,
+    orderId: a.id,
+    policy: 'FULL',
+    status: 'REQUESTED',
+    adminNotes: null,
+    processedAt: null,
+    reason: 'The item is not as described in the listing',
+    reasonKind: 'NOT_AS_DESCRIBED',
+    requestedAt: '2026-11-06T02:00:00.000Z',
+    returnDeadline: '2026-11-07T02:00:00.000Z',
+    sellerResponse: answered ? 'CONTEST' : null,
+    sellerNote: answered ? 'It matches the listing and its photos exactly' : null,
+    sellerRespondedAt: answered ? '2026-11-06T03:00:00.000Z' : null,
+  };
+  return body;
+}
+
+for (const [name, answered, dialog] of [['seller-answer', false, false], ['seller-contest-dialog', false, true], ['seller-answered', true, false]] as const) {
+  test(`orders sales ${name}`, { tag: '@pages/shop-history' }, async ({ page }) => {
+    await loginAs(page, 'sales');
+    await frozenMe(page);
+    await frozenReports(page, []);
+    const body = sellerQuestion(answered);
+    await page.route((u: URL) => u.pathname + u.search === '/api/orders/my/sales?limit=50', (route: any) => route.fulfill({ json: body }));
+    await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+    await page.locator('[data-orders-ready="ready"]').waitFor({ timeout: 30_000 });
+    await page.locator(answered ? '[data-seller-answer="CONTEST"]' : '[data-seller-contest]').waitFor();
+    if (dialog) {
+      await page.locator('[data-seller-contest]').click();
+      const d = page.locator('[data-seller-contest-dialog]');
+      await d.getByRole('button', { name: 'Send' }).click();
+      await d.getByText('Tell the admin why (at least 10 characters).').waitFor();
+      await shot(page, 'shop-history-sales-seller-contest-dialog', { fullPage: false });
+      return;
+    }
+    await shot(page, `shop-history-sales-${name}`);
+  });
+}

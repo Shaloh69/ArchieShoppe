@@ -271,4 +271,119 @@ test.describe('orders', () => {
     await ready(page);
     await expect(page.locator(`[data-order="${order.id}"] [data-order-money]`)).toContainText('Not picked up in time');
   });
+
+  // ── Phase 5E E11.16 / E11.23 (Batch D): report a problem on an order (both sides) and the seller's answer to a refund request ──
+  async function openReport(page: Page, orderId: string, reason: RegExp | string, text: string) {
+    const card = page.locator(`[data-order="${orderId}"]`);
+    await card.locator('[data-report-open]').click();
+    const dialog = page.locator('[data-report-dialog]');
+    // Validation first: nothing chosen, then too little said; nothing is sent.
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog.getByText('Choose what went wrong.')).toBeVisible();
+    await dialog.locator('[data-report-reason]').getByText(reason).first().click();
+    await dialog.locator('textarea[name="text"]').fill('short');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog.getByText('Say what happened (at least 10 characters).')).toBeVisible();
+    expect(await db().problemReport.count({ where: { orderId } })).toBe(0);
+    await dialog.locator('textarea[name="text"]').fill(text);
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog).toBeHidden();
+    return card;
+  }
+
+  test('E11.16: the buyer reports a problem: validated, saved, the line shows it, and the admin\'s answer comes back', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works report item', price: 100 });
+    await world.fund(buyer, 300);
+    const order = await world.buy(buyer, item.id);
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = await openReport(page, order.id, /Wrong or damaged/, 'The strap was torn when I opened the locker');
+    await expect(card.locator('[data-report-line="OPEN"]')).toContainText('Wrong or damaged item');
+    // One open report per side: the button is gone while it waits.
+    await expect(card.locator('[data-report-open]')).toBeHidden();
+    const row = await db().problemReport.findFirstOrThrow({ where: { orderId: order.id } });
+    expect(row).toMatchObject({ reporterId: buyer.id, side: 'BUYER', reason: 'WRONG_OR_DAMAGED_ITEM', status: 'OPEN' });
+
+    const decided = await api.post(`/api/problem-reports/${row.id}/decide`, { headers: await world.asAdmin(), data: { outcome: 'DISMISS', note: 'The clip shows it was fine' } });
+    expect(decided.status(), await decided.text()).toBe(200);
+    await page.reload({ waitUntil: 'load' });
+    await ready(page);
+    await expect(card.locator('[data-report-line="DISMISSED"]')).toContainText('The clip shows it was fine');
+    await expect(card.locator('[data-report-open]')).toBeVisible();
+  });
+
+  test('E11.16: the seller reports the buyer from Sales (with a photo), and the other side sees nothing of it', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works seller report', price: 100 });
+    await world.fund(buyer, 300);
+    const order = await world.buy(buyer, item.id);
+    await loginUI(page, seller);
+    await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-order="${order.id}"]`);
+    await card.locator('[data-report-open]').click();
+    const dialog = page.locator('[data-report-dialog="seller"]');
+    await dialog.locator('[data-report-reason]').getByText(/did not show/).first().click();
+    await dialog.locator('textarea[name="text"]').fill('The buyer never came for it and the locker is blocked');
+    await dialog.locator('[data-report-media-input]').setInputFiles({
+      name: 'proof.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'),
+    });
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog).toBeHidden();
+    await expect(card.locator('[data-report-line="OPEN"]')).toContainText('Did not show');
+    const row = await db().problemReport.findFirstOrThrow({ where: { orderId: order.id }, include: { media: true } });
+    expect(row).toMatchObject({ reporterId: seller.id, side: 'SELLER', reason: 'DID_NOT_SHOW' });
+    expect(row.media).toHaveLength(1);
+
+    await page.context().clearCookies();
+    await loginUI(page, buyer);
+    await page.goto(HISTORY, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator(`[data-order="${order.id}"] [data-report-line]`)).toHaveCount(0);
+  });
+
+  test('E11.23: the seller contests a refund request with a note and a photo, and agrees to another; each is answered once', async ({ page, buyer, seller, world }) => {
+    await world.fund(buyer, 600);
+    const make = async (title: string) => {
+      const item = await world.listItem(seller, { title, price: 80 });
+      const order = await world.buy(buyer, item.id);
+      return { order, refund: await world.requestRefund(buyer, order.id, 'The item is not as described in the listing') };
+    };
+    const a = await make('Works contest item');
+    await loginUI(page, seller);
+    await page.goto(`${HISTORY}?tab=sales`, { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-order="${a.order.id}"]`);
+    await card.locator('[data-seller-contest]').click();
+    const dialog = page.locator('[data-seller-contest-dialog]');
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect(dialog.getByText('Tell the admin why (at least 10 characters).')).toBeVisible();
+    expect((await db().refund.findUniqueOrThrow({ where: { id: a.refund.id } })).sellerResponse).toBeNull();
+    await dialog.locator('textarea[name="note"]').fill('The item matches the listing and its photos exactly');
+    await dialog.locator('[data-seller-media-input]').setInputFiles({
+      name: 'mine.png',
+      mimeType: 'image/png',
+      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64'),
+    });
+    await dialog.getByRole('button', { name: 'Send' }).click();
+    await expect(card.locator('[data-seller-answer="CONTEST"]')).toContainText('You contested this refund');
+    const row = await db().refund.findUniqueOrThrow({ where: { id: a.refund.id }, include: { evidence: true } });
+    expect(row).toMatchObject({ sellerResponse: 'CONTEST', sellerNote: 'The item matches the listing and its photos exactly' });
+    expect(row.evidence.filter((e: any) => e.uploadedById === seller.id)).toHaveLength(1);
+    // Once: the buttons are gone.
+    await expect(card.locator('[data-seller-contest]')).toBeHidden();
+
+    const b = await make('Works agree item');
+    await page.reload({ waitUntil: 'load' });
+    await ready(page);
+    const cardB = page.locator(`[data-order="${b.order.id}"]`);
+    await cardB.locator('[data-seller-agree]').click();
+    await page.locator('[data-seller-agree-dialog]').getByRole('button', { name: 'Yes, I agree' }).click();
+    await expect(cardB.locator('[data-seller-answer="ACCEPT"]')).toContainText('You agreed to this refund');
+    expect((await db().refund.findUniqueOrThrow({ where: { id: b.refund.id } })).sellerResponse).toBe('ACCEPT');
+    // Agreeing never moves money: the admin still decides.
+    expect((await db().order.findUniqueOrThrow({ where: { id: b.order.id } })).status).toBe('REFUND_REQUESTED');
+  });
 });

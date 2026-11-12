@@ -150,6 +150,54 @@ test.describe('item detail', () => {
     expect(order.quantity).toBe(2);
     expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).stock).toBe(3);
   });
+
+  test('E11.18: a signed-in buyer reports a listing (validated, one open); the seller never sees the button', async ({ page, api, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works report listing', price: 90 });
+    await loginUI(page, buyer);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await page.locator('[data-item-report] [data-report-open]').click();
+    const dialog = page.locator('[data-report-dialog="listing"]');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog.getByText('Choose what went wrong.')).toBeVisible();
+    await dialog.locator('[data-report-reason]').getByText(/Fake or misleading/).first().click();
+    await dialog.locator('textarea[name="text"]').fill('The photos are copied from another shop online');
+    await dialog.getByRole('button', { name: 'Send report' }).click();
+    await expect(dialog).toBeHidden();
+    const row = await db().problemReport.findFirstOrThrow({ where: { itemId: item.id } });
+    expect(row).toMatchObject({ target: 'LISTING', reporterId: buyer.id, reason: 'FAKE_LISTING', status: 'OPEN' });
+    // A second report while one waits is refused by the API.
+    expect((await api.post('/api/problem-reports', { headers: buyer.headers, data: { target: 'LISTING', itemId: item.id, reason: 'OTHER', text: 'Reporting this listing a second time' } })).status()).toBe(409);
+
+    // The seller never sees the report button on their own listing.
+    await page.context().clearCookies();
+    await loginUI(page, seller);
+    await page.goto(ITEM(item.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    await expect(page.locator('[data-item-report]')).toHaveCount(0);
+  });
+
+  test('E11.25: the reviewed seller replies once under a review on their own listing; the buyer is told', async ({ page, buyer, seller, world }) => {
+    const item = await world.listItem(seller, { title: 'Works review reply', price: 70 });
+    await world.fund(buyer, 200);
+    const order = await world.buy(buyer, item.id);
+    // The bought listing is sold and its page is gone: the seller's reviews show on their other listing.
+    const other = await world.listItem(seller, { title: 'Works review reply second', price: 60 });
+    // The review row is state set up directly: completing an order needs a real pickup, which pages-history already drives.
+    const review = await db().review.create({ data: { orderId: order.id, reviewerId: buyer.id, sellerId: seller.id, rating: 4, comment: 'Good item, slow to answer' } });
+    await loginUI(page, seller);
+    await page.goto(ITEM(other.id), { waitUntil: 'load', timeout: 60_000 });
+    await ready(page);
+    const card = page.locator(`[data-review-card="${review.id}"]`);
+    await card.locator('[data-review-reply-open]').click();
+    await card.locator('textarea[name="reply"]').fill('Thank you, I will answer faster');
+    await card.locator('[data-review-reply-send]').click();
+    await expect(card.locator('[data-review-reply]')).toContainText('Thank you, I will answer faster');
+    // Once: the control is gone and the row holds the reply.
+    await expect(card.locator('[data-review-reply-open]')).toHaveCount(0);
+    expect((await db().review.findUniqueOrThrow({ where: { id: review.id } })).sellerReply).toBe('Thank you, I will answer faster');
+    expect(await db().notification.count({ where: { userId: buyer.id, title: 'The seller replied to your review' } })).toBe(1);
+  });
 });
 
 /** Phase 5E E5: a stocked listing (N identical units in one locker), live. */

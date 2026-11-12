@@ -4073,6 +4073,22 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0t. **SESSION 22 (2026-11-12/13): Batch D UI built, works specs green, gates and deploy OWED.** Kiosk PC still offline (ping fails), so
+>   admin ran on the server (default DEV_ADMIN_ON unset; start a dead dev app with infra/server/dev-app-ctl.ps1 start admin|shop). The
+>   admin queue is at **/problem-reports** (NOT /reports: that is the existing analytics page, kept as is; INDEX row `problem-reports`).
+>   (1) Admin: /problem-reports queue + decide dialog (dismiss, or refund buyer / penalty / take listing down / deactivate), nav link,
+>   /penalties shows the dispute + "Keep it" (uphold), refund review shows "What the seller says" + the seller's photos. (2) Shop:
+>   `components/report-problem` (Report a problem on /history Purchases and Sales, "Report this listing" on the item page, the report's own
+>   line), `components/seller-answer` (agree / contest + photos on Sales), Dispute on /penalties, Withdraw on pending top-ups and cash-outs
+>   (+ "Withdrawn" pill outside STATUS_MAP), seller Reply under a review. (3) Works: admin pages-problem-reports 3/3 + e8-navigation;
+>   shop E11.16 x2, E11.17, E11.18, E11.23, E11.25 x2 all pass (9/9 incl. the neighbours). (4) Visual: admin problem-reports baselines read;
+>   shop history/penalties new states + 60 moved history/item baselines written and two read (Report button on every non-cancelled order).
+>   Penalties "owed" and wallet baselines did not move (the new button is under the 0.005 tolerance).
+>   OWED: gate pages/admin-problem-reports (step 1 fixed in NOTES; step 7 failed only because the dev admin app died while shop works ran
+>   at the same time: 25/25 pass alone; re-run the gate with nothing else on the server); re-gate pages/shop-history, shop-penalties,
+>   shop-wallet, shop-item-id, admin-penalties, admin-refund-id (their baselines changed or will); NOT built: E11.7b /orders/[id], user
+>   report button (API supports target USER), overview "waiting on you" tile for reports, admin works for uphold + seller answer display,
+>   the real E11.22 collect (needs the owner at the kiosk). NOT deployed (needs the gates first, then backup + bundle with the branch ref).
 > 0s. **SESSION 21 (2026-11-12, night): Batch D reports queue, API side built and tested, NOT deployed.**
 >   (1) E11.16 + E11.18 `c5512e80`: tables `problem_reports` / `problem_report_media`, `/api/problem-reports` (create for an order from
 >   either side, a listing or a user; one open per order per side via unique openKey; media; mine; admin list/detail with the locker
