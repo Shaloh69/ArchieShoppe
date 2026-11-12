@@ -121,7 +121,7 @@ needs a new endpoint, create them and test it also"), additive only, existing re
 | browse | /browse | `pages/shop-browse/` | [x] | [x] | [x] | [x] |
 | item-id | /item/[id] | `pages/shop-item-id/` | [x] | [x] | [x] | [x] |
 | sell | /sell | `pages/shop-sell/` | [x] | [x] | [x] | [x] |
-| listings | /listings | `pages/shop-listings/` | [x] | [x] | [x] | [x] |
+| listings | /listings | `pages/shop-listings/` | [x] | [x] | [x] | [ ] |
 | history | /history | `pages/shop-history/` | [x] | [x] | [x] | [x] |
 | wallet | /wallet | `pages/shop-wallet/` | [x] | [x] | [x] | [x] |
 | profile | /profile (E11.5 student verification card; re-gated PASS 9/9) | `pages/shop-profile/` | [x] | [x] | [x] | [x] |
