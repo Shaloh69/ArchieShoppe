@@ -146,7 +146,7 @@ export const REFUND_ENDPOINTS: EndpointSpec[] = [
   { method: 'get', path: '/problem-reports', auth: 'admin', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E11.16/E11.18: the admin problem-report queue; covered by problem-reports.spec.ts.' },
   { method: 'get', path: '/problem-reports/mine', auth: 'user', documented: false, skipHappyPath: true,
-    notes: 'Phase 5E E11.16/E11.18: the reporter's own reports; covered by problem-reports.spec.ts.' },
+    notes: 'Phase 5E E11.16/E11.18: the reporter own reports; covered by problem-reports.spec.ts.' },
   { method: 'get', path: '/payments/options', auth: 'user', documented: false, skipHappyPath: true,
     notes: 'Phase 5E E6: the GCash QR and account; covered by payment-proofs.spec.ts.' },
   { method: 'get', path: '/payments/proofs/mine', auth: 'user', documented: false, skipHappyPath: true,
