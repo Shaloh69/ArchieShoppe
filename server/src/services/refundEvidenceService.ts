@@ -34,7 +34,8 @@ export async function addEvidence(refundId: string, buyerId: string, files: File
   if (!refund) throw err(404, 'Refund not found');
   if (refund.buyerId !== buyerId) throw err(403, 'Only the buyer who asked can add photos or videos');
   if (refund.status !== 'REQUESTED' && refund.status !== 'PROCESSING') throw err(409, 'This refund is already decided');
-  const have = await prisma.refundEvidence.count({ where: { refundId } });
+  // Only the buyer's own count: the seller's evidence (E11.23) has its own cap.
+  const have = await prisma.refundEvidence.count({ where: { refundId, uploadedById: buyerId } });
   if (have + files.length > MAX_EVIDENCE) throw err(409, `Up to ${MAX_EVIDENCE} photos or videos per refund (${have} already added)`);
 
   for (const f of files) {
@@ -61,5 +62,5 @@ export function shape(e: { id: string; kind: string; url: string; mimeType: stri
 }
 
 export function listEvidence(refundId: string) {
-  return prisma.refundEvidence.findMany({ where: { refundId }, orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } });
+  return prisma.refundEvidence.findMany({ where: { refundId }, orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true, uploadedById: true } });
 }

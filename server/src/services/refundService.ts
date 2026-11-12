@@ -267,7 +267,7 @@ export async function getRefundById(refundId: string, userId: string, isAdmin: b
       buyer: { select: { id: true, fullName: true, email: true } },
       seller: { select: { id: true, fullName: true, email: true } },
       // Phase 5E E11.1 (additive): the buyer's photos and videos.
-      evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true } },
+      evidence: { orderBy: { createdAt: 'asc' }, select: { id: true, kind: true, url: true, mimeType: true, createdAt: true, uploadedById: true } },
     },
   });
   if (!refund) throw Object.assign(new Error('Refund not found'), { status: 404 });
@@ -434,6 +434,10 @@ export async function getRefundReview(refundId: string) {
       // Phase 5E E11.1 (additive): why the buyer asked.
       reason: refund.reason,
       reasonKind: refund.reasonKind,
+      // Phase 5E E11.23 (additive): the seller's answer.
+      sellerResponse: refund.sellerResponse,
+      sellerNote: refund.sellerNote,
+      sellerRespondedAt: refund.sellerRespondedAt,
     },
     evidence: await listEvidence(refund.id),
     order: {

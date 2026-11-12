@@ -5,6 +5,7 @@ import { notify } from '../services/notificationService';
 import multer from 'multer';
 import * as refundService from '../services/refundService';
 import * as refundEvidence from '../services/refundEvidenceService';
+import * as refundSeller from '../services/refundSellerService';
 
 const router = Router();
 
@@ -67,6 +68,20 @@ router.post('/:id/evidence', authenticate, evidenceUpload.array('files', refundE
   const files = (req.files as Express.Multer.File[] | undefined) ?? [];
   const evidence = await refundEvidence.addEvidence(req.params.id, req.user!.userId, files);
   res.status(201).json({ evidence });
+});
+
+/**
+ * POST /api/refunds/:id/seller-response (Phase 5E E11.23, additive): the seller accepts or contests, once, within 48 h of the request.
+ * POST /api/refunds/:id/seller-evidence: the seller's photos or videos (multipart `files`, up to 3).
+ * docs/decisions/disputes-and-seller-answers.md.
+ */
+router.post('/:id/seller-response', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json({ refund: await refundSeller.respond(req.params.id, req.user!.userId, req.body?.response, req.body?.note) });
+});
+
+router.post('/:id/seller-evidence', authenticate, evidenceUpload.array('files', refundEvidence.MAX_EVIDENCE), async (req: AuthRequest, res: Response) => {
+  const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+  res.status(201).json({ evidence: await refundSeller.addEvidence(req.params.id, req.user!.userId, files) });
 });
 
 router.post('/:id/process', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {

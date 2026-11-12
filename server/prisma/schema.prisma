@@ -399,6 +399,11 @@ model Refund {
   reason               String?           @db.VarChar(500)
   reasonKind           RefundReasonKind?
   evidence             RefundEvidence[]
+  // Phase 5E E11.23 (docs/decisions/disputes-and-seller-answers.md): the seller's answer, once, within 48 h of the request.
+  // ACCEPT or CONTEST; the admin still decides (money moves only by admin action).
+  sellerResponse    String?  @db.VarChar(10)
+  sellerNote        String?  @db.VarChar(500)
+  sellerRespondedAt DateTime?
 
   @@index([buyerId])
   @@index([status])
@@ -573,6 +578,8 @@ enum NotificationKind {
   STOCK_REPORT_DECIDED
   // Phase 5E E11.16/E11.18: the outcome of a problem report you sent.
   PROBLEM_REPORT_DECIDED
+  // Phase 5E E11.23: the seller answered a refund request (accepted or contested).
+  REFUND_ANSWERED
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by
@@ -665,6 +672,12 @@ model Penalty {
   waivedById String?
   waivedAt   DateTime?
   waiveNote  String?       @db.Text
+  // Phase 5E E11.17 (docs/decisions/disputes-and-seller-answers.md): the charged person's one dispute, and the admin's answer.
+  disputeText      String?   @db.VarChar(500)
+  disputedAt       DateTime?
+  disputeDecision  String?   @db.VarChar(10)
+  disputeNote      String?   @db.VarChar(500)
+  disputeDecidedAt DateTime?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
 

@@ -36,6 +36,10 @@ router.post('/admin/:id/waive', authenticate, adminOnly, async (req: AuthRequest
   res.json({ penalty: await penalties.waive(req.params.id, req.user!.userId, note.slice(0, 500)) });
 });
 
+router.post('/admin/:id/uphold', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  res.json({ penalty: await penalties.uphold(req.params.id, req.user!.userId, req.body?.note) });
+});
+
 router.post('/admin/users/:id/lift', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
   res.json(await penalties.liftHold(req.params.id, req.user!.userId));
 });
@@ -46,6 +50,10 @@ router.get('/mine', authenticate, async (req: AuthRequest, res: Response) => {
 
 router.post('/review-request', authenticate, async (req: AuthRequest, res: Response) => {
   res.json(await penalties.requestReview(req.user!.userId));
+});
+
+router.post('/:id/dispute', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json({ penalty: await penalties.dispute(req.user!.userId, req.params.id, req.body?.text) });
 });
 
 router.post('/:id/pay', authenticate, async (req: AuthRequest, res: Response) => {

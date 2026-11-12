@@ -173,6 +173,8 @@ export async function waive(id: string, adminId: string, note: string) {
     throw err(409, 'This penalty is not open');
   }
   await createAuditLog('ADMIN', adminId, id, 'PENALTY_WAIVED', { note });
+  // E11.17: waiving a penalty the person disputed is also the answer to the dispute.
+  await prisma.penalty.updateMany({ where: { id, disputedAt: { not: null }, disputeDecision: null }, data: { disputeDecision: 'WAIVED', disputeNote: note.slice(0, 500), disputeDecidedAt: new Date() } });
   broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: id, status: 'WAIVED' });
   const waived = await prisma.penalty.findUniqueOrThrow({ where: { id } });
   await notify({
@@ -183,6 +185,53 @@ export async function waive(id: string, adminId: string, note: string) {
     href: '/penalties',
   });
   return waived;
+}
+
+/**
+ * E11.17 (docs/decisions/disputes-and-seller-answers.md): the charged person disputes ONE open penalty, once, with their side of it.
+ * The admin sees it on /penalties beside the evidence and answers with uphold() or waive(); the person is told either way.
+ */
+export const DISPUTE_MIN = 10;
+export async function dispute(userId: string, penaltyId: string, rawText: unknown) {
+  const text = typeof rawText === 'string' ? rawText.trim() : '';
+  if (text.length < DISPUTE_MIN || text.length > 500) throw err(400, `Tell us your side in ${DISPUTE_MIN} to 500 characters`);
+  const p = await prisma.penalty.findUnique({ where: { id: penaltyId }, select: { id: true, userId: true, status: true, disputedAt: true } });
+  if (!p) throw err(404, 'Penalty not found');
+  if (p.userId !== userId) throw err(403, 'This penalty is not yours');
+  if (p.status !== 'OPEN') throw err(409, 'Only a penalty still owed can be disputed');
+  // Conditional claim: a double tap or two tabs record one dispute.
+  const claimed = await prisma.penalty.updateMany({ where: { id: penaltyId, userId, status: 'OPEN', disputedAt: null }, data: { disputeText: text, disputedAt: new Date() } });
+  if (claimed.count === 0) throw err(409, 'You already disputed this penalty: an admin will answer');
+  await createAuditLog('ADMIN', userId, penaltyId, 'PENALTY_DISPUTED', { text });
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId, status: 'DISPUTED' });
+  return prisma.penalty.findUniqueOrThrow({ where: { id: penaltyId } });
+}
+
+/** The admin keeps a disputed penalty, with a reason the person reads. (Waiving it goes through waive().) */
+export async function uphold(id: string, adminId: string, rawNote: unknown) {
+  const note = typeof rawNote === 'string' ? rawNote.trim() : '';
+  if (note.length < 3 || note.length > 500) throw err(400, 'Say why the penalty stands');
+  const claimed = await prisma.penalty.updateMany({
+    where: { id, status: 'OPEN', disputedAt: { not: null }, disputeDecision: null },
+    data: { disputeDecision: 'UPHELD', disputeNote: note, disputeDecidedAt: new Date() },
+  });
+  if (claimed.count === 0) {
+    const p = await prisma.penalty.findUnique({ where: { id }, select: { status: true, disputedAt: true, disputeDecision: true } });
+    if (!p) throw err(404, 'Penalty not found');
+    if (!p.disputedAt) throw err(409, 'This penalty was not disputed');
+    throw err(409, p.disputeDecision ? 'This dispute was already answered' : 'This penalty is not open');
+  }
+  await createAuditLog('ADMIN', adminId, id, 'PENALTY_DISPUTE_UPHELD', { note });
+  broadcastToAdmins({ type: 'PENALTY_UPDATE', penaltyId: id, status: 'UPHELD' });
+  const p = await prisma.penalty.findUniqueOrThrow({ where: { id } });
+  await notify({
+    userId: p.userId,
+    kind: 'PENALTY_DECIDED',
+    title: 'Your dispute was reviewed: the penalty stands',
+    body: `The penalty of ₱${p.amount.toNumber().toFixed(2)} stays. ${note}`.slice(0, 1000),
+    href: '/penalties',
+  });
+  return p;
 }
 
 export async function requestReview(userId: string) {
