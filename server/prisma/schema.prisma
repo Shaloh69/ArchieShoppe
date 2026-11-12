@@ -119,20 +119,20 @@ model User {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
 
-  items            Item[]
-  buyerOrders      Order[]             @relation("BuyerOrders")
-  sellerOrders     Order[]             @relation("SellerOrders")
-  walletTxns       WalletTransaction[]
-  buyerRefunds     Refund[]            @relation("BuyerRefunds")
-  sellerRefunds    Refund[]            @relation("SellerRefunds")
-  payments         PaymongoPayment[]
-  cashoutRequests  CashoutRequest[]
-  refreshTokens    RefreshToken[]
-  wishlist         Wishlist[]
-  reviewsGiven     Review[]            @relation("ReviewsGiven")
-  reviewsReceived  Review[]            @relation("ReviewsReceived")
-  notifications    Notification[]
-  lockerSubscriptions LockerSubscription[]
+  items                   Item[]
+  buyerOrders             Order[]               @relation("BuyerOrders")
+  sellerOrders            Order[]               @relation("SellerOrders")
+  walletTxns              WalletTransaction[]
+  buyerRefunds            Refund[]              @relation("BuyerRefunds")
+  sellerRefunds           Refund[]              @relation("SellerRefunds")
+  payments                PaymongoPayment[]
+  cashoutRequests         CashoutRequest[]
+  refreshTokens           RefreshToken[]
+  wishlist                Wishlist[]
+  reviewsGiven            Review[]              @relation("ReviewsGiven")
+  reviewsReceived         Review[]              @relation("ReviewsReceived")
+  notifications           Notification[]
+  lockerSubscriptions     LockerSubscription[]
   // Phase 5E E3: set = the account is on hold until an admin reviews it; the user may ask for that review.
   restrictedUntilReviewAt DateTime?
   reviewRequestedAt       DateTime?
@@ -140,18 +140,18 @@ model User {
   paymentProofs           PaymentProof[]
   // Phase 5E E7 (docs/decisions/listing-chat.md): listing chat, blocks, and an admin's mute.
   chatMutedUntil          DateTime?
-  chatThreadsAsBuyer      ChatThread[]  @relation("ChatBuyer")
-  chatThreadsAsSeller     ChatThread[]  @relation("ChatSeller")
-  chatMessagesSent        ChatMessage[] @relation("ChatSender")
-  chatMessagesReported    ChatMessage[] @relation("ChatReporter")
-  chatBlocksMade          ChatBlock[]   @relation("ChatBlocker")
-  chatBlocksReceived      ChatBlock[]   @relation("ChatBlocked")
+  chatThreadsAsBuyer      ChatThread[]          @relation("ChatBuyer")
+  chatThreadsAsSeller     ChatThread[]          @relation("ChatSeller")
+  chatMessagesSent        ChatMessage[]         @relation("ChatSender")
+  chatMessagesReported    ChatMessage[]         @relation("ChatReporter")
+  chatBlocksMade          ChatBlock[]           @relation("ChatBlocker")
+  chatBlocksReceived      ChatBlock[]           @relation("ChatBlocked")
   lockerOpenings          LockerOpening[]
   // Phase 5E E8.3 (docs/decisions/admin-lockers-revamp.md): an admin deactivated the account (set = cannot sign in; its
   // listings are hidden, its open orders finish, its wallet is frozen and kept). Every change, both ways, with its reason:
   // account_status_changes.
   deactivatedAt           DateTime?
-  deactivationReason      String?       @db.VarChar(500)
+  deactivationReason      String?               @db.VarChar(500)
   deactivatedBy           String?
   // Set when an admin deleted the account (owner 2026-11-10): the person is erased, the money rows stay as "Deleted user".
   deletedAt               DateTime?
@@ -160,6 +160,7 @@ model User {
   // Phase 5E E11.5 (docs/decisions/account-verification.md): student-ID verification requests, and the ones an admin decided.
   verificationRequests    VerificationRequest[] @relation("VerificationUser")
   verificationsDecided    VerificationRequest[] @relation("VerificationDecider")
+  problemReports          ProblemReport[]       @relation("ProblemReporter")
 
   @@map("users")
 }
@@ -217,16 +218,16 @@ model LockerSlot {
   slotId        String       @unique
   status        LockerStatus @default(EMPTY)
   lastEvent     String?
-  cameraIndex   Int?         // USB camera device index assigned to this slot
-  kioskDeviceId String?      // which physical ESP32/kiosk PC governs this slot (Phase 4 §4.4)
+  cameraIndex   Int? // USB camera device index assigned to this slot
+  kioskDeviceId String? // which physical ESP32/kiosk PC governs this slot (Phase 4 §4.4)
   updatedAt     DateTime     @updatedAt
 
   currentItem   Item?
   subscriptions LockerSubscription[]
   openings      LockerOpening[]
   events        LockerEvent[]
-  captures    CameraCapture[]
-  kioskDevice KioskDevice?    @relation(fields: [kioskDeviceId], references: [id])
+  captures      CameraCapture[]
+  kioskDevice   KioskDevice?         @relation(fields: [kioskDeviceId], references: [id])
 
   @@map("locker_slots")
 }
@@ -268,47 +269,47 @@ model KioskDevice {
 }
 
 model Item {
-  id                 String     @id @default(cuid())
-  title              String
-  category           String
-  condition          String
-  price              Decimal    @db.Decimal(10, 2)
-  description        String     @db.Text
-  imageUrl           String?
+  id                      String                  @id @default(cuid())
+  title                   String
+  category                String
+  condition               String
+  price                   Decimal                 @db.Decimal(10, 2)
+  description             String                  @db.Text
+  imageUrl                String?
   // Phase 5E E11.3 (docs/decisions/listing-photos-video.md): every photo in order (imageUrl is always the first) and an optional video.
-  imageUrls          Json?
-  videoUrl           String?
-  extractedFeatures  Json?
-  sellerCode         String?  @unique  // 6-char code used at kiosk to access the assigned slot
-  sellerId           String
-  seller             User       @relation(fields: [sellerId], references: [id])
-  status             ItemStatus @default(DRAFT)
-  slotId             String?    @unique
-  slot               LockerSlot? @relation(fields: [slotId], references: [slotId])
-  subscriptionPlanId String?
-  subscriptionPlan   LockerSubscriptionPlan? @relation(fields: [subscriptionPlanId], references: [id])
-  subscriptionEndsAt DateTime?
+  imageUrls               Json?
+  videoUrl                String?
+  extractedFeatures       Json?
+  sellerCode              String?                 @unique // 6-char code used at kiosk to access the assigned slot
+  sellerId                String
+  seller                  User                    @relation(fields: [sellerId], references: [id])
+  status                  ItemStatus              @default(DRAFT)
+  slotId                  String?                 @unique
+  slot                    LockerSlot?             @relation(fields: [slotId], references: [slotId])
+  subscriptionPlanId      String?
+  subscriptionPlan        LockerSubscriptionPlan? @relation(fields: [subscriptionPlanId], references: [id])
+  subscriptionEndsAt      DateTime?
   // Phase 5E E2 (docs/decisions/locker-subscriptions.md): the locker rental this listing lives in. Nullable, additive.
-  lockerSubscriptionId String?
-  lockerSubscription   LockerSubscription? @relation(fields: [lockerSubscriptionId], references: [id], onDelete: SetNull)
+  lockerSubscriptionId    String?
+  lockerSubscription      LockerSubscription?     @relation(fields: [lockerSubscriptionId], references: [id], onDelete: SetNull)
   // Phase 5E E5 (docs/decisions/locker-stock.md): units of this one item in the locker; null = one, today's listings.
-  stock                Int?
+  stock                   Int?
   // Phase 5E E11.4 (docs/decisions/listing-review.md): why an admin removed (rejected) the listing; the seller reads it.
-  removedReason        String?    @db.VarChar(500)
-  removedAt            DateTime?
-  removedById          String?
+  removedReason           String?                 @db.VarChar(500)
+  removedAt               DateTime?
+  removedById             String?
   // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): its rental ended with the item still in the locker; the locker
   // stays reserved for the seller to collect. Null = not waiting for collection.
   awaitingCollectionSince DateTime?
   // Phase 5E E11.21: when an admin approved (activated) the listing. NO_DROP_OFF counts 48 h from here; null = approved before this
   // column existed, which are never penalised for it.
-  activatedAt        DateTime?
-  createdAt          DateTime   @default(now())
-  updatedAt          DateTime   @updatedAt
+  activatedAt             DateTime?
+  createdAt               DateTime                @default(now())
+  updatedAt               DateTime                @updatedAt
 
-  orders   Order[]
-  captures CameraCapture[]
-  wishlist Wishlist[]
+  orders      Order[]
+  captures    CameraCapture[]
+  wishlist    Wishlist[]
   chatThreads ChatThread[]
 
   @@index([sellerId])
@@ -377,27 +378,27 @@ model WalletTransaction {
 }
 
 model Refund {
-  id                  String       @id @default(cuid())
-  orderId             String       @unique
-  order               Order        @relation(fields: [orderId], references: [id])
-  buyerId             String
-  buyer               User         @relation("BuyerRefunds", fields: [buyerId], references: [id])
-  sellerId            String
-  seller              User         @relation("SellerRefunds", fields: [sellerId], references: [id])
-  amount              Decimal      @db.Decimal(10, 2)
-  policy              RefundPolicy
-  buyerRefundAmount   Decimal      @db.Decimal(10, 2)
-  sellerFeeAmount     Decimal      @db.Decimal(10, 2)
-  status              RefundStatus @default(REQUESTED)
+  id                   String            @id @default(cuid())
+  orderId              String            @unique
+  order                Order             @relation(fields: [orderId], references: [id])
+  buyerId              String
+  buyer                User              @relation("BuyerRefunds", fields: [buyerId], references: [id])
+  sellerId             String
+  seller               User              @relation("SellerRefunds", fields: [sellerId], references: [id])
+  amount               Decimal           @db.Decimal(10, 2)
+  policy               RefundPolicy
+  buyerRefundAmount    Decimal           @db.Decimal(10, 2)
+  sellerFeeAmount      Decimal           @db.Decimal(10, 2)
+  status               RefundStatus      @default(REQUESTED)
   classificationResult Json?
-  adminNotes          String?      @db.Text
-  requestedAt         DateTime     @default(now())
-  processedAt         DateTime?
+  adminNotes           String?           @db.Text
+  requestedAt          DateTime          @default(now())
+  processedAt          DateTime?
   // Phase 5E E11.1 (docs/decisions/refund-reason-and-evidence.md): the buyer's reason (required since Phase 0 but kept only in
   // the audit log until now), its kind, and the buyer's photos and videos.
-  reason              String?             @db.VarChar(500)
-  reasonKind          RefundReasonKind?
-  evidence            RefundEvidence[]
+  reason               String?           @db.VarChar(500)
+  reasonKind           RefundReasonKind?
+  evidence             RefundEvidence[]
 
   @@index([buyerId])
   @@index([status])
@@ -462,20 +463,19 @@ model LockerEvent {
 }
 
 model PaymongoPayment {
-  id                String   @id @default(cuid())
+  id                String    @id @default(cuid())
   userId            String
-  user              User     @relation(fields: [userId], references: [id])
-  checkoutSessionId String   @unique
-  amount            Decimal  @db.Decimal(10, 2)
-  status            String   @default("pending")
-  paymentMethod     String   @default("checkout") // "checkout" | "qrph"
-  createdAt         DateTime @default(now())
+  user              User      @relation(fields: [userId], references: [id])
+  checkoutSessionId String    @unique
+  amount            Decimal   @db.Decimal(10, 2)
+  status            String    @default("pending")
+  paymentMethod     String    @default("checkout") // "checkout" | "qrph"
+  createdAt         DateTime  @default(now())
   completedAt       DateTime?
+  // Phase 5E E11.2: the admin's note on a manual top-up decision (shown to the payer).
+  adminNotes        String?   @db.VarChar(500)
 
   @@index([userId])
-  // Phase 5E E11.2: the admin's note on a manual top-up decision (shown to the payer).
-  adminNotes        String?  @db.VarChar(500)
-
   @@map("paymongo_payments")
 }
 
@@ -571,6 +571,8 @@ enum NotificationKind {
   PENALTY_ISSUED
   PENALTY_DECIDED
   STOCK_REPORT_DECIDED
+  // Phase 5E E11.16/E11.18: the outcome of a problem report you sent.
+  PROBLEM_REPORT_DECIDED
 }
 
 // Phase 5D: the shop's notifications feed (pages/shop-notifications). Additive. Written by
@@ -601,23 +603,23 @@ enum LockerSubscriptionStatus {
 }
 
 model LockerSubscription {
-  id           String                   @id @default(cuid())
-  userId       String
-  user         User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slotId       String
-  slot         LockerSlot               @relation(fields: [slotId], references: [slotId])
-  planId       String
-  plan         LockerSubscriptionPlan   @relation(fields: [planId], references: [id])
-  startsAt     DateTime
-  endsAt       DateTime
-  status       LockerSubscriptionStatus @default(ACTIVE)
-  endedAt      DateTime?
-  activeSlotId String?                  @unique
+  id               String                   @id @default(cuid())
+  userId           String
+  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotId           String
+  slot             LockerSlot               @relation(fields: [slotId], references: [slotId])
+  planId           String
+  plan             LockerSubscriptionPlan   @relation(fields: [planId], references: [id])
+  startsAt         DateTime
+  endsAt           DateTime
+  status           LockerSubscriptionStatus @default(ACTIVE)
+  endedAt          DateTime?
+  activeSlotId     String?                  @unique
   // Rented in the same request as this listing (the old one-step flow): removing that listing ends the rental, as removing a
   // listing always freed its locker. NULL for a locker rented on its own or reused for another listing.
   rentedWithItemId String?
-  createdAt    DateTime                 @default(now())
-  updatedAt    DateTime                 @updatedAt
+  createdAt        DateTime                 @default(now())
+  updatedAt        DateTime                 @updatedAt
 
   items Item[]
 
@@ -646,25 +648,25 @@ enum PenaltyStatus {
 }
 
 model Penalty {
-  id          String        @id @default(cuid())
-  userId      String
-  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind        PenaltyKind
-  amount      Decimal       @db.Decimal(10, 2)
-  status      PenaltyStatus @default(OPEN)
-  reason      String        @db.Text
-  orderId     String?
-  itemId      String?
-  openingId   String?
-  issuedById  String?
-  dueAt       DateTime?
-  paidAt      DateTime?
-  paidVia     String?
-  waivedById  String?
-  waivedAt    DateTime?
-  waiveNote   String?       @db.Text
-  createdAt   DateTime      @default(now())
-  updatedAt   DateTime      @updatedAt
+  id         String        @id @default(cuid())
+  userId     String
+  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind       PenaltyKind
+  amount     Decimal       @db.Decimal(10, 2)
+  status     PenaltyStatus @default(OPEN)
+  reason     String        @db.Text
+  orderId    String?
+  itemId     String?
+  openingId  String?
+  issuedById String?
+  dueAt      DateTime?
+  paidAt     DateTime?
+  paidVia    String?
+  waivedById String?
+  waivedAt   DateTime?
+  waiveNote  String?       @db.Text
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
   @@index([userId, status])
   @@index([status])
@@ -872,4 +874,72 @@ model VerificationRequest {
   @@index([status, createdAt])
   @@index([userId])
   @@map("verification_requests")
+}
+
+// Phase 5E E11.16 / E11.18 (docs/decisions/problem-reports.md): "report a problem" on an order (both sides), on a listing, on a user.
+// One admin queue. openKey = "ORDER:<orderId>:<BUYER|SELLER>" (or LISTING/USER:<id>:<reporterId>) while OPEN, null once decided:
+// its unique index is the one-open-report rule, race-safe.
+enum ProblemReportTarget {
+  ORDER
+  LISTING
+  USER
+}
+
+enum ProblemReportReason {
+  TOOK_MORE_THAN_PAID
+  WRONG_OR_DAMAGED_ITEM
+  LOCKER_LEFT_OPEN
+  DID_NOT_SHOW
+  PROHIBITED_LISTING
+  FAKE_LISTING
+  NEVER_DROPPED_OFF
+  ABUSE
+  OTHER
+}
+
+enum ProblemReportStatus {
+  OPEN
+  ACTIONED
+  DISMISSED
+}
+
+model ProblemReport {
+  id           String               @id @default(cuid())
+  target       ProblemReportTarget
+  reporterId   String
+  reporter     User                 @relation("ProblemReporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  // ORDER reports: which side the reporter is on.
+  side         String?              @db.VarChar(10)
+  orderId      String?
+  itemId       String?
+  targetUserId String?
+  reason       ProblemReportReason
+  text         String               @db.VarChar(1000)
+  status       ProblemReportStatus  @default(OPEN)
+  openKey      String?              @unique @db.VarChar(120)
+  decision     String?              @db.VarChar(500)
+  actions      Json?
+  decidedById  String?
+  decidedAt    DateTime?
+  createdAt    DateTime             @default(now())
+  media        ProblemReportMedia[]
+
+  @@index([status, createdAt])
+  @@index([orderId])
+  @@index([reporterId])
+  @@map("problem_reports")
+}
+
+model ProblemReportMedia {
+  id        String             @id @default(cuid())
+  reportId  String
+  report    ProblemReport      @relation(fields: [reportId], references: [id], onDelete: Cascade)
+  kind      RefundEvidenceKind @default(PHOTO)
+  url       String             @db.VarChar(500)
+  mimeType  String?            @db.VarChar(100)
+  bytes     Int?
+  createdAt DateTime           @default(now())
+
+  @@index([reportId])
+  @@map("problem_report_media")
 }
