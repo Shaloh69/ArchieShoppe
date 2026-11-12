@@ -4073,6 +4073,21 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0s. **SESSION 21 (2026-11-12, night): Batch D reports queue, API side built and tested, NOT deployed.**
+>   (1) E11.16 + E11.18 `c5512e80`: tables `problem_reports` / `problem_report_media`, `/api/problem-reports` (create for an order from
+>   either side, a listing or a user; one open per order per side via unique openKey; media; mine; admin list/detail with the locker
+>   openings; decide = dismiss or actions PENALTY / REFUND_BUYER (HELD only) / HIDE_LISTING / DEACTIVATE_USER); problem-reports.spec 6/6.
+>   (2) E11.17 + E11.23 `29789d46`: penalty dispute + uphold, seller accept/contest + seller photos on a refund request (admin stays the
+>   decision); disputes-and-seller-answers.spec 4/4. (3) E11.25 `f8918625`: withdraw top-up, withdraw cashout, seller reply to a review;
+>   small-gaps.spec 3/3 (stale-request expiry and a buyer reply NOT built). All three INDEX/phase rows are `[~]`: UI and gates owed.
+>   (4) Full API audit --workers=2: 450 passed, 2 failed (items-summary, locker-camera-offline), both pass alone (shared global state
+>   under 2 workers; same two failed before these changes). Migrations 20261112200000/210000/220000 are applied on the dev DB only.
+>   (5) NOT deployed on purpose: API-only batch, and the kiosk PC (desktop-plnv8vd) went offline on the tailnet (last seen ~1 h before
+>   23:00, ping times out, so no E11.22 hardware collect either). Owner reported the kiosk says "reconnecting to server": live API
+>   health at 31001 answered 200 at 22:58, so the cause is the kiosk PC / its link being down, not the live API; it needs the PC checked.
+>   NEXT: admin /reports page (queue + decide dialog) and the shop report buttons (/history/[id], My sales, listing page), then Dispute on
+>   /penalties, seller answer on My sales, withdraw buttons, E11.7b /orders/[id]; each with works spec, baselines 390/768/1440, gate; then
+>   deploy with a backup first (the migrations are additive). Owner still owes SMTP (E11.24).
 > 0r. **SESSION 20 (2026-11-12, evening).** Kiosk PC is back (bridge connected to the live API 20:24, serial up, camera server running).
 >   (1) **E11.22 hardware collect NOT done, still owed**: it needs a person at the kiosk to put an item in and take it out, and creates
 >   live rows + fires a real solenoid; I did not do it unattended. To finish: with the owner at the machine, list an item, drop it off
