@@ -136,6 +136,39 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
   res.json(result);
 });
 
+// Phase 5E E11.7b (admin /orders/[id]): everything an admin reads about one order on one screen: both people, the item, the locker,
+// the money and the clock, the order's own audit events as a timeline, its refund and its problem reports. NEVER the pickup or the
+// seller code (and no event metadata key that looks like one). Additive: a new route, nothing existing changes.
+router.get('/admin/:id/detail', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
+  const order = await prisma.order.findUnique({
+    where: { id: req.params.id },
+    select: {
+      id: true, status: true, amount: true, quantity: true, slotId: true, holdEndsAt: true, pickedUpAt: true, createdAt: true, updatedAt: true,
+      buyer: { select: { id: true, fullName: true, email: true } },
+      seller: { select: { id: true, fullName: true, email: true } },
+      item: { select: { id: true, title: true, price: true, imageUrl: true, status: true } },
+      events: { orderBy: { createdAt: 'asc' }, select: { id: true, event: true, actor: true, metadata: true, createdAt: true } },
+      refund: { select: { id: true, status: true, policy: true, buyerRefundAmount: true, sellerFeeAmount: true, reason: true, requestedAt: true, processedAt: true } },
+      review: { select: { id: true, rating: true } },
+    },
+  });
+  if (!order) {
+    res.status(404).json({ message: 'Order not found' });
+    return;
+  }
+  const [reports, openings] = await Promise.all([
+    prisma.problemReport.findMany({ where: { orderId: order.id }, orderBy: { createdAt: 'asc' }, select: { id: true, side: true, reason: true, status: true, createdAt: true } }),
+    prisma.lockerOpening.count({ where: { orderId: order.id } }),
+  ]);
+  const clean = (m: unknown) =>
+    m && typeof m === 'object' && !Array.isArray(m) ? Object.fromEntries(Object.entries(m as Record<string, unknown>).filter(([k]) => !/code/i.test(k))) : null;
+  res.json({
+    order: { ...order, events: order.events.map((e) => ({ ...e, metadata: clean(e.metadata) })) },
+    problemReports: reports,
+    openings,
+  });
+});
+
 router.get('/:id', authenticate, async (req: AuthRequest, res: Response) => {
   const order = await orderService.getOrderById(req.params.id, req.user!.userId);
   res.json({ order });

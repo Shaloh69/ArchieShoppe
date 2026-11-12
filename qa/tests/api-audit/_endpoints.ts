@@ -79,6 +79,7 @@ export const ORDER_ENDPOINTS: EndpointSpec[] = [
   { method: 'get', path: '/orders/my/purchases', auth: 'user', documented: false },
   { method: 'get', path: '/orders/my/sales', auth: 'user', documented: false },
   { method: 'get', path: '/orders/admin/all', auth: 'admin', documented: false },
+  { method: 'get', path: '/orders/admin/does-not-exist/detail', auth: 'admin', documented: false, skipHappyPath: true },
   { method: 'get', path: '/orders/does-not-exist', auth: 'user', documented: true,
     skipHappyPath: true },
   { method: 'post', path: '/orders', auth: 'user', documented: true, skipHappyPath: true,
