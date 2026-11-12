@@ -1,6 +1,6 @@
 # Gate: pages/admin-lockers
 
-2026-11-10T20:08:33.210Z, at 549d27c + uncommitted changes. Verdict: **PASS**
+2026-11-11T16:36:06.172Z, at 8c41a01. Verdict: **PASS**
 
 ## PASS: 1 references
 
@@ -32,60 +32,64 @@ maxDiffPixelRatio 0.005
 ## PASS: 5 works
 
 ```
-npx playwright test qa/tests/works/admin/pages-lockers.works.spec.ts --project=works-admin --reporter=line (36 s)
-Running 5 tests using 1 worker
-[1/5] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:52:5 › pick a locker, test its camera (frame + last test), assign a camera and set it back to Auto
-[2/5] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:105:5 › camera service offline: the health row says so and a test shows the reason
-[3/5] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:113:5 › emergency unlock waits for the confirm, then the locker is EMPTY with an ADMIN opening; out of service and back
-[4/5] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:158:5 › keyboard: the cards, then the panel controls in reading order
-[5/5] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:164:5 › without an admin session the page is not reachable
-  5 passed (33.3s)
+npx playwright test qa/tests/works/admin/pages-lockers.works.spec.ts --project=works-admin --reporter=line (39 s)
+Running 6 tests using 1 worker
+[1/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:53:5 › pick a locker, test its camera (frame + last test), assign a camera and set it back to Auto
+[2/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:106:5 › camera service offline: the health row says so and a test shows the reason
+[3/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:114:5 › emergency unlock waits for the confirm, then the locker is EMPTY with an ADMIN opening; out of service and back
+[4/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:159:5 › keyboard: the cards, then the panel controls in reading order
+[5/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:165:5 › without an admin session the page is not reachable
+[6/6] [works-admin] › qa\tests\works\admin\pages-lockers.works.spec.ts:171:5 › E11.22: a locker waiting to be collected: Clear is disabled while the seller has days, then clears to the counter with a reason
+  6 passed (36.2s)
 ```
 
 ## PASS: 6 stable (3 runs)
 
 ```
-baselines: 66 files in design/baselines/redesign/admin/pages-lockers.visual.spec.ts
-run 1: PASS in 171 s (33 passed (2.8m))
-run 2: PASS in 171 s (33 passed (2.8m))
-run 3: PASS in 169 s (33 passed (2.8m))
+baselines: 84 files in design/baselines/redesign/admin/pages-lockers.visual.spec.ts
+run 1: PASS in 194 s (42 passed (3.2m))
+run 2: PASS in 221 s (42 passed (3.6m))
+run 3: PASS in 222 s (42 passed (3.7m))
 ```
 
 ## PASS: 7 suite
 
 ```
-shared batch run at 549d27ca (suite-admin-549d27ca.json):
-npx playwright test --project=visual-admin --update-snapshots=none --reporter=line --workers=1 --retries=1 (2394 s)
-      49 |   await page.goto(`/subscriptions${query}`, { waitUntil: 'load', timeout: 60_000 });
-    > 50 |   await page.locator(`[data-subscriptions="${state}"]`).waitFor({ timeout: 30_000 });
-         |                                                         ^
-      51 | }
-      52 |
-      53 | for (const [name, query, respond, state] of [
-        at openWith (C:\UniThrift\dev\qa\tests\visual\redesign\admin\pages-subscriptions.visual.spec.ts:50:57)
-        at C:\UniThrift\dev\qa\tests\visual\redesign\admin\pages-subscriptions.visual.spec.ts:62:5
-    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    design\screenshots\test-runs\pages-subscriptions.visual-subscriptions-empty-rd-admin-1440\test-failed-1.png
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: design\screenshots\test-runs\pages-subscriptions.visual-subscriptions-empty-rd-admin-1440\error-context.md
+npx playwright test --project=visual-admin --project=rd-admin-390 --project=rd-admin-768 --project=rd-admin-1440 --update-snapshots=none --reporter=line --workers=1 --retries=1 (2419 s)
+[331/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:84:7 › users: error @pages/admin-users
+[332/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:90:5 › users: deactivate dialog, reason missing @pages/admin-users
+[333/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:99:5 › users: delete dialog @pages/admin-users
+[334/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: to-check @pages/admin-verification
+[335/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: approved @pages/admin-verification
+[336/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: refused @pages/admin-verification
+[337/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: empty @pages/admin-verification
+[338/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: loading @pages/admin-verification
+[339/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: error @pages/admin-verification
+[340/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:65:5 › verification: photo no longer stored @pages/admin-verification
+[341/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:71:5 › verification: approve dialog @pages/admin-verification
+[342/341] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:78:5 › verification: refuse dialog error @pages/admin-verification
   1 flaky
-    [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-subscriptions.visual.spec.ts:61:7 › subscriptions: empty @pages/admin-subscriptions 
-  331 passed (39.9m)
+    [rd-admin-390] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:84:7 › users: loading @pages/admin-users 
+  340 passed (40.3m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (22 s)
+npx tsc --noEmit -p . (31 s)
 
-npx tsc --noEmit -p . (8 s)
+npx tsc --noEmit -p . (7 s)
 ```
 
 ## PASS: 9 build
 
 ```
 npx next build (72 s)
-├ ○ /subscriptions                       6.23 kB         166 kB
+├ ƒ /refunds/[id]                          336 B         171 kB
+├ ○ /reports                             5.53 kB         531 kB
+├ ○ /settings                            4.66 kB         402 kB
+├ ○ /stock                                5.9 kB         169 kB
+├ ○ /subscriptions                       2.83 kB         166 kB
 ├ ○ /top-ups                             4.73 kB         462 kB
 ├ ○ /transactions                        8.78 kB         465 kB
 ├ ○ /users                               10.6 kB         416 kB
@@ -96,8 +100,4 @@ npx next build (72 s)
   └ other shared chunks (total)          2.35 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-(node:9876) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/UniThrift/dev/client/admin/hero.ts?id=1794341269807 is not specified and it doesn't parse as CommonJS.
-Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to C:\UniThrift\dev\client\admin\package.json.
-(Use `node --trace-warnings ...` to show where the warning was created)
 ```
