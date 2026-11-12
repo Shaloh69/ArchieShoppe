@@ -45,14 +45,12 @@ wants. Run `npm run phases` for the real current count.
 
 ## Owed gates (CLAUDE.md §1.2, revised 2026-11-01)
 
-- Session 19 (2026-11-11/12): **OWED: pages/shop-history, pages/shop-listings, pages/admin-lockers, pages/kiosk-sell-code** (E11.15 /
-  E11.22). Every failure so far was environmental, never the page: history step 1 (NOTES naming, fixed), then step 5 (a raced
-  hold-release transaction, test fixed + releaseExpiredHolds hardened 06caeebb) and 6 (one ERR_NO_BUFFER_SPACE); listings step 7
-  (legacy visual-shop browse timeout, passes alone); admin-lockers step 7 (legacy /analytics/orders and /overview loading while the
-  kiosk-PC admin was restarted by its 2.5 GB watchdog mid-suite); kiosk-sell-code step 5 (cold compile of /sell/slot) and 7 (legacy
-  buy deep flow). Steps 1-6, 8, 9 pass for all four. Re-gate queue: scratchpad gates19b.sh (kiosk-sell-code, admin-lockers on the
-  kiosk PC, then shop-history, shop-listings on the server), logs gate19b-<item>.log, gates19b.done. If the dev apps on the kiosk PC
-  are down ("task=Ready" in `npm run dev:server -- status`), start them with DEV_ADMIN_ON=kiosk and warm /analytics/orders first.
+- Session 19 (2026-11-11/12): GATED: pages/kiosk-sell-code, pages/admin-lockers, pages/shop-history (PASS 9/9, 00acbf4e).
+  **OWED: pages/shop-listings** (E11.22 state; INDEX Gated [ ] until it passes): steps 1-6, 8, 9 pass; step 7 lost the dev shop when
+  the server watchdog stopped it (free RAM < 3 GB, 02:25) before the server rebooted. Re-gate log: scratchpad gate19c-shop-listings.log.
+  2026-11-12: the server rebooted 04:33; the dev MySQL container does not auto-start (`npm run dev:server -- start db api shop`, and
+  Start-ScheduledTask UniThriftDevWatchdog). Live came back by itself (tasks Running, API health 200, new tunnel hostnames in
+  E:/UniThrift/run/public-urls.txt). The KIOSK PC IS OFFLINE (no ping on Tailscale or LAN, no connection to the live API): owner.
 - Session 18: none owed. pages/admin-lockers, pages/shop-history, pages/admin-orders all PASS 9/9 (earlier failures were the
   server watchdog, WIP leaking into the sync, a NOTES wording, and an implicit any in a new qa spec; all fixed and re-gated).
 
