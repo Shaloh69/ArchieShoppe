@@ -4073,6 +4073,27 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 0r. **SESSION 20 (2026-11-12, evening).** Kiosk PC is back (bridge connected to the live API 20:24, serial up, camera server running).
+>   (1) **E11.22 hardware collect NOT done, still owed**: it needs a person at the kiosk to put an item in and take it out, and creates
+>   live rows + fires a real solenoid; I did not do it unattended. To finish: with the owner at the machine, list an item, drop it off
+>   with the seller code, end the rental (admin /subscriptions end), then open with the seller code (COLLECT) and check the locker frees.
+>   (2) **E11.14 DONE** `fca57445`: penaltyService.issue/waive and stockService.resolve call notify() (PENALTY_ISSUED, PENALTY_DECIDED,
+>   STOCK_REPORT_DECIDED; the seller is never told who was charged). The enum, migration and shop glyphs were already in.
+>   penalty-notifications.spec 4/4.
+>   (3) **E11.21 DONE** `cf9c62ad`: server/src/services/systemPenaltyService.ts on the hourly cron + `expire-overdue` (additive
+>   `penalties` field). NO_DROP_OFF (48 h from approval, no order, no drop-off evidence: off sale, ₱20), UNCOLLECTED_ITEM (₱10 a full
+>   day, cap ₱100, one row a day, told on day 1 and at the cap), REPEAT_NO_SHOW (3 not-collected cancels in 30 days: hold, no fee).
+>   New nullable `items.activatedAt` (migration 20261112100000, set by activateItem): listings approved before it are never charged, so
+>   the deploy cannot penalise live listings. system-penalties.spec 4/4. Full API audit with --workers=2: 432 pass, 3 parallel/env
+>   failures that pass serially (14/14).
+>   (4) LESSONS: the api-audit project defaults to 6 workers against ~4 usable dev lockers (S-04 is demo, S-06 out of service):
+>   run `--workers=2` for the full audit; a spec must not hold more than 2 lockers at once. A stale leaked listing held S-01
+>   (freed with qa/.free-s01.cjs, untracked). Over ssh use script FILES: PowerShell mangles inline quotes (SQL via stdin).
+>   (5) **DEPLOYED 4ab2109f -> cf9c62ad 21:01** (server only; the web apps were unchanged): backup first unithrift_2026-11-12_2058.sql
+>   (1,172,198 bytes, task result 0); bundle 4ab2109f..branch 16 KB; verified: deployed-commit.txt, API health 200,
+>   expire-overdue 401 without auth, migration row + items.activatedAt present on the live DB.
+>   NEXT: the E11.22 collect with the owner at the kiosk; then the reports queue (E11.16/E11.18 + E11.23), E11.17, E11.25, E11.7b
+>   /orders/[id]. Owner still owes SMTP credentials (E11.24).
 > 0q. **SESSION 19 END (2026-11-12).** All four E11.15/E11.22 pages GATED. Server rebooted 04:33 (live came back alone; dev MySQL
 >   container and dev watchdog had to be started). **DEPLOYED 42bbb4e -> 4ab2109f 2026-11-12 20:24**: backup first
 >   unithrift_2026-11-12_2019.sql (1,168,235 bytes, 32 CREATE TABLE, result 0); bundle 4.5 MB with the branch ref; verified: 20
