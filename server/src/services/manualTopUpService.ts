@@ -300,3 +300,22 @@ async function latestProofs(topUpIds: string[]) {
   const { latestByTarget } = await import('./paymentProofService');
   return latestByTarget({ topUpIds });
 }
+
+/** E11.25: the payer withdraws their own pending manual top-up (and any GCash proof waiting on it). Once: the claim is conditional, so an admin approving at the same moment wins cleanly. */
+export async function cancelManualTopUp(id: string, userId: string) {
+  const row = await prisma.paymongoPayment.findUnique({ where: { id } });
+  if (!row || row.paymentMethod !== 'manual') throw httpError(404, 'Top-up request not found');
+  if (row.userId !== userId) throw httpError(403, 'Access denied');
+  const done = await prisma.$transaction(async (tx) => {
+    const claimed = await tx.paymongoPayment.updateMany({
+      where: { id, userId, paymentMethod: 'manual', status: 'pending' },
+      data: { status: 'cancelled', completedAt: new Date(), adminNotes: 'Withdrawn by you' },
+    });
+    if (claimed.count === 0) return false;
+    await tx.paymentProof.updateMany({ where: { topUpId: id, status: 'SUBMITTED' }, data: { status: 'REJECTED', rejectReason: 'The top-up was withdrawn', reviewedAt: new Date() } });
+    return true;
+  });
+  if (!done) throw httpError(409, `This top-up is already ${row.status === 'paid' ? 'approved' : row.status}.`);
+  await createAuditLog('ORDER', userId, row.checkoutSessionId, 'TOP_UP_WITHDRAWN', { amount: row.amount.toNumber() });
+  return { id, status: 'cancelled' };
+}

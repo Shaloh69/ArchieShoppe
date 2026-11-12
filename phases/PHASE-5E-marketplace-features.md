@@ -298,15 +298,15 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       item back to the seller's listing / complete), buyer and seller notified; collected: an inspection window from pickedUpAt
       (default 24 h, refund request allowed until its end), then auto-complete pays the seller; optional buyer "All good" ends the
       window early (Shopee's Order Received). REPEAT_NO_SHOW (E11.21) counts the not-collected orders.
-- [ ] **E11.16 Report a problem with an order, both sides**: today a seller's only tool is the stock COUNT (stocked listings only,
+- [~] **E11.16 (API `c5512e80` problem-reports.spec 6/6; owed: admin /reports page, shop report buttons, gate) Report a problem with an order, both sides**: today a seller's only tool is the stock COUNT (stocked listings only,
       My listings) and chat reports cover messages only. Add "Report a problem" on an order for the buyer (/history/[id]) and the
       seller (My sales): reason (took more than paid / wrong or damaged item left / locker left open / did not show / other) + text
       + optional photos; one open report per order per side; admin queue (/reports, the overview "Waiting on you" row) shows the
       order, both parties, the locker's openings and recordings around it, and acts: penalty (existing E3 kinds), refund, dismiss
       with a reason; both sides notified of the outcome (E11.14). The stock shortfall report links to it instead of standing alone.
-- [ ] **E11.17 Contest a penalty**: the charged user can only "ask for a review" once on hold. Add "Dispute" on each OPEN penalty
+- [~] **E11.17 (API 29789d46 disputes spec; owed: shop Dispute button, admin /penalties display, gate) Contest a penalty**: the charged user can only "ask for a review" once on hold. Add "Dispute" on each OPEN penalty
       (text, once), shown to the admin on /penalties beside its evidence; the admin upholds or waives with a reason; notified.
-- [ ] **E11.18 Report a listing / a user** (not a chat message): prohibited or fake listing, a seller who never drops off, abuse
+- [~] **E11.18 (API `c5512e80` (same queue as E11.16); owed: shop report buttons, admin page, gate) Report a listing / a user** (not a chat message): prohibited or fake listing, a seller who never drops off, abuse
       outside chat; admin queue with hide-listing / deactivate (E8.3) / dismiss; reporter notified of the outcome. Folds into the
       same admin reports queue as E11.16.
 - [~] **E11.19 Buyer cancels before pickup** (API `b84e874` + shop button `684be2e`, money-returns 8/8, works 8/8; owed: pages/shop-history gate, deploy) (OWNER 2026-11-11: "buyer cancel should be free and return money also"): no cancel
@@ -327,7 +327,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       days and 1 day before a rental ends (renew or collect); at the end the locker becomes "awaiting collection" (never offered to
       another seller), the seller's code still opens it for a COLLECT opening, UNCOLLECTED_ITEM accrues; after N days (owner: e.g.
       7) an admin empties it to the counter (an opening with a reason) and the item is held/donated per the owner's rule.
-- [ ] **E11.23 Seller answers a refund request**: the seller is notified (REFUND_REQUESTED) but cannot respond; the admin decides
+- [~] **E11.23 (API 29789d46; owed: My sales answer UI, admin /refunds display, gate) Seller answers a refund request**: the seller is notified (REFUND_REQUESTED) but cannot respond; the admin decides
       blind to the seller's side. How Shopee does it: the seller has 2 days to accept, contest, or offer a partial refund; silence
       approves. Build (admin stays the final decision): on My sales the seller can accept (refund goes ahead without waiting) or
       contest with a note + photos within 48 h; both shown on admin /refunds/[id]; no answer = the admin decides as today.
@@ -335,7 +335,7 @@ respond"). Each gap was found in the code (session 18), not from docs. API test 
       nobody who is not looking. Email (the university address they registered with) for: ready to pick up, pickup/rental
       reminders, not collected, refund decided, penalty issued. Needs SMTP credentials from the owner (CLAUDE.md §7.1); a
       per-kind opt-out on the notifications page (E11.8).
-- [ ] **E11.25 Small process gaps**: a user cannot withdraw a pending top-up request or a pending cashout request (both wait for an
+- [~] **E11.25 (API small-gaps.spec 3/3 (withdraw top-up, withdraw cashout, review reply); owed: buttons, expiry of stale requests) Small process gaps**: a user cannot withdraw a pending top-up request or a pending cashout request (both wait for an
       admin forever); stale requests never expire; a buyer cannot reply to a review / a seller cannot reply to one (Mercari lets
       both rate and reply). Each a small additive route + its button.
 

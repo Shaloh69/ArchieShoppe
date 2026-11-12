@@ -62,6 +62,31 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
   res.status(201).json({ review });
 });
 
+// Seller replies to a review once: POST /api/reviews/:id/reply (Phase 5E E11.25)
+router.post('/:id/reply', authenticate, async (req: AuthRequest, res: Response) => {
+  const reply = typeof req.body?.reply === 'string' ? req.body.reply.trim() : '';
+  if (reply.length < 2 || reply.length > 500) {
+    res.status(400).json({ message: 'Reply in 2 to 500 characters' });
+    return;
+  }
+  const review = await prisma.review.findUnique({ where: { id: req.params.id }, select: { id: true, sellerId: true, reviewerId: true } });
+  if (!review) {
+    res.status(404).json({ message: 'Review not found' });
+    return;
+  }
+  if (review.sellerId !== req.user!.userId) {
+    res.status(403).json({ message: 'Only the seller who was reviewed can reply' });
+    return;
+  }
+  const claimed = await prisma.review.updateMany({ where: { id: review.id, sellerReply: null }, data: { sellerReply: reply, sellerRepliedAt: new Date() } });
+  if (claimed.count === 0) {
+    res.status(409).json({ message: 'You already replied to this review' });
+    return;
+  }
+  await notify({ userId: review.reviewerId, kind: 'REVIEW_RECEIVED', title: 'The seller replied to your review', body: reply.slice(0, 120), href: '/history' });
+  res.json({ review: await prisma.review.findUniqueOrThrow({ where: { id: review.id } }) });
+});
+
 // Get seller reviews: GET /api/reviews?sellerId=
 router.get('/', async (req, res: Response) => {
   const { sellerId } = req.query as { sellerId?: string };

@@ -107,6 +107,14 @@ router.post('/cashout', authenticate, async (req: AuthRequest, res: Response) =>
   res.status(201).json({ request });
 });
 
+router.post('/cashout/:id/cancel', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json({ request: await cashoutService.cancelCashout(req.params.id, req.user!.userId) });
+});
+
+router.post('/top-up/:id/cancel', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json(await manualTopUpService.cancelManualTopUp(req.params.id, req.user!.userId));
+});
+
 router.get('/cashouts', authenticate, async (req: AuthRequest, res: Response) => {
   const page = Number(req.query.page) || 1;
   const limit = Number(req.query.limit) || 10;

@@ -185,3 +185,20 @@ export async function listMyCashouts(
 
   return { total, page, limit, requests };
 }
+
+/** E11.25: the requester withdraws a PENDING cashout; the debit comes back in the same transaction (the claim decides who wins against an admin). */
+export async function cancelCashout(requestId: string, userId: string) {
+  const row = await prisma.cashoutRequest.findUnique({ where: { id: requestId }, select: { userId: true } });
+  if (!row) throw Object.assign(new Error('Cashout request not found'), { status: 404 });
+  if (row.userId !== userId) throw Object.assign(new Error('Access denied'), { status: 403 });
+  const request = await prisma.$transaction(async (tx) => {
+    const claimed = await claimPendingCashout(tx, requestId, CashoutStatus.DENIED, 'Withdrawn by you');
+    await tx.user.update({ where: { id: userId }, data: { walletBalance: { increment: claimed.amount.toNumber() } } });
+    await tx.walletTransaction.create({
+      data: { userId, type: 'CASHOUT_RETURN', amount: claimed.amount.toNumber(), referenceId: requestId, description: 'Cashout withdrawn: funds returned to wallet' },
+    });
+    return claimed;
+  });
+  await createAuditLog('ORDER', userId, requestId, 'CASHOUT_WITHDRAWN', { amount: request.amount.toNumber() });
+  return request;
+}

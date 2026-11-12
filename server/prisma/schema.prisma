@@ -547,6 +547,9 @@ model Review {
   seller     User     @relation("ReviewsReceived", fields: [sellerId], references: [id])
   rating     Int
   comment    String?  @db.Text
+  // Phase 5E E11.25: the reviewed seller's one reply.
+  sellerReply     String?   @db.VarChar(500)
+  sellerRepliedAt DateTime?
   createdAt  DateTime @default(now())
 
   @@index([sellerId])
