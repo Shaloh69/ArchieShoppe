@@ -50,15 +50,25 @@ export function HowItWorks({ open, onClose, initialTrack = "buy" }: HowItWorksPr
   const [step, setStep] = useState(0);
   const panel = useRef<HTMLDivElement>(null);
 
+  // The parent hands in a new onClose on every render (the Welcome screen re-renders on every touch). It must never be a reason to
+  // reset the tour: that put the step back at 1 on each tap of Next. So the reset runs only when the overlay opens (or its track
+  // changes), and the Escape listener reads onClose through a ref.
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
   useEffect(() => {
     if (!open) return;
     setTrack(initialTrack);
     setStep(0);
     panel.current?.focus();
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+  }, [open, initialTrack]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && closeRef.current();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, initialTrack, onClose]);
+  }, [open]);
 
   if (!open) return null;
   const steps = TRACKS[track].steps;

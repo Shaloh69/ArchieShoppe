@@ -343,6 +343,11 @@ export const reviewsApi = {
     apiFetch<{ reviews: unknown[]; avgRating: number; totalReviews: number }>(`/api/reviews?sellerId=${encodeURIComponent(sellerId)}`),
 };
 
+/** The shop's public address right now (the tunnel hostname changes on every restart); url is null when the server does not know it. */
+export const shopUrlApi = {
+  get: () => apiFetch<{ url: string | null }>("/api/config/shop-url"),
+};
+
 export const kioskAdSlidesApi = {
   active: () => apiFetch<{ slides: ApiKioskAdSlide[] }>("/api/kiosk-ad-slides"),
 };

@@ -11,7 +11,7 @@ import type { ApiItem, ApiKioskAdSlide } from "@/lib/api-client";
 import type { AttractSlide } from "@/components/attract-loop/attract-loop";
 import { AttractArt } from "@/components/attract-art/attract-art";
 import { InstructionArt } from "@/components/instruction-art/instruction-art";
-import { QrBlock } from "@/components/qr-code/qr-code";
+import { ShopQr } from "@/components/qr-code/qr-code";
 import { ItemPhoto } from "@/components/imagery/item-photo";
 import { formatPeso } from "@/components/price/format";
 
@@ -126,7 +126,7 @@ export function slidesFromAdmin(rows: ApiKioskAdSlide[], recent: { items: ApiIte
           id: row.id,
           title: row.heading,
           line: (content.caption as string | undefined) ?? "",
-          art: <QrBlock value={SHOP_URL} label="Open the shop on your phone" />,
+          art: <ShopQr label="Open the shop on your phone" />,
           durationMs: ms,
         });
         break;

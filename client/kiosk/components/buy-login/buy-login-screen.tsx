@@ -13,9 +13,8 @@ import { useRouter } from "next/navigation";
 import { useAuth } from "@/contexts/auth-context";
 import { ScreenHeader } from "@/components/screen-header/screen-header";
 import { PasswordField, TextField } from "@/components/text-field/text-field";
-import { QrBlock } from "@/components/qr-code/qr-code";
+import { ShopQr } from "@/components/qr-code/qr-code";
 import { Icon } from "@/components/icon/icon";
-import { SHOP_URL } from "@/components/welcome/slides";
 import { IDLE_MS, WARN_MS } from "@/components/idle-prompt/idle-prompt";
 
 import "./buy-login.css";
@@ -129,7 +128,7 @@ export function BuyLoginScreen() {
           <h2 id="bl-new" className="type-title-4">
             New to UniThrift?
           </h2>
-          <QrBlock value={`${SHOP_URL.replace(/\/$/, "")}/auth/register`} label="Sign up on your phone" size="md" />
+          <ShopQr path="/auth/register" label="Sign up on your phone" size="md" />
         </section>
       </div>
 

@@ -10,6 +10,9 @@
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 
+import { shopUrlApi } from "@/lib/api-client";
+import { QA_MODE } from "@/lib/qa-mode";
+
 import "./qr-code.css";
 
 export type QrState = "loading" | "active" | "unavailable";
@@ -20,6 +23,40 @@ export function shortUrl(url: string): string {
 }
 
 const usable = (v: string | null | undefined): v is string => !!v && /^https?:\/\/\S+$/.test(v);
+
+const BUILT_IN_SHOP_URL = process.env.NEXT_PUBLIC_SHOP_URL ?? "http://localhost:3000";
+let liveShopUrl: string | null = null;
+
+/**
+ * Where a phone opens the shop: the address the API reports now (the quick tunnel hands out a new hostname on every restart, so the
+ * one baked into the build goes stale and the QR stops working), else the built-in one. QA mode keeps the built-in address so the
+ * frozen baselines do not depend on today's tunnel.
+ */
+export function useShopUrl(): string {
+  const [url, setUrl] = useState<string>(liveShopUrl ?? BUILT_IN_SHOP_URL);
+  useEffect(() => {
+    if (QA_MODE) return;
+    let alive = true;
+    shopUrlApi
+      .get()
+      .then((r) => {
+        if (!r.url || !usable(r.url)) return;
+        liveShopUrl = r.url;
+        if (alive) setUrl(r.url);
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, []);
+  return url;
+}
+
+/** A QR to the shop (or a path under it) at the live address. */
+export function ShopQr({ path = "", ...rest }: { path?: string } & Omit<QrBlockProps, "value">) {
+  const base = useShopUrl().replace(/\/$/, "");
+  return <QrBlock value={base + path} {...rest} />;
+}
 
 export interface QrBlockProps {
   /** What the code opens. null / empty / not an http(s) URL: the unavailable state. */

@@ -16,10 +16,10 @@ import { useAuth } from "@/contexts/auth-context";
 import { itemsApi, kioskAdSlidesApi, lockersApi, type ApiItem, type ApiKioskAdSlide, type ApiLockerSlot } from "@/lib/api-client";
 import { AttractLoop } from "@/components/attract-loop/attract-loop";
 import { HowItWorks } from "@/components/overlay/overlay";
-import { QrBlock } from "@/components/qr-code/qr-code";
+import { ShopQr } from "@/components/qr-code/qr-code";
 import { Icon } from "@/components/icon/icon";
 
-import { FALLBACK_SLIDES, SHOP_URL, slidesFromAdmin } from "./slides";
+import { FALLBACK_SLIDES, slidesFromAdmin } from "./slides";
 import "./welcome.css";
 
 export type WelcomeView = "idle" | "choose";
@@ -221,7 +221,7 @@ export function WelcomeScreen({ initialView = "idle" }: WelcomeScreenProps) {
           </ul>
 
           <section className="wl-qr" aria-labelledby="wl-qr-title">
-            <QrBlock value={SHOP_URL} label="Scan to open the shop" size="md" />
+            <ShopQr label="Scan to open the shop" size="md" />
             <div className="wl-qr-words">
               <h2 id="wl-qr-title" className="type-title-3">
                 Shop on your phone

@@ -210,6 +210,7 @@ export const REPORT_ENDPOINTS: EndpointSpec[] = [
 export const MISC_ENDPOINTS: EndpointSpec[] = [
   { method: 'get', path: '/config', auth: 'none', documented: false },
   { method: 'get', path: '/config/platform-fee', auth: 'none', documented: false },
+  { method: 'get', path: '/config/shop-url', auth: 'none', documented: false },
   { method: 'patch', path: '/config/platform-fee', auth: 'admin', documented: false,
     skipHappyPath: true, invalidBody: { value: 'free' } },
   { method: 'get', path: '/wishlist', auth: 'user', documented: false },

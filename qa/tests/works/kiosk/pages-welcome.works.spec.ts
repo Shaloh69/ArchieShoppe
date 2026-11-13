@@ -162,3 +162,37 @@ test('the API failing: the strip says so and the tasks still work', async ({ pag
   await page.locator('[data-task="pickup"]').click();
   await page.waitForURL((u) => u.pathname === '/buy', { timeout: 15_000 });
 });
+
+// 2026-11-13 (owner, live kiosk): "Help is stuck at step 1, even when I click Next it goes back to 1". Every touch on this screen
+// re-renders it, which handed the overlay a new onClose and reset its step. On the real screen (the harness has a still parent).
+test('How it works: Next keeps its step on the real Welcome screen, Back and Escape still work', async ({ page }) => {
+  await page.goto('/welcome', { waitUntil: 'load' });
+  await ready(page);
+  await wake(page);
+  await page.getByRole('button', { name: /how it works/i }).click();
+  await expect(page.locator('[data-hiw-count]')).toHaveText('Step 1 of 4');
+  await page.locator('[data-hiw-next]').click();
+  await expect(page.locator('[data-hiw-count]')).toHaveText('Step 2 of 4');
+  await page.locator('[data-hiw-next]').click();
+  await expect(page.locator('[data-hiw-count]')).toHaveText('Step 3 of 4');
+  await page.locator('[data-hiw-prev]').click();
+  await expect(page.locator('[data-hiw-count]')).toHaveText('Step 2 of 4');
+  await page.waitForTimeout(1_000);
+  await expect(page.locator('[data-hiw-count]')).toHaveText('Step 2 of 4');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('[data-hiw-count]')).toHaveCount(0);
+});
+
+// 2026-11-13 (owner, live kiosk): "the QR to open the shop does not work". The address was baked into the build and the tunnel
+// hostname changes on every restart; the QR now follows GET /api/config/shop-url. (QA mode keeps the built-in address for the
+// baselines, so this checks the endpoint the kiosk reads and that the QR is drawn.)
+test('the shop QR is drawn, and the address the kiosk would use is the API\'s', async ({ page, api }) => {
+  const res = await api.get('/api/config/shop-url');
+  expect(res.status()).toBe(200);
+  const { url } = await res.json();
+  expect(url === null || /^https:\/\/[a-z0-9.-]+$/i.test(url)).toBe(true);
+  await page.goto('/welcome', { waitUntil: 'load' });
+  await ready(page);
+  await wake(page);
+  await expect(page.locator('.wl-qr svg').first()).toBeVisible();
+});
