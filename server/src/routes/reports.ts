@@ -57,7 +57,7 @@ router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: 
     prisma.order.count(),
     prisma.order.count({ where: { status: 'COMPLETED' } }),
     prisma.refund.count({ where: { status: { in: ['REQUESTED', 'PROCESSING'] } } }),
-    prisma.lockerSlot.findMany({ select: { slotId: true, status: true } }),
+    prisma.lockerSlot.findMany({ select: { slotId: true, status: true, subscriptions: { where: { status: 'ACTIVE' }, select: { id: true }, take: 1 } } }),
   ]);
 
   const revenue = await prisma.walletTransaction.aggregate({
@@ -100,7 +100,7 @@ router.get('/overview', authenticate, adminOnly, async (_req: AuthRequest, res: 
       occupiedSlots,
       outOfServiceSlots,
       // Capacity that can actually be rented right now.
-      availableSlots: lockerSlots.filter((s) => s.status === 'EMPTY').length,
+      availableSlots: lockerSlots.filter((s) => s.status === 'EMPTY' && !s.subscriptions?.length).length,
       platformRevenue,
       platformFloat: Math.round((float._sum.walletBalance?.toNumber() ?? 0) * 100) / 100,
     },

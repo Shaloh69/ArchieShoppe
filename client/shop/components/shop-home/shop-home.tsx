@@ -93,7 +93,7 @@ function HeroSearch() {
 }
 
 function LockersTile({ slots }: { slots: ApiLockerSlot[] | null }) {
-  const free = slots?.filter((s) => s.status === "EMPTY").length ?? 0;
+  const free = slots?.filter((s) => s.status === "EMPTY" && !s.rented).length ?? 0;
   return (
     <div className="home-lockers surface-raised" data-home-lockers={slots ? free : undefined}>
       <div className="home-lockers-head">
@@ -167,7 +167,7 @@ export function ShopHome() {
               </div>
               <div className="home-stat surface-raised" data-home-stat="lockers">
                 <span className="type-title-2 tnum">
-                  {data.slots.filter((s) => s.status === "EMPTY").length}/{data.slots.length}
+                  {data.slots.filter((s) => s.status === "EMPTY" && !s.rented).length}/{data.slots.length}
                 </span>
                 <span className="type-body-sm text-paper-11">lockers free</span>
               </div>

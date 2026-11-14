@@ -852,6 +852,8 @@ export interface ApiCashoutRequest {
 export interface ApiLockerSlot {
   slotId: string;
   status: string;
+  /** Rented by a seller (an active rental), even while still empty: not free for a new listing. */
+  rented?: boolean;
   lastEvent?: string;
   currentItem?: ApiItem;
   events?: ApiLockerEvent[];

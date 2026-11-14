@@ -53,7 +53,7 @@ export function lockerWord(status: string): { word: string; tone: "free" | "used
 
 export function LockerStrip({ lockers }: { lockers: Load<ApiLockerSlot[]> }) {
   const slots = lockers.state === "ready" ? lockers.data : [];
-  const free = slots.filter((s) => s.status === "EMPTY").length;
+  const free = slots.filter((s) => s.status === "EMPTY" && !s.rented).length;
   return (
     <section className="wl-lockers" data-lockers={lockers.state} aria-labelledby="wl-lockers-title">
       <div className="wl-lockers-head">

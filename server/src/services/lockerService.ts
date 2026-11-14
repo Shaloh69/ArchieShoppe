@@ -21,9 +21,12 @@ export async function getAllSlots() {
       currentItem: {
         include: { seller: { select: { id: true, fullName: true } } },
       },
+      // Rented but not yet filled: status stays EMPTY until an item is dropped in, yet the slot is not free for a new
+      // listing. Only a yes/no goes out (who rents it stays private).
+      subscriptions: { where: { status: 'ACTIVE' }, select: { id: true }, take: 1 },
     },
   });
-  return slots.map(publicSlot);
+  return slots.map(({ subscriptions, ...slot }) => ({ ...publicSlot(slot), rented: subscriptions.length > 0 }));
 }
 
 export async function getSlot(slotId: string) {

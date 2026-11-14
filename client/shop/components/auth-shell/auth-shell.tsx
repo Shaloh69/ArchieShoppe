@@ -27,7 +27,7 @@ function useShelf() {
   useEffect(() => {
     let live = true;
     Promise.all([itemsApi.summary(), lockersApi.all(), configApi.platformFee()]).then(
-      ([s, l, f]) => live && setShelf({ items: s.total, free: l.slots.filter((x) => x.status === "EMPTY").length, total: l.slots.length, feePct: f.feePct }),
+      ([s, l, f]) => live && setShelf({ items: s.total, free: l.slots.filter((x) => x.status === "EMPTY" && !x.rented).length, total: l.slots.length, feePct: f.feePct }),
       () => live && setShelf("failed"),
     );
     return () => {

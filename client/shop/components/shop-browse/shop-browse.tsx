@@ -41,7 +41,7 @@ function useFacts(): Facts | null {
       setFacts({
         total: s.status === "fulfilled" ? s.value.total : 0,
         categories: s.status === "fulfilled" ? s.value.categories : [],
-        free: l.status === "fulfilled" ? l.value.slots.filter((x) => x.status === "EMPTY").length : null,
+        free: l.status === "fulfilled" ? l.value.slots.filter((x) => x.status === "EMPTY" && !x.rented).length : null,
         slots: l.status === "fulfilled" ? l.value.slots.length : null,
       });
     });
