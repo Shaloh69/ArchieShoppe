@@ -1040,3 +1040,24 @@ export const verificationApi = {
   /** multipart `photo` */
   submit: (form: FormData) => apiFetch<{ request: VerificationRequestView }>("/api/verification", { method: "POST", body: form }),
 };
+
+/** 2026-11-14: the seller's own dashboard, the admin's whole view scoped to their items, lockers and sales. */
+export interface SellerDashboard {
+  generatedAt: string;
+  totals: {
+    items: { draft: number; active: number; pending: number; sold: number; removed: number };
+    sales: { count: number; waitingPickup: number; completed: number; refunded: number; openRefunds: number };
+    earned: number;
+    pendingPayout: number;
+    openPenalties: number;
+    openReports: number;
+  };
+  earningsByMonth: { month: string; amount: number }[];
+  lockers: { id: string; slotId: string; status: string; plan: string; startsAt: string; endsAt: string; daysLeft: number; items: { id: string; title: string; status: string }[] }[];
+  openings: { id: string; slotId: string; role: string; unlockedAt: string; delivered: boolean }[];
+  sales: { id: string; title: string; itemId: string; buyer: string; amount: number; status: string; slotId: string; createdAt: string; pickedUpAt: string | null }[];
+  refunds: { id: string; orderId: string; title: string; status: string; amount: number; fee: number; reason: string | null; sellerResponse: string | null; requestedAt: string }[];
+  penalties: { id: string; kind: string; amount: number; status: string; reason: string; disputedAt: string | null; disputeDecision: string | null; createdAt: string }[];
+  reportsOnMe: { id: string; target: string; reason: string; status: string; createdAt: string }[];
+}
+export const sellerApi = { dashboard: () => apiFetch<SellerDashboard>("/api/seller/dashboard") };

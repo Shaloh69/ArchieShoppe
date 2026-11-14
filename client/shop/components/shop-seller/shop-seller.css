@@ -1,0 +1,96 @@
+/* Reference: design/references/pages/shop-seller/ (pages/shop-lockers' tokens and rows; tabs from components/tabs). */
+
+@layer components {
+  .sd-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  @media (min-width: 48rem) {
+    .sd-stats {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  .sd-grid {
+    display: grid;
+    gap: var(--spacing-sp-3);
+    grid-template-columns: minmax(0, 1fr);
+  }
+  @media (min-width: 64rem) {
+    .sd-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    .sd-grid > :first-child {
+      grid-column: 1 / -1;
+    }
+  }
+  .sd-stack {
+    display: grid;
+    gap: var(--spacing-sp-5);
+  }
+  .sd-card {
+    display: grid;
+    align-content: start;
+    gap: var(--spacing-sp-3);
+    padding: var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+  }
+  .sd-facts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+    gap: var(--spacing-sp-3);
+    margin: 0;
+  }
+  .sd-facts dd {
+    margin: 0;
+  }
+  .sd-bars {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: var(--spacing-sp-2);
+    align-items: end;
+    height: 11rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .sd-bar {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    justify-items: center;
+    gap: var(--spacing-sp-1);
+    height: 100%;
+    min-width: 0;
+  }
+  .sd-bar-fill {
+    align-self: end;
+    width: 100%;
+    max-width: 3rem;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background: var(--color-paper-5);
+  }
+  .sd-bar-fill[data-on] {
+    background: var(--color-accent);
+  }
+  .sd-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sp-2) var(--spacing-sp-4);
+    padding: var(--spacing-sp-3) var(--spacing-sp-4);
+    border-radius: var(--radius-card);
+  }
+  .sd-line-main {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sp-1);
+    min-width: 0;
+  }
+  .sd-line-end {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sp-3);
+  }
+  .sd-empty {
+    margin: 0;
+  }
+}

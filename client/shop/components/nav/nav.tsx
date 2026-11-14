@@ -62,6 +62,7 @@ const ROUTES: [string, NavKey][] = [
   ["/item", "browse"],
   ["/sell", "sell"],
   ["/listings", "listings"],
+  ["/seller", "listings"],
   ["/history", "orders"],
   ["/refunds", "orders"],
   ["/profile", "profile"],

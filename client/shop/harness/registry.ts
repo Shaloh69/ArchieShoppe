@@ -62,6 +62,7 @@ import ShopSellHarness from "./pages/shop-sell";
 import ShopListingsHarness from "./pages/shop-listings";
 import ShopLockersHarness from "./pages/shop-lockers";
 import ShopPenaltiesHarness from "./pages/shop-penalties";
+import ShopSellerHarness from "./pages/shop-seller";
 import ShopWalletHarness from "./pages/shop-wallet";
 import ShopHistoryHarness from "./pages/shop-history";
 import ShopProfileHarness from "./pages/shop-profile";
@@ -390,6 +391,11 @@ export const HARNESS: Record<string, HarnessEntry> = {
     title: "My penalties (NEW, Phase 5E E3.3)",
     reference: "design/references/pages/shop-penalties/",
     component: ShopPenaltiesHarness,
+  },
+  "pages/shop-seller": {
+    title: "Seller dashboard (NEW, 2026-11-14)",
+    reference: "design/references/pages/shop-seller/",
+    component: ShopSellerHarness,
   },
   "pages/shop-lockers": {
     title: "My lockers (NEW, Phase 5E E2.3)",

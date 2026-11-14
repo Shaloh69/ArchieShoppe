@@ -1,0 +1,22 @@
+{
+  "target": "/harness/pages/shop-seller",
+  "waitFor": "[data-seller-ready]",
+  "login": "seller",
+  "reuses": [
+    "pages/shop-lockers",
+    "pages/shop-listings",
+    "pages/shop-penalties",
+    "components/tabs",
+    "components/nav",
+    "components/state-block",
+    "elements/status-pill",
+    "elements/button",
+    "elements/price",
+    "loading/skeletons",
+    "theming/palette",
+    "theming/typography",
+    "theming/spacing-radius-shadow",
+    "theming/iconography"
+  ],
+  "fixtures": []
+}

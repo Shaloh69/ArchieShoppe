@@ -369,9 +369,14 @@ export function ShopListings() {
             <h1 className="type-title-1">My listings</h1>
             <p className="type-body text-paper-11">What you are selling, what it earns and what is waiting on you.</p>
           </div>
-          <ButtonLink href="/sell" data-listings-sell="">
-            Sell an item
-          </ButtonLink>
+          <div className="flex flex-wrap gap-sp-2">
+            <ButtonLink href="/seller" variant="secondary" data-listings-dashboard="">
+              Dashboard
+            </ButtonLink>
+            <ButtonLink href="/sell" data-listings-sell="">
+              Sell an item
+            </ButtonLink>
+          </div>
         </header>
 
         {gate === "signed-out" && (
