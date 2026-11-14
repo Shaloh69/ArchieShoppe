@@ -18,9 +18,13 @@ It is drawn like My lockers (pages/shop-lockers) with My listings' tabs.
 
 ## What we take
 
-- `pages/shop-lockers`: head, stat strip, raised rows with a plate at the left (the locker number), past blocks under headings.
-- `pages/shop-listings` / `components/tabs`: the tab row with counts. `elements/status-pill` (order seller view, refund, penalty,
-  locker), `elements/price`, `components/state-block`, `loading/skeletons`, `components/nav` (Seller dashboard lives under Listings).
+- `pages/shop-lockers` (gated): head, stat strip, raised rows with a plate at the left (the locker number), past blocks under headings.
+- `pages/shop-listings` and `pages/shop-penalties` (gated): the same page frame; penalties' dated rows with an amount and a pill at the end.
+- `components/tabs-segmented` (gated): the tab row with counts. `components/nav` (the dashboard lives under Listings).
+- `elements/status-pill` (order seller view, refund, penalty, locker), `elements/button` (the secondary List an item), `elements/price`,
+  `components/state-block`, `loading/skeletons`.
+- `theming/palette` (the earnings bar uses the accent, the rest paper tones), `theming/typography`, `theming/spacing-radius-shadow`,
+  `theming/iconography`.
 - A plain bar row for the earnings (no chart library in the shop; the admin's Recharts is for admin only).
 
 ## What we deliberately do not take
@@ -40,4 +44,14 @@ the log-in block. API: `qa/tests/api-audit/seller-dashboard.spec.ts` (401, scopi
 
 ## Reference comparison
 
-To be read when the baselines are captured against pages/shop-lockers and pages/shop-listings (the gated siblings it reuses).
+Read 2026-11-14 (baselines at 390/768/1440, overview and returns opened at 1440 and 390) against pages/shop-lockers and
+pages/shop-listings (the gated siblings it reuses): the same page frame (nav, head with a one-line purpose and one secondary
+button, stat strip of raised cards, then a hugging tab row with count badges), the same raised cards and rows, the same
+status pills and peso formatting. What deliberately differs: the stat strip has four numbers (2 per row on a phone), the
+overview has a six-month bar row drawn in the accent on paper tones (no chart library in the shop), and the facts cards use a
+definition grid instead of rows. On a phone the tab row scrolls inside itself and the selected tab is kept in view.
+
+## Rebuilt, not restyled
+
+Not applicable: /seller is a NEW page (no earlier layout to replace). My listings gained a Dashboard button beside Sell an item
+(its 390 baselines were updated and read: the header wraps to two buttons; 768 and 1440 are unchanged).

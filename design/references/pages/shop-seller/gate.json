@@ -6,7 +6,7 @@
     "pages/shop-lockers",
     "pages/shop-listings",
     "pages/shop-penalties",
-    "components/tabs",
+    "components/tabs-segmented",
     "components/nav",
     "components/state-block",
     "elements/status-pill",
