@@ -199,6 +199,17 @@ export function auditGroup(
 
 // --- Helpers shared by item-creation.spec.ts and item-creation-race.spec.ts ---
 
+/**
+ * 2026-11-15: buying, listing and renting need an approved student ID, and a throwaway account starts unapproved. Approve it the
+ * way an admin does (PATCH /api/users/admin/:id), so the specs below test what they are about.
+ */
+async function approveId(request: APIRequestContext, reg: Awaited<ReturnType<APIRequestContext['post']>>) {
+  const id = (await reg.json()).user?.id;
+  expect(id, 'the register response carries the new user id').toBeTruthy();
+  const res = await request.patch(`${API_URL}/api/users/admin/${id}`, { headers: await authHeaders(request, 'admin'), data: { isVerified: true } });
+  expect(res.status(), 'approving the throwaway account').toBe(200);
+}
+
 export async function registerThrowawaySeller(request: APIRequestContext) {
   const email = `sell-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@demo.uclm.edu.ph`;
   const password = 'Demo1234!';
@@ -207,6 +218,7 @@ export async function registerThrowawaySeller(request: APIRequestContext) {
     failOnStatusCode: false,
   });
   expect(reg.status(), 'registering a throwaway seller should succeed').toBeLessThan(300);
+  await approveId(request, reg);
   const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
   expect(login.status()).toBe(200);
   const { accessToken } = await login.json();
@@ -221,6 +233,7 @@ export async function registerThrowawayBuyer(request: APIRequestContext) {
     failOnStatusCode: false,
   });
   expect(reg.status(), 'registering a throwaway buyer should succeed').toBeLessThan(300);
+  await approveId(request, reg);
   const login = await request.post(`${API_URL}/api/auth/login`, { data: { email, password } });
   expect(login.status()).toBe(200);
   const { accessToken } = await login.json();

@@ -10,6 +10,12 @@ import { db, expect, expectFocusOrder, loginUI, test } from '../_works';
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
+
+// Test accounts start verified (2026-11-15, _works.ts register); these tests are about an account that is not yet.
+test.beforeEach(async ({ buyer }) => {
+  await db().user.update({ where: { id: buyer.id }, data: { isVerified: false } });
+});
+
 const ADMIN = { email: process.env.ADMIN_EMAIL ?? 'admin@unithrift.edu.ph', password: process.env.ADMIN_PASSWORD ?? 'AdminPassword123!' };
 
 async function openUser(page: import('@playwright/test').Page, id: string) {

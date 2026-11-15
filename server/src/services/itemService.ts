@@ -215,7 +215,7 @@ export async function createItem(
   data: z.infer<typeof createItemSchema>,
   media: ListingMedia = { imageUrls: [], videoUrl: null },
 ) {
-  // Phase 5E E3: an account on hold cannot list.
+  // Phase 5E E3 (+ 2026-11-15: an unpaid penalty or an unverified ID too): an account on hold cannot list.
   await assertNotOnHold(sellerId);
   if (data.lockerSubscriptionId) return createInMyLocker(sellerId, data, media);
 
@@ -465,6 +465,7 @@ export async function activateItem(itemId: string, actorId: string, isAdmin = fa
   if (!item) throw Object.assign(new Error('Item not found'), { status: 404 });
   if (!isAdmin && item.sellerId !== actorId)
     throw Object.assign(new Error('Access denied'), { status: 403 });
+  if (!isAdmin) await assertNotOnHold(actorId);
   if (item.status !== 'DRAFT')
     throw Object.assign(new Error('Only DRAFT items can be activated'), { status: 400 });
 

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { CashoutMethod, CashoutStatus, Prisma } from '@prisma/client';
 import { prisma } from '../config/db';
 import { createAuditLog } from '../utils/audit';
+import { assertNotOnHold } from './penaltyService';
 
 export const cashoutRequestSchema = z.object({
   amount: z.number().min(100, 'Minimum cashout is ₱100').max(50000, 'Max cashout is ₱50,000'),
@@ -14,6 +15,8 @@ export async function requestCashout(
   userId: string,
   data: z.infer<typeof cashoutRequestSchema>,
 ) {
+  // 2026-11-15: no cash-out while a penalty is unpaid, the account is on hold, or the student ID is not verified.
+  await assertNotOnHold(userId);
   // Debit wallet atomically — the WHERE balance guard prevents overdrafts under concurrency
   const request = await prisma.$transaction(async (tx) => {
     const result = await tx.user.updateMany({

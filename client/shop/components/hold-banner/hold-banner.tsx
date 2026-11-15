@@ -42,7 +42,11 @@ export function useMyPenalties(enabled: boolean) {
 export function AccountHoldBanner() {
   const { user } = useAuth();
   const { state } = useMyPenalties(!!user);
-  if (!user || state.kind !== "ready") return null;
+  if (!user) return null;
+  const owing = state.kind === "ready" && (state.data.restricted || state.data.owed > 0);
+  // 2026-11-15: buying, listing and renting need an approved student ID too. Shown only when nothing is owed (one band at a time).
+  if (!owing && user.isVerified === false && user.role !== "ADMIN") return <UnverifiedBanner />;
+  if (state.kind !== "ready") return null;
   const { restricted, owed } = state.data;
   if (!restricted && owed <= 0) return null;
   return (
@@ -56,7 +60,7 @@ export function AccountHoldBanner() {
           <p className="connection-detail">
             {restricted
               ? "You cannot buy, list or rent a locker until an admin reviews it. "
-              : "Pay it from your wallet so nothing is put on hold. "}
+              : "Pay it before you can buy, list or rent a locker. "}
             <Link href="/penalties" className="hold-link" data-hold-link="">
               See why
             </Link>
@@ -67,3 +71,25 @@ export function AccountHoldBanner() {
   );
 }
 
+
+/** The student ID is not approved yet: the same band, pointing at the profile's verification section. */
+function UnverifiedBanner() {
+  return (
+    <section className="connection-banner hold-banner" data-hold-banner="unverified" role="status" aria-label="Verify your student ID">
+      <div className="connection-inner hold-inner">
+        <span className="connection-glyph" aria-hidden>
+          <Icon name="warning" size="md" weight="fill" />
+        </span>
+        <div className="connection-text">
+          <p className="connection-title">Verify your student ID to buy or sell</p>
+          <p className="connection-detail">
+            Send a photo of your UCLM student ID; once an admin approves it you can buy, list and rent a locker.{" "}
+            <Link href="/profile#profile-verify-title" className="hold-link" data-hold-link="">
+              Verify now
+            </Link>
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}

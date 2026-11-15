@@ -103,6 +103,11 @@ test('wrong item returned twice in 90 days: the repeat fee and a hold; a held ac
   const lift = await api.post(`/api/penalties/admin/users/${buyer.id}/lift`, { headers: admin });
   expect(lift.status(), await lift.text()).toBe(200);
   expect((await db().user.findUniqueOrThrow({ where: { id: buyer.id } })).restrictedUntilReviewAt).toBeNull();
+  // 2026-11-15 (owner): the hold is lifted but ₱150 is still unpaid, so buying is still refused, with what is owed.
+  const still = await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } });
+  expect(still.status()).toBe(403);
+  expect(await still.json()).toMatchObject({ code: 'UNPAID_PENALTY', message: expect.stringContaining('₱150.00') });
+  for (const p of [first, second]) expect((await api.post(`/api/penalties/admin/${p.id}/waive`, { headers: admin, data: { note: 'Settled at the counter' } })).status()).toBe(200);
   expect((await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } })).status()).toBe(201);
 });
 

@@ -21,6 +21,13 @@ import { db, expect, test } from '../works/_works';
 
 test.describe.configure({ mode: 'serial', timeout: 120_000 });
 
+
+// Test accounts start verified (2026-11-15, _works.ts register); these tests are about an account that is not yet.
+test.beforeEach(async ({ buyer, seller }) => {
+  await db().user.update({ where: { id: buyer.id }, data: { isVerified: false } });
+  await db().user.update({ where: { id: seller.id }, data: { isVerified: false } });
+});
+
 // A real PNG (content sniffing must accept it); the fake below is a .png name over text (refused).
 const PNG = PNGJS.sync.write(new PNGJS({ width: 4, height: 3 }));
 const photo = (buffer = PNG, name = 'student-id.png', mimeType = 'image/png') => ({ photo: { name, mimeType, buffer } });

@@ -61,7 +61,7 @@ async function freeSlot(exclude: string[] = []) {
  * between the lookup and the insert (the unique activeSlotId), its debit rolled back with it.
  */
 export async function rentLocker(userId: string, planId: string) {
-  // Phase 5E E3: an account on hold cannot rent a locker.
+  // Phase 5E E3 (+ 2026-11-15: an unpaid penalty or an unverified ID too): an account on hold cannot rent a locker.
   await assertNotOnHold(userId);
   const plan = await prisma.lockerSubscriptionPlan.findUnique({ where: { id: planId } });
   if (!plan) throw err(404, 'Subscription plan not found');
@@ -135,6 +135,7 @@ async function backOnSale(tx: Prisma.TransactionClient, id: string) {
 
 /** Charges the plan again and extends from max(endsAt, now). An EXPIRED one returns to ACTIVE if its locker is still free. */
 export async function renew(id: string, userId: string) {
+  await assertNotOnHold(userId);
   const sub = await owned(id, userId);
   if (sub.status === 'ENDED') throw err(409, 'This subscription was ended');
   const price = sub.plan.price.toNumber();

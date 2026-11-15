@@ -61,9 +61,24 @@ export async function isRestricted(userId: string) {
   return !!u?.restrictedUntilReviewAt;
 }
 
-/** Throws 403 when the account is on hold: buying, listing and renting a locker call this first. */
+export const UNVERIFIED = 'Verify your student ID first: send a photo of it from your profile and an admin approves it.';
+export const unpaidMessage = (owed: number) => `You have an unpaid penalty of ₱${owed.toFixed(2)}. Pay it in My penalties first.`;
+
+/**
+ * Throws 403 unless the account may transact (owner, 2026-11-15: "if a user has an active penalty they should pay it first before
+ * they can list or buy or do anything; the same with needs a verified ID first"). Checked in order: on hold, an unpaid (OPEN, above
+ * zero) penalty, a student ID not yet approved. Admins are exempt. Called before buying, listing, making a listing live, renting or
+ * renewing a locker, and asking for a cash-out. Never before a top-up, paying a penalty, sending the ID, a pickup the buyer already
+ * paid for, a return, or chat: those are how an account gets back in good standing, or what it is already owed.
+ */
 export async function assertNotOnHold(userId: string) {
-  if (await isRestricted(userId)) throw err(403, ON_HOLD);
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { role: true, isVerified: true, restrictedUntilReviewAt: true } });
+  if (!u || u.role === 'ADMIN') return;
+  if (u.restrictedUntilReviewAt) throw err(403, ON_HOLD);
+  const owed = await prisma.penalty.aggregate({ where: { userId, status: 'OPEN', amount: { gt: 0 } }, _sum: { amount: true } });
+  const amount = owed._sum.amount?.toNumber() ?? 0;
+  if (amount > 0) throw Object.assign(err(403, unpaidMessage(amount)), { code: 'UNPAID_PENALTY' });
+  if (!u.isVerified) throw Object.assign(err(403, UNVERIFIED), { code: 'UNVERIFIED' });
 }
 
 /**

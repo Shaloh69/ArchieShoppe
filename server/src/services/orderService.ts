@@ -47,7 +47,7 @@ const HOUR = 60 * 60 * 1000;
 const PICKUP_ROLES = ['BUYER', 'KEYPAD'] as const;
 
 export async function createOrder(buyerId: string, data: z.infer<typeof createOrderSchema>) {
-  // Phase 5E E3: an account on hold cannot buy (docs/decisions/penalties-and-manual-payments.md).
+  // Phase 5E E3 (+ 2026-11-15: an unpaid penalty or an unverified ID too): an account on hold cannot buy (docs/decisions/penalties-and-manual-payments.md).
   await assertNotOnHold(buyerId);
   const item = await prisma.item.findUnique({
     where: { id: data.itemId },

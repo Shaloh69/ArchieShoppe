@@ -10,6 +10,12 @@ import { db, expect, loginUI, test } from '../_works';
 
 test.describe.configure({ mode: 'serial', timeout: 180_000 });
 
+
+// Test accounts start verified (2026-11-15, _works.ts register); these tests are about an account that is not yet.
+test.beforeEach(async ({ buyer }) => {
+  await db().user.update({ where: { id: buyer.id }, data: { isVerified: false } });
+});
+
 const PROFILE = process.env.PROFILE_PATH ?? '/harness/pages/shop-profile';
 const ready = (page: Page, state = 'ready') => expect(page.locator('[data-profile-ready]')).toHaveAttribute('data-profile-ready', state, { timeout: 30_000 });
 // a 1x1 PNG

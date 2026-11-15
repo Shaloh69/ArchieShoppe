@@ -82,6 +82,8 @@ test('NO_DROP_OFF: approved 48 h ago and never dropped off comes off sale with a
     expect(await penalties({ userId: seller.id, kind: 'NO_DROP_OFF' })).toHaveLength(1);
 
     await free(late.id);
+    // 2026-11-15 (owner): an unpaid penalty blocks listing; settle this one first (waived by an admin) so the seller can list again.
+    expect((await api.post(`/api/penalties/admin/${p.id}/waive`, { headers: await world.asAdmin(), data: { note: 'Test: settled' } })).status()).toBe(200);
     // Approved 47 hours ago (reusing the locker the charged listing left): not yet.
     early = await world.listItem(seller, { title: 'Approved 47 hours ago', price: 90 });
     await db().item.update({ where: { id: early.id }, data: { activatedAt: new Date(Date.now() - 47 * HOUR) } });

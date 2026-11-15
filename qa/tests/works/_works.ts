@@ -126,6 +126,9 @@ export async function register(api: APIRequestContext, role: 'BUYER' | 'SELLER',
     201,
   );
   created.push(reg.user.id);
+  // 2026-11-15: buying, listing and renting need an approved student ID; test accounts start approved (dev DB only). A spec that
+  // tests the unverified path sets isVerified back to false itself.
+  await db().user.update({ where: { id: reg.user.id }, data: { isVerified: true } });
   const login = await json(await api.post('/api/auth/login', { data: { email, password: PASSWORD } }), `login ${email}`, 200);
   return { id: reg.user.id, email, password: PASSWORD, role, headers: { Authorization: `Bearer ${login.accessToken}` } };
 }

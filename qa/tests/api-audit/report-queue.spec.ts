@@ -1,4 +1,4 @@
-import { expect, test } from '../works/_works';
+import { db, expect, test } from '../works/_works';
 
 /**
  * Phase 5E E8.1: GET /api/reports/queue (admin only, additive): the counts the overview's queue row shows. Invariants: only an
@@ -19,7 +19,8 @@ test('the counts follow the real rows', async ({ api, buyer, seller, world }) =>
   const before = await read();
   expect(Object.keys(before).sort()).toEqual(['chatReports', 'penaltiesOwed', 'penaltiesOwedAmount', 'proofs', 'returns', 'stockReports', 'verifications']);
 
-  // E11.5: a student-ID photo waiting adds one; deciding it takes it away.
+  // E11.5: a student-ID photo waiting adds one; deciding it takes it away. (Test accounts start verified since 2026-11-15.)
+  await db().user.update({ where: { id: buyer.id }, data: { isVerified: false } });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
   const sent = await api.post('/api/verification', { headers: buyer.headers, multipart: { photo: { name: 'id.png', mimeType: 'image/png', buffer: png } } });
   expect(sent.status(), await sent.text()).toBe(201);
