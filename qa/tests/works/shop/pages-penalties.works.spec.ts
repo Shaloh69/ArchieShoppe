@@ -28,6 +28,8 @@ test('an owed penalty is listed, the banner shows, Pay takes it from the wallet 
   await page.goto(PENALTIES, { waitUntil: 'load', timeout: 60_000 });
   await ready(page);
   await expect(page.locator('[data-hold-banner="owed"]')).toContainText('You owe ₱540.00 in penalties');
+  // 2026-11-15 (docs/decisions/good-standing-before-transacting.md): owing blocks buying, listing and renting, and the band says so.
+  await expect(page.locator('[data-hold-banner="owed"]')).toContainText('Pay it before you can buy, list or rent a locker.');
   await expect(page.locator(`[data-penalty="${p.id}"] [data-penalty-reason]`)).toContainText('Left the locker door open after pickup');
   await expect(page.locator('[data-stat="owed"]')).toContainText('₱540.00');
 
@@ -93,6 +95,40 @@ test('a held account: the hold block, asking for a review is recorded, buying is
   const buy = await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } });
   expect(buy.status()).toBe(403);
   expect((await buy.json()).message).toBe('Your account is on hold until an admin reviews it');
+});
+
+// 2026-11-15 good standing: an account whose student ID is not approved sees the verify band (not the owed one), buying is
+// refused with nothing written, and once an admin approves the ID the band is gone and the same buy goes through.
+test('an unverified account: the verify band links to the profile, buying is refused, approval clears both', async ({ page, api, buyer, seller, world }) => {
+  const admin = await world.asAdmin();
+  await db().user.update({ where: { id: buyer.id }, data: { isVerified: false } });
+  const item = await world.listItem(seller, { title: 'Unverified buyer cannot buy this yet', price: 60 });
+  await world.fund(buyer, 200);
+
+  await loginUI(page, buyer);
+  await page.goto(PENALTIES, { waitUntil: 'load', timeout: 60_000 });
+  await ready(page);
+  const band = page.locator('[data-hold-banner="unverified"]');
+  await expect(band).toContainText('Verify your student ID to buy or sell');
+  await expect(page.locator('[data-hold-banner="owed"]')).toHaveCount(0);
+  await expect(band.locator('[data-hold-link]')).toHaveAttribute('href', '/profile#profile-verify-title');
+
+  const refused = await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } });
+  expect(refused.status()).toBe(403);
+  expect((await refused.json()).code).toBe('UNVERIFIED');
+  expect(await db().order.count({ where: { buyerId: buyer.id } })).toBe(0);
+
+  // The link lands on the profile's verification section.
+  await band.locator('[data-hold-link]').click();
+  await page.waitForURL(/\/profile#profile-verify-title$/, { timeout: 30_000 });
+  await expect(page.locator('#profile-verify-title')).toBeVisible({ timeout: 30_000 });
+
+  expect((await api.patch(`/api/users/admin/${buyer.id}`, { headers: admin, data: { isVerified: true } })).status()).toBe(200);
+  await page.goto(PENALTIES, { waitUntil: 'load', timeout: 60_000 });
+  await ready(page);
+  await expect(page.locator('[data-hold-banner]')).toHaveCount(0);
+  const bought = await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } });
+  expect(bought.status(), await bought.text()).toBe(201);
 });
 
 // Phase 5E E11.17: dispute an open penalty, once; the admin's answer comes back in words.
