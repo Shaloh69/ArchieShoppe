@@ -4073,6 +4073,17 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 1c. **2026-11-18 ~12:20: SERVER OFFLINE (needs a person).** desktop-gklhcri dropped off the tailnet ("offline, last seen
+> 1m ago"), ssh times out, both quick tunnels answer Cloudflare 530: the live shop and admin are down for students. Not back
+> after 5+ minutes. Its live tasks are -AtStartup, so a boot brings UniThrift back by itself, with NEW tunnel URLs (read them
+> with infra/server/public-urls.ps1); the dev stack (db, api, shop, admin) must be started again (`npm run dev:server -- start db
+> api shop admin`). Gates at that moment: pages/admin-refund-id steps 1-4, 6-9 PASS, 5 works FAIL (a test race: the deny dialog
+> issues the penalty after the panel shows DENIED; spec now waits for the dialog to close, 41049fc2) -> re-gate; the
+> pages/admin-verification re-gate passed 1-8 (references now PASS) and was cut off at 9 build by the outage -> re-gate.
+> Kiosk PC (same morning): the ESP32 was silent after power-on (CH340 now COM4); one EN reset pulse brought it back, bridge
+> serial=up api=up, watchdog OK, no P2024; the board reports all six doors OPEN (doors open or the sensor inputs floating, asked
+> the owner). Fast Startup skipped the display's logon trigger; started UniThriftKioskDisplay by name.
+>
 > 1b. **2026-11-18: live restart, Student IDs rebuilt, DEPLOYED c0af8e53 -> 5129f6ea (admin only).** Owner: "server reset
 > please ... in the admin checkin IDs I still cant see the ID Images Attached. Revamp that page as well". Restarted the six live
 > tasks by name (ports 31000-31003 confirmed free between); new quick-tunnel URLs in E:\UniThrift\run\public-urls.txt (shop
