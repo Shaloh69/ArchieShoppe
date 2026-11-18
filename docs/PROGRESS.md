@@ -4073,6 +4073,12 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 1d. **2026-11-18 13:10: GATED pages/admin-refund-id and pages/admin-verification (PASS, 9/9 each, review/GATE.md).** The
+> server rebooted itself at 12:05 and the live stack came back by itself on 5129f6ea; new tunnel URLs: shop
+> cheese-episodes-prediction-blvd, admin significant-usage-korean-page (both 200 from outside). Dev stack restarted (db, api,
+> shop, admin; Docker took a few minutes). refund-id: works now waits for the deny dialog to close (41049fc2). Owed gates now:
+> pages/shop-seller, admin-penalties, admin-order-id; shop penalties baselines + works spec.
+>
 > 1c. **2026-11-18 ~12:20: SERVER OFFLINE (needs a person).** desktop-gklhcri dropped off the tailnet ("offline, last seen
 > 1m ago"), ssh times out, both quick tunnels answer Cloudflare 530: the live shop and admin are down for students. Not back
 > after 5+ minutes. Its live tasks are -AtStartup, so a boot brings UniThrift back by itself, with NEW tunnel URLs (read them
