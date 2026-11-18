@@ -43,6 +43,10 @@ elements/text-input, elements/button, components/state-block, loading/skeletons,
 
 ## What we take
 
+- `pages/admin-refund-id` (gated; since the 2026-11-18 rebuild): the decision panel (raised card, `review-return` callout, the
+  policy line, block Approve and outline Refuse, the decided block with who, when and the quoted note), `review-h2`, `review-meta`.
+- `pages/admin-listing-id` (gated; since the 2026-11-18 rebuild): the big photo stage on paper-3 with its inset border, and the
+  facts grid (label over value).
 - `pages/admin-payment-proofs` (gated), almost whole: the head with what to check, the SegmentedControl status filter (To check /
   Approved / Refused), the raised rows with a plate at the left (here the student-ID photo, a link to it full size), the facts row
   (account and since when, listings and orders, sent), Approve as a ConfirmDialog that says what approving does and what to check,
