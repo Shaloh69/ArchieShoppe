@@ -1,19 +1,188 @@
-/* Reference: design/references/pages/admin-verification/ (the payment-proofs row and plate; template tokens only). */
+/* Reference: design/references/pages/admin-verification/ (rebuilt 2026-11-18 as a review desk from pages/admin-refund-id and
+   pages/admin-listing-id; template tokens only). */
 
-/* A student ID is a landscape card (85.6 x 54 mm), not a portrait receipt: the plate keeps the card's shape and shows it whole. */
-.verify-shot {
-  aspect-ratio: 8 / 5;
+/* The desk is as wide as the refund review, not the 64rem queues: the card has to be read. */
+.verify { max-width: 76rem; }
+.verify-summary {
+  margin-top: var(--spacing-sp-2);
+  font-weight: 600;
+  font-size: var(--type-body-sm-size);
+  line-height: var(--type-body-sm-lh);
+}
+
+/* Queue + detail. Under 1024 px the queue is a strip of names above the card; from 1024 px it is a column at the left. */
+.verify-desk { display: grid; gap: var(--spacing-sp-5); align-items: start; }
+@media (min-width: 1024px) {
+  .verify-desk { grid-template-columns: 15rem minmax(0, 1fr); }
+  .verify-desk > .verify-queue { position: sticky; top: var(--spacing-sp-5); }
+}
+
+.verify-queue { display: grid; gap: var(--spacing-sp-2); min-width: 0; }
+.verify-queue-list {
   display: flex;
+  gap: var(--spacing-sp-2);
+  margin: 0;
+  padding: 0 0 var(--spacing-sp-1);
+  list-style: none;
+  overflow-x: auto;
+}
+@media (min-width: 1024px) {
+  .verify-queue-list { flex-direction: column; overflow: visible; padding: 0; }
+}
+.verify-queue-list > li { flex: none; min-width: 12rem; }
+@media (min-width: 1024px) {
+  .verify-queue-list > li { min-width: 0; }
+}
+.verify-queue-item {
+  display: flex;
+  width: 100%;
+  align-items: flex-start;
+  gap: var(--spacing-sp-3);
+  padding: var(--spacing-sp-3);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-1);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+  text-align: left;
+  color: var(--color-paper-12);
+  cursor: pointer;
+  transition: background-color 120ms ease, box-shadow 120ms ease;
+}
+.verify-queue-item:hover { background: var(--color-paper-3); }
+.verify-queue-item:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; }
+.verify-queue-item[aria-current="true"] {
+  background: var(--color-paper-1);
+  box-shadow: inset 0 0 0 2px var(--color-paper-12), var(--shadow-raised);
+}
+.verify-queue-n {
+  flex: none;
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
   align-items: center;
   justify-content: center;
-  text-align: center;
-  padding: 0;
+  border-radius: 999px;
+  background: var(--color-paper-4);
+  font-size: var(--type-caption-size);
+  font-weight: 700;
 }
-.verify-shot img {
+.verify-queue-item[aria-current="true"] .verify-queue-n { background: var(--color-paper-12); color: var(--color-paper-1); }
+.verify-queue-text { display: grid; gap: 2px; min-width: 0; }
+.verify-queue-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.verify-queue-sub { font-size: var(--type-caption-size); color: var(--color-paper-11); }
+.verify-queue-flag {
+  justify-self: start;
+  padding: 0 var(--spacing-sp-2);
+  border-radius: 999px;
+  background: var(--color-caution-3);
+  color: var(--color-caution-11);
+  font-size: var(--type-caption-size);
+  font-weight: 600;
+}
+
+/* The open request. */
+.verify-detail { display: grid; gap: var(--spacing-sp-5); min-width: 0; container: verify-detail / inline-size; }
+.verify-who-name {
+  font-family: var(--font-title);
+  font-weight: 700;
+  font-size: var(--type-title-3-size);
+  line-height: var(--type-title-3-lh);
+}
+.verify-who .review-meta { margin-top: var(--spacing-sp-1); overflow-wrap: anywhere; }
+
+/* The stage: the listing review's big photo, landscape like the card (85.6 x 54 mm), the whole card shown. */
+.verify-stage-wrap { display: grid; gap: var(--spacing-sp-3); }
+.verify-stage {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 8 / 5;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-paper-3);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+}
+.verify-stage img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  transition: transform 200ms ease;
 }
-.verify-shot[data-verify-photo="failed"] {
-  padding: var(--spacing-sp-2);
+.verify-stage[data-zoom="in"] { display: block; overflow: auto; }
+.verify-stage[data-zoom="in"] img { width: 200%; max-width: none; height: auto; }
+.verify-stage[data-verify-photo="loading"] { background: var(--color-paper-4); }
+.verify-stage-msg {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sp-2);
+  padding: var(--spacing-sp-4);
+  color: var(--color-caution-11);
+  font-weight: 600;
 }
+@media (prefers-reduced-motion: reduce) {
+  .verify-stage img, .verify-queue-item { transition: none; }
+}
+
+.verify-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--spacing-sp-2); }
+.verify-open {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-sp-1);
+  margin-left: auto;
+  font-size: var(--type-body-sm-size);
+  font-weight: 600;
+  color: var(--color-paper-12);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  border-radius: var(--radius-xs);
+}
+.verify-open:focus-visible { outline: 2px solid var(--color-paper-12); outline-offset: 2px; }
+
+/* Under the card: the decision first (it is what the admin came to do), then what to check and the account. Side by side once
+   the detail column is wide enough (a container query: the admin sidebar, not the window, decides the room). */
+.verify-below { display: grid; gap: var(--spacing-sp-5); align-items: start; }
+/* refund-review.css names the panel's grid area ("panel") for its own grid; here there is no such area, so it is placed plainly
+   (otherwise the browser makes an implicit "panel" track and squeezes the column beside it). */
+.verify-below > .review-panel { grid-area: auto; }
+@container verify-detail (min-width: 44rem) {
+  .verify-below { grid-template-columns: minmax(0, 1fr) 20rem; }
+  .verify-below > .review-panel { grid-column: 2; grid-row: 1; position: sticky; top: var(--spacing-sp-5); }
+  .verify-below > .verify-info { grid-column: 1; grid-row: 1; }
+}
+.verify-info { display: grid; gap: var(--spacing-sp-6); min-width: 0; }
+.verify-section .review-h2 { margin-bottom: var(--spacing-sp-3); }
+
+.verify-check { display: grid; gap: var(--spacing-sp-2); margin: 0; padding: 0; list-style: none; }
+.verify-check > li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--spacing-sp-3);
+  padding: var(--spacing-sp-3);
+  border-radius: var(--radius-control);
+  background: var(--color-paper-1);
+  box-shadow: inset 0 0 0 1px var(--color-paper-6);
+}
+.verify-check-n {
+  flex: none;
+  display: inline-flex;
+  width: 1.5rem;
+  height: 1.5rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-paper-12);
+  color: var(--color-paper-1);
+  font-size: var(--type-caption-size);
+  font-weight: 700;
+}
+
+/* The listing review's facts grid: label over value. */
+.verify-facts {
+  display: grid;
+  gap: var(--spacing-sp-4) var(--spacing-sp-5);
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  margin: 0;
+}
+.verify-facts dt { font-size: var(--type-body-sm-size); line-height: var(--type-body-sm-lh); color: var(--color-paper-11); }
+.verify-facts dd { margin: 0; font-weight: 600; }
+.verify-break { overflow-wrap: anywhere; }
+.verify-section .stock-state { margin-top: var(--spacing-sp-3); }

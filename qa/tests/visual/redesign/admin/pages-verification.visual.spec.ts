@@ -3,9 +3,9 @@ import { loginAs } from '../../_visual-helpers';
 import { shot, test } from '../_redesign';
 
 /**
- * pages/admin-verification (Phase 5E E11.5, NEW admin page from the template): student IDs to check (one of them on a deactivated
- * account), approved, refused, empty, loading, failed, a photo that is no longer stored, and the approve and refuse (with its
- * error) dialogs, at 390/768/1440 with the reduced-motion twin, on frozen API responses. The photo is a synthetic card
+ * pages/admin-verification (Phase 5E E11.5, NEW admin page from the template; rebuilt 2026-11-18 as a review desk): the queue
+ * with the first student open, the second (deactivated) student open, the card zoomed in and turned a quarter, approved,
+ * refused, empty, loading, failed, a photo that is no longer stored, and the approve and refuse (with its error) dialogs, at 390/768/1440 with the reduced-motion twin, on frozen API responses. The photo is a synthetic card
  * (client/admin/public/harness/verification/student-id.png), never a real ID.
  * Reference: design/references/pages/admin-verification/
  */
@@ -42,7 +42,7 @@ async function openWith(page: Page, query: string, respond: 'loading' | 'error' 
   await page.goto(`/verification${query}`, { waitUntil: 'load', timeout: 60_000 });
   await page.locator(`[data-verification="${state}"]`).waitFor({ timeout: 30_000 });
   if (state === 'ready' && Array.isArray(respond) && respond.length) {
-    // The private photos load after the list: wait until every plate has answered and every image is drawn.
+    // The open request's private photo loads after the list: wait until the stage has answered and the image is drawn.
     await page.waitForFunction(() => document.querySelectorAll('[data-verify-photo="loading"]').length === 0);
     await page.waitForFunction(() => Array.from(document.images).every((i) => i.complete && i.naturalWidth > 0));
   }
@@ -50,6 +50,7 @@ async function openWith(page: Page, query: string, respond: 'loading' | 'error' 
 
 for (const [name, query, respond, state] of [
   ['to-check', '', TO_CHECK, 'ready'],
+  ['second-open', '?id=vr-2', TO_CHECK, 'ready'],
   ['approved', '?status=APPROVED', APPROVED, 'ready'],
   ['refused', '?status=REFUSED', REFUSED, 'ready'],
   ['empty', '', [], 'ready'],
@@ -61,6 +62,21 @@ for (const [name, query, respond, state] of [
     await shot(page, `admin-verification-${name}`);
   });
 }
+
+test('verification: zoomed in', { tag: '@pages/admin-verification' }, async ({ page }) => {
+  await openWith(page, '', TO_CHECK, 'ready');
+  await page.locator('[data-verify-zoom]').click();
+  await page.locator('[data-verify-photo="ready"][data-zoom="in"]').waitFor();
+  await shot(page, 'admin-verification-zoomed');
+});
+
+test('verification: turned a quarter', { tag: '@pages/admin-verification' }, async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openWith(page, '', TO_CHECK, 'ready');
+  await page.locator('[data-verify-rotate]').click();
+  await page.waitForFunction(() => (document.querySelector('[data-verify-photo] img') as HTMLElement | null)?.style.transform.includes('rotate(90deg)'));
+  await shot(page, 'admin-verification-rotated');
+});
 
 test('verification: photo no longer stored', { tag: '@pages/admin-verification' }, async ({ page }) => {
   await openWith(page, '', [TO_CHECK[0]], 'ready', 'gone');

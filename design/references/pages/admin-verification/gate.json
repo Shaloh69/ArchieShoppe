@@ -1,9 +1,11 @@
 {
   "app": "admin",
-  "target": "/verification?status=APPROVED",
+  "target": "/verification",
   "waitFor": "[data-verification=\"ready\"]",
   "login": "admin",
   "reuses": [
+    "pages/admin-refund-id",
+    "pages/admin-listing-id",
     "pages/admin-payment-proofs",
     "pages/admin-stock",
     "components/modal",

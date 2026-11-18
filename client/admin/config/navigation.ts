@@ -113,4 +113,7 @@ export const adminNav: NavItem[] = [
   { label: "Problem reports", shortLabel: "Problems", href: "/problem-reports", group: "marketplace" },
   // Phase 5E E11.7a: every order.
   { label: "Orders", shortLabel: "Orders", href: "/orders", group: "marketplace" },
+  // Owner 2026-11-18 ("I still cant see the ID Images"): the student-ID queue was reachable only from the overview tile, and the
+  // sidebar's "Verification" (analytics, the camera checks) has no ID photos. Last in the group, so no other entry moves.
+  { label: "Student IDs", shortLabel: "IDs", href: "/verification", group: "marketplace" },
 ];

@@ -24,16 +24,18 @@ test('a student ID: listed with its photo; refuse with a reason; sent again; app
   const first = (await (await api.post('/api/verification', { headers: buyer.headers, multipart: photo })).json()).request;
 
   await loginUI(page, ADMIN);
-  await page.goto('/verification', { waitUntil: 'load', timeout: 60_000 });
+  await page.goto(`/verification?id=${first.id}`, { waitUntil: 'load', timeout: 60_000 });
   await expect(page.locator('[data-verification="ready"]')).toBeVisible({ timeout: 30_000 });
   const row = page.locator(`[data-verify="${first.id}"]`);
   await expect(row).toContainText(buyer.email);
   await expect(row.locator('[data-verify-counts]')).toHaveText('0 listings · 0 orders');
+  await expect(row.locator('[data-verify-check-name]')).toHaveText('Works Buyer');
   // The private photo is fetched with the token and drawn (an object URL, never /media).
   await expect(row.locator('[data-verify-photo="ready"] img')).toBeVisible({ timeout: 20_000 });
   const src = await row.locator('[data-verify-photo] img').getAttribute('src');
   expect(src).toMatch(/^blob:/);
-  expect(await row.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
+  expect(await row.locator('[data-verify-photo] img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
+  await expect(row.locator('[data-verify-open]')).toHaveAttribute('href', src!);
 
   // Refuse: the reason is required before anything is sent.
   await row.locator('[data-verify-refuse]').click();
@@ -50,12 +52,12 @@ test('a student ID: listed with its photo; refuse with a reason; sent again; app
   expect((await db().notification.findFirst({ where: { userId: buyer.id, kind: 'VERIFICATION_DECIDED' } }))?.body).toContain(reason);
 
   // The refused list shows it with the reason.
-  await page.goto('/verification?status=REFUSED', { waitUntil: 'load', timeout: 60_000 });
+  await page.goto(`/verification?status=REFUSED&id=${first.id}`, { waitUntil: 'load', timeout: 60_000 });
   await expect(page.locator(`[data-verify="${first.id}"] [data-verify-decided]`)).toContainText(reason, { timeout: 30_000 });
 
   // Sent again, approved: the account is verified, once.
   const second = (await (await api.post('/api/verification', { headers: buyer.headers, multipart: photo })).json()).request;
-  await page.goto('/verification', { waitUntil: 'load', timeout: 60_000 });
+  await page.goto(`/verification?id=${second.id}`, { waitUntil: 'load', timeout: 60_000 });
   const again = page.locator(`[data-verify="${second.id}"]`);
   await again.locator('[data-verify-approve]').click({ timeout: 30_000 });
   const approve = page.locator('[data-verify-approve-dialog]');
@@ -64,8 +66,52 @@ test('a student ID: listed with its photo; refuse with a reason; sent again; app
   await expect(again).toBeHidden();
   expect((await db().user.findUniqueOrThrow({ where: { id: buyer.id } })).isVerified).toBe(true);
   expect(await db().verificationRequest.findUniqueOrThrow({ where: { id: second.id } })).toMatchObject({ status: 'APPROVED' });
-  await page.goto('/verification?status=APPROVED', { waitUntil: 'load', timeout: 60_000 });
+  await page.goto(`/verification?status=APPROVED&id=${second.id}`, { waitUntil: 'load', timeout: 60_000 });
   await expect(page.locator(`[data-verify="${second.id}"] [data-verify-decided]`)).toContainText('Approved', { timeout: 30_000 });
+});
+
+// 2026-11-18 rebuild: the page is in the sidebar, the queue opens a student, the photo tools work, and after a decision the
+// next student in line opens by itself.
+test('the desk: sidebar link, open from the queue, zoom and rotate, the next student opens after a decision', async ({ page, api, buyer, seller }) => {
+  const a = (await (await api.post('/api/verification', { headers: buyer.headers, multipart: photo })).json()).request;
+  const b = (await (await api.post('/api/verification', { headers: seller.headers, multipart: photo })).json()).request;
+
+  await loginUI(page, ADMIN);
+  await page.goto('/overview', { waitUntil: 'load', timeout: 60_000 });
+  await page.locator('[data-nav-group="marketplace"]').getByRole('link', { name: 'Student IDs' }).click();
+  await page.waitForURL(/\/verification$/, { timeout: 30_000 });
+  await expect(page.locator('[data-verification="ready"]')).toBeVisible({ timeout: 30_000 });
+
+  // Both are in the queue; clicking one opens it (and only its photo is fetched).
+  const itemA = page.locator(`[data-verify-item="${a.id}"]`);
+  await expect(page.locator(`[data-verify-item="${b.id}"]`)).toBeVisible();
+  await itemA.click();
+  await page.waitForURL(new RegExp(`id=${a.id}`));
+  await expect(itemA).toHaveAttribute('aria-current', 'true');
+  const open = page.locator(`[data-verify="${a.id}"]`);
+  await expect(open.locator('[data-verify-photo="ready"] img')).toBeVisible({ timeout: 20_000 });
+
+  // Zoom in and back; a quarter turn.
+  await open.locator('[data-verify-zoom]').click();
+  await expect(open.locator('[data-verify-photo]')).toHaveAttribute('data-zoom', 'in');
+  await expect(open.locator('[data-verify-zoom]')).toHaveText('Fit the card');
+  await open.locator('[data-verify-zoom]').click();
+  await expect(open.locator('[data-verify-photo]')).toHaveAttribute('data-zoom', 'fit');
+  await open.locator('[data-verify-rotate]').click();
+  expect(await open.locator('[data-verify-photo] img').evaluate((i: HTMLImageElement) => i.style.transform)).toContain('rotate(90deg)');
+
+  // Approve a: the list reloads and the student now at a's place opens by itself, without a's request.
+  const before = await page.locator('[data-verify-item]').evaluateAll((els) => els.map((e) => e.getAttribute('data-verify-item')));
+  const at = before.indexOf(a.id);
+  await open.locator('[data-verify-approve]').click();
+  await page.locator('[data-verify-approve-dialog]').getByRole('button', { name: 'Approve' }).click();
+  await expect(page.locator(`[data-verify-item="${a.id}"]`)).toHaveCount(0, { timeout: 30_000 });
+  const after = before.filter((id) => id !== a.id);
+  const expected = after[Math.min(at, after.length - 1)];
+  await expect(page.locator(`[data-verify="${expected}"]`)).toBeVisible({ timeout: 30_000 });
+  await expect(page).toHaveURL(new RegExp(`id=${expected}`));
+  expect((await db().user.findUniqueOrThrow({ where: { id: buyer.id } })).isVerified).toBe(true);
+  expect((await db().verificationRequest.findUniqueOrThrow({ where: { id: b.id } })).status).toBe('PENDING');
 });
 
 test('a student is refused the queue and someone else\'s photo', async ({ api, buyer, seller }) => {
