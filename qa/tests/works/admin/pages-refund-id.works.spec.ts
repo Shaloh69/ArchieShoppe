@@ -100,6 +100,9 @@ test('Deny needs a reason; with one the sale settles and the seller is paid once
   // Phase 5E E3: and a wrong-item penalty for the buyer.
   await dialog.locator('[data-deny-penalise] input, input[name="penalise"]').first().check();
   await dialog.getByRole('button', { name: 'Deny refund' }).click();
+  // The dialog denies first (the panel shows DENIED at once), then issues the penalty, and closes only after both: wait for the
+  // close before reading the DB, or the penalty POST may still be in flight (the 2026-11-18 gate read it too early).
+  await expect(dialog).toBeHidden({ timeout: 30_000 });
   await expect(page.locator('[data-decided]')).toHaveAttribute('data-decided', 'DENIED');
   await expect(page.locator('[data-decided-note]')).toContainText('A different item came back');
 
