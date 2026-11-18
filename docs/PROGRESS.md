@@ -4077,7 +4077,9 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 > server rebooted itself at 12:05 and the live stack came back by itself on 5129f6ea; new tunnel URLs: shop
 > cheese-episodes-prediction-blvd, admin significant-usage-korean-page (both 200 from outside). Dev stack restarted (db, api,
 > shop, admin; Docker took a few minutes). refund-id: works now waits for the deny dialog to close (41049fc2). Owed gates now:
-> pages/shop-seller, admin-penalties, admin-order-id; shop penalties baselines + works spec.
+> pages/shop-seller, admin-penalties, admin-order-id. Done after: shop penalties baselines rewritten (42, pixel-diffed vs HEAD:
+> only states with the band, 0.02-0.51 %; the hold states also gained the E11.17 Dispute button their old baselines predated),
+> 275eea11; shop penalties works 6/6 (incl. the unverified band test).
 >
 > 1c. **2026-11-18 ~12:20: SERVER OFFLINE (needs a person).** desktop-gklhcri dropped off the tailnet ("offline, last seen
 > 1m ago"), ssh times out, both quick tunnels answer Cloudflare 530: the live shop and admin are down for students. Not back
