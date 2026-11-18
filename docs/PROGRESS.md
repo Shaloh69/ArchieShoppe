@@ -4073,6 +4073,21 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 1b. **2026-11-18: live restart, Student IDs rebuilt, DEPLOYED c0af8e53 -> 5129f6ea (admin only).** Owner: "server reset
+> please ... in the admin checkin IDs I still cant see the ID Images Attached. Revamp that page as well". Restarted the six live
+> tasks by name (ports 31000-31003 confirmed free between); new quick-tunnel URLs in E:\UniThrift\run\public-urls.txt (shop
+> madonna-mortality-cashiers-raymond, admin kiss-their-penn-documentary). Cause of the missing photos: the sidebar had no link to
+> /verification and its "Verification" opens /analytics/verification (camera analytics, no ID photos; the live API log shows
+> no /api/verification/admin request since 11-10), and the page's photo was an 80 px plate. The two live photos are on disk
+> (E:\UniThrift\private-media\verification). Rebuilt /verification as a review desk (d407894b; NOTES.md "Rebuilt 2026-11-18"),
+> sidebar Marketplace > Student IDs (no other admin baseline moved: the full suite passed). Works 3/3; 72 baselines read. Gate
+> run 1: steps 2-9 PASS (works, stable x3, suite, typecheck, build), 1 references FAIL (NOTES "What we take" did not name the
+> reused pages, fixed 5129f6ea; and pages/admin-refund-id has no passing gate, it is owed). Gating admin-refund-id, then
+> admin-verification again. Deployed admin only (no server/shop/kiosk change since c0af8e53): backup
+> unithrift_2026-11-18_1116.sql (1,530,176 bytes) first; verified deployed-commit, the build carries the page, all apps 200,
+> tunnels unchanged. Also: the server had rebooted (dev stack was down; restarted db, api, shop, admin, 13 GB free); the kiosk PC
+> (unithrift-kiosk, 100.127.67.64) does not answer ssh.
+>
 > 1a. **2026-11-16 01:20: owed shop UI work still waits on server RAM.** Measured: 4.1 GB free with the dev shop stopped; starting it (about 1.3 GB) leaves 2.7-2.8 GB, under the watchdog's 3,072 MB, and it stopped the shop at 01:17:37 mid-run (33/33 penalties captures failed on a dead shop, nothing written). On the PC: Chrome 1.9 GB, Firefox 1.4 GB, CapCut 1.0-1.6 GB, Discord 1.0 GB. Needs about 1 GB more freed. Written meanwhile, not yet run: `qa/tests/works/shop/pages-penalties.works.spec.ts` checks the owed band's new line and a new unverified-band test (2d740bd5). Checked: the demo accounts the visual suites sign in as (buyer@/seller@demo.com, student02, student10) are verified in the dev DB and seed.ts creates them verified, so the new band does not touch other baselines. Owed, in order once RAM allows: `npm run on-server -- npx playwright test --grep @pages/shop-penalties --update-snapshots=changed` (read every changed baseline), the penalties works spec, then the gates in 0x.
 >
 > 0z. **DEPLOYED 2026-11-15 19:55: 05bf22b9 -> c0af8e53** (owner: "Deploy"). Backup first: unithrift_2026-11-15_1949.sql (1,343,205 bytes); bundle 05bf22b9..branch 203 KB. Verified live: deployed-commit.txt = c0af8e53; health 200; the API build carries UNPAID_PENALTY/UNVERIFIED (dist/services/penaltyService.js); POST /api/orders anonymous 401; lockers 6, rented 1, free 5; shop /seller, /browse, admin, kiosk /welcome 200. The good-standing rule is now enforced on live: unverified accounts must have their student ID approved by an admin (admin Verification / Users) before buying or listing.
