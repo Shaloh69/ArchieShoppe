@@ -4073,6 +4073,14 @@ Full detail, both items: `phases/PHASE-3-animation-motion.md` §3.4.
 >   ErrorActionPreference=Stop turns npm's stderr notices into a terminating NativeCommandError: use Continue + $LASTEXITCODE.
 >   NEXT: read gate17a; full API audit on the server; deploy E11.5 (backup first; migration 20261110180000; live
 >   E:/UniThrift/private-media is created on the first upload); prove the kiosk PC setup; then Batch B from E11.7.
+> 1e. **2026-11-23: owed gates re-run on a fresh dev stack.** The 11-18 gates: shop-seller 8/9 (7 suite: legacy visual-shop
+> profile + listings failed), admin-penalties 5 works + 6 stable FAIL (page.goto timeouts, admin login not navigating),
+> admin-order-id cut off after 6 stable PASS when the session ended. All three symptoms were the dev servers, five days up:
+> the two legacy shop captures failed three different ways (ERR_ABORTED, login stuck, timeout) and then passed at once after
+> `npm run dev:server -- restart` (admin's restart was REFUSED once: its old node still held 31012 after the task stopped, and
+> exited by itself a few seconds later; then `start shop admin`). Live is unchanged (5129f6ea, server up since 11-18 12:05);
+> the tunnels re-connected meanwhile, current URLs: shop custody-parade-ranges-prevent, admin responses-listprice-archive-array.
+>
 > 1d. **2026-11-18 13:10: GATED pages/admin-refund-id and pages/admin-verification (PASS, 9/9 each, review/GATE.md).** The
 > server rebooted itself at 12:05 and the live stack came back by itself on 5129f6ea; new tunnel URLs: shop
 > cheese-episodes-prediction-blvd, admin significant-usage-korean-page (both 200 from outside). Dev stack restarted (db, api,
