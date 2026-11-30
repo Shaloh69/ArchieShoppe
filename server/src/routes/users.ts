@@ -55,6 +55,7 @@ router.get('/admin/all', authenticate, adminOnly, async (req: AuthRequest, res: 
         isVerified: true,
         createdAt: true,
         deactivatedAt: true,
+        deactivatedUntil: true,
         deletedAt: true,
         _count: { select: { items: true, buyerOrders: true, sellerOrders: true } },
       },
@@ -93,7 +94,7 @@ router.get('/admin/:id', authenticate, adminOnly, async (req: AuthRequest, res: 
   }
   // Phase 5E E8.3 (additive): the account's status, every change with its reason, and what stays open at deactivation.
   const [status, statusChanges, open] = await Promise.all([
-    prisma.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true, deactivationReason: true, deactivatedBy: true, deletedAt: true } }),
+    prisma.user.findUnique({ where: { id: user.id }, select: { deactivatedAt: true, deactivationReason: true, deactivatedBy: true, deactivatedUntil: true, deletedAt: true } }),
     accountStatus.statusHistory(user.id),
     accountStatus.openAtDeactivation(user.id),
   ]);
@@ -102,7 +103,8 @@ router.get('/admin/:id', authenticate, adminOnly, async (req: AuthRequest, res: 
 
 // Phase 5E E8.3: deactivate / reactivate with a reason (admin only). docs/decisions/admin-lockers-revamp.md.
 router.post('/admin/:id/deactivate', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
-  const change = await accountStatus.deactivate(req.params.id, req.user!.userId, (req.body ?? {}).reason);
+  // 2026-12-01 (additive): optional durationHours (24, 168, 720, 8760) makes it a temporary deactivation that ends by itself.
+  const change = await accountStatus.deactivate(req.params.id, req.user!.userId, (req.body ?? {}).reason, (req.body ?? {}).durationHours);
   res.json({ change });
 });
 

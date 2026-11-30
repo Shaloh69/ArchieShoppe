@@ -2,6 +2,7 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { adminOnly } from '../middleware/adminOnly';
 import { notify } from '../services/notificationService';
+import { prisma } from '../config/db';
 import multer from 'multer';
 import * as refundService from '../services/refundService';
 import * as refundEvidence from '../services/refundEvidenceService';
@@ -105,6 +106,22 @@ router.post('/:id/process', authenticate, adminOnly, async (req: AuthRequest, re
       href: `/orders/${refund.orderId}` });
     // 2026-11-11 (money-returns audit): the seller is told too; until now only the buyer heard the decision.
     const toSeller = Number(refund.sellerFeeAmount);
+    // Owner 2026-12-01: an approved refund whose item came back is a damaged return; the seller is told what to do with it.
+    const back = approved
+      ? await prisma.item.findFirst({
+          where: { orders: { some: { id: refund.orderId } } },
+          select: { title: true, slotId: true, returnedDamagedAt: true, stock: true },
+        })
+      : null;
+    const damaged = !!back && (!!back.returnedDamagedAt || (back.stock !== null && (await prisma.orderEvent.count({ where: { orderId: refund.orderId, event: 'ITEM_RETURNED' } })) > 0));
+    if (back && damaged) {
+      await notify({ userId: refund.sellerId, kind: 'REFUND_DECIDED',
+        title: 'A returned item was reported damaged',
+        body: `"${back.title}" came back${back.slotId ? ` to locker ${back.slotId}` : ''} and the refund was approved, so it is off sale. `
+          + 'Replace it (open the locker at the kiosk with your seller code) and make the listing live again, collect it at the kiosk, '
+          + 'or remove the listing from My listings.',
+        href: '/listings' });
+    }
     await notify({ userId: refund.sellerId, kind: 'REFUND_DECIDED',
       title: approved ? 'A refund on your sale was approved' : 'A refund on your sale was denied: the sale stands',
       body: approved

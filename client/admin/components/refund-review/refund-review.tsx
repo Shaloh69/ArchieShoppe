@@ -174,7 +174,8 @@ function DecisionPanel({ r, onDecided }: { r: RefundReview; onDecided: () => Pro
       >
         <p>
           {r.buyer.fullName}&rsquo;s wallet gets {new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(back)} back and
-          the item goes back on sale in locker {r.order.slotId}.{keeps > 0 ? " The seller keeps their 25% share." : ""}
+          the item stays off sale in locker {r.order.slotId}, reported damaged: the seller is told to replace it, collect it or remove
+          the listing.{keeps > 0 ? " The seller keeps their 25% share." : ""}
         </p>
       </ConfirmDialog>
 

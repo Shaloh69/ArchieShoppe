@@ -75,7 +75,8 @@ test('a returned item: real photos, the amounts and history from the API; Approv
   expect((await db().refund.findUniqueOrThrow({ where: { id: refund.id } })).status).toBe('APPROVED');
   expect(await world.balance(buyer)).toBeCloseTo(before + Number(order.amount), 2);
   expect(await db().walletTransaction.count({ where: { referenceId: refund.id, type: 'REFUND' } })).toBe(1);
-  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('ACTIVE');
+  // Owner 2026-12-01: the returned item is reported damaged: off sale (DRAFT) in its locker, not back on sale.
+  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('DRAFT');
 
   await page.reload();
   await expect(page.locator('[data-decided]')).toHaveAttribute('data-decided', 'APPROVED');

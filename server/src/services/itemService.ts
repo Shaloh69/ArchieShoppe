@@ -431,7 +431,15 @@ async function createInMyLocker(sellerId: string, data: z.infer<typeof createIte
  */
 export async function verifySellerCode(code: string) {
   const item = await prisma.item.findFirst({
-    where: { sellerCode: code, OR: [{ status: 'ACTIVE' }, { awaitingCollectionSince: { not: null }, slotId: { not: null } }] },
+    // Owner 2026-12-01: a returned item reported damaged (off sale, still in its locker) opens too, to replace it or take it out.
+    where: {
+      sellerCode: code,
+      OR: [
+        { status: 'ACTIVE' },
+        { awaitingCollectionSince: { not: null }, slotId: { not: null } },
+        { status: 'DRAFT', returnedDamagedAt: { not: null }, slotId: { not: null } },
+      ],
+    },
     include: {
       seller: { select: { id: true, fullName: true, deactivatedAt: true } },
       slot: { select: { slotId: true, status: true } },
@@ -469,7 +477,8 @@ export async function activateItem(itemId: string, actorId: string, isAdmin = fa
   if (item.status !== 'DRAFT')
     throw Object.assign(new Error('Only DRAFT items can be activated'), { status: 400 });
 
-  const updated = await prisma.item.update({ where: { id: itemId }, data: { status: 'ACTIVE', activatedAt: new Date() } });
+  // Owner 2026-12-01: making a returned (damaged) listing live again means the seller replaced it; the mark is cleared.
+  const updated = await prisma.item.update({ where: { id: itemId }, data: { status: 'ACTIVE', activatedAt: new Date(), returnedDamagedAt: null } });
   broadcastToAdmins({ type: 'ITEM_UPDATE', itemId, status: 'ACTIVE' });
   return updated;
 }
@@ -485,7 +494,9 @@ export async function removeItem(itemId: string, actorId: string, isAdmin: boole
   const updated = await prisma.$transaction(async (tx) => {
     // Phase 5E E11.22: a listing that was dropped off keeps its locker, awaiting collection (the item is still inside; the seller's
     // code opens it to take it back), so the locker is never offered to another seller with it inside. Otherwise it leaves, as before.
-    const inside = !!item.slotId && item.status === 'ACTIVE' && (await droppedOff(tx, itemId));
+    // 2026-12-01: a returned item reported damaged is inside by definition (the buyer put it back at the kiosk), drop-off record
+    // or not.
+    const inside = !!item.slotId && (!!item.returnedDamagedAt || (item.status === 'ACTIVE' && (await droppedOff(tx, itemId))));
     const removed = await tx.item.update({
       where: { id: itemId },
       data: inside ? { status: 'REMOVED', awaitingCollectionSince: new Date() } : { status: 'REMOVED', slotId: null },

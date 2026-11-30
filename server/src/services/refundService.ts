@@ -152,14 +152,21 @@ export async function processRefund(
         where: { id: refund.orderId },
         data: { status: (refund.policy === 'FULL' ? 'REFUNDED' : 'PARTIAL_REFUND') as OrderStatus },
       });
-      // Back on sale only when the item is really back in its locker (2026-11-11): approved before the return, the item put a
-      // listing on sale that the buyer still held. Phase 5E E5: a stocked listing gets the order's units back.
+      // Owner 2026-12-01 (docs/decisions/auto-renew-timed-ban-returned-items.md): an approved refund means the item came back
+      // reported damaged, so it is NOT put back on sale (until then it went straight back to ACTIVE). A single unit goes off sale
+      // (DRAFT) in its locker, marked returnedDamagedAt, until the seller replaces it and makes it live, or removes the listing and
+      // collects it; the seller is told (routes/refunds.ts). A stocked listing does not get the returned unit back into its stock.
       const stocked = refund.order.item.stock !== null && refund.order.item.stock !== undefined;
       if (returned) {
-        await tx.item.update({
-          where: { id: refund.order.itemId },
-          data: { status: 'ACTIVE', ...(stocked ? { stock: { increment: refund.order.quantity ?? 1 } } : {}) },
-        });
+        // A stocked listing goes off sale the same way when the damaged unit was its last one and no other order is open (it
+        // used to get the unit back and stay on sale); with units left it stays on sale and only the seller is told.
+        const lastOfStock =
+          stocked &&
+          (refund.order.item.stock ?? 0) === 0 &&
+          (await tx.order.count({ where: { itemId: refund.order.itemId, id: { not: refund.orderId }, status: { in: ['HELD', 'REFUND_REQUESTED'] } } })) === 0;
+        if (!stocked || lastOfStock) {
+          await tx.item.update({ where: { id: refund.order.itemId }, data: { status: 'DRAFT', returnedDamagedAt: new Date() } });
+        }
       } else if (!stocked) {
         await tx.item.update({
           where: { id: refund.order.itemId },

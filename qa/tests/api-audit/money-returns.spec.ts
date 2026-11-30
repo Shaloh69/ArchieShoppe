@@ -49,7 +49,8 @@ test('a FULL refund returns exactly what the buyer paid, logged in the ledger, t
   expect((await db().order.findUniqueOrThrow({ where: { id: order.id } })).status).toBe('REFUNDED');
   const events = (await db().orderEvent.findMany({ where: { orderId: order.id } })).map((e: any) => e.event);
   expect(events, 'the order timeline records the refund decision').toEqual(expect.arrayContaining([expect.stringMatching(/REFUND/)]));
-  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).status).toBe('ACTIVE'); // back in its locker, on sale
+  // Owner 2026-12-01: back in its locker but reported damaged, so off sale (DRAFT) until the seller deals with it.
+  expect(await db().item.findUniqueOrThrow({ where: { id: item.id } })).toMatchObject({ status: 'DRAFT', returnedDamagedAt: expect.any(Date) });
   expect(await books(api, admin)).toBeCloseTo(booksBefore, 2);
 });
 

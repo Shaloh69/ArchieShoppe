@@ -1,6 +1,7 @@
 import cron from 'node-cron';
 import { expireLegacyListings, sendRentalReminders } from '../services/collectionService';
-import { expireOverdue, releaseStrandedSlots } from '../services/subscriptionService';
+import { autoRenewDue, expireOverdue, lowBalanceNotices, releaseStrandedSlots } from '../services/subscriptionService';
+import { liftExpiredBans } from '../services/accountStatusService';
 import { expireRecordings } from '../services/openingService';
 import { runSystemPenalties } from '../services/systemPenaltyService';
 
@@ -11,6 +12,15 @@ import { runSystemPenalties } from '../services/systemPenaltyService';
  */
 export function startSubscriptionExpiryCron(): void {
   cron.schedule('0 * * * *', async () => {
+    // Owner 2026-12-01: automatic renewals first (a renewed rental is no longer overdue), and a day ahead a "top up" notice to a
+    // seller whose wallet is short of the next renewal.
+    try {
+      const told = await lowBalanceNotices();
+      const { renewed, failed } = await autoRenewDue();
+      if (renewed.length || failed.length || told) console.log(`[cron] Auto-renew: ${renewed.length} renewed, ${failed.length} could not, ${told} low-balance notice(s)`);
+    } catch (err) {
+      console.error('[cron] auto-renew error:', err);
+    }
     // Phase 5E E2: locker subscriptions past their end (docs/decisions/locker-subscriptions.md); the item sweep below stays for
     // any listing without a subscription.
     try {
@@ -48,6 +58,16 @@ export function startSubscriptionExpiryCron(): void {
       }
     } catch (err) {
       console.error('[cron] system penalties error:', err);
+    }
+  });
+
+  // Owner 2026-12-01: temporary deactivations end by themselves (also lifted at the user's next request or sign-in).
+  cron.schedule('*/5 * * * *', async () => {
+    try {
+      const lifted = await liftExpiredBans();
+      if (lifted.length) console.log(`[cron] Reactivated ${lifted.length} account(s) whose temporary deactivation ended`);
+    } catch (err) {
+      console.error('[cron] ban expiry error:', err);
     }
   });
 

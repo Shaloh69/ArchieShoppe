@@ -6,6 +6,7 @@ import { broadcastToAdmins } from '../ws/broadcaster';
 import { debitWalletInTx } from './walletService';
 import { assertNotOnHold } from './penaltyService';
 import { droppedOff, endListingRental, notifyAwaiting } from './collectionService';
+import { notify } from './notificationService';
 
 /**
  * Locker subscriptions (Phase 5E E2, docs/decisions/locker-subscriptions.md): a locker rented by a user for a plan's duration,
@@ -16,7 +17,8 @@ import { droppedOff, endListingRental, notifyAwaiting } from './collectionServic
 const DAY = 86_400_000;
 const err = (status: number, message: string) => Object.assign(new Error(message), { status });
 
-export const rentSchema = z.object({ planId: z.string().min(1) });
+// autoRenew (additive, owner 2026-12-01): omitted = true, a new rental renews itself from the wallet.
+export const rentSchema = z.object({ planId: z.string().min(1), autoRenew: z.boolean().optional() });
 export const extendSchema = z.object({ days: z.number().int().min(1).max(365) });
 
 const withLocker = {
@@ -60,7 +62,7 @@ async function freeSlot(exclude: string[] = []) {
  * subscription is part of a bigger write, e.g. an old-style listing). Retries the next locker when another request took this one
  * between the lookup and the insert (the unique activeSlotId), its debit rolled back with it.
  */
-export async function rentLocker(userId: string, planId: string) {
+export async function rentLocker(userId: string, planId: string, autoRenew = true) {
   // Phase 5E E3 (+ 2026-11-15: an unpaid penalty or an unverified ID too): an account on hold cannot rent a locker.
   await assertNotOnHold(userId);
   const plan = await prisma.lockerSubscriptionPlan.findUnique({ where: { id: planId } });
@@ -84,11 +86,13 @@ export async function rentLocker(userId: string, planId: string) {
             endsAt: new Date(now.getTime() + plan.durationDays * DAY),
             status: 'ACTIVE',
             activeSlotId: slot.slotId,
+            // Owner 2026-12-01: a new rental renews itself from the wallet unless the seller says otherwise.
+            autoRenew,
           },
           include: withLocker,
         });
       });
-      await createAuditLog('LOCKER', userId, slot.slotId, 'SUBSCRIPTION_STARTED', { subscriptionId: sub.id, plan: plan.planKey });
+      await createAuditLog('LOCKER', userId, slot.slotId, 'SUBSCRIPTION_STARTED', { subscriptionId: sub.id, plan: plan.planKey, autoRenew });
       broadcastToAdmins({ type: 'SUBSCRIPTION_UPDATE', subscriptionId: sub.id, status: 'ACTIVE' });
       return shape(sub);
     } catch (e) {
@@ -159,6 +163,125 @@ export async function renew(id: string, userId: string) {
     if (lostRace(e)) throw err(409, 'Someone else rents this locker now');
     throw e;
   }
+}
+
+const peso = (n: number) => `₱${n.toFixed(2)}`;
+const at = (d: Date) => d.toLocaleString('en-PH', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit', timeZone: 'Asia/Manila' });
+
+/** Sends `title`/`body` once per period (the endsAt it was sent for is kept in lowBalanceNoticeFor). */
+async function noticeOncePerPeriod(sub: { id: string; userId: string; endsAt: Date }, title: string, body: string, href: string) {
+  const first = await prisma.lockerSubscription.updateMany({
+    where: { id: sub.id, OR: [{ lowBalanceNoticeFor: null }, { lowBalanceNoticeFor: { not: sub.endsAt } }] },
+    data: { lowBalanceNoticeFor: sub.endsAt },
+  });
+  if (!first.count) return false;
+  await notify({ userId: sub.userId, kind: 'RENTAL_ENDING', title, body, href });
+  return true;
+}
+
+/**
+ * Owner 2026-12-01: turn automatic renewal on or off. Off ("cancel the subscription"): no further charges; the locker stays the
+ * seller's until the end of the period already paid, then expires as usual. On: the next renewal is charged at endsAt.
+ */
+export async function setAutoRenew(id: string, userId: string, on: unknown) {
+  if (typeof on !== 'boolean') throw err(400, 'autoRenew (boolean) is required');
+  const sub = await owned(id, userId);
+  if (sub.status !== 'ACTIVE') throw err(409, 'Only an active rental can renew automatically');
+  if (on) await assertNotOnHold(userId);
+  await prisma.lockerSubscription.update({ where: { id }, data: { autoRenew: on, ...(on ? {} : { lowBalanceNoticeFor: null }) } });
+  await createAuditLog('LOCKER', userId, sub.slotId, on ? 'AUTO_RENEW_ON' : 'AUTO_RENEW_OFF', { subscriptionId: id, endsAt: sub.endsAt });
+  return shape(await prisma.lockerSubscription.findUniqueOrThrow({ where: { id }, include: withLocker }));
+}
+
+/**
+ * Owner 2026-12-01, automatic renewal (hourly cron, before expiry): every ACTIVE rental with autoRenew whose period ends within
+ * the hour is charged its plan price from the wallet and extended by one period from its current end (no gap, no overlap). Never
+ * charged: an account on hold, owing a penalty or not verified (the good-standing rule), or a wallet short of the price; those
+ * are told why (once per period) and the rental expires at its end as before. A conditional claim on (id, endsAt) makes it once
+ * per period, even against a manual renewal at the same moment. Returns the ids renewed and the ids that could not be.
+ */
+export async function autoRenewDue(now = new Date()) {
+  const due = await prisma.lockerSubscription.findMany({
+    where: { status: 'ACTIVE', autoRenew: true, endsAt: { lte: new Date(now.getTime() + 60 * 60 * 1000) } },
+    include: { plan: true, user: { select: { walletBalance: true } } },
+  });
+  const renewed: string[] = [];
+  const failed: string[] = [];
+  for (const sub of due) {
+    const price = sub.plan.price.toNumber();
+    try {
+      await assertNotOnHold(sub.userId);
+    } catch (e) {
+      failed.push(sub.id);
+      await noticeOncePerPeriod(sub, 'Your locker did not renew', `Locker ${sub.slotId} was not renewed: ${(e as Error).message} It ends ${at(sub.endsAt)}.`, '/lockers');
+      continue;
+    }
+    const balance = sub.user.walletBalance.toNumber();
+    if (balance < price) {
+      failed.push(sub.id);
+      await noticeOncePerPeriod(
+        sub,
+        'Top up to keep your locker',
+        `Locker ${sub.slotId} renews for ${peso(price)} but your wallet has ${peso(balance)}. Top up before ${at(sub.endsAt)} or the rental ends.`,
+        '/wallet',
+      );
+      continue;
+    }
+    const endsAt = new Date(sub.endsAt.getTime() + sub.plan.durationDays * DAY);
+    try {
+      await prisma.$transaction(async (tx) => {
+        const claimed = await tx.lockerSubscription.updateMany({
+          where: { id: sub.id, status: 'ACTIVE', autoRenew: true, endsAt: sub.endsAt },
+          data: { endsAt, lowBalanceNoticeFor: null },
+        });
+        if (claimed.count === 0) throw err(409, 'already renewed');
+        await debitWalletInTx(tx, sub.userId, price, 'SLOT_RENTAL', sub.id, `Locker auto-renewal: ${sub.plan.name}, locker ${sub.slotId}`);
+        await setEnd(tx, sub.id, endsAt);
+      });
+    } catch (e) {
+      if ((e as { status?: number }).status === 409) continue;
+      // The wallet changed between the check and the debit (the debit rolled back with the claim).
+      failed.push(sub.id);
+      await noticeOncePerPeriod(sub, 'Top up to keep your locker', `Locker ${sub.slotId} could not renew for ${peso(price)}: ${(e as Error).message}. It ends ${at(sub.endsAt)}.`, '/wallet');
+      continue;
+    }
+    renewed.push(sub.id);
+    await createAuditLog('LOCKER', 'SYSTEM', sub.slotId, 'SUBSCRIPTION_AUTO_RENEWED', { subscriptionId: sub.id, endsAt, price });
+    broadcastToAdmins({ type: 'SUBSCRIPTION_UPDATE', subscriptionId: sub.id, status: 'ACTIVE' });
+    await notify({
+      userId: sub.userId,
+      kind: 'RENTAL_ENDING',
+      title: 'Your locker renewed',
+      body: `Locker ${sub.slotId} renewed for ${peso(price)} from your wallet, until ${at(endsAt)}. Turn off automatic renewal in My lockers to stop.`,
+      href: '/lockers',
+    });
+  }
+  return { renewed, failed };
+}
+
+/**
+ * Owner 2026-12-01: a day before an automatic renewal, a seller whose wallet is short of the plan price is told to top up (once
+ * per period). Hourly cron.
+ */
+export async function lowBalanceNotices(now = new Date()) {
+  const soon = await prisma.lockerSubscription.findMany({
+    where: { status: 'ACTIVE', autoRenew: true, endsAt: { gt: now, lte: new Date(now.getTime() + DAY) } },
+    include: { plan: true, user: { select: { walletBalance: true } } },
+  });
+  let sent = 0;
+  for (const sub of soon) {
+    const price = sub.plan.price.toNumber();
+    const balance = sub.user.walletBalance.toNumber();
+    if (balance >= price) continue;
+    const told = await noticeOncePerPeriod(
+      sub,
+      'Top up to keep your locker',
+      `Locker ${sub.slotId} renews ${at(sub.endsAt)} for ${peso(price)}, but your wallet has ${peso(balance)}. Top up before then or the rental ends.`,
+      '/wallet',
+    );
+    if (told) sent++;
+  }
+  return sent;
 }
 
 /** Ends it early, no refund. Refused while the locker holds a listing on sale, waiting for approval or with an open order. */

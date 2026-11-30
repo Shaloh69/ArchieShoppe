@@ -107,18 +107,15 @@ test('settlement per order (seller paid price x quantity), SOLD only when all se
   expect(Number(payoutA.amount)).toBeCloseTo(300, 2);
   expect((await itemRow(item.id)).status).toBe('PENDING');
 
-  // The other is refunded: the buyer returns the unit at the kiosk, then the approval puts it back on sale. (Since 2026-11-11
-  // a refund approved before the return leaves the count alone: the unit is still with the buyer. money-returns.spec.ts.)
+  // The other is refunded: the buyer returns the unit at the kiosk and the refund is approved. Owner 2026-12-01: an approved
+  // refund's unit came back damaged, so it is NOT put back into stock; it was the last one and nothing else is open, so the
+  // listing goes off sale (DRAFT) marked returned-damaged for the seller to replace, collect or remove.
   const refund = await world.requestRefund(buyer, ob.id);
   const code = (await db().order.findUniqueOrThrow({ where: { id: ob.id } })).personalCode;
   expect((await api.post('/api/orders/kiosk-return', { data: { code } })).status()).toBe(200);
   expect((await api.post(`/api/refunds/${refund.id}/process`, { headers: admin, data: { approved: true } })).status()).toBe(200);
-  expect(await itemRow(item.id)).toMatchObject({ stock: 1, status: 'ACTIVE' });
-
-  // Buy the last one and settle: now SOLD.
-  const oc = (await (await api.post('/api/orders', { headers: buyer.headers, data: { itemId: item.id } })).json()).order;
-  expect((await api.post(`/api/orders/${oc.id}/complete`, { headers: admin })).status()).toBe(200);
-  expect(await itemRow(item.id)).toMatchObject({ stock: 0, status: 'SOLD' });
-  const payoutC = await db().walletTransaction.findFirstOrThrow({ where: { referenceId: oc.id, type: 'SELLER_PAYOUT' } });
-  expect(Number(payoutC.amount)).toBeCloseTo(100, 2);
+  expect(await itemRow(item.id)).toMatchObject({ stock: 0, status: 'DRAFT' });
+  expect((await db().item.findUniqueOrThrow({ where: { id: item.id } })).returnedDamagedAt).not.toBeNull();
+  // Nothing is paid out for the refunded unit.
+  expect(await db().walletTransaction.count({ where: { referenceId: ob.id, type: 'SELLER_PAYOUT' } })).toBe(0);
 });

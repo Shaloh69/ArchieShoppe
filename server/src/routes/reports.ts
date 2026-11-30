@@ -149,11 +149,36 @@ router.get('/audit-logs', authenticate, adminOnly, async (req: AuthRequest, res:
 });
 
 router.get('/daily', authenticate, adminOnly, async (req: AuthRequest, res: Response) => {
-  const days = Math.min(Number(req.query.days) || 30, 90);
-  const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  let days = Math.min(Number(req.query.days) || 30, 90);
+  let since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+  let until: Date | undefined;
+  // Owner 2026-12-01 (additive): an exact period, ?from=&to= (ISO date-times, from before to, at most 366 days). A period of two
+  // days or less is bucketed by hour (rows keep `date`, as "YYYY-MM-DDTHH:00"), longer ones by day as before. Without them the
+  // original ?days= behaviour is unchanged.
+  let hourly = false;
+  if (req.query.from !== undefined || req.query.to !== undefined) {
+    const from = new Date(String(req.query.from ?? ''));
+    const to = new Date(String(req.query.to ?? ''));
+    if (Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      res.status(400).json({ message: 'from and to must both be valid date-times' });
+      return;
+    }
+    if (from >= to) {
+      res.status(400).json({ message: 'from must be before to' });
+      return;
+    }
+    if (to.getTime() - from.getTime() > 366 * 24 * 60 * 60 * 1000) {
+      res.status(400).json({ message: 'The period can be at most 366 days' });
+      return;
+    }
+    since = from;
+    until = to;
+    days = Math.ceil((to.getTime() - from.getTime()) / (24 * 60 * 60 * 1000));
+    hourly = to.getTime() - from.getTime() <= 2 * 24 * 60 * 60 * 1000;
+  }
 
   const txns = await prisma.walletTransaction.findMany({
-    where: { createdAt: { gte: since } },
+    where: { createdAt: { gte: since, ...(until ? { lte: until } : {}) } },
     select: { type: true, amount: true, createdAt: true },
     orderBy: { createdAt: 'asc' },
   });
@@ -187,7 +212,7 @@ router.get('/daily', authenticate, adminOnly, async (req: AuthRequest, res: Resp
   const byDay: Record<string, DayBucket> = {};
 
   for (const t of txns) {
-    const day = t.createdAt.toISOString().slice(0, 10);
+    const day = hourly ? `${t.createdAt.toISOString().slice(0, 13)}:00` : t.createdAt.toISOString().slice(0, 10);
     if (!byDay[day]) byDay[day] = empty();
     const amt = t.amount.toNumber();
     switch (t.type) {
@@ -219,7 +244,7 @@ router.get('/daily', authenticate, adminOnly, async (req: AuthRequest, res: Resp
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([date, data]) => ({ date, ...data }));
 
-  res.json({ rows, days });
+  res.json({ rows, days, ...(until ? { from: since.toISOString(), to: until.toISOString(), bucket: hourly ? 'hour' : 'day' } : {}) });
 });
 
 export default router;

@@ -152,6 +152,8 @@ model User {
   // account_status_changes.
   deactivatedAt           DateTime?
   deactivationReason      String?               @db.VarChar(500)
+  // Owner 2026-12-01: a temporary deactivation (ban) ends by itself at this time; NULL = until an admin reactivates it.
+  deactivatedUntil        DateTime?
   deactivatedBy           String?
   // Set when an admin deleted the account (owner 2026-11-10): the person is erased, the money rows stay as "Deleted user".
   deletedAt               DateTime?
@@ -301,6 +303,9 @@ model Item {
   // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): its rental ended with the item still in the locker; the locker
   // stays reserved for the seller to collect. Null = not waiting for collection.
   awaitingCollectionSince DateTime?
+  // Owner 2026-12-01: a refund was approved and the item came back reported damaged: off sale until the seller replaces it,
+  // collects it or removes the listing. Cleared when the listing goes live again.
+  returnedDamagedAt       DateTime?
   // Phase 5E E11.21: when an admin approved (activated) the listing. NO_DROP_OFF counts 48 h from here; null = approved before this
   // column existed, which are never penalised for it.
   activatedAt             DateTime?
@@ -401,9 +406,9 @@ model Refund {
   evidence             RefundEvidence[]
   // Phase 5E E11.23 (docs/decisions/disputes-and-seller-answers.md): the seller's answer, once, within 48 h of the request.
   // ACCEPT or CONTEST; the admin still decides (money moves only by admin action).
-  sellerResponse    String?  @db.VarChar(10)
-  sellerNote        String?  @db.VarChar(500)
-  sellerRespondedAt DateTime?
+  sellerResponse       String?           @db.VarChar(10)
+  sellerNote           String?           @db.VarChar(500)
+  sellerRespondedAt    DateTime?
 
   @@index([buyerId])
   @@index([status])
@@ -538,19 +543,19 @@ model Wishlist {
 }
 
 model Review {
-  id         String   @id @default(cuid())
-  orderId    String   @unique
-  order      Order    @relation(fields: [orderId], references: [id])
-  reviewerId String
-  reviewer   User     @relation("ReviewsGiven", fields: [reviewerId], references: [id])
-  sellerId   String
-  seller     User     @relation("ReviewsReceived", fields: [sellerId], references: [id])
-  rating     Int
-  comment    String?  @db.Text
+  id              String    @id @default(cuid())
+  orderId         String    @unique
+  order           Order     @relation(fields: [orderId], references: [id])
+  reviewerId      String
+  reviewer        User      @relation("ReviewsGiven", fields: [reviewerId], references: [id])
+  sellerId        String
+  seller          User      @relation("ReviewsReceived", fields: [sellerId], references: [id])
+  rating          Int
+  comment         String?   @db.Text
   // Phase 5E E11.25: the reviewed seller's one reply.
   sellerReply     String?   @db.VarChar(500)
   sellerRepliedAt DateTime?
-  createdAt  DateTime @default(now())
+  createdAt       DateTime  @default(now())
 
   @@index([sellerId])
   @@index([reviewerId])
@@ -613,23 +618,28 @@ enum LockerSubscriptionStatus {
 }
 
 model LockerSubscription {
-  id               String                   @id @default(cuid())
-  userId           String
-  user             User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  slotId           String
-  slot             LockerSlot               @relation(fields: [slotId], references: [slotId])
-  planId           String
-  plan             LockerSubscriptionPlan   @relation(fields: [planId], references: [id])
-  startsAt         DateTime
-  endsAt           DateTime
-  status           LockerSubscriptionStatus @default(ACTIVE)
-  endedAt          DateTime?
-  activeSlotId     String?                  @unique
+  id                  String                   @id @default(cuid())
+  userId              String
+  user                User                     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slotId              String
+  slot                LockerSlot               @relation(fields: [slotId], references: [slotId])
+  planId              String
+  plan                LockerSubscriptionPlan   @relation(fields: [planId], references: [id])
+  startsAt            DateTime
+  endsAt              DateTime
+  status              LockerSubscriptionStatus @default(ACTIVE)
+  endedAt             DateTime?
+  activeSlotId        String?                  @unique
   // Rented in the same request as this listing (the old one-step flow): removing that listing ends the rental, as removing a
   // listing always freed its locker. NULL for a locker rented on its own or reused for another listing.
-  rentedWithItemId String?
-  createdAt        DateTime                 @default(now())
-  updatedAt        DateTime                 @updatedAt
+  rentedWithItemId    String?
+  // Owner 2026-12-01: renew automatically from the wallet at the end of each period (new rentals start with it on; the seller
+  // can turn it off and keeps the locker until the paid period ends). lowBalanceNoticeFor = the endsAt a "top up" notice was
+  // already sent for, so it is sent once per period.
+  autoRenew           Boolean                  @default(false)
+  lowBalanceNoticeFor DateTime?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
 
   items Item[]
 
@@ -658,31 +668,31 @@ enum PenaltyStatus {
 }
 
 model Penalty {
-  id         String        @id @default(cuid())
-  userId     String
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  kind       PenaltyKind
-  amount     Decimal       @db.Decimal(10, 2)
-  status     PenaltyStatus @default(OPEN)
-  reason     String        @db.Text
-  orderId    String?
-  itemId     String?
-  openingId  String?
-  issuedById String?
-  dueAt      DateTime?
-  paidAt     DateTime?
-  paidVia    String?
-  waivedById String?
-  waivedAt   DateTime?
-  waiveNote  String?       @db.Text
+  id               String        @id @default(cuid())
+  userId           String
+  user             User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind             PenaltyKind
+  amount           Decimal       @db.Decimal(10, 2)
+  status           PenaltyStatus @default(OPEN)
+  reason           String        @db.Text
+  orderId          String?
+  itemId           String?
+  openingId        String?
+  issuedById       String?
+  dueAt            DateTime?
+  paidAt           DateTime?
+  paidVia          String?
+  waivedById       String?
+  waivedAt         DateTime?
+  waiveNote        String?       @db.Text
   // Phase 5E E11.17 (docs/decisions/disputes-and-seller-answers.md): the charged person's one dispute, and the admin's answer.
-  disputeText      String?   @db.VarChar(500)
+  disputeText      String?       @db.VarChar(500)
   disputedAt       DateTime?
-  disputeDecision  String?   @db.VarChar(10)
-  disputeNote      String?   @db.VarChar(500)
+  disputeDecision  String?       @db.VarChar(10)
+  disputeNote      String?       @db.VarChar(500)
   disputeDecidedAt DateTime?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
   @@index([userId, status])
   @@index([status])

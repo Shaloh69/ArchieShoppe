@@ -35,6 +35,15 @@ router.post('/admin/expire-overdue', authenticate, adminOnly, async (_req: AuthR
   res.json({ ...expired, awaitingItemIds: [...expired.awaitingItemIds, ...legacy.awaitingItemIds], releasedItemIds, legacy, penalties });
 });
 
+// Owner 2026-12-01 (additive): run the automatic renewals and the low-balance notices now, as the hourly cron does before expiry.
+// Separate from expire-overdue on purpose: that endpoint's callers expect an overdue rental to expire, and a rental renewed
+// here is no longer overdue.
+router.post('/admin/run-renewals', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
+  const lowBalance = await subs.lowBalanceNotices();
+  const { renewed, failed } = await subs.autoRenewDue();
+  res.json({ renewed, failed, lowBalance });
+});
+
 // Phase 5E E11.22 (docs/decisions/pickup-clock-and-collection.md): listings waiting to be collected after their rental ended, and
 // the admin's "clear to the counter" once the seller's COLLECT_DAYS are up (an opening with a reason).
 router.get('/admin/awaiting-collection', authenticate, adminOnly, async (_req: AuthRequest, res: Response) => {
@@ -73,11 +82,17 @@ router.post('/', authenticate, async (req: AuthRequest, res: Response) => {
     res.status(400).json({ message: 'planId is required' });
     return;
   }
-  res.status(201).json({ subscription: await subs.rentLocker(req.user!.userId, parsed.data.planId) });
+  res.status(201).json({ subscription: await subs.rentLocker(req.user!.userId, parsed.data.planId, parsed.data.autoRenew ?? true) });
 });
 
 router.post('/:id/renew', authenticate, async (req: AuthRequest, res: Response) => {
   res.json({ subscription: await subs.renew(req.params.id, req.user!.userId) });
+});
+
+// Owner 2026-12-01 (additive): turn automatic renewal on or off ({ autoRenew: boolean }). Off keeps the locker to the end of the
+// period already paid.
+router.patch('/:id/auto-renew', authenticate, async (req: AuthRequest, res: Response) => {
+  res.json({ subscription: await subs.setAutoRenew(req.params.id, req.user!.userId, (req.body ?? {}).autoRenew) });
 });
 
 router.post('/:id/end', authenticate, async (req: AuthRequest, res: Response) => {

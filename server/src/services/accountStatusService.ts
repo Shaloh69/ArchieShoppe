@@ -23,9 +23,48 @@ const err = (status: number, message: string, code?: string) => Object.assign(ne
 
 export const deactivatedError = () => err(403, DEACTIVATED_MESSAGE, DEACTIVATED_CODE);
 
+/**
+ * Owner 2026-12-01 ("temporarily deactivate or ban a user account for a specified duration ... automatically reactivate the
+ * account once the selected deactivation period expires"): the lengths an admin may pick, in hours. Absent = until an admin
+ * reactivates it (the original behaviour).
+ */
+export const BAN_HOURS = [24, 24 * 7, 24 * 30, 24 * 365] as const;
+
+/**
+ * Lifts temporary deactivations whose time is up: the same change as an admin's reactivation (fields cleared, a REACTIVATE row
+ * in the account's history), recorded as by the admin who set it. Conditional per row, so two callers lift it once. Runs every
+ * five minutes (cron) and for one account whenever it is checked (isDeactivated, login, refresh), so a user whose ban ended is
+ * never refused while waiting for the sweep. Returns the ids lifted.
+ */
+export async function liftExpiredBans(now = new Date(), onlyUserId?: string) {
+  const due = await prisma.user.findMany({
+    where: { deactivatedAt: { not: null }, deactivatedUntil: { not: null, lte: now }, deletedAt: null, ...(onlyUserId ? { id: onlyUserId } : {}) },
+    select: { id: true, deactivatedBy: true, deactivatedUntil: true },
+  });
+  const lifted: string[] = [];
+  for (const u of due) {
+    const ok = await prisma.$transaction(async (tx) => {
+      const done = await tx.user.updateMany({
+        where: { id: u.id, deactivatedAt: { not: null }, deactivatedUntil: { not: null, lte: now } },
+        data: { deactivatedAt: null, deactivationReason: null, deactivatedBy: null, deactivatedUntil: null },
+      });
+      if (done.count === 0) return false;
+      const reason = 'The temporary deactivation ended; the account was reactivated automatically.';
+      if (u.deactivatedBy) await tx.accountStatusChange.create({ data: { userId: u.id, action: 'REACTIVATE', reason, adminId: u.deactivatedBy } });
+      await createAuditLog('ADMIN', 'SYSTEM', `user:${u.id}`, 'ACCOUNT_REACTIVATED_AUTOMATICALLY', { until: u.deactivatedUntil });
+      return true;
+    });
+    if (ok) lifted.push(u.id);
+  }
+  return lifted;
+}
+
 export async function isDeactivated(userId: string): Promise<boolean> {
-  const u = await prisma.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true } });
-  return !!u?.deactivatedAt;
+  const u = await prisma.user.findUnique({ where: { id: userId }, select: { deactivatedAt: true, deactivatedUntil: true } });
+  if (!u?.deactivatedAt) return false;
+  // A temporary deactivation whose time is up is lifted here, not refused until the next sweep.
+  if (u.deactivatedUntil && u.deactivatedUntil <= new Date()) return !(await liftExpiredBans(new Date(), userId)).length;
+  return true;
 }
 
 export async function assertActive(userId: string) {
@@ -38,8 +77,15 @@ function cleanReason(reason: unknown) {
   return r;
 }
 
-export async function deactivate(userId: string, adminId: string, rawReason: unknown) {
+export async function deactivate(userId: string, adminId: string, rawReason: unknown, rawHours?: unknown) {
   const reason = cleanReason(rawReason);
+  // Owner 2026-12-01: optional length; anything other than the listed lengths is refused rather than guessed.
+  let until: Date | null = null;
+  if (rawHours !== undefined && rawHours !== null && rawHours !== '') {
+    const hours = Number(rawHours);
+    if (!BAN_HOURS.includes(hours as (typeof BAN_HOURS)[number])) throw err(400, 'durationHours must be one of 24, 168, 720 or 8760');
+    until = new Date(Date.now() + hours * 60 * 60 * 1000);
+  }
   if (userId === adminId) throw err(409, 'You cannot deactivate your own account');
   const user = await prisma.user.findUnique({ where: { id: userId }, select: { id: true, role: true, deactivatedAt: true } });
   if (!user) throw err(404, 'User not found');
@@ -53,14 +99,14 @@ export async function deactivate(userId: string, adminId: string, rawReason: unk
     // Conditional: two admins deactivating at once write one change.
     const done = await tx.user.updateMany({
       where: { id: userId, deactivatedAt: null },
-      data: { deactivatedAt: new Date(), deactivationReason: reason, deactivatedBy: adminId },
+      data: { deactivatedAt: new Date(), deactivationReason: reason, deactivatedBy: adminId, deactivatedUntil: until },
     });
     if (done.count === 0) throw err(409, 'This account is already deactivated');
     const change = await tx.accountStatusChange.create({ data: { userId, action: 'DEACTIVATE', reason, adminId } });
     // Signed out everywhere: no refresh token survives (its access tokens are refused by authenticate).
     await tx.refreshToken.deleteMany({ where: { userId } });
-    await createAuditLog('ADMIN', adminId, `user:${userId}`, 'ACCOUNT_DEACTIVATED', { reason, changeId: change.id });
-    return change;
+    await createAuditLog('ADMIN', adminId, `user:${userId}`, 'ACCOUNT_DEACTIVATED', { reason, changeId: change.id, until });
+    return { ...change, until };
   });
 }
 
@@ -72,7 +118,7 @@ export async function reactivate(userId: string, adminId: string, rawReason: unk
   return prisma.$transaction(async (tx) => {
     const done = await tx.user.updateMany({
       where: { id: userId, deactivatedAt: { not: null } },
-      data: { deactivatedAt: null, deactivationReason: null, deactivatedBy: null },
+      data: { deactivatedAt: null, deactivationReason: null, deactivatedBy: null, deactivatedUntil: null },
     });
     if (done.count === 0) throw err(409, 'This account is not deactivated');
     const change = await tx.accountStatusChange.create({ data: { userId, action: 'REACTIVATE', reason, adminId } });
