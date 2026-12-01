@@ -1,6 +1,6 @@
 # Gate: pages/admin-penalties
 
-2026-11-13T17:09:37.230Z, at d5df58d4 + uncommitted changes. Verdict: **FAIL**
+2026-11-18T06:07:50.057Z, at 59082d8c + uncommitted changes. Verdict: **FAIL**
 
 ## PASS: 1 references
 
@@ -31,79 +31,107 @@ maxDiffPixelRatio 0.005
 ## FAIL: 5 works
 
 ```
-npx playwright test qa/tests/works/admin/pages-penalties.works.spec.ts --project=works-admin --reporter=line (48 s)
-      79 |   await page.context().clearCookies();
-      80 |   const shop = process.env.SHOP_URL ?? 'http://localhost:3000';
-    > 81 |   await page.goto(`${shop}/auth/login`, { waitUntil: 'load', timeout: 60_000 });
-         |              ^
-      82 |   await page.locator('input[type="email"], input[name="email"]').first().fill(seller.email);
-      83 |   await page.locator('input[type="password"]').first().fill(seller.password);
-      84 |   await page.locator('button[type="submit"]').first().click();
-        at C:\UniThrift\dev\qa\tests\works\admin\pages-penalties.works.spec.ts:81:14
-    attachment #1: screenshot (image/png) ──────────────────────────────────────────────────────────
-    design\screenshots\test-runs\pages-penalties.works-a-pe-47794-opening-admin-and-the-user--works-admin\test-failed-1.png
-    ────────────────────────────────────────────────────────────────────────────────────────────────
-    Error Context: design\screenshots\test-runs\pages-penalties.works-a-pe-47794-opening-admin-and-the-user--works-admin\error-context.md
+npx playwright test qa/tests/works/admin/pages-penalties.works.spec.ts --project=works-admin --reporter=line (75 s)
+      211 | /** Logs a throwaway account into an app through its real login form. */
+      212 | export async function loginUI(page: Page, who: { email: string; password: string }) {
+    > 213 |   await page.goto('/auth/login', { waitUntil: 'load', timeout: 60_000 });
+          |              ^
+      214 |   await page.locator('input[type="email"], input[name="email"]').first().fill(who.email);
+      215 |   await page.locator('input[type="password"]').first().fill(who.password);
+      216 |   await page.locator('button[type="submit"]').first().click();
+        at loginUI (E:\UniThrift\dev\qa\tests\works\_works.ts:213:14)
+        at E:\UniThrift\dev\qa\tests\works\admin\pages-penalties.works.spec.ts:15:16
+    Error Context: design\screenshots\test-runs\pages-penalties.works-issu-21920-rom-the-page-the-DB-follows-works-admin\error-context.md
+[2/3] [works-admin] › qa\tests\works\admin\pages-penalties.works.spec.ts:59:5 › without an admin session the page is not reachable
+[3/3] [works-admin] › qa\tests\works\admin\pages-penalties.works.spec.ts:65:5 › a penalty shows what it is about: the item and the locker opening (admin and the user)
   1 failed
-    [works-admin] › qa\tests\works\admin\pages-penalties.works.spec.ts:65:5 › a penalty shows what it is about: the item and the locker opening (admin and the user) 
-  2 passed (45.5s)
+    [works-admin] › qa\tests\works\admin\pages-penalties.works.spec.ts:13:5 › issue, waive and lift a hold from the page; the DB follows 
+  2 did not run
 ```
 
-## PASS: 6 stable (3 runs)
+## FAIL: 6 stable (3 runs)
 
 ```
 baselines: 42 files in design/baselines/redesign/admin/pages-penalties.visual.spec.ts
-run 1: PASS in 107 s (21 passed (1.7m))
-run 2: PASS in 113 s (21 passed (1.8m))
-run 3: PASS in 97 s (21 passed (1.6m))
+run 1: FAIL in 360 s (12 failed;   9 passed (6.0m))
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-owed-rd-admin-390\error-context.md
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-user-rd-admin-390\error-context.md
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-all-rd-admin-390\error-context.md
+[6/21] [rd-admin-390] › qa\tests\visual\redesign\admin\pages-penalties.visual.spec.ts:69:7 › penalties: error @pages/admin-penalties
+  4) [rd-admin-390] › qa\tests\visual\redesign\admin\pages-penalties.visual.spec.ts:69:7 › penalties: error @pages/admin-penalties 
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    design\screenshots\test-runs\pages-penalties.visual-penalties-error-rd-admin-390\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-error-rd-admin-390\error-context.md
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    design\screenshots\test-runs\pages-penalties.visual-penalties-loading-rd-admin-390\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-loading-rd-admin-390\error-context.md
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
+    design\screenshots\test-runs\pages-penalties.visual-penalties-empty-rd-admin-390\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-empty-rd-admin-390\error-context.md
+    Error: loginAs(admin) did not navigate away from /auth/login — is the local dev DB seeded?
+    > 41 |       throw new Error(`loginAs(${role}) did not navigate away from ${loginPath} — is the local dev DB seeded?`);
+    design\screenshots\test-runs\pages-penalties.visual-penalties-waive-dialog-rd-admin-390\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-waive-dialog-rd-admin-390\error-context.md
+    Error: loginAs(admin) did not navigate away from /auth/login — is the local dev DB seeded?
+    > 41 |       throw new Error(`loginAs(${role}) did not navigate away from ${loginPath} — is the local dev DB seeded?`);
+    design\screenshots\test-runs\pages-penalties.visual-penalties-owed-rd-admin-768\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-owed-rd-admin-768\error-context.md
+    Error: loginAs(admin) did not navigate away from /auth/login — is the local dev DB seeded?
+    > 41 |       throw new Error(`loginAs(${role}) did not navigate away from ${loginPath} — is the local dev DB seeded?`);
+    design\screenshots\test-runs\pages-penalties.visual-penalties-all-rd-admin-768\test-failed-1.png
+    Error Context: design\screenshots\test-runs\pages-penalties.visual-penalties-all-rd-admin-768\error-context.md
+    TimeoutError: page.goto: Timeout 60000ms exceeded.
 ```
 
-## FAIL: 7 suite
+## PASS: 7 suite
 
 ```
-npx playwright test --project=visual-admin --project=rd-admin-390 --project=rd-admin-768 --project=rd-admin-1440 --update-snapshots=none --reporter=line --workers=2 --retries=1 (1835 s)
-[369/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:90:5 › users: deactivate dialog, reason missing @pages/admin-users
-[370/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-users.visual.spec.ts:99:5 › users: delete dialog @pages/admin-users
-[371/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: to-check @pages/admin-verification
-[372/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: approved @pages/admin-verification
-[373/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: refused @pages/admin-verification
-[374/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: empty @pages/admin-verification
-[375/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: loading @pages/admin-verification
-[376/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:59:7 › verification: error @pages/admin-verification
-[377/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:65:5 › verification: photo no longer stored @pages/admin-verification
-[378/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:71:5 › verification: approve dialog @pages/admin-verification
-[379/377] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:78:5 › verification: refuse dialog error @pages/admin-verification
-  2 failed
-    [rd-admin-768] › qa\tests\visual\redesign\admin\pages-chat-moderation.visual.spec.ts:73:7 › chat moderation: open @pages/admin-chat-moderation 
-    [rd-admin-768] › qa\tests\visual\redesign\admin\pages-chat-moderation.visual.spec.ts:73:7 › chat moderation: done @pages/admin-chat-moderation 
-  375 passed (30.5m)
+npx playwright test --project=visual-admin --project=rd-admin-390 --project=rd-admin-768 --project=rd-admin-1440 --update-snapshots=none --reporter=line --workers=3 --retries=1 (1046 s)
+[380/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:60:7 › verification: approved @pages/admin-verification
+[381/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:60:7 › verification: refused @pages/admin-verification
+[382/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:60:7 › verification: empty @pages/admin-verification
+[383/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:60:7 › verification: loading @pages/admin-verification
+[384/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:60:7 › verification: error @pages/admin-verification
+[385/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:66:5 › verification: zoomed in @pages/admin-verification
+[386/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:73:5 › verification: turned a quarter @pages/admin-verification
+[387/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:81:5 › verification: photo no longer stored @pages/admin-verification
+[388/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:87:5 › verification: approve dialog @pages/admin-verification
+[389/386] [rd-admin-1440] › qa\tests\visual\redesign\admin\pages-verification.visual.spec.ts:94:5 › verification: refuse dialog error @pages/admin-verification
+  3 flaky
+    [rd-admin-390] › qa\tests\visual\redesign\admin\pages-payment-proofs.visual.spec.ts:59:7 › payment proofs: to-check @pages/admin-payment-proofs 
+    [rd-admin-390] › qa\tests\visual\redesign\admin\pages-payment-proofs.visual.spec.ts:59:7 › payment proofs: accepted @pages/admin-payment-proofs 
+    [rd-admin-390] › qa\tests\visual\redesign\admin\pages-payment-proofs.visual.spec.ts:59:7 › payment proofs: rejected @pages/admin-payment-proofs 
+  383 passed (17.4m)
 ```
 
 ## PASS: 8 typecheck
 
 ```
-npx tsc --noEmit -p . (28 s)
+npx tsc --noEmit -p . (12 s)
 
-npx tsc --noEmit -p . (10 s)
+npx tsc --noEmit -p . (6 s)
 ```
 
 ## PASS: 9 build
 
 ```
-npx next build (86 s)
+npx next build (51 s)
 ├ ○ /subscriptions                       6.23 kB         166 kB
 ├ ○ /top-ups                             4.73 kB         462 kB
 ├ ○ /transactions                        8.78 kB         466 kB
 ├ ○ /users                               10.6 kB         416 kB
-└ ○ /verification                        5.11 kB         165 kB
+└ ○ /verification                        6.54 kB         166 kB
 + First Load JS shared by all             103 kB
   ├ chunks/1255-6ebf057db5be2061.js      46.1 kB
   ├ chunks/4bd1b696-100b9d70ed4e49c1.js  54.2 kB
-  └ other shared chunks (total)          2.36 kB
+  └ other shared chunks (total)          2.37 kB
 ○  (Static)   prerendered as static content
 ƒ  (Dynamic)  server-rendered on demand
-(node:2308) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///C:/UniThrift/dev/client/admin/hero.ts?id=1794589719744 is not specified and it doesn't parse as CommonJS.
+(node:17624) [MODULE_TYPELESS_PACKAGE_JSON] Warning: Module type of file:///E:/UniThrift/dev/client/admin/hero.ts?id=1794982036730 is not specified and it doesn't parse as CommonJS.
 Reparsing as ES module because module syntax was detected. This incurs a performance overhead.
-To eliminate this warning, add "type": "module" to C:\UniThrift\dev\client\admin\package.json.
+To eliminate this warning, add "type": "module" to E:\UniThrift\dev\client\admin\package.json.
 (Use `node --trace-warnings ...` to show where the warning was created)
 ```

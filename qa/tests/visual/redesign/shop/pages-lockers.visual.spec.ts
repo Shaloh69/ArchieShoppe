@@ -32,19 +32,20 @@ const sub = (id: string, slotId: string, status: string, endsAt: string, daysLef
 const item = (id: string, title: string, status: string, slotId: string) => ({ id, title, status, imageUrl: null, price: '450.00', slotId });
 
 const POPULATED = [
-  sub('sub-1', 'S-02', 'ACTIVE', '2026-11-15T02:00:00.000Z', 9),
-  sub('sub-2', 'S-03', 'ACTIVE', '2026-11-12T02:00:00.000Z', 6, [item('it-1', 'Casio fx-991ES Plus calculator', 'ACTIVE', 'S-03')]),
-  sub('sub-3', 'S-05', 'ACTIVE', '2026-11-08T10:00:00.000Z', 2, [item('it-2', 'UCLM Intramurals Jersey', 'PENDING', 'S-05')]),
+  // Owner 2026-12-01: automatic renewal off on the first, on for the other two.
+  sub('sub-1', 'S-02', 'ACTIVE', '2026-11-15T02:00:00.000Z', 9, [], { autoRenew: false }),
+  sub('sub-2', 'S-03', 'ACTIVE', '2026-11-12T02:00:00.000Z', 6, [item('it-1', 'Casio fx-991ES Plus calculator', 'ACTIVE', 'S-03')], { autoRenew: true }),
+  sub('sub-3', 'S-05', 'ACTIVE', '2026-11-08T10:00:00.000Z', 2, [item('it-2', 'UCLM Intramurals Jersey', 'PENDING', 'S-05')], { autoRenew: true }),
   sub('sub-4', 'S-01', 'EXPIRED', '2026-10-28T02:00:00.000Z', 0),
   sub('sub-5', 'S-06', 'ENDED', '2026-10-30T02:00:00.000Z', 0, [], { endedAt: '2026-10-25T05:00:00.000Z' }),
 ];
 
-async function serve(page: Page, mine: 'loading' | 'error' | object[]) {
+async function serve(page: Page, mine: 'loading' | 'error' | object[], wallet = '1000.00') {
   // The nav shows the live wallet balance: frozen, as pages-history does.
   await page.route((u) => u.pathname === '/api/auth/me', async (route) => {
     const res = await route.fetch();
     const body = await res.json();
-    body.user.walletBalance = '1000.00';
+    body.user.walletBalance = wallet;
     await route.fulfill({ response: res, json: body });
   });
   await page.route((u) => u.pathname === '/api/lockers/plans', (r) => r.fulfill({ json: { plans: PLANS } }));
@@ -79,6 +80,15 @@ for (const [name, mine, state] of [
     await shot(page, `shop-lockers-${name}`);
   });
 }
+
+// Owner 2026-12-01: a wallet short of the next automatic renewal (₱20 against ₱60) is warned on the rows that renew.
+test('lockers short wallet', { tag: '@pages/shop-lockers' }, async ({ page }) => {
+  await loginAs(page, 'sales');
+  await serve(page, POPULATED, '20.00');
+  await open(page, 'ready');
+  await page.locator('[data-locker-short]').first().waitFor();
+  await shot(page, 'shop-lockers-short-wallet');
+});
 
 test('lockers rent dialog', { tag: '@pages/shop-lockers' }, async ({ page }) => {
   await loginAs(page, 'sales');
