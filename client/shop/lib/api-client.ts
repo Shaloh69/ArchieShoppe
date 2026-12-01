@@ -411,8 +411,11 @@ export interface MyPenalties {
 /** Phase 5E E2: lockers a user rents, independent of any one listing (docs/decisions/locker-subscriptions.md). */
 export const subscriptionsApi = {
   mine: () => apiFetch<{ subscriptions: ApiSubscription[] }>("/api/subscriptions/mine"),
-  rent: (planId: string) =>
-    apiFetch<{ subscription: ApiSubscription }>("/api/subscriptions", { method: "POST", body: JSON.stringify({ planId }) }),
+  // autoRenew (owner 2026-12-01): a new rental renews itself from the wallet unless false.
+  rent: (planId: string, autoRenew = true) =>
+    apiFetch<{ subscription: ApiSubscription }>("/api/subscriptions", { method: "POST", body: JSON.stringify({ planId, autoRenew }) }),
+  setAutoRenew: (id: string, autoRenew: boolean) =>
+    apiFetch<{ subscription: ApiSubscription }>(`/api/subscriptions/${id}/auto-renew`, { method: "PATCH", body: JSON.stringify({ autoRenew }) }),
   renew: (id: string) => apiFetch<{ subscription: ApiSubscription }>(`/api/subscriptions/${id}/renew`, { method: "POST" }),
   end: (id: string) => apiFetch<{ subscription: ApiSubscription }>(`/api/subscriptions/${id}/end`, { method: "POST" }),
 };
@@ -427,6 +430,8 @@ export interface ApiSubscription {
   status: "ACTIVE" | "EXPIRED" | "ENDED";
   endedAt: string | null;
   daysLeft: number;
+  /** Owner 2026-12-01: renews itself from the wallet at endsAt (off = the locker ends then). */
+  autoRenew?: boolean;
   plan: { id: string; planKey: string; name: string; durationDays: number; price: string };
   /** The listing in the locker now, if any (the API returns the ones still holding the locker). */
   items: { id: string; title: string; status: string; imageUrl: string | null; price: string; slotId: string | null }[];
@@ -685,6 +690,8 @@ export interface ApiItem {
   subscriptionEndsAt?: string;
   /** Phase 5E E11.22: the rental ended with the item still in its locker (off sale); the seller's code opens it to collect. */
   awaitingCollectionSince?: string | null;
+  /** Owner 2026-12-01: an approved refund's item came back reported damaged: off sale (DRAFT) in its locker. */
+  returnedDamagedAt?: string | null;
   /** Phase 5E E5: units of this item in its locker (null = one). */
   stock?: number | null;
   /** Phase 5E E2: the locker rental this listing lives in. */

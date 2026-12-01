@@ -12,7 +12,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button, ButtonLink } from "@/components/button/button";
-import { RadioGroup } from "@/components/choice/choice";
+import { Checkbox, RadioGroup } from "@/components/choice/choice";
 import { formatDeadline } from "@/components/code-display/code-display";
 import { ConfirmDialog, FormDialog, FormError } from "@/components/modal/modal";
 import { SiteNav } from "@/components/nav/nav";
@@ -38,7 +38,55 @@ export function contentsLine(sub: ApiSubscription): string {
   return `${item.title}, ${ITEM_WORD[item.status] ?? item.status.toLowerCase()}.`;
 }
 
-function Row({ sub, onRenew, onEnd }: { sub: ApiSubscription; onRenew: (s: ApiSubscription) => void; onEnd: (s: ApiSubscription) => void }) {
+/**
+ * Owner 2026-12-01: automatic renewal. On: the next period is charged from the wallet at the end; a wallet short of the price is
+ * warned here (and notified a day ahead). Off: the locker is the seller's until the end of the period already paid.
+ */
+function AutoRenew({ sub, balance, onToggle }: { sub: ApiSubscription; balance: number | null; onToggle: (s: ApiSubscription, on: boolean) => Promise<void> }) {
+  const [busy, setBusy] = useState(false);
+  const on = !!sub.autoRenew;
+  const price = Number(sub.plan.price);
+  const short = on && balance !== null && balance < price;
+  return (
+    <div className="locker-renew" data-locker-autorenew={on ? "on" : "off"}>
+      <Checkbox
+        label="Renew automatically"
+        hint={
+          on
+            ? `${formatPeso(price)} comes out of your wallet ${formatDeadline(sub.endsAt)} for another ${sub.plan.durationDays} ${sub.plan.durationDays === 1 ? "day" : "days"}.`
+            : `Off: the locker is yours until ${formatDeadline(sub.endsAt)}, then the rental ends. Nothing more is charged.`
+        }
+        checked={on}
+        disabled={busy}
+        onChange={async (e) => {
+          const next = e.currentTarget.checked;
+          setBusy(true);
+          await onToggle(sub, next).finally(() => setBusy(false));
+        }}
+        data-locker-autorenew-toggle=""
+      />
+      {short && (
+        <p className="type-body-sm locker-short" data-locker-short="">
+          Your wallet has {formatPeso(balance!)}: <Link href="/wallet">top up</Link> before {formatDeadline(sub.endsAt)} to keep this locker.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Row({
+  sub,
+  balance,
+  onRenew,
+  onEnd,
+  onToggle,
+}: {
+  sub: ApiSubscription;
+  balance: number | null;
+  onRenew: (s: ApiSubscription) => void;
+  onEnd: (s: ApiSubscription) => void;
+  onToggle: (s: ApiSubscription, on: boolean) => Promise<void>;
+}) {
   const item = sub.items.find((i) => i.slotId);
   const active = sub.status === "ACTIVE";
   const busy = !!item && LIVE.includes(item.status);
@@ -72,6 +120,7 @@ function Row({ sub, onRenew, onEnd }: { sub: ApiSubscription; onRenew: (s: ApiSu
             )}
           </p>
         )}
+        {active && <AutoRenew sub={sub} balance={balance} onToggle={onToggle} />}
         {active && (
           <div className="locker-actions">
             {!busy && (
@@ -98,8 +147,23 @@ function Row({ sub, onRenew, onEnd }: { sub: ApiSubscription; onRenew: (s: ApiSu
 }
 
 export function ShopLockers() {
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, refreshUser } = useAuth();
   const [state, setState] = useState<State>({ kind: "loading" });
+  // Owner 2026-12-01: the wallet against the next automatic renewal (a short wallet is warned on the row).
+  const balance = user ? Number(user.walletBalance) : null;
+  const toggle = async (sub: ApiSubscription, on: boolean) => {
+    try {
+      const { subscription } = await subscriptionsApi.setAutoRenew(sub.id, on);
+      showToast({
+        tone: "success",
+        title: on ? `Locker ${subscription.slotId} renews automatically` : `Automatic renewal off for locker ${subscription.slotId}`,
+        detail: on ? `Next charge ${formatDeadline(subscription.endsAt)}` : `Yours until ${formatDeadline(subscription.endsAt)}`,
+      });
+      await load();
+    } catch (e) {
+      showToast({ tone: "error", title: "That did not change", detail: reasonOf(e) });
+    }
+  };
   const [renewing, setRenewing] = useState<ApiSubscription | null>(null);
   const [ending, setEnding] = useState<ApiSubscription | null>(null);
   const [renting, setRenting] = useState(false);
@@ -175,7 +239,7 @@ export function ShopLockers() {
             ) : (
               <ul className="lockers-list" data-lockers-count={active.length}>
                 {active.map((s) => (
-                  <Row key={s.id} sub={s} onRenew={setRenewing} onEnd={setEnding} />
+                  <Row key={s.id} sub={s} balance={balance} onRenew={setRenewing} onEnd={setEnding} onToggle={toggle} />
                 ))}
               </ul>
             )}
@@ -187,7 +251,7 @@ export function ShopLockers() {
                 </h2>
                 <ul className="lockers-list" data-lockers-past={past.length}>
                   {past.map((s) => (
-                    <Row key={s.id} sub={s} onRenew={setRenewing} onEnd={setEnding} />
+                    <Row key={s.id} sub={s} balance={balance} onRenew={setRenewing} onEnd={setEnding} onToggle={toggle} />
                   ))}
                 </ul>
               </section>
@@ -244,15 +308,18 @@ export function ShopLockers() {
             submitLabel="Rent it"
             data-lockers-rent-dialog=""
             onSubmit={async (form) => {
-              const planId = String(new FormData(form).get("plan") ?? "");
+              const data = new FormData(form);
+              const planId = String(data.get("plan") ?? "");
               if (!planId) throw new FormError({ plan: "Choose how long you want the locker." });
-              const { subscription } = await subscriptionsApi.rent(planId);
+              const { subscription } = await subscriptionsApi.rent(planId, data.get("autoRenew") === "on");
+              await refreshUser();
               showToast({ tone: "success", title: `Locker ${subscription.slotId} is yours`, detail: `Until ${formatDeadline(subscription.endsAt)}` });
               setRenting(false);
               await load();
             }}
           >
             {({ fieldErrors }) => (
+              <>
               <RadioGroup
                 legend="How long?"
                 name="plan"
@@ -268,6 +335,15 @@ export function ShopLockers() {
                 }))}
                 data-lockers-plans=""
               />
+              {/* Owner 2026-12-01: renews itself from the wallet each period unless unticked; off any time in My lockers. */}
+              <Checkbox
+                name="autoRenew"
+                defaultChecked
+                label="Renew automatically"
+                hint="The same price comes out of your wallet at the end of each period while your balance covers it. Turn it off any time here."
+                data-lockers-rent-autorenew=""
+              />
+              </>
             )}
           </FormDialog>
         )}

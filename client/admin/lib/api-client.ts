@@ -757,8 +757,12 @@ export const usersApi = {
   // Phase 5E E8.3 (docs/decisions/admin-lockers-revamp.md).
   detail: (id: string) => apiFetch<{ user: ApiUserDetail }>(`/api/users/admin/${id}`),
 
-  deactivate: (id: string, reason: string) =>
-    apiFetch<{ change: ApiStatusChange }>(`/api/users/admin/${id}/deactivate`, { method: "POST", body: JSON.stringify({ reason }) }),
+  // durationHours (owner 2026-12-01): 24 | 168 | 720 | 8760 = a temporary deactivation that ends by itself; omitted = until reactivated.
+  deactivate: (id: string, reason: string, durationHours?: number) =>
+    apiFetch<{ change: ApiStatusChange & { until?: string | null } }>(`/api/users/admin/${id}/deactivate`, {
+      method: "POST",
+      body: JSON.stringify(durationHours ? { reason, durationHours } : { reason }),
+    }),
 
   reactivate: (id: string, reason: string) =>
     apiFetch<{ change: ApiStatusChange }>(`/api/users/admin/${id}/reactivate`, { method: "POST", body: JSON.stringify({ reason }) }),
@@ -779,6 +783,8 @@ export interface ApiStatusChange {
 export interface ApiUserDetail extends ApiUser {
   deactivatedAt: string | null;
   deactivationReason: string | null;
+  /** Owner 2026-12-01: a temporary deactivation ends by itself at this time; null = until an admin reactivates it. */
+  deactivatedUntil?: string | null;
   deactivatedBy: string | null;
   deletedAt: string | null;
   items: { id: string; title: string; status: string }[];
@@ -1085,8 +1091,13 @@ export const reportsApi = {
   },
 
   daily: (days: number) =>
-    apiFetch<{ rows: ApiDailyRow[]; days: number }>(
+    apiFetch<{ rows: ApiDailyRow[]; days: number; bucket?: "hour" | "day" }>(
       `/api/reports/daily?days=${days}`,
+    ),
+  /** Owner 2026-12-01: an exact period (ISO date-times); rows are hourly for two days or less. */
+  dailyRange: (from: string, to: string) =>
+    apiFetch<{ rows: ApiDailyRow[]; days: number; from: string; to: string; bucket: "hour" | "day" }>(
+      `/api/reports/daily?${new URLSearchParams({ from, to })}`,
     ),
 };
 
@@ -1101,6 +1112,8 @@ export interface ApiUser {
   createdAt: string;
   /** Phase 5E E8.3 (additive): set when an admin deactivated the account. */
   deactivatedAt?: string | null;
+  /** Owner 2026-12-01 (additive): when a temporary deactivation ends by itself. */
+  deactivatedUntil?: string | null;
   deletedAt?: string | null;
   _count?: { items: number; buyerOrders: number; sellerOrders: number };
 }

@@ -28,22 +28,22 @@ import { LoadingStage, ResponsiveTable } from "@unithrift/design-system/react";
 import {
   reportsApi,
   type ApiDailyRow,
-  type ApiFinancialHealthReport,
-  type ApiUserGrowthReport,
 } from "@/lib/api-client";
-import { peso, shortDate } from "@/lib/unithrift-format";
+import { peso, shortDate, shortDateTime } from "@/lib/unithrift-format";
 import { notifyError } from "@/lib/unithrift-toast";
 
 const DAY_OPTIONS = [7, 30, 90] as const;
 type DayRange = (typeof DAY_OPTIONS)[number];
+// Owner 2026-12-01: the Period filter also takes an exact date and time range (GET /api/reports/daily?from=&to=; hourly rows for
+// two days or less). `from`/`to` are the datetime-local values the admin typed, in their own time zone.
+type Period = { kind: "days"; days: DayRange } | { kind: "custom"; from: string; to: string };
+const localValue = (d: Date) => {
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+};
+const RANGE_FMT = new Intl.DateTimeFormat("en-PH", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
-type MetricKey =
-  | "sales"
-  | "commission"
-  | "refunds"
-  | "payouts"
-  | "financial-health"
-  | "users-growth";
+type MetricKey = "sales" | "commission" | "refunds" | "payouts";
 
 const METRICS: {
   key: MetricKey;
@@ -94,50 +94,69 @@ function downloadCsv(filename: string, headers: string[], rows: string[][]) {
 }
 
 export default function AdminReportsPage() {
-  const [days, setDays] = useState<DayRange>(30);
+  const [period, setPeriod] = useState<Period>({ kind: "days", days: 30 });
   const [metric, setMetric] = useState<MetricKey>("sales");
   const [rows, setRows] = useState<ApiDailyRow[]>([]);
   const [loading, setLoading] = useState(true);
-  const [financialHealth, setFinancialHealth] = useState<ApiFinancialHealthReport | null>(null);
-  const [userGrowth, setUserGrowth] = useState<ApiUserGrowthReport | null>(null);
+  const [hourly, setHourly] = useState(false);
+  // The custom range being typed (applied with "Apply"), defaulting to the last 24 hours.
+  const [customOpen, setCustomOpen] = useState(false);
+  const [draftFrom, setDraftFrom] = useState(() => localValue(new Date(Date.now() - 24 * 3_600_000)));
+  const [draftTo, setDraftTo] = useState(() => localValue(new Date()));
+  const [rangeError, setRangeError] = useState<string | null>(null);
 
-  const isDailyMetric =
-    metric === "sales" || metric === "commission" || metric === "refunds" || metric === "payouts";
-
-  const fetchData = useCallback(async (d: DayRange) => {
+  const fetchData = useCallback(async (p: Period) => {
     setLoading(true);
     try {
-      const [dailyRes, healthRes, growthRes] = await Promise.all([
-        reportsApi.daily(d),
-        reportsApi.financialHealth(d),
-        reportsApi.userGrowth(d),
-      ]);
-      setRows(dailyRes.rows);
-      setFinancialHealth(healthRes);
-      setUserGrowth(growthRes);
+      const res =
+        p.kind === "days"
+          ? await reportsApi.daily(p.days)
+          : await reportsApi.dailyRange(new Date(p.from).toISOString(), new Date(p.to).toISOString());
+      setRows(res.rows);
+      setHourly(res.bucket === "hour");
     } catch (err) {
       notifyError({
         title: "Failed to load reports",
         description: (err as Error).message,
       });
       setRows([]);
-      setFinancialHealth(null);
-      setUserGrowth(null);
     } finally {
       setLoading(false);
     }
   }, []);
 
   useEffect(() => {
-    fetchData(days);
-  }, [fetchData, days]);
+    fetchData(period);
+  }, [fetchData, period]);
+
+  const periodLabel =
+    period.kind === "days" ? `${period.days}d` : `${RANGE_FMT.format(new Date(period.from))} – ${RANGE_FMT.format(new Date(period.to))}`;
+
+  const applyRange = () => {
+    const from = new Date(draftFrom);
+    const to = new Date(draftTo);
+    if (!draftFrom || !draftTo || Number.isNaN(from.getTime()) || Number.isNaN(to.getTime())) {
+      setRangeError("Pick a start and an end date and time.");
+      return;
+    }
+    if (from >= to) {
+      setRangeError("The start must be before the end.");
+      return;
+    }
+    if (to.getTime() - from.getTime() > 366 * 86_400_000) {
+      setRangeError("The period can be at most 366 days.");
+      return;
+    }
+    setRangeError(null);
+    setPeriod({ kind: "custom", from: draftFrom, to: draftTo });
+  };
 
   const currentMetric = METRICS.find((m) => m.key === metric) ?? METRICS[0];
 
   const chartData = useMemo(
     () =>
       rows.map((row) => ({
-        date: row.date.slice(5),
+        date: row.date.slice(5).replace("T", " "),
         count: row[currentMetric.countField] as number,
         amount: row[currentMetric.amountField] as number,
       })),
@@ -162,7 +181,7 @@ export default function AdminReportsPage() {
       String(r[currentMetric.countField]),
       String((r[currentMetric.amountField] as number).toFixed(2)),
     ]);
-    downloadCsv(`reports-${metric}-${days}d.csv`, headers, csvRows);
+    downloadCsv(`reports-${metric}-${period.kind === "days" ? `${period.days}d` : `${period.from}_${period.to}`.replace(/:/g, "")}.csv`, headers, csvRows);
   };
 
   return (
@@ -172,10 +191,10 @@ export default function AdminReportsPage() {
         <div>
           <h1 className="text-2xl font-semibold text-text-1">Reports</h1>
           <p className="text-sm text-text-2">
-            Sales, commission, refunds, payouts, platform financial health, and user growth.
+            Sales, commission, refunds and payouts, for a period or an exact date and time range.
           </p>
         </div>
-        {isDailyMetric && (
+        {(
           <Button className="btn-brand" size="sm" isDisabled={loading} onPress={handleExport}>
             Export CSV
           </Button>
@@ -183,17 +202,63 @@ export default function AdminReportsPage() {
       </div>
 
       {/* Day range selector */}
-      <div className="flex items-center gap-2">
-        <span className="text-xs text-text-3">Period:</span>
-        {DAY_OPTIONS.map((d) => (
+      <div className="space-y-2" data-reports-period={period.kind}>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs text-text-3">Period:</span>
+          {DAY_OPTIONS.map((d) => (
+            <button
+              key={d}
+              onClick={() => {
+                setCustomOpen(false);
+                setPeriod({ kind: "days", days: d });
+              }}
+              className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${period.kind === "days" && period.days === d ? "bg-brand-primary-600 text-white" : "bg-surface-bg-3 text-text-2 border border-border-subtle hover:bg-surface-bg-2"}`}
+            >
+              {d}d
+            </button>
+          ))}
           <button
-            key={d}
-            onClick={() => setDays(d)}
-            className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${days === d ? "bg-brand-primary-600 text-white" : "bg-surface-bg-3 text-text-2 border border-border-subtle hover:bg-surface-bg-2"}`}
+            onClick={() => setCustomOpen((o) => !o)}
+            aria-expanded={customOpen}
+            className={`rounded-lg px-3 py-1 text-xs font-medium transition-colors ${period.kind === "custom" ? "bg-brand-primary-600 text-white" : "bg-surface-bg-3 text-text-2 border border-border-subtle hover:bg-surface-bg-2"}`}
+            data-reports-custom=""
           >
-            {d}d
+            {period.kind === "custom" ? periodLabel : "Custom date & time"}
           </button>
-        ))}
+        </div>
+        {customOpen && (
+          <div className="flex flex-wrap items-end gap-3 rounded-xl border border-border-subtle bg-surface-bg-2 p-3" data-reports-range="">
+            <label className="flex flex-col gap-1 text-xs text-text-3">
+              From
+              <input
+                type="datetime-local"
+                name="from"
+                value={draftFrom}
+                onChange={(e) => setDraftFrom(e.target.value)}
+                className="rounded-lg border border-border-subtle bg-surface-bg-1 px-2 py-1 text-sm text-text-1"
+              />
+            </label>
+            <label className="flex flex-col gap-1 text-xs text-text-3">
+              To
+              <input
+                type="datetime-local"
+                name="to"
+                value={draftTo}
+                onChange={(e) => setDraftTo(e.target.value)}
+                className="rounded-lg border border-border-subtle bg-surface-bg-1 px-2 py-1 text-sm text-text-1"
+              />
+            </label>
+            <Button className="btn-brand" size="sm" onPress={applyRange} data-reports-apply="">
+              Apply
+            </Button>
+            <p className="w-full text-xs text-text-3">Two days or less is shown by the hour; longer ranges by the day.</p>
+            {rangeError && (
+              <p className="w-full text-xs text-status-danger-600" role="alert" data-reports-range-error="">
+                {rangeError}
+              </p>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Metric tabs */}
@@ -218,18 +283,14 @@ export default function AdminReportsPage() {
         {METRICS.map((m) => (
           <Tab key={m.key} title={m.label} />
         ))}
-        <Tab key="financial-health" title="Financial Health" />
-        <Tab key="users-growth" title="Users & Growth" />
+        {/* Owner 2026-12-01: the Financial Health and Users & Growth tabs are removed to streamline the reports. */}
       </Tabs>
 
-      {metric === "financial-health" ? (
-        <FinancialHealthTab loading={loading} data={financialHealth} days={days} />
-      ) : metric === "users-growth" ? (
-        <UserGrowthTab loading={loading} data={userGrowth} />
-      ) : (
+      {(
         <DailyMetricTabs
           loading={loading}
-          days={days}
+          periodLabel={periodLabel}
+          hourly={hourly}
           currentMetric={currentMetric}
           chartData={chartData}
           totalCount={totalCount}
@@ -244,7 +305,8 @@ export default function AdminReportsPage() {
 
 function DailyMetricTabs({
   loading,
-  days,
+  periodLabel,
+  hourly,
   currentMetric,
   chartData,
   totalCount,
@@ -253,7 +315,8 @@ function DailyMetricTabs({
   rows,
 }: {
   loading: boolean;
-  days: DayRange;
+  periodLabel: string;
+  hourly: boolean;
   currentMetric: (typeof METRICS)[number];
   chartData: { date: string; count: number; amount: number }[];
   totalCount: number;
@@ -317,7 +380,7 @@ function DailyMetricTabs({
       <Card className="border border-border-subtle bg-surface-bg-2">
         <CardBody className="p-4">
           <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
-            Daily {currentMetric.label} — Amount ({days}d)
+            {hourly ? "Hourly" : "Daily"} {currentMetric.label} — Amount ({periodLabel})
           </p>
           {loading ? (
             <LoadingStage label="Loading reports…">
@@ -379,7 +442,7 @@ function DailyMetricTabs({
       <Card className="border border-border-subtle bg-surface-bg-2">
         <CardBody className="p-4">
           <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
-            Daily {currentMetric.label} — Count ({days}d)
+            {hourly ? "Hourly" : "Daily"} {currentMetric.label} — Count ({periodLabel})
           </p>
           {loading ? (
             <Skeleton className="h-40 w-full rounded-lg" />
@@ -450,7 +513,7 @@ function DailyMetricTabs({
           >
             {(row) => (
               <TableRow key={row.date}>
-                <TableCell>{shortDate(`${row.date}T00:00:00Z`)}</TableCell>
+                <TableCell>{hourly ? shortDateTime(`${row.date}:00Z`) : shortDate(`${row.date}T00:00:00Z`)}</TableCell>
                 <TableCell>
                   {(row[currentMetric.countField] as number).toLocaleString()}
                 </TableCell>
@@ -463,264 +526,5 @@ function DailyMetricTabs({
         </Table>
       </ResponsiveTable>
     </>
-  );
-}
-
-function KpiCard({ label, value, tone = "primary" }: { label: string; value: string; tone?: "primary" | "cyan" | "indigo" | "danger" | "success" }) {
-  const toneClass: Record<string, string> = {
-    primary: "text-brand-primary-700",
-    cyan: "text-brand-cyan-700",
-    indigo: "text-brand-indigo-600",
-    danger: "text-status-danger-600",
-    success: "text-status-success-600",
-  };
-  return (
-    <Card className="border border-border-subtle bg-surface-bg-2">
-      <CardBody className="p-4">
-        <p className="text-xs uppercase tracking-wide text-text-3">{label}</p>
-        <p className={`text-2xl font-semibold ${toneClass[tone]}`}>{value}</p>
-      </CardBody>
-    </Card>
-  );
-}
-
-function FinancialHealthTab({
-  loading,
-  data,
-  days,
-}: {
-  loading: boolean;
-  data: ApiFinancialHealthReport | null;
-  days: DayRange;
-}) {
-  if (loading || !data) {
-    return (
-      <div className="grid gap-4 md:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Card key={i} className="border border-border-subtle bg-surface-bg-2">
-            <CardBody className="gap-2 p-4">
-              <Skeleton className="h-3 w-24 rounded" />
-              <Skeleton className="h-8 w-20 rounded" />
-            </CardBody>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      {/* Platform float is money the platform owes back to wallet holders — a liability,
-          not revenue. Neither /commissions nor /payouts surfaces it (ADMIN-METRICS.md §2.5),
-          and it's the number that matters most self-hosted with no provider dashboard. */}
-      <div className="grid gap-4 md:grid-cols-4">
-        <KpiCard label="Platform float (owed to users)" value={peso(data.liabilities.platformFloat)} tone="danger" />
-        <KpiCard label="Wallet holders" value={data.liabilities.walletHolders.toLocaleString()} />
-        <KpiCard
-          label="Pending cashouts"
-          value={`${data.liabilities.pendingCashouts.count} / ${peso(data.liabilities.pendingCashouts.total)}`}
-          tone="indigo"
-        />
-        <KpiCard
-          label="Payment success rate"
-          value={data.payments.successRatePercent === null ? "—" : `${data.payments.successRatePercent}%`}
-          tone="success"
-        />
-      </div>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border border-border-subtle bg-surface-bg-2">
-          <CardBody className="p-4">
-            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
-              Top-ups by day ({days}d) — {data.topUps.count} total, {peso(data.topUps.total)}
-            </p>
-            <ResponsiveTable>
-              <Table
-                aria-label="Top-ups by day"
-                classNames={{
-                  base: "border border-border-subtle rounded-xl min-w-[360px]",
-                  th: "bg-surface-bg-3 text-text-2",
-                  tr: "border-b border-border-subtle",
-                  td: "text-text-2",
-                }}
-              >
-                <TableHeader>
-                  <TableColumn>DATE</TableColumn>
-                  <TableColumn>COUNT</TableColumn>
-                  <TableColumn>TOTAL</TableColumn>
-                </TableHeader>
-                <TableBody items={[...data.topUps.rows].reverse()} emptyContent="No top-ups in this period.">
-                  {(row) => (
-                    <TableRow key={row.date}>
-                      <TableCell>{shortDate(`${row.date}T00:00:00Z`)}</TableCell>
-                      <TableCell>{row.count}</TableCell>
-                      <TableCell>{peso(row.total)}</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </ResponsiveTable>
-          </CardBody>
-        </Card>
-
-        <Card className="border border-border-subtle bg-surface-bg-2">
-          <CardBody className="p-4">
-            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">
-              Payments by method — {data.payments.attempted} attempted, {data.payments.succeeded} succeeded
-            </p>
-            <ResponsiveTable>
-              <Table
-                aria-label="Payments by method"
-                classNames={{
-                  base: "border border-border-subtle rounded-xl min-w-[360px]",
-                  th: "bg-surface-bg-3 text-text-2",
-                  tr: "border-b border-border-subtle",
-                  td: "text-text-2",
-                }}
-              >
-                <TableHeader>
-                  <TableColumn>METHOD</TableColumn>
-                  <TableColumn>TOTAL</TableColumn>
-                  <TableColumn>PAID</TableColumn>
-                  <TableColumn>SUCCESS %</TableColumn>
-                </TableHeader>
-                <TableBody items={data.payments.byMethod} emptyContent="No payment attempts in this period.">
-                  {(row) => (
-                    <TableRow key={row.method}>
-                      <TableCell className="capitalize">{row.method}</TableCell>
-                      <TableCell>{row.total}</TableCell>
-                      <TableCell>{row.paid}</TableCell>
-                      <TableCell>
-                        {row.successRatePercent === null ? "—" : `${row.successRatePercent}%`}
-                      </TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </ResponsiveTable>
-          </CardBody>
-        </Card>
-      </div>
-    </div>
-  );
-}
-
-function UserGrowthTab({ loading, data }: { loading: boolean; data: ApiUserGrowthReport | null }) {
-  if (loading || !data) {
-    return (
-      <div className="grid gap-4 md:grid-cols-4">
-        {[0, 1, 2, 3].map((i) => (
-          <Card key={i} className="border border-border-subtle bg-surface-bg-2">
-            <CardBody className="gap-2 p-4">
-              <Skeleton className="h-3 w-24 rounded" />
-              <Skeleton className="h-8 w-20 rounded" />
-            </CardBody>
-          </Card>
-        ))}
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-4">
-        <KpiCard label="Total users" value={data.totals.users.toLocaleString()} />
-        <KpiCard
-          label="Verified"
-          value={data.totals.verifiedPercent === null ? "—" : `${data.totals.verifiedPercent}%`}
-          tone="success"
-        />
-        <KpiCard
-          label="Repeat buyer rate"
-          value={data.engagement.repeatBuyerRatePercent === null ? "—" : `${data.engagement.repeatBuyerRatePercent}%`}
-          tone="cyan"
-        />
-        <KpiCard
-          label="Repeat seller rate"
-          value={data.engagement.repeatSellerRatePercent === null ? "—" : `${data.engagement.repeatSellerRatePercent}%`}
-          tone="indigo"
-        />
-      </div>
-
-      <Card className="border border-border-subtle bg-surface-bg-2">
-        <CardBody className="flex flex-row flex-wrap gap-6 p-4">
-          {data.totals.byRole.map((r) => (
-            <div key={r.role}>
-              <p className="text-xs uppercase tracking-wide text-text-3">{r.role}</p>
-              <p className="text-lg font-semibold text-text-1">{r.count.toLocaleString()}</p>
-            </div>
-          ))}
-          <div className="ml-auto text-xs text-text-3">
-            {data.totals.verified} verified / {data.totals.unverified} unverified
-          </div>
-        </CardBody>
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Card className="border border-border-subtle bg-surface-bg-2">
-          <CardBody className="p-4">
-            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">Top sellers</p>
-            <ResponsiveTable>
-              <Table
-                aria-label="Top sellers"
-                classNames={{
-                  base: "border border-border-subtle rounded-xl min-w-[320px]",
-                  th: "bg-surface-bg-3 text-text-2",
-                  tr: "border-b border-border-subtle",
-                  td: "text-text-2",
-                }}
-              >
-                <TableHeader>
-                  <TableColumn>NAME</TableColumn>
-                  <TableColumn>SALES</TableColumn>
-                  <TableColumn>EARNED</TableColumn>
-                </TableHeader>
-                <TableBody items={data.topSellers} emptyContent="No sales in this period.">
-                  {(row) => (
-                    <TableRow key={row.userId}>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.sales}</TableCell>
-                      <TableCell>{peso(row.earned)}</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </ResponsiveTable>
-          </CardBody>
-        </Card>
-
-        <Card className="border border-border-subtle bg-surface-bg-2">
-          <CardBody className="p-4">
-            <p className="mb-3 text-xs uppercase tracking-wide text-text-3">Top buyers</p>
-            <ResponsiveTable>
-              <Table
-                aria-label="Top buyers"
-                classNames={{
-                  base: "border border-border-subtle rounded-xl min-w-[320px]",
-                  th: "bg-surface-bg-3 text-text-2",
-                  tr: "border-b border-border-subtle",
-                  td: "text-text-2",
-                }}
-              >
-                <TableHeader>
-                  <TableColumn>NAME</TableColumn>
-                  <TableColumn>PURCHASES</TableColumn>
-                  <TableColumn>SPEND</TableColumn>
-                </TableHeader>
-                <TableBody items={data.topBuyers} emptyContent="No purchases in this period.">
-                  {(row) => (
-                    <TableRow key={row.userId}>
-                      <TableCell>{row.name}</TableCell>
-                      <TableCell>{row.purchases}</TableCell>
-                      <TableCell>{peso(row.spend)}</TableCell>
-                    </TableRow>
-                  )}
-                </TableBody>
-              </Table>
-            </ResponsiveTable>
-          </CardBody>
-        </Card>
-      </div>
-    </div>
   );
 }

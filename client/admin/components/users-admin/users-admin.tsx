@@ -13,6 +13,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { Button } from "@/components/button/button";
 import { formatWhen } from "@/components/event-timeline/event-timeline";
+import { RadioGroup } from "@/components/choice/choice";
 import { Icon } from "@/components/icon/icon";
 import { FormDialog, FormError, modalErrorMessage } from "@/components/modal/modal";
 import { Bone, SkeletonGroup } from "@/components/skeleton/skeleton";
@@ -210,6 +211,12 @@ function Panel({
               {lastDeactivation?.admin ? ` by ${lastDeactivation.admin.fullName}` : ""}
             </p>
             <p className="subs-muted">Reason: “{u.deactivationReason}”</p>
+            {/* Owner 2026-12-01: a temporary deactivation says when it ends by itself. */}
+            <p className="subs-muted" data-user-deactivated-until={u.deactivatedUntil ?? "never"}>
+              {u.deactivatedUntil
+                ? `Temporary: reactivated automatically ${formatWhen(u.deactivatedUntil)}.`
+                : "Until an admin reactivates it."}
+            </p>
             <p className="subs-muted">
               Cannot sign in. Listings hidden ({u.open.listingsOnSale}); open orders finishing ({u.open.openOrders}); wallet kept (
               {peso(u.open.walletBalance)}).
@@ -478,7 +485,7 @@ export function UsersAdmin() {
             problems.confirmEmail = "Type the account's email exactly to confirm.";
           if (Object.keys(problems).length) throw new FormError(problems);
           try {
-            if (dialog.kind === "deactivate") await usersApi.deactivate(dialog.user.id, reason);
+            if (dialog.kind === "deactivate") await usersApi.deactivate(dialog.user.id, reason, Number(data.get("duration")) || undefined);
             else if (dialog.kind === "delete") await usersApi.remove(dialog.user.id, reason, confirmEmail);
             else await usersApi.reactivate(dialog.user.id, reason);
           } catch (e) {
@@ -496,6 +503,22 @@ export function UsersAdmin() {
       >
         {({ fieldErrors, busy }) => (
           <>
+            {dialog?.kind === "deactivate" && (
+              <RadioGroup
+                legend="For how long?"
+                hint="A temporary deactivation ends by itself; the account is reactivated automatically, no admin needed."
+                name="duration"
+                defaultValue=""
+                options={[
+                  { value: "", label: "Until I reactivate it" },
+                  { value: "24", label: "24 hours" },
+                  { value: "168", label: "7 days" },
+                  { value: "720", label: "30 days" },
+                  { value: "8760", label: "1 year" },
+                ]}
+                data-user-duration=""
+              />
+            )}
             <TextArea
               label={dialog?.kind === "deactivate" ? "Reason for deactivating" : dialog?.kind === "delete" ? "Reason for deleting" : "Reason for reactivating"}
               name="reason"

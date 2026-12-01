@@ -43,12 +43,13 @@ const cardVariants = {
   },
 };
 
+// By position. 2026-12-01: the "Locker fleet" tile (cyan, was 2) is gone; each remaining tile keeps the colour it had.
 const KPI_COLOR: Record<number, string> = {
   0: "text-brand-primary-700",
   1: "text-status-warning-600",
-  2: "text-brand-cyan-700",
-  3: "text-brand-indigo-600",
-  4: "text-status-success-600",
+  2: "text-brand-indigo-600",
+  3: "text-status-success-600",
+  4: "text-brand-primary-800",
 };
 
 export default function AdminOverviewPage() {
@@ -101,17 +102,7 @@ export default function AdminOverviewPage() {
     ? [
         { label: "Active items", value: overview.activeItems.toString() },
         { label: "Refunds pending", value: overview.pendingRefunds.toString() },
-        {
-          // ADMIN-METRICS.md §3: capacity at a glance. The sub-line matters because with
-          // only six physical slots, "how many are free right now" is the number that
-          // decides whether a seller can list at all.
-          label: "Locker fleet",
-          value: `${overview.occupiedSlots} / ${overview.totalSlots}`,
-          sub:
-            overview.outOfServiceSlots > 0
-              ? `${overview.availableSlots} free · ${overview.outOfServiceSlots} offline`
-              : `${overview.availableSlots} free`,
-        },
+        // Owner 2026-12-01: the "Locker fleet" tile is removed to keep the overview to its essentials (/lockers has the fleet).
         { label: "Total orders", value: overview.totalOrders.toString() },
         {
           label: "Platform revenue",

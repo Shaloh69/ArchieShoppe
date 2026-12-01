@@ -83,6 +83,15 @@
     color: inherit;
     font-weight: 600;
   }
+  /* Owner 2026-12-01: automatic renewal on the row (the template's checkbox row) and a short wallet warned as My listings' notes. */
+  .locker-renew { display: grid; gap: var(--spacing-sp-2); margin-top: var(--spacing-sp-2); }
+  .locker-short {
+    padding: var(--spacing-sp-2) var(--spacing-sp-3);
+    border-radius: var(--radius-control);
+    background: var(--color-caution-3);
+    color: var(--color-caution-11);
+  }
+  .locker-short a { color: inherit; font-weight: 600; text-decoration: underline; }
   .locker-actions {
     display: flex;
     flex-wrap: wrap;

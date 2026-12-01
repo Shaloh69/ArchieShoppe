@@ -247,6 +247,13 @@ function Row({ item, onActivate, onUnlist, onChanged }: { item: ApiItem; onActiv
             to put it back on sale.
           </p>
         )}
+        {/* Owner 2026-12-01: an approved refund's item came back reported damaged: what the seller can do with it. */}
+        {item.status === "DRAFT" && item.returnedDamagedAt && (
+          <p className="type-body-sm listing-report" data-listing-returned="">
+            <strong>Returned and reported damaged</strong>, so it is off sale{item.slotId ? ` in locker ${item.slotId}` : ""}. Put a
+            replacement in (open the locker at the kiosk with your code) and press Make live, collect it at the kiosk, or Unlist it.
+          </p>
+        )}
         {item.status === "REMOVED" && item.removedReason && (
           <p className="type-body-sm text-paper-11 listing-why" data-listing-why="">
             <strong className="text-paper-12">Not approved:</strong> {item.removedReason}
